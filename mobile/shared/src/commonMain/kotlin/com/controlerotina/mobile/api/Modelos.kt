@@ -165,6 +165,9 @@ data class Tarefa(
     val projetoId: String? = null,
     val parentId: String? = null,
     val parentTitulo: String? = null,
+    val githubRepo: String? = null,
+    val githubIssueNumero: Int? = null,
+    val githubIssueUrl: String? = null,
 )
 
 /**

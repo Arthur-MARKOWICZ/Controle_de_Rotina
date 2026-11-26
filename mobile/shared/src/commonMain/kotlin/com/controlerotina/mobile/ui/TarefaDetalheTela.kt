@@ -26,10 +26,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.controlerotina.mobile.AppDependencias
 import com.controlerotina.mobile.dominio.formatarMinutos
+import com.controlerotina.mobile.dominio.linkIssueGithub
 import com.controlerotina.mobile.estado.TITULO_MAX
 import kotlinx.coroutines.launch
 
@@ -71,6 +75,13 @@ fun TarefaDetalheTela(id: String, deps: AppDependencias, modifier: Modifier) {
                 val c = estado.campos
                 original.parentTitulo?.let {
                     Text("Subtarefa de $it", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                linkIssueGithub(original)?.let { link ->
+                    val uriHandler = LocalUriHandler.current
+                    TextButton(
+                        onClick = { uriHandler.openUri(link.url) },
+                        modifier = Modifier.semantics { contentDescription = link.descricao },
+                    ) { Text(link.rotulo) }
                 }
                 OutlinedTextField(
                     value = c.titulo,

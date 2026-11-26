@@ -172,6 +172,18 @@ a.badge.badge--projeto:hover {
   color: var(--accent-hover);
 }
 
+.badge.badge--issue {
+  text-decoration: none;
+}
+
+a.badge.badge--issue:hover {
+  text-decoration: underline;
+}
+
+.tarefa-ficha__issue {
+  margin-bottom: var(--space-3);
+}
+
 /* ——— Lista ——— */
 
 .tarefas-lista {

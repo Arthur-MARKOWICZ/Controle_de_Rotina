@@ -2647,6 +2647,16 @@
             "format" : "date-time",
             "type" : [ "null", "string" ]
           },
+          "githubIssueNumero" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "githubIssueUrl" : {
+            "type" : [ "null", "string" ]
+          },
+          "githubRepo" : {
+            "type" : [ "null", "string" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -2683,7 +2693,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "status", "titulo", "updatedAt" ],
+        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "status", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResponse" : {
@@ -2714,6 +2724,16 @@
               "$ref" : "#/components/schemas/EsperaResumo"
             },
             "type" : "array"
+          },
+          "githubIssueNumero" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "githubIssueUrl" : {
+            "type" : [ "null", "string" ]
+          },
+          "githubRepo" : {
+            "type" : [ "null", "string" ]
           },
           "id" : {
             "format" : "uuid",
@@ -2780,7 +2800,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
+        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResumoResponse" : {

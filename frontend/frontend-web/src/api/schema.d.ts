@@ -2101,6 +2101,10 @@ export interface components {
             duracaoMinutos: number;
             /** Format: date-time */
             finalizadaEm: null | string;
+            /** Format: int32 */
+            githubIssueNumero: number | null;
+            githubIssueUrl: null | string;
+            githubRepo: null | string;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
@@ -2130,6 +2134,10 @@ export interface components {
             /** Format: int32 */
             duracaoMinutos: number;
             esperas: components["schemas"]["EsperaResumo"][];
+            /** Format: int32 */
+            githubIssueNumero: number | null;
+            githubIssueUrl: null | string;
+            githubRepo: null | string;
             /** Format: uuid */
             id: string;
             objetivos: components["schemas"]["ObjetivoResumoResponse"][];

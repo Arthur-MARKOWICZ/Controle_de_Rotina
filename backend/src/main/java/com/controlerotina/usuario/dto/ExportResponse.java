@@ -78,7 +78,10 @@ public record ExportResponse(
             @Nullable Instant finalizadaEm,
             Instant createdAt,
             Instant updatedAt,
-            @Nullable Instant deletedAt
+            @Nullable Instant deletedAt,
+            @Nullable String githubRepo,
+            @Nullable Integer githubIssueNumero,
+            @Nullable String githubIssueUrl
     ) {
     }
 

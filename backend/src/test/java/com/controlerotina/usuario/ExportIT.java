@@ -155,6 +155,33 @@ class ExportIT {
     }
 
     @Test
+    void deveExportarVinculoComIssueGithubInclusiveDeTarefaApagada() {
+        vincular(idsA.get("tarefa"), 12);
+        vincular(idsA.get("tarefaApagada"), 13);
+        vincular(idsB.get("tarefa"), 12);
+
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "tarefas", idsA.get("tarefa")))
+                .containsEntry("githubRepo", "dono/repo")
+                .containsEntry("githubIssueNumero", 12)
+                .containsEntry("githubIssueUrl", "https://github.com/dono/repo/issues/12");
+        assertThat(item(body, "tarefas", idsA.get("tarefaApagada")))
+                .containsEntry("githubIssueNumero", 13)
+                .extractingByKey("deletedAt").isNotNull();
+        assertThat(item(body, "tarefas", idsA.get("subtarefa")))
+                .containsEntry("githubRepo", null)
+                .containsEntry("githubIssueNumero", null)
+                .containsEntry("githubIssueUrl", null);
+        assertThat(ids(body, "tarefas")).doesNotContain(idsB.get("tarefa").toString());
+    }
+
+    private void vincular(UUID tarefaId, int numero) {
+        jdbc.update("update tarefa set github_repo = 'dono/repo', github_issue_numero = ?, github_issue_url = ? where id = ?",
+                numero, "https://github.com/dono/repo/issues/" + numero, tarefaId);
+    }
+
+    @Test
     void contaSemDadosDeveTrazerListasVaziasECapacidadePadrao() {
         String token = cadastrarELogar("vazio-" + UUID.randomUUID() + "@email.com");
         UUID id = UUID.fromString(chamar(HttpMethod.GET, "/me", token).getBody().get("id").toString());

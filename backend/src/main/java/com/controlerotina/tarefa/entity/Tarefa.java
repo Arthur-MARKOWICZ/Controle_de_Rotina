@@ -1,7 +1,9 @@
 package com.controlerotina.tarefa.entity;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,6 +15,9 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "tarefa")
 public class Tarefa {
+
+    private static final Pattern REPO_GITHUB = Pattern.compile("^[a-z0-9._-]+/[a-z0-9._-]+$");
+    private static final String PREFIXO_URL_GITHUB = "https://github.com/";
 
     @Id
     private UUID id;
@@ -60,6 +65,15 @@ public class Tarefa {
 
     @Column(name = "deleted_at")
     private Instant deletedAt;
+
+    @Column(name = "github_repo", length = 140)
+    private String githubRepo;
+
+    @Column(name = "github_issue_numero")
+    private Integer githubIssueNumero;
+
+    @Column(name = "github_issue_url", length = 500)
+    private String githubIssueUrl;
 
     protected Tarefa() {
     }
@@ -147,6 +161,46 @@ public class Tarefa {
     /** Instante em que passou a FINALIZADA; nulo fora desse status ou se finalizada antes do registro existir. */
     public Instant getFinalizadaEm() {
         return finalizadaEm;
+    }
+
+    /** Repositório {@code owner/nome} em minúsculas; nulo sem vínculo com issue. */
+    public String getGithubRepo() {
+        return githubRepo;
+    }
+
+    public Integer getGithubIssueNumero() {
+        return githubIssueNumero;
+    }
+
+    public String getGithubIssueUrl() {
+        return githubIssueUrl;
+    }
+
+    /**
+     * Liga a tarefa a uma issue do GitHub. Único ponto de escrita do vínculo; não há como trocá-lo.
+     * A unicidade por usuário (inclusive com tarefa apagada) é garantida pelo banco.
+     *
+     * @throws IllegalArgumentException repo fora de {@code owner/nome}, número menor que 1 ou URL fora de {@code https://github.com/}
+     * @throws IllegalStateException se a tarefa já está vinculada
+     */
+    public void vincularIssueGithub(String repo, int numero, String url, Instant updatedAt) {
+        if (githubRepo != null) {
+            throw new IllegalStateException("Tarefa já vinculada a uma issue do GitHub.");
+        }
+        String repoNormalizado = repo == null ? null : repo.trim().toLowerCase(Locale.ROOT);
+        if (repoNormalizado == null || !REPO_GITHUB.matcher(repoNormalizado).matches()) {
+            throw new IllegalArgumentException("Repositório GitHub inválido: " + repo);
+        }
+        if (numero < 1) {
+            throw new IllegalArgumentException("Número de issue inválido: " + numero);
+        }
+        if (url == null || !url.startsWith(PREFIXO_URL_GITHUB)) {
+            throw new IllegalArgumentException("URL de issue inválida: " + url);
+        }
+        this.githubRepo = repoNormalizado;
+        this.githubIssueNumero = numero;
+        this.githubIssueUrl = url;
+        this.updatedAt = updatedAt;
     }
 
     public void atualizar(

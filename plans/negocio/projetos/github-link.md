@@ -1,3 +1,5 @@
+> **Substituído (2026-11-25).** Este plano (URL digitada à mão) foi trocado pela integração da issue [#58](https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/issues/58), fatiada nas issues #103 a #108. O vínculo da tarefa agora guarda repo + número + URL e é gravado só pela integração (sem campo manual). Ver `openspec/changes/tarefa-github-issue-vinculo/` (ou o arquivo dela). Não implemente o que está abaixo.
+
 # Feature — Link opcional para GitHub Issue/PR (Projeto e Tarefa)
 
 Issue: [#40](https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/issues/40) (parte GitHub)

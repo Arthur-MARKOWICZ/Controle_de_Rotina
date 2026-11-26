@@ -28,6 +28,7 @@ import {
   type TarefaResponse,
 } from './api/tarefaApi'
 import { formatarDataHora } from './datetime'
+import { IssueGithubLink } from './IssueGithubLink'
 import { TagChipList } from '../tag/TagChip'
 import { formatarPrazoLista } from './listaGrupos'
 import type { VisaoLista } from './listaUrl'
@@ -212,6 +213,7 @@ export function TarefaCard({
             <span className="badge badge--projeto">{tarefa.projetoNome}</span>
           ) : null}
           <TagChipList tags={tarefa.tags} />
+          <IssueGithubLink tarefa={tarefa} />
           {mostrarStatus ? (
             <span className={`badge status-${tarefa.status.toLowerCase()}`}>
               {STATUS_TAREFA_LABEL[tarefa.status]}

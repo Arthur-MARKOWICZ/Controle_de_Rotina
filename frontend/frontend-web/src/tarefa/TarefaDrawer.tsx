@@ -24,6 +24,7 @@ import {
 import { datetimeLocalParaInstant, instantParaDatetimeLocal } from './datetime'
 import { confirmacaoCascataPai } from './cascataConfirmacao'
 import { TarefaForm } from './TarefaForm'
+import { IssueGithubLink } from './IssueGithubLink'
 import { TarefaSubtarefasSection } from './TarefaSubtarefasSection'
 import {
   validarTarefaForm,
@@ -552,6 +553,9 @@ export function TarefaDrawer() {
             {modo === 'editar' && !tarefa ? null : (
               <div className="tarefa-ficha__corpo">
                 <div className="tarefa-ficha__principal">
+                  {tarefa ? (
+                    <IssueGithubLink tarefa={tarefa} className="tarefa-ficha__issue" />
+                  ) : null}
                   <TarefaForm
                     formId={FORM_ID}
                     modo={modo}

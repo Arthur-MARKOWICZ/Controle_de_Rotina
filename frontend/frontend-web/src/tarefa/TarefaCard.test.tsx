@@ -164,4 +164,60 @@ describe('TarefaCard', () => {
 
     expect(onExcluir).toHaveBeenCalledWith(pendente)
   })
+
+  describe('issue do GitHub', () => {
+    const vinculada = tarefaFake({
+      ...pendente,
+      githubRepo: 'dono/repo',
+      githubIssueNumero: 12,
+      githubIssueUrl: 'https://github.com/dono/repo/issues/12',
+    })
+
+    it('mostra link externo seguro para a issue vinculada', async () => {
+      renderCard(vinculada)
+
+      const link = await screen.findByRole('link', { name: /abrir issue dono\/repo#12 no github/i })
+      expect(link).toHaveAttribute('href', 'https://github.com/dono/repo/issues/12')
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(link).toHaveTextContent('Issue #12')
+    })
+
+    it('o link da issue é separado do link do título que abre o drawer', async () => {
+      renderCard(vinculada)
+
+      const titulo = await screen.findByRole('link', { name: /estudar/i })
+      const issue = screen.getByRole('link', { name: /abrir issue/i })
+      expect(titulo).not.toContainElement(issue)
+      expect(titulo.getAttribute('href')).not.toContain('github.com')
+    })
+
+    it('não mostra link quando a tarefa não tem vínculo', async () => {
+      renderCard()
+
+      await screen.findByRole('link', { name: /estudar/i })
+      expect(screen.queryByRole('link', { name: /abrir issue/i })).not.toBeInTheDocument()
+    })
+
+    it('não mostra link para URL javascript: e mantém o resto do card', async () => {
+      renderCard({ ...vinculada, githubIssueUrl: 'javascript:alert(1)' })
+
+      expect(await screen.findByRole('link', { name: /estudar/i })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /abrir issue/i })).not.toBeInTheDocument()
+      expect(screen.queryByText('Issue #12')).not.toBeInTheDocument()
+    })
+
+    it('não mostra link para host diferente do GitHub', async () => {
+      renderCard({ ...vinculada, githubIssueUrl: 'https://evil.example/dono/repo/issues/12' })
+
+      await screen.findByRole('link', { name: /estudar/i })
+      expect(screen.queryByRole('link', { name: /abrir issue/i })).not.toBeInTheDocument()
+    })
+
+    it('mantém o link em tarefa excluída', async () => {
+      renderCard({ ...vinculada, deletada: true, deletedAt: '2026-02-01T10:00:00Z' })
+
+      expect(await screen.findByRole('link', { name: /abrir issue/i })).toBeInTheDocument()
+    })
+  })
 })

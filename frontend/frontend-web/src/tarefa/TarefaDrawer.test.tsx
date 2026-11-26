@@ -1165,4 +1165,67 @@ describe('TarefaDrawer', () => {
       expect(drawer(/editar tarefa/i)).toBeInTheDocument()
     })
   })
+
+  describe('issue do GitHub', () => {
+    const vinculada: TarefaResponse = {
+      ...tarefa,
+      githubRepo: 'dono/repo',
+      githubIssueNumero: 12,
+      githubIssueUrl: 'https://github.com/dono/repo/issues/12',
+    }
+
+    it('mostra o link da issue no detalhe, fora do formulário', async () => {
+      vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue(vinculada)
+      renderApp('/tarefas/t-1')
+
+      await screen.findByDisplayValue('Estudar')
+      const link = within(drawer(/editar tarefa/i)).getByRole('link', {
+        name: /abrir issue dono\/repo#12 no github/i,
+      })
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(link.closest('form')).toBeNull()
+    })
+
+    it('não oferece campo para editar o vínculo', async () => {
+      vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue(vinculada)
+      renderApp('/tarefas/t-1')
+
+      await screen.findByDisplayValue('Estudar')
+      expect(screen.queryByRole('textbox', { name: /issue|github/i })).not.toBeInTheDocument()
+      expect(screen.queryByDisplayValue('https://github.com/dono/repo/issues/12')).not.toBeInTheDocument()
+    })
+
+    it('mantém o link visível com a tarefa excluída', async () => {
+      vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({
+        ...vinculada,
+        deletada: true,
+        deletedAt: '2026-02-01T10:00:00Z',
+      })
+      renderApp('/tarefas/t-1')
+
+      expect(
+        await within(drawer(/editar tarefa/i)).findByText(/esta tarefa está excluída/i),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /abrir issue/i })).toHaveAttribute(
+        'href',
+        'https://github.com/dono/repo/issues/12',
+      )
+    })
+
+    it('não mostra link sem vínculo', async () => {
+      renderApp('/tarefas/t-1')
+
+      await screen.findByDisplayValue('Estudar')
+      expect(screen.queryByRole('link', { name: /abrir issue/i })).not.toBeInTheDocument()
+    })
+
+    it('não mostra link para URL javascript: e carrega o resto', async () => {
+      vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({ ...vinculada, githubIssueUrl: 'javascript:alert(1)' })
+      renderApp('/tarefas/t-1')
+
+      expect(await screen.findByDisplayValue('Estudar')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /abrir issue/i })).not.toBeInTheDocument()
+    })
+  })
 })
