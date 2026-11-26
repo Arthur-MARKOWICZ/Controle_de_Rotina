@@ -45,13 +45,18 @@ public record ExportResponse(
         List<PlanoExport> planos,
         List<BlocoPlanoExport> blocosPlano,
         List<ExecucaoExport> execucoes,
-        List<XpEventoExport> eventosXp
+        List<XpEventoExport> eventosXp,
+        @Nullable GithubInstalacaoExport githubInstalacao
 ) {
 
     public static final int VERSAO_ATUAL = 1;
 
     /** Tipo do item ligado a uma tag ou a um objetivo. */
     public enum TipoItemVinculo { TAREFA, HABITO, PROJETO, DECIDIR }
+
+    /** Conexão com o GitHub App (#104). Sem chave, token nem state. */
+    public record GithubInstalacaoExport(long installationId, String conta, Instant conectadoEm) {
+    }
 
     public record Conta(
             UUID id,

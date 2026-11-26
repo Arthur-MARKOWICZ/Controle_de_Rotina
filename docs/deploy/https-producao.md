@@ -44,6 +44,10 @@ Em **Settings → Environments → production**:
 | `POSTGRES_USER` | Secret | `controle` |
 | `POSTGRES_PASSWORD` | Secret | senha aleatória |
 | `APP_SECURITY_JWT_SECRET` | Secret | ≥ 32 bytes aleatórios |
+| `APP_GITHUB_APP_ID` | Secret | opcional; id do GitHub App (ver "GitHub App" abaixo) |
+| `APP_GITHUB_APP_SLUG` | Secret | opcional; slug do App (`github.com/apps/<slug>`) |
+| `APP_GITHUB_PRIVATE_KEY` | Secret | opcional; chave PKCS#8 numa linha, com `\n` literal |
+| `APP_GITHUB_WEBHOOK_SECRET` | Secret | opcional; só usado a partir do webhook (#107) |
 
 Gere segredos:
 
@@ -88,3 +92,27 @@ curl -fsS -o /dev/null -w "%{http_code}\n" https://gastos.arthurmlopes.systems/
 ```
 
 Os dois devem responder `200`.
+
+## GitHub App (integração opcional)
+
+Sem as variáveis `APP_GITHUB_*` a API sobe normalmente e a página `/perfil/integracoes` mostra o GitHub como indisponível. Para ligar:
+
+1. Em GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**:
+   - **Setup URL**: `https://<DOMINIO>/perfil/integracoes/github/retorno`, com **Redirect on update** marcado.
+   - **Webhook**: desligado (entra com a #107).
+   - **Permissões**: nenhuma de repositório por enquanto (Issues e Metadata entram com a #105 e a #106).
+   - **Where can this GitHub App be installed?**: "Any account", se outras pessoas forem conectar.
+2. Anote o **App ID** e o **slug** (o final de `https://github.com/apps/<slug>`).
+3. Gere uma chave privada (`.pem`). O GitHub entrega em PKCS#1, e a API só aceita PKCS#8. Converta e deixe numa linha só (o deploy recusa quebra de linha):
+
+   ```bash
+   openssl pkcs8 -topk8 -nocrypt -in app.pem -out app-pkcs8.pem
+   awk '{printf "%s\\n", $0}' app-pkcs8.pem   # valor de APP_GITHUB_PRIVATE_KEY
+   ```
+
+   Uma chave em PKCS#1 (ou corrompida) impede a API de subir, com uma mensagem mandando converter.
+4. Cadastre `APP_GITHUB_APP_ID`, `APP_GITHUB_APP_SLUG` e `APP_GITHUB_PRIVATE_KEY` como secrets e rode o deploy. O frontend precisa de rebuild (o `nginx.conf` ganhou `/integracoes`); o workflow já reconstrói as imagens.
+
+Para desenvolvimento, crie um App separado com Setup URL `http://localhost:5173/perfil/integracoes/github/retorno` e coloque as variáveis no `.env`.
+
+Desconectar no app (ou excluir a conta) desinstala o App da conta do GitHub.

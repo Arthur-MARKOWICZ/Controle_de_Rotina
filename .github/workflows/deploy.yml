@@ -204,6 +204,11 @@ jobs:
           POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           APP_SECURITY_JWT_SECRET: ${{ secrets.APP_SECURITY_JWT_SECRET }}
+          # GitHub App (opcional): vazio deixa a integração indisponível.
+          APP_GITHUB_APP_ID: ${{ secrets.APP_GITHUB_APP_ID }}
+          APP_GITHUB_APP_SLUG: ${{ secrets.APP_GITHUB_APP_SLUG }}
+          APP_GITHUB_PRIVATE_KEY: ${{ secrets.APP_GITHUB_PRIVATE_KEY }}
+          APP_GITHUB_WEBHOOK_SECRET: ${{ secrets.APP_GITHUB_WEBHOOK_SECRET }}
         run: |
           set -Eeuo pipefail
           set +x
@@ -226,7 +231,8 @@ jobs:
           case "$POSTGRES_USER" in
             *[!A-Za-z0-9_]*) echo "POSTGRES_USER aceita apenas letras, números e underscore" >&2; exit 1 ;;
           esac
-          for VALUE in "$PUBLIC_APP_URL" "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$APP_SECURITY_JWT_SECRET"; do
+          for VALUE in "$PUBLIC_APP_URL" "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$APP_SECURITY_JWT_SECRET" \
+              "$APP_GITHUB_APP_ID" "$APP_GITHUB_APP_SLUG" "$APP_GITHUB_PRIVATE_KEY" "$APP_GITHUB_WEBHOOK_SECRET"; do
             case "$VALUE" in
               *$'\n'*) echo "Variáveis de produção não podem conter quebra de linha" >&2; exit 1 ;;
             esac
@@ -244,6 +250,10 @@ jobs:
             printf 'export POSTGRES_USER=%q\n' "$POSTGRES_USER"
             printf 'export POSTGRES_PASSWORD=%q\n' "$POSTGRES_PASSWORD"
             printf 'export APP_SECURITY_JWT_SECRET=%q\n' "$APP_SECURITY_JWT_SECRET"
+            printf 'export APP_GITHUB_APP_ID=%q\n' "$APP_GITHUB_APP_ID"
+            printf 'export APP_GITHUB_APP_SLUG=%q\n' "$APP_GITHUB_APP_SLUG"
+            printf 'export APP_GITHUB_PRIVATE_KEY=%q\n' "$APP_GITHUB_PRIVATE_KEY"
+            printf 'export APP_GITHUB_WEBHOOK_SECRET=%q\n' "$APP_GITHUB_WEBHOOK_SECRET"
             cat <<'REMOTE_SCRIPT'
             set -Eeuo pipefail
             set +x

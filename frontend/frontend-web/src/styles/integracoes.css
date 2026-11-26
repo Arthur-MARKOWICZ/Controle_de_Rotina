@@ -1,0 +1,41 @@
+/* /perfil/integracoes: um card por serviço externo. */
+.integracoes-page {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 48rem;
+}
+
+.integracoes-lista {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.integracao-card {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.integracao-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.integracao-card__titulo {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.integracao-card__descricao,
+.integracao-card__status {
+  margin: 0;
+}
+
+.integracao-card__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

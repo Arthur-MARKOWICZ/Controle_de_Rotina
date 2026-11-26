@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,13 +27,16 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final CapacidadeSemanalService capacidadeSemanalService;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
             CapacidadeSemanalService capacidadeSemanalService,
-            Clock clock
+            Clock clock,
+            ApplicationEventPublisher eventos
     ) {
+        this.eventos = eventos;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.capacidadeSemanalService = capacidadeSemanalService;
@@ -120,6 +124,7 @@ public class UsuarioService {
                 || !passwordEncoder.matches(senhaAtual, usuario.getSenhaHash())) {
             throw new CredenciaisInvalidasException();
         }
+        eventos.publishEvent(new ContaExcluindoEvent(usuarioId));
         if (usuarioRepository.excluirPorId(usuarioId) == 0) {
             throw new CredenciaisInvalidasException();
         }

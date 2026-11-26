@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,6 +48,7 @@ class UsuarioServiceTest {
     CapacidadeSemanalService capacidadeSemanalService;
 
     private UsuarioService usuarioService;
+    private final List<Object> eventos = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -53,7 +56,8 @@ class UsuarioServiceTest {
                 usuarioRepository,
                 passwordEncoder,
                 capacidadeSemanalService,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                eventos::add
         );
     }
 
@@ -193,6 +197,7 @@ class UsuarioServiceTest {
         usuarioService.excluirConta(ID_EXCLUSAO, new ExcluirContaRequest("Senha@123"));
 
         verify(usuarioRepository).excluirPorId(ID_EXCLUSAO);
+        assertThat(eventos).containsExactly(new ContaExcluindoEvent(ID_EXCLUSAO));
     }
 
     @Test
@@ -203,6 +208,7 @@ class UsuarioServiceTest {
         assertThatThrownBy(() -> usuarioService.excluirConta(ID_EXCLUSAO, new ExcluirContaRequest("errada")))
                 .isInstanceOf(CredenciaisInvalidasException.class);
         verify(usuarioRepository, never()).excluirPorId(any());
+        assertThat(eventos).isEmpty();
     }
 
     @Test

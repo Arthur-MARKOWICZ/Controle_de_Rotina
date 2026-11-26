@@ -1,5 +1,6 @@
-import { DownloadSimpleIcon, LightningIcon, SignOutIcon, TrashIcon } from '@phosphor-icons/react'
+import { DownloadSimpleIcon, LightningIcon, PlugsConnectedIcon, SignOutIcon, TrashIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
@@ -394,6 +395,17 @@ export function PerfilPage() {
 
             <section className="card perfil-card perfil-card--aparencia">
               <ThemePreferenceField />
+            </section>
+
+            <section className="card perfil-card" aria-labelledby="perfil-integracoes-titulo">
+              <h2 id="perfil-integracoes-titulo" className="perfil-card__titulo">
+                Integrações
+              </h2>
+              <p className="perfil-card__descricao">Conecte o app a outros serviços, como o GitHub.</p>
+              <Link to="/perfil/integracoes" className="btn btn--secondary">
+                <PlugsConnectedIcon aria-hidden />
+                Integrações
+              </Link>
             </section>
 
             <SeusDados />

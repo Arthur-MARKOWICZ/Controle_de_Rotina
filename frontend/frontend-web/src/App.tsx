@@ -12,6 +12,8 @@ import { DecidirPage } from './decidir/pages/DecidirPage'
 import { HabitoDrawer } from './habito/HabitoDrawer'
 import { HabitosPage } from './habito/pages/HabitosPage'
 import { HistoricoPage } from './historico/pages/HistoricoPage'
+import { GithubRetornoPage } from './integracao/GithubRetornoPage'
+import { IntegracoesPage } from './integracao/IntegracoesPage'
 import { AppShell } from './layout/AppShell'
 import { DocumentTitle } from './layout/DocumentTitle'
 import { ObjetivoDrawer } from './objetivo/ObjetivoDrawer'
@@ -46,6 +48,8 @@ export default function App() {
               <Route path="/" element={<Navigate to="/tarefas" replace />} />
               <Route path="/plano" element={<HomePage />} />
               <Route path="/perfil" element={<PerfilPage />} />
+              <Route path="/perfil/integracoes" element={<IntegracoesPage />} />
+              <Route path="/perfil/integracoes/github/retorno" element={<GithubRetornoPage />} />
               <Route path="/tarefas" element={<TarefasPage />}>
                 <Route path="nova" element={<TarefaDrawer />} />
                 <Route path=":id" element={<TarefaDrawer />} />
