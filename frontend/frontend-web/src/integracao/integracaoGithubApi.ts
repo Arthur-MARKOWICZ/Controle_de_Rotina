@@ -5,6 +5,7 @@ import { apiFetch, readApiJson } from '../auth/session/apiClient'
 type Schemas = components['schemas']
 
 export type StatusIntegracaoGithub = Schemas['StatusIntegracaoGithubResponse']
+export type RepositorioGithub = Schemas['RepositorioGithubResponse']
 
 const BASE = '/integracoes/github'
 
@@ -15,6 +16,15 @@ export async function buscarStatusGithub(): Promise<StatusIntegracaoGithub> {
     throw await lerErroApi(response, 'Não foi possível carregar a integração com o GitHub.')
   }
   return readApiJson<StatusIntegracaoGithub>(response)
+}
+
+/** `GET /integracoes/github/repositorios`: repositórios que a instalação do usuário acessa. */
+export async function listarRepositoriosGithub(): Promise<RepositorioGithub[]> {
+  const response = await apiFetch(`${BASE}/repositorios`)
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível carregar os repositórios do GitHub.')
+  }
+  return readApiJson<RepositorioGithub[]>(response)
 }
 
 /** `GET /integracoes/github/instalar`: URL da instalação do App no GitHub, com `state` assinado. */

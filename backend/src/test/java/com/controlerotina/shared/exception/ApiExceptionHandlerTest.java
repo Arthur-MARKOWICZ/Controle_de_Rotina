@@ -67,6 +67,16 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void deveMapearUkProjetoGithubRepoPara409SemProjetoId() {
+        ProblemDetail problem = handler.handleDataIntegrity(
+                new DataIntegrityViolationException("violates unique constraint \"uk_projeto_github_repo\""));
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getTitle()).isEqualTo("Repositório já ligado a outro projeto");
+        assertThat(problem.getProperties() == null || !problem.getProperties().containsKey("projetoId")).isTrue();
+    }
+
+    @Test
     void deveMapearUkPlanoUsuarioDataVersaoPara409() {
         ProblemDetail problem = handler.handleDataIntegrity(
                 new DataIntegrityViolationException("violates unique constraint \"uk_plano_usuario_data_versao\""));

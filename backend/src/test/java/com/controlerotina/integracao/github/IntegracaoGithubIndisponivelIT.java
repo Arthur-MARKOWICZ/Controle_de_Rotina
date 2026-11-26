@@ -105,6 +105,47 @@ class IntegracaoGithubIndisponivelIT {
                 .isZero();
     }
 
+    @Test
+    void listarRepositoriosDeveDar503() {
+        ResponseEntity<Map> response = chamar(HttpMethod.GET, "/integracoes/github/repositorios", null);
+
+        assertThat(response.getStatusCode()).isEqualTo(SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).containsEntry("title", "Integração com GitHub indisponível");
+    }
+
+    @Test
+    void ligarRepoAoProjetoDeveDar503SemAlterarOProjeto() {
+        UUID projeto = projetoComRepo(null, null);
+
+        ResponseEntity<Map> response = chamar(HttpMethod.PATCH, "/projetos/" + projeto, Map.of("githubRepoId", 10));
+
+        assertThat(response.getStatusCode()).isEqualTo(SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).containsEntry("title", "Integração com GitHub indisponível");
+        assertThat(jdbc.queryForObject("SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projeto)).isNull();
+    }
+
+    @Test
+    void desligarRepoDoProjetoDeveFuncionarComIntegracaoIndisponivel() {
+        UUID projeto = projetoComRepo(10L, "dono/app");
+        Map<String, Object> corpo = new java.util.HashMap<>();
+        corpo.put("githubRepoId", null);
+
+        ResponseEntity<Map> response = chamar(HttpMethod.PATCH, "/projetos/" + projeto, corpo);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody()).containsEntry("githubRepoId", null).containsEntry("githubRepo", null);
+        assertThat(jdbc.queryForObject("SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projeto)).isNull();
+    }
+
+    private UUID projetoComRepo(Long repoId, String repo) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO projeto (id, usuario_id, nome, status, created_at, updated_at, github_repo_id, github_repo)
+                VALUES (?, ?, 'P', 'ATIVO', now(), now(), ?, ?)
+                """, id, usuario, repoId, repo);
+        return id;
+    }
+
     private ResponseEntity<Map> chamar(HttpMethod method, String path, Object corpo) {
         return restTemplate.exchange(path, method, new HttpEntity<>(corpo, headers(token)), Map.class);
     }

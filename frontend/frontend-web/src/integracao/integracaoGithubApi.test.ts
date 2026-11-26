@@ -6,6 +6,7 @@ import {
   buscarStatusGithub,
   confirmarInstalacaoGithub,
   desconectarGithub,
+  listarRepositoriosGithub,
   pedirUrlInstalacaoGithub,
 } from './integracaoGithubApi'
 
@@ -118,5 +119,62 @@ describe('integracaoGithubApi', () => {
       new Response('não-é-json', { status: 200, headers: { 'Content-Type': 'application/json' } }),
     )
     await expect(pedirUrlInstalacaoGithub()).rejects.toMatchObject({ message: 'Resposta inválida da API (não é JSON).' })
+  })
+
+  describe('listarRepositoriosGithub', () => {
+    it('2xx: lista os repositórios em GET /integracoes/github/repositorios', async () => {
+      const repos = [{ id: 10, nome: 'dono/app', privado: true }]
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json(repos))
+
+      await expect(listarRepositoriosGithub()).resolves.toEqual(repos)
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/github/repositorios')
+    })
+
+    it('400: propaga o title', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Dados inválidos' }, 400))
+
+      await expect(listarRepositoriosGithub()).rejects.toMatchObject({ status: 400, title: 'Dados inválidos' })
+    })
+
+    it('401: propaga quando o refresh falhou', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Não autorizado' }, 401))
+
+      await expect(listarRepositoriosGithub()).rejects.toMatchObject({ status: 401 })
+    })
+
+    it('404: usa o fallback quando o corpo é vazio', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({}, 404))
+
+      await expect(listarRepositoriosGithub()).rejects.toMatchObject({
+        status: 404,
+        message: 'Não foi possível carregar os repositórios do GitHub.',
+      })
+    })
+
+    it('409: propaga GitHub não conectado', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'GitHub não conectado' }, 409))
+
+      await expect(listarRepositoriosGithub()).rejects.toMatchObject({ status: 409, title: 'GitHub não conectado' })
+    })
+
+    it('500/timeout: propaga erro e falha de rede', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json({ title: 'Erro interno' }, 500))
+      await expect(listarRepositoriosGithub()).rejects.toMatchObject({ status: 500 })
+
+      vi.mocked(apiClient.apiFetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await expect(listarRepositoriosGithub()).rejects.toBeInstanceOf(TypeError)
+    })
+
+    it('HTML do proxy e JSON inválido viram ApiError', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(listarRepositoriosGithub()).rejects.toBeInstanceOf(ApiError)
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('não-é-json', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      )
+      await expect(listarRepositoriosGithub()).rejects.toMatchObject({ message: 'Resposta inválida da API (não é JSON).' })
+    })
   })
 })

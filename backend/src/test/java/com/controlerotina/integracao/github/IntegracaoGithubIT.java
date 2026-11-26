@@ -419,7 +419,235 @@ class IntegracaoGithubIT {
         GITHUB.verify();
     }
 
+    // ---------- repositórios da instalação (#105) ----------
+
+    @Test
+    void deveListarRepositoriosDaInstalacao() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarToken(installation);
+        esperarPaginaRepos(1, "{\"total_count\":2,\"repositories\":["
+                + "{\"id\":10,\"full_name\":\"Dono/App\",\"private\":true},"
+                + "{\"id\":11,\"full_name\":\"dono/site\",\"private\":false}]}");
+
+        ResponseEntity<List> response = restTemplate.exchange("/integracoes/github/repositorios", HttpMethod.GET,
+                new HttpEntity<>(null, headers(tokenA)), List.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody()).containsExactly(
+                Map.of("id", 10, "nome", "dono/app", "privado", true),
+                Map.of("id", 11, "nome", "dono/site", "privado", false));
+        GITHUB.verify();
+    }
+
+    @Test
+    void deveListarRepositoriosDeVariasPaginas() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarToken(installation);
+        esperarPaginaRepos(1, paginaDeIds(150, 1, 100));
+        esperarPaginaRepos(2, paginaDeIds(150, 101, 150));
+
+        ResponseEntity<List> response = restTemplate.exchange("/integracoes/github/repositorios", HttpMethod.GET,
+                new HttpEntity<>(null, headers(tokenA)), List.class);
+
+        assertThat(response.getBody()).hasSize(150);
+        GITHUB.verify();
+    }
+
+    @Test
+    void instalacaoSemRepositoriosDeveDevolverListaVazia() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarToken(installation);
+        esperarPaginaRepos(1, "{\"total_count\":0,\"repositories\":[]}");
+
+        ResponseEntity<List> response = restTemplate.exchange("/integracoes/github/repositorios", HttpMethod.GET,
+                new HttpEntity<>(null, headers(tokenA)), List.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody()).isEmpty();
+    }
+
+    @Test
+    void cadaUsuarioDeveVerOsReposDaPropriaInstalacao() {
+        long instA = novaInstalacao();
+        long instB = novaInstalacao();
+        conectarDireto(usuarioA, instA);
+        conectarDireto(usuarioB, instB);
+        esperarToken(instA);
+        esperarPaginaReposComToken(1, "ghs_" + instA,
+                "{\"total_count\":1,\"repositories\":[{\"id\":20,\"full_name\":\"a/um\",\"private\":false}]}");
+
+        ResponseEntity<List> response = restTemplate.exchange("/integracoes/github/repositorios", HttpMethod.GET,
+                new HttpEntity<>(null, headers(tokenA)), List.class);
+
+        assertThat(response.getBody()).containsExactly(Map.of("id", 20, "nome", "a/um", "privado", false));
+        GITHUB.verify();
+    }
+
+    @Test
+    void listarSemContaConectadaDeveDar409() {
+        ResponseEntity<Map> response = chamar(HttpMethod.GET, "/integracoes/github/repositorios", tokenA, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(response.getBody()).containsEntry("title", "GitHub não conectado");
+        GITHUB.verify();
+    }
+
+    @Test
+    void githubForaDoArAoListarDeveDar502() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarToken(installation);
+        GITHUB.expect(requestTo(API + "/installation/repositories?per_page=100&page=1"))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        ResponseEntity<Map> response = chamar(HttpMethod.GET, "/integracoes/github/repositorios", tokenA, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_GATEWAY);
+        assertThat(response.getBody()).containsEntry("title", "GitHub indisponível");
+    }
+
+    @Test
+    void listarSemTokenDeveDar401() {
+        assertThat(chamar(HttpMethod.GET, "/integracoes/github/repositorios", null, null).getStatusCode())
+                .isEqualTo(UNAUTHORIZED);
+    }
+
+    // ---------- desconectar desliga os repos dos projetos (#105) ----------
+
+    @Test
+    void desconectarDeveDesligarReposDeTodosOsProjetosInclusiveArquivados() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        UUID ativo = projetoComRepo(usuarioA, "ATIVO", 10L, "dono/app");
+        UUID arquivado = projetoComRepo(usuarioA, "ARQUIVADO", 11L, "dono/velho");
+        esperarDesinstalacao(installation, HttpStatus.NO_CONTENT);
+
+        assertThat(chamar(HttpMethod.DELETE, "/integracoes/github", tokenA, null).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(repoIdDoProjeto(ativo)).isNull();
+        assertThat(repoIdDoProjeto(arquivado)).isNull();
+        assertThat(vinculos(usuarioA)).isZero();
+    }
+
+    @Test
+    void desconectarInstalacaoJaRemovidaDeveDesligarReposTambem() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        UUID projeto = projetoComRepo(usuarioA, "ATIVO", 10L, "dono/app");
+        esperarDesinstalacao(installation, HttpStatus.NOT_FOUND);
+
+        assertThat(chamar(HttpMethod.DELETE, "/integracoes/github", tokenA, null).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(repoIdDoProjeto(projeto)).isNull();
+    }
+
+    @Test
+    void desconectarNaoDeveMexerNosProjetosDeOutroUsuario() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        conectarDireto(usuarioB, novaInstalacao());
+        UUID doB = projetoComRepo(usuarioB, "ATIVO", 10L, "dono/app");
+        esperarDesinstalacao(installation, HttpStatus.NO_CONTENT);
+
+        chamar(HttpMethod.DELETE, "/integracoes/github", tokenA, null);
+
+        assertThat(repoIdDoProjeto(doB)).isEqualTo(10L);
+    }
+
+    @Test
+    void desconectarSemProjetosLigadosDeveDar204() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        UUID semRepo = projetoComRepo(usuarioA, "ATIVO", null, null);
+        esperarDesinstalacao(installation, HttpStatus.NO_CONTENT);
+
+        assertThat(chamar(HttpMethod.DELETE, "/integracoes/github", tokenA, null).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(repoIdDoProjeto(semRepo)).isNull();
+    }
+
+    @Test
+    void githubFalhandoAoDesconectarDeveManterReposDosProjetos() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        UUID projeto = projetoComRepo(usuarioA, "ATIVO", 10L, "dono/app");
+        esperarDesinstalacao(installation, HttpStatus.INTERNAL_SERVER_ERROR);
+
+        ResponseEntity<Map> response = chamar(HttpMethod.DELETE, "/integracoes/github", tokenA, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_GATEWAY);
+        assertThat(response.getBody()).containsEntry("title", "GitHub indisponível");
+        assertThat(repoIdDoProjeto(projeto)).isEqualTo(10L);
+        assertThat(vinculos(usuarioA)).isEqualTo(1);
+    }
+
+    @Test
+    void desconectarSemConexaoNaoDeveMexerNosProjetos() {
+        UUID projeto = projetoComRepo(usuarioA, "ATIVO", 10L, "dono/app");
+
+        ResponseEntity<Map> response = chamar(HttpMethod.DELETE, "/integracoes/github", tokenA, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(NOT_FOUND);
+        assertThat(response.getBody()).containsEntry("title", "Conta GitHub não conectada");
+        assertThat(repoIdDoProjeto(projeto)).isEqualTo(10L);
+    }
+
     // ---------- apoio ----------
+
+    private void conectarDireto(UUID usuario, long installation) {
+        jdbc.update("INSERT INTO github_instalacao (id, usuario_id, installation_id, conta, created_at) VALUES (?, ?, ?, 'fulano', now())",
+                UUID.randomUUID(), usuario, installation);
+    }
+
+    private void esperarToken(long installation) {
+        GITHUB.expect(requestTo(API + "/app/installations/" + installation + "/access_tokens"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"token\":\"ghs_" + installation + "\",\"expires_at\":\"2026-11-26T04:00:00Z\"}",
+                        MediaType.APPLICATION_JSON));
+    }
+
+    private void esperarPaginaRepos(int pagina, String corpo) {
+        GITHUB.expect(requestTo(API + "/installation/repositories?per_page=100&page=" + pagina))
+                .andRespond(withSuccess(corpo, MediaType.APPLICATION_JSON));
+    }
+
+    private void esperarPaginaReposComToken(int pagina, String token, String corpo) {
+        GITHUB.expect(requestTo(API + "/installation/repositories?per_page=100&page=" + pagina))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.header("Authorization", "Bearer " + token))
+                .andRespond(withSuccess(corpo, MediaType.APPLICATION_JSON));
+    }
+
+    private static String paginaDeIds(int total, int de, int ate) {
+        StringBuilder repos = new StringBuilder();
+        for (int i = de; i <= ate; i++) {
+            if (i > de) {
+                repos.append(',');
+            }
+            repos.append("{\"id\":").append(i).append(",\"full_name\":\"dono/r").append(i).append("\",\"private\":false}");
+        }
+        return "{\"total_count\":" + total + ",\"repositories\":[" + repos + "]}";
+    }
+
+    private void esperarDesinstalacao(long installation, HttpStatus status) {
+        GITHUB.expect(requestTo(API + "/app/installations/" + installation))
+                .andExpect(method(HttpMethod.DELETE))
+                .andRespond(withStatus(status));
+    }
+
+    private UUID projetoComRepo(UUID usuario, String status, Long repoId, String repo) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO projeto (id, usuario_id, nome, status, created_at, updated_at, github_repo_id, github_repo)
+                VALUES (?, ?, 'P', ?, now(), now(), ?, ?)
+                """, id, usuario, status, repoId, repo);
+        return id;
+    }
+
+    private Long repoIdDoProjeto(UUID projeto) {
+        return jdbc.queryForObject("SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projeto);
+    }
 
     private void conectar(String token, long installation, String conta) {
         esperarInstalacao(installation, conta);

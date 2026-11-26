@@ -14,9 +14,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.controlerotina.decidir.repository.ItemDecidirRepository;
+import com.controlerotina.integracao.github.client.RepoGithub;
+import com.controlerotina.integracao.github.service.RepositorioGithubService;
 import com.controlerotina.pendencia.dto.EsperasDeOrigem;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
 import com.controlerotina.pendencia.service.EsperaService;
@@ -32,6 +36,7 @@ import com.controlerotina.objetivo.service.ObjetivoVinculoService;
 import com.controlerotina.shared.exception.ProjetoJaArquivadoException;
 import com.controlerotina.shared.exception.ProjetoJaAtivoException;
 import com.controlerotina.shared.exception.ProjetoNaoEncontradoException;
+import com.controlerotina.shared.exception.RepositorioJaLigadoException;
 import com.controlerotina.shared.ordem.Reordenacao;
 import com.controlerotina.tag.dto.TagResumoResponse;
 import com.controlerotina.tag.service.TagVinculoService;
@@ -44,6 +49,9 @@ public class ProjetoService {
     private final ObjetivoVinculoService objetivoVinculoService;
     private final ItemDecidirRepository itemDecidirRepository;
     private final EsperaService esperaService;
+    private final RepositorioGithubService repositorioGithubService;
+    private final TransactionTemplate leitura;
+    private final TransactionTemplate escrita;
     private final Clock clock;
 
     public ProjetoService(
@@ -52,6 +60,8 @@ public class ProjetoService {
             ObjetivoVinculoService objetivoVinculoService,
             ItemDecidirRepository itemDecidirRepository,
             EsperaService esperaService,
+            RepositorioGithubService repositorioGithubService,
+            PlatformTransactionManager transactionManager,
             Clock clock
     ) {
         this.projetoRepository = projetoRepository;
@@ -59,6 +69,10 @@ public class ProjetoService {
         this.objetivoVinculoService = objetivoVinculoService;
         this.itemDecidirRepository = itemDecidirRepository;
         this.esperaService = esperaService;
+        this.repositorioGithubService = repositorioGithubService;
+        this.leitura = new TransactionTemplate(transactionManager);
+        this.leitura.setReadOnly(true);
+        this.escrita = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
 
@@ -155,10 +169,43 @@ public class ProjetoService {
         );
     }
 
-    @Transactional
+    /**
+     * Leitura → GitHub → escrita: o repo pedido é confirmado com o GitHub fora de transação, e só então
+     * nome, descrição, vínculos e repo são gravados juntos. Erro do GitHub não deixa nada pela metade.
+     */
     public ProjetoResponse atualizar(UUID usuarioId, UUID id, AtualizarProjetoRequest request) {
+        RepoGithub repoResolvido = null;
+        Long repoPedido = request.githubRepoIdPresente() ? request.githubRepoId() : null;
+        if (repoPedido != null) {
+            Long repoAtual = leitura.execute(status -> buscarDoUsuario(usuarioId, id).getGithubRepoId());
+            if (!repoPedido.equals(repoAtual)) {
+                repoResolvido = repositorioGithubService.resolver(usuarioId, repoPedido);
+            }
+        }
+        RepoGithub resolvido = repoResolvido;
+        return escrita.execute(status -> gravarAtualizacao(usuarioId, id, request, resolvido));
+    }
+
+    private ProjetoResponse gravarAtualizacao(
+            UUID usuarioId, UUID id, AtualizarProjetoRequest request, RepoGithub repoResolvido) {
         Projeto projeto = buscarDoUsuario(usuarioId, id);
-        projeto.atualizar(request.nome(), request.descricao(), clock.instant());
+        Instant agora = clock.instant();
+        if (request.githubRepoIdPresente()) {
+            if (request.githubRepoId() == null) {
+                if (projeto.getGithubRepoId() != null) {
+                    projeto.desligarRepoGithub(agora);
+                }
+            } else if (repoResolvido != null) {
+                projetoRepository.findByUsuarioIdAndGithubRepoId(usuarioId, repoResolvido.id())
+                        .filter(outro -> !outro.getId().equals(projeto.getId()))
+                        .ifPresent(outro -> {
+                            throw new RepositorioJaLigadoException(outro.getId());
+                        });
+                projeto.ligarRepoGithub(repoResolvido.id(), repoResolvido.nome(), agora);
+                projetoRepository.saveAndFlush(projeto);
+            }
+        }
+        projeto.atualizar(request.nome(), request.descricao(), agora);
         List<TagResumoResponse> tags = request.tagIdsPresente()
                 ? tagVinculoService.substituirTagsProjeto(usuarioId, projeto.getId(), request.tagIds())
                 : tagVinculoService.listarTagsProjeto(projeto.getId());

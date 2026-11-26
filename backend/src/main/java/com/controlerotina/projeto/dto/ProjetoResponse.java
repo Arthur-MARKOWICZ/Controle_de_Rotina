@@ -24,7 +24,9 @@ public record ProjetoResponse(
         Instant updatedAt,
         List<EsperaResumo> esperas,
         boolean bloqueada,
-        List<ObjetivoResumoResponse> objetivos
+        List<ObjetivoResumoResponse> objetivos,
+        @Nullable Long githubRepoId,
+        @Nullable String githubRepo
 ) {
     public static ProjetoResponse from(Projeto projeto) {
         return from(projeto, List.of(), null);
@@ -71,7 +73,9 @@ public record ProjetoResponse(
                 projeto.getUpdatedAt(),
                 esperasSafe,
                 bloqueada,
-                objetivosSafe
+                objetivosSafe,
+                projeto.getGithubRepoId(),
+                projeto.getGithubRepo()
         );
     }
 }

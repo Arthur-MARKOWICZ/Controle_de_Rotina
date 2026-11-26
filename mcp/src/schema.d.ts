@@ -564,6 +564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/integracoes/github/repositorios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["repositorios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -1232,6 +1248,8 @@ export interface components {
         };
         AtualizarProjetoRequest: {
             descricao?: string;
+            /** Format: int64 */
+            githubRepoId?: number | null;
             nome?: string;
             objetivoIds?: string[] | null;
             tagIds?: string[] | null;
@@ -2016,6 +2034,9 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             descricao: null | string;
+            githubRepo: null | string;
+            /** Format: int64 */
+            githubRepoId: number | null;
             /** Format: uuid */
             id: string;
             nome: string;
@@ -2032,6 +2053,9 @@ export interface components {
             createdAt: string;
             descricao: null | string;
             esperas: components["schemas"]["EsperaResumo"][];
+            githubRepo: null | string;
+            /** Format: int64 */
+            githubRepoId: number | null;
             /** Format: uuid */
             id: string;
             nome: string;
@@ -2079,6 +2103,12 @@ export interface components {
         };
         ReordenarRequest: {
             ids: string[];
+        };
+        RepositorioGithubResponse: {
+            /** Format: int64 */
+            id: number;
+            nome: string;
+            privado: boolean;
         };
         ReservaProjetoExport: {
             /** Format: date-time */
@@ -3416,6 +3446,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UrlInstalacaoGithubResponse"];
+                };
+            };
+        };
+    };
+    repositorios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepositorioGithubResponse"][];
                 };
             };
         };

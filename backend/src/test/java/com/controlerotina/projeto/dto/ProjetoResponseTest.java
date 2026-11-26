@@ -28,6 +28,25 @@ class ProjetoResponseTest {
         assertThat(response.objetivos()).isEmpty();
     }
 
+    @Test
+    void projetoComRepoDeveExporIdENome() {
+        Projeto projeto = projeto();
+        projeto.ligarRepoGithub(10L, "dono/app", Instant.parse("2026-11-26T12:00:00Z"));
+
+        ProjetoResponse response = ProjetoResponse.from(projeto);
+
+        assertThat(response.githubRepoId()).isEqualTo(10L);
+        assertThat(response.githubRepo()).isEqualTo("dono/app");
+    }
+
+    @Test
+    void projetoSemRepoDeveTrazerCamposNulos() {
+        ProjetoResponse response = ProjetoResponse.from(projeto());
+
+        assertThat(response.githubRepoId()).isNull();
+        assertThat(response.githubRepo()).isNull();
+    }
+
     private static Projeto projeto() {
         Instant agora = Instant.parse("2026-11-12T12:00:00Z");
         return new Projeto(

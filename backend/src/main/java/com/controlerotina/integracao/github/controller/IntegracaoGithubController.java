@@ -1,5 +1,6 @@
 package com.controlerotina.integracao.github.controller;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -13,9 +14,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.controlerotina.integracao.github.dto.ConfirmarInstalacaoGithubRequest;
+import com.controlerotina.integracao.github.dto.RepositorioGithubResponse;
 import com.controlerotina.integracao.github.dto.StatusIntegracaoGithubResponse;
 import com.controlerotina.integracao.github.dto.UrlInstalacaoGithubResponse;
 import com.controlerotina.integracao.github.service.IntegracaoGithubService;
+import com.controlerotina.integracao.github.service.RepositorioGithubService;
 
 import jakarta.validation.Valid;
 
@@ -24,9 +27,11 @@ import jakarta.validation.Valid;
 public class IntegracaoGithubController {
 
     private final IntegracaoGithubService service;
+    private final RepositorioGithubService repositorioService;
 
-    public IntegracaoGithubController(IntegracaoGithubService service) {
+    public IntegracaoGithubController(IntegracaoGithubService service, RepositorioGithubService repositorioService) {
         this.service = service;
+        this.repositorioService = repositorioService;
     }
 
     @GetMapping
@@ -37,6 +42,11 @@ public class IntegracaoGithubController {
     @GetMapping("/instalar")
     public UrlInstalacaoGithubResponse instalar(@AuthenticationPrincipal UUID usuarioId) {
         return service.urlInstalacao(usuarioId);
+    }
+
+    @GetMapping("/repositorios")
+    public List<RepositorioGithubResponse> repositorios(@AuthenticationPrincipal UUID usuarioId) {
+        return repositorioService.listar(usuarioId).stream().map(RepositorioGithubResponse::de).toList();
     }
 
     @PostMapping("/instalacoes")

@@ -24,6 +24,10 @@ export type ProjetoResponse = {
   bloqueada?: boolean
   /** Posição manual na lista. Ausente em payloads antigos. */
   ordem?: number
+  /** Id global do repo do GitHub ligado ao projeto; `null` sem repo, ausente em payloads antigos. */
+  githubRepoId?: number | null
+  /** `dono/repo` em minúsculas; vem junto com `githubRepoId`. */
+  githubRepo?: string | null
 }
 
 export type PageProjeto = Pagina<ProjetoResponse>
@@ -47,6 +51,8 @@ export type AtualizarProjetoRequest = {
   descricao?: string | null
   tagIds?: string[]
   objetivoIds?: string[]
+  /** Ausente não mexe; `null` desliga; número liga (id vindo da listagem de repos). */
+  githubRepoId?: number | null
 }
 
 function appendAll(params: URLSearchParams, key: string, values?: string[]) {

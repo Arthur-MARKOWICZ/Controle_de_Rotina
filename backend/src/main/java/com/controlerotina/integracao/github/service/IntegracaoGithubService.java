@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.controlerotina.integracao.IntegracaoStateService;
 import com.controlerotina.integracao.github.GithubAppProperties;
@@ -16,6 +18,7 @@ import com.controlerotina.integracao.github.dto.StatusIntegracaoGithubResponse;
 import com.controlerotina.integracao.github.dto.UrlInstalacaoGithubResponse;
 import com.controlerotina.integracao.github.entity.GithubInstalacao;
 import com.controlerotina.integracao.github.repository.GithubInstalacaoRepository;
+import com.controlerotina.projeto.repository.ProjetoRepository;
 import com.controlerotina.shared.exception.ContaGithubJaConectadaException;
 import com.controlerotina.shared.exception.ContaGithubNaoConectadaException;
 import com.controlerotina.shared.exception.InstalacaoGithubJaConectadaException;
@@ -36,6 +39,8 @@ public class IntegracaoGithubService {
     private final GithubAppClient client;
     private final GithubAppProperties properties;
     private final IntegracaoStateService stateService;
+    private final ProjetoRepository projetoRepository;
+    private final TransactionTemplate escrita;
     private final Clock clock;
 
     public IntegracaoGithubService(
@@ -43,12 +48,16 @@ public class IntegracaoGithubService {
             GithubAppClient client,
             GithubAppProperties properties,
             IntegracaoStateService stateService,
+            ProjetoRepository projetoRepository,
+            PlatformTransactionManager transactionManager,
             Clock clock
     ) {
         this.repository = repository;
         this.client = client;
         this.properties = properties;
         this.stateService = stateService;
+        this.projetoRepository = projetoRepository;
+        this.escrita = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
 
@@ -86,13 +95,19 @@ public class IntegracaoGithubService {
         return StatusIntegracaoGithubResponse.de(true, salva);
     }
 
-    /** Desinstala no GitHub e só então apaga o vínculo; falha do GitHub mantém o vínculo. */
+    /**
+     * Desinstala no GitHub e só então, numa transação, desliga o repo de todos os projetos do usuário e
+     * apaga o vínculo. Falha do GitHub mantém vínculo e repos.
+     */
     public void desconectar(UUID usuarioId) {
         GithubInstalacao instalacao = repository.findByUsuarioId(usuarioId)
                 .orElseThrow(ContaGithubNaoConectadaException::new);
         exigirDisponivel();
         client.desinstalar(instalacao.getInstallationId());
-        repository.delete(instalacao);
+        escrita.executeWithoutResult(status -> {
+            projetoRepository.desligarReposGithub(usuarioId, clock.instant());
+            repository.delete(instalacao);
+        });
     }
 
     private void exigirDisponivel() {

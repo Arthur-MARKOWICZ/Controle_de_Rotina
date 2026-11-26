@@ -182,6 +182,36 @@ class ExportIT {
     }
 
     @Test
+    void deveExportarRepoDoProjetoInclusiveArquivadoSemToken() {
+        ligarRepo(idsA.get("projeto"), 10L, "dono/app");
+        ligarRepo(idsA.get("projetoArquivado"), 11L, "dono/velho");
+        ligarRepo(idsB.get("projeto"), 10L, "dono/app");
+
+        ResponseEntity<String> bruto = restTemplate.exchange(
+                "/me/export", HttpMethod.GET, new HttpEntity<>(bearer(accessToken)), String.class);
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "projetos", idsA.get("projeto")))
+                .containsEntry("githubRepoId", 10).containsEntry("githubRepo", "dono/app");
+        assertThat(item(body, "projetos", idsA.get("projetoArquivado")))
+                .containsEntry("status", "ARQUIVADO").containsEntry("githubRepoId", 11);
+        assertThat(ids(body, "projetos")).doesNotContain(idsB.get("projeto").toString());
+        assertThat(bruto.getBody()).doesNotContain("ghs_").doesNotContainIgnoringCase("\"token\"");
+    }
+
+    @Test
+    void projetoSemRepoDeveExportarCamposNulos() {
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "projetos", idsA.get("projeto")))
+                .containsEntry("githubRepoId", null).containsEntry("githubRepo", null);
+    }
+
+    private void ligarRepo(UUID projetoId, long repoId, String repo) {
+        jdbc.update("update projeto set github_repo_id = ?, github_repo = ? where id = ?", repoId, repo, projetoId);
+    }
+
+    @Test
     void contaSemDadosDeveTrazerListasVaziasECapacidadePadrao() {
         String token = cadastrarELogar("vazio-" + UUID.randomUUID() + "@email.com");
         UUID id = UUID.fromString(chamar(HttpMethod.GET, "/me", token).getBody().get("id").toString());

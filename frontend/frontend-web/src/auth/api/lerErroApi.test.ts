@@ -85,4 +85,49 @@ describe('lerErroApi', () => {
     const erro = await lerErroApi(response, 'fallback')
     expect(erro.message).toBe('nome obrigatório email inválido')
   })
+
+  it('expõe propriedades extras do ProblemDetail, como projetoId', async () => {
+    const response = new Response(
+      JSON.stringify({ title: 'Repositório já ligado a outro projeto', status: 409, projetoId: 'p-1', instance: '/x' }),
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+    )
+
+    const erro = await lerErroApi(response, 'fallback')
+
+    expect(erro.status).toBe(409)
+    expect(erro.title).toBe('Repositório já ligado a outro projeto')
+    expect(erro.propriedades).toEqual({ projetoId: 'p-1' })
+  })
+
+  it('deixa propriedades vazio quando o corpo só tem campos padrão', async () => {
+    const response = new Response(JSON.stringify({ title: 'GitHub indisponível', status: 502, detail: 'x' }), {
+      status: 502,
+    })
+
+    const erro = await lerErroApi(response, 'fallback')
+
+    expect(erro.status).toBe(502)
+    expect(erro.title).toBe('GitHub indisponível')
+    expect(erro.propriedades).toEqual({})
+  })
+
+  it('mantém propriedades vazio no HTML do proxy e no JSON inválido', async () => {
+    const html = await lerErroApi(new Response('<!doctype html>', { status: 404, headers: { 'Content-Type': 'text/html' } }), 'f')
+    const invalido = await lerErroApi(new Response('{', { status: 500, headers: { 'Content-Type': 'application/json' } }), 'f')
+
+    expect(html.propriedades).toEqual({})
+    expect(invalido.propriedades).toEqual({})
+  })
+
+  it('403 mantém status, title e githubRepoId', async () => {
+    const response = new Response(JSON.stringify({ title: 'Repositório fora da instalação', status: 403, githubRepoId: 99 }), {
+      status: 403,
+    })
+
+    const erro = await lerErroApi(response, 'fallback')
+
+    expect(erro.status).toBe(403)
+    expect(erro.title).toBe('Repositório fora da instalação')
+    expect(erro.propriedades).toEqual({ githubRepoId: 99 })
+  })
 })

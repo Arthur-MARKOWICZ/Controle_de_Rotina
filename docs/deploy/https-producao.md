@@ -100,7 +100,7 @@ Sem as variáveis `APP_GITHUB_*` a API sobe normalmente e a página `/perfil/int
 1. Em GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**:
    - **Setup URL**: `https://<DOMINIO>/perfil/integracoes/github/retorno`, com **Redirect on update** marcado.
    - **Webhook**: desligado (entra com a #107).
-   - **Permissões**: nenhuma de repositório por enquanto (Issues e Metadata entram com a #105 e a #106).
+   - **Permissões → Repository permissions → Metadata: Read-only** (necessária para listar os repositórios da instalação e ligar um repo a um projeto, #105). Issues entra com a #106.
    - **Where can this GitHub App be installed?**: "Any account", se outras pessoas forem conectar.
 2. Anote o **App ID** e o **slug** (o final de `https://github.com/apps/<slug>`).
 3. Gere uma chave privada (`.pem`). O GitHub entrega em PKCS#1, e a API só aceita PKCS#8. Converta e deixe numa linha só (o deploy recusa quebra de linha):
@@ -115,4 +115,6 @@ Sem as variáveis `APP_GITHUB_*` a API sobe normalmente e a página `/perfil/int
 
 Para desenvolvimento, crie um App separado com Setup URL `http://localhost:5173/perfil/integracoes/github/retorno` e coloque as variáveis no `.env`.
 
-Desconectar no app (ou excluir a conta) desinstala o App da conta do GitHub.
+Desconectar no app (ou excluir a conta) desinstala o App da conta do GitHub. Desconectar também desliga o repositório de todos os projetos do usuário.
+
+**Repositórios no seletor do projeto**: ao instalar o App, a pessoa escolhe **All repositories** ou **Only select repositories**. Só os repositórios liberados aparecem no hub do projeto (seção "Repositório do GitHub"). Para liberar outro repo depois, ajuste a instalação em GitHub → Settings → Applications → Installed GitHub Apps → Configure. Se o App ganhar uma permissão nova (como Metadata), quem já instalou precisa aceitar a atualização no GitHub.

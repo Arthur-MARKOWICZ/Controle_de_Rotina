@@ -89,7 +89,8 @@ public class ExportService {
                         t.getUpdatedAt(), t.getDeletedAt(), t.getGithubRepo(), t.getGithubIssueNumero(),
                         t.getGithubIssueUrl())).toList(),
                 projetos.stream().map(p -> new ExportResponse.ProjetoExport(p.getId(), p.getNome(),
-                        p.getDescricao(), p.getStatus(), p.getOrdem(), p.getCreatedAt(), p.getUpdatedAt())).toList(),
+                        p.getDescricao(), p.getStatus(), p.getOrdem(), p.getCreatedAt(), p.getUpdatedAt(),
+                        p.getGithubRepoId(), p.getGithubRepo())).toList(),
                 doUsuario(ReservaProjetoSemanal.class, usuarioId).stream()
                         .map(r -> new ExportResponse.ReservaProjetoExport(r.getId(), r.getProjetoId(),
                                 r.getDiaSemana(), r.getMinutosReservados(), r.getCreatedAt(), r.getUpdatedAt()))

@@ -97,7 +97,9 @@ public record ExportResponse(
             StatusProjeto status,
             int ordem,
             Instant createdAt,
-            Instant updatedAt
+            Instant updatedAt,
+            @Nullable Long githubRepoId,
+            @Nullable String githubRepo
     ) {
     }
 

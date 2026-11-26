@@ -118,6 +118,9 @@ public class ApiExceptionHandler {
         if (contem(mensagem, "uk_github_instalacao_usuario")) {
             return new ContaGithubJaConectadaException();
         }
+        if (contem(mensagem, "uk_projeto_github_repo")) {
+            return new RepositorioJaLigadoException(null);
+        }
         if (contem(mensagem, "uk_usuario_email")) {
             return new EmailJaCadastradoException("");
         }

@@ -1,5 +1,6 @@
 package com.controlerotina.projeto.repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -28,4 +30,15 @@ public interface ProjetoRepository extends JpaRepository<Projeto, UUID>, JpaSpec
              WHERE p.usuarioId = :usuarioId
             """)
     int findMaxOrdem(@Param("usuarioId") UUID usuarioId);
+
+    Optional<Projeto> findByUsuarioIdAndGithubRepoId(UUID usuarioId, Long githubRepoId);
+
+    /** Desliga o repo de todos os projetos do usuário (desconexão da conta GitHub). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Projeto p
+               set p.githubRepoId = null, p.githubRepo = null, p.updatedAt = :agora
+             where p.usuarioId = :usuarioId and p.githubRepoId is not null
+            """)
+    int desligarReposGithub(@Param("usuarioId") UUID usuarioId, @Param("agora") Instant agora);
 }

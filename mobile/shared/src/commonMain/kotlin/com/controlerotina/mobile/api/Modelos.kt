@@ -264,6 +264,9 @@ data class Projeto(
     val status: StatusProjeto = StatusProjeto.ATIVO,
     val ordem: Int = 0,
     val bloqueada: Boolean = false,
+    /** Repo do GitHub ligado ao projeto (só leitura no app). */
+    val githubRepoId: Long? = null,
+    val githubRepo: String? = null,
 )
 
 @Serializable

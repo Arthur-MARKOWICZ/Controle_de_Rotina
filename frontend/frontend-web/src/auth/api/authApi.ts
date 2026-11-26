@@ -27,12 +27,15 @@ export class ApiError extends Error {
   readonly status: number
   /** `title` do ProblemDetail, quando a API mandou um. */
   readonly title?: string
+  /** Propriedades extras do ProblemDetail (ex.: `projetoId`, `githubRepoId`); vazio quando não há. */
+  readonly propriedades: Record<string, unknown>
 
-  constructor(status: number, message: string, title?: string) {
+  constructor(status: number, message: string, title?: string, propriedades: Record<string, unknown> = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.title = title
+    this.propriedades = propriedades
   }
 }
 

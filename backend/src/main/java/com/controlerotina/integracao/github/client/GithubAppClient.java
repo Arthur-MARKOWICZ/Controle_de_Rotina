@@ -4,8 +4,13 @@ import java.security.interfaces.RSAPrivateKey;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -19,6 +24,7 @@ import com.controlerotina.integracao.github.GithubAppProperties;
 import com.controlerotina.shared.exception.GithubIndisponivelException;
 import com.controlerotina.shared.exception.IntegracaoGithubIndisponivelException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -27,7 +33,8 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
 /**
- * Único ponto de chamada à API do GitHub, autenticado como o App (JWT RS256). Rede, timeout, 5xx,
+ * Único ponto de chamada à API do GitHub, autenticado como o App (JWT RS256) ou como a instalação
+ * (installation token, guardado em memória até perto de expirar). Rede, timeout, 5xx,
  * 401/403 e resposta malformada viram {@link GithubIndisponivelException} (502). Timeouts vêm de
  * {@code spring.http.clients.*}.
  */
@@ -37,11 +44,15 @@ public class GithubAppClient {
     private static final Logger log = LoggerFactory.getLogger(GithubAppClient.class);
     static final Duration FOLGA_RELOGIO = Duration.ofSeconds(60);
     static final Duration VALIDADE_JWT = Duration.ofMinutes(9);
+    static final Duration MARGEM_RENOVACAO_TOKEN = Duration.ofMinutes(5);
+    static final int POR_PAGINA = 100;
+    static final int MAX_PAGINAS = 30;
 
     private final GithubAppProperties properties;
     private final Clock clock;
     private final @Nullable RSAPrivateKey chave;
     private final RestClient rest;
+    private final ConcurrentHashMap<Long, TokenInstalacao> tokens = new ConcurrentHashMap<>();
 
     public GithubAppClient(GithubAppProperties properties, Clock clock, RestClient.Builder builder) {
         this.properties = properties;
@@ -84,6 +95,7 @@ public class GithubAppClient {
 
     /** {@code DELETE /app/installations/{id}}; devolve {@code false} se o GitHub já não conhece a instalação. */
     public boolean desinstalar(long installationId) {
+        tokens.remove(installationId);
         String jwt = jwtDoApp();
         return chamar(() -> rest.delete()
                 .uri("/app/installations/{id}", installationId)
@@ -96,6 +108,82 @@ public class GithubAppClient {
                     exigirSucesso(status);
                     return true;
                 }));
+    }
+
+    /**
+     * Todos os repositórios que a instalação acessa ({@code GET /installation/repositories}), percorrendo
+     * as páginas até {@code total_count} ou até {@link #MAX_PAGINAS}. Nome em minúsculas.
+     */
+    public List<RepoGithub> listarRepositorios(long installationId) {
+        String token = tokenDaInstalacao(installationId);
+        List<RepoGithub> repos = new ArrayList<>();
+        for (int pagina = 1; pagina <= MAX_PAGINAS; pagina++) {
+            int numero = pagina;
+            PaginaRepositorios corpo = chamar(() -> rest.get()
+                    .uri("/installation/repositories?per_page={porPagina}&page={pagina}", POR_PAGINA, numero)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .exchange((request, response) -> {
+                        int status = response.getStatusCode().value();
+                        if (status == 401) {
+                            tokens.remove(installationId);
+                        }
+                        exigirSucesso(status);
+                        return response.bodyTo(PaginaRepositorios.class);
+                    }));
+            if (corpo == null || corpo.totalCount() == null || corpo.repositories() == null) {
+                log.warn("GitHub devolveu página de repositórios sem total_count ou repositories");
+                throw new GithubIndisponivelException();
+            }
+            for (RespostaRepositorio item : corpo.repositories()) {
+                if (item == null || item.id() == null || item.fullName() == null || item.fullName().isBlank()) {
+                    log.warn("GitHub devolveu repositório sem id ou full_name");
+                    throw new GithubIndisponivelException();
+                }
+                repos.add(new RepoGithub(item.id(), item.fullName().toLowerCase(Locale.ROOT),
+                        Boolean.TRUE.equals(item.privado())));
+            }
+            if (corpo.repositories().isEmpty() || repos.size() >= corpo.totalCount()) {
+                return repos;
+            }
+        }
+        log.warn("Instalação com mais de {} páginas de repositórios; lista truncada", MAX_PAGINAS);
+        return repos;
+    }
+
+    /**
+     * Token da instalação ({@code POST /app/installations/{id}/access_tokens}), reaproveitado até
+     * {@link #MARGEM_RENOVACAO_TOKEN} antes de expirar. O token nunca vai para o log.
+     */
+    String tokenDaInstalacao(long installationId) {
+        TokenInstalacao atual = tokens.get(installationId);
+        if (atual != null && clock.instant().isBefore(atual.expiraEm().minus(MARGEM_RENOVACAO_TOKEN))) {
+            return atual.token();
+        }
+        String jwt = jwtDoApp();
+        TokenInstalacao novo = chamar(() -> rest.post()
+                .uri("/app/installations/{id}/access_tokens", installationId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
+                .exchange((request, response) -> {
+                    int status = response.getStatusCode().value();
+                    if (status == 404) {
+                        log.warn("GitHub não conhece a instalação ao emitir o token (removida no GitHub?)");
+                        throw new GithubIndisponivelException();
+                    }
+                    exigirSucesso(status);
+                    RespostaToken corpo = response.bodyTo(RespostaToken.class);
+                    if (corpo == null || corpo.token() == null || corpo.token().isBlank() || corpo.expiresAt() == null) {
+                        log.warn("GitHub devolveu token de instalação sem token ou expires_at");
+                        throw new GithubIndisponivelException();
+                    }
+                    try {
+                        return new TokenInstalacao(corpo.token(), Instant.parse(corpo.expiresAt()));
+                    } catch (DateTimeParseException e) {
+                        log.warn("GitHub devolveu expires_at inválido no token de instalação");
+                        throw new GithubIndisponivelException();
+                    }
+                }));
+        tokens.put(installationId, novo);
+        return novo.token();
     }
 
     String jwtDoApp() {
@@ -146,5 +234,27 @@ public class GithubAppClient {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Conta(@Nullable String login) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespostaToken(@Nullable String token, @JsonProperty("expires_at") @Nullable String expiresAt) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record PaginaRepositorios(
+            @JsonProperty("total_count") @Nullable Integer totalCount,
+            @Nullable List<RespostaRepositorio> repositories
+    ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespostaRepositorio(
+            @Nullable Long id,
+            @JsonProperty("full_name") @Nullable String fullName,
+            @JsonProperty("private") @Nullable Boolean privado
+    ) {
+    }
+
+    private record TokenInstalacao(String token, Instant expiraEm) {
     }
 }
