@@ -29,6 +29,8 @@ interface RotinaApi {
 
     /** `PATCH` parcial: [campos] só com o que mudou; `JsonNull` limpa o campo (design D6b). */
     suspend fun atualizarTarefa(id: String, campos: JsonObject): Tarefa
+    suspend fun previaIssueGithub(id: String): PreviaIssueGithub
+    suspend fun criarIssueGithub(id: String, titulo: String, corpo: String): Tarefa
     suspend fun iniciarTarefa(id: String, duracaoMinutos: Int, data: String): Execucao
     suspend fun concluirTarefaDireto(id: String, duracaoMinutos: Int, data: String): Execucao
 
@@ -128,6 +130,16 @@ class KtorRotinaApi(private val http: ApiHttp) : RotinaApi {
         "/tarefas",
         Tarefa.serializer(),
         corpo = jsonApi.encodeToString(CriarTarefaRequest.serializer(), pedido),
+    )
+
+    override suspend fun previaIssueGithub(id: String) =
+        http.requisitar(HttpMethod.Get, "/tarefas/$id/github-issue/previa", PreviaIssueGithub.serializer())
+
+    override suspend fun criarIssueGithub(id: String, titulo: String, corpo: String) = http.requisitar(
+        HttpMethod.Post,
+        "/tarefas/$id/github-issue",
+        Tarefa.serializer(),
+        corpo = jsonApi.encodeToString(CriarIssueGithubRequest.serializer(), CriarIssueGithubRequest(titulo, corpo)),
     )
 
     override suspend fun iniciarTarefa(id: String, duracaoMinutos: Int, data: String) = http.requisitar(

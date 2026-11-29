@@ -77,7 +77,7 @@ kover {
                 }
                 bound {
                     coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.BRANCH
-                    minValue = 27
+                    minValue = 28
                 }
             }
         }

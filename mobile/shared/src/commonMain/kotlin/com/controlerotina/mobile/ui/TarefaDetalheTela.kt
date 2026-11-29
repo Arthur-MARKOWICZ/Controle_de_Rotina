@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import com.controlerotina.mobile.AppDependencias
 import com.controlerotina.mobile.dominio.formatarMinutos
 import com.controlerotina.mobile.dominio.linkIssueGithub
+import com.controlerotina.mobile.dominio.podeCriarIssueGithub
+import com.controlerotina.mobile.estado.DialogoIssueGithub
+import com.controlerotina.mobile.estado.TITULO_ISSUE_MAX
 import com.controlerotina.mobile.estado.TITULO_MAX
 import kotlinx.coroutines.launch
 
@@ -82,6 +86,10 @@ fun TarefaDetalheTela(id: String, deps: AppDependencias, modifier: Modifier) {
                         onClick = { uriHandler.openUri(link.url) },
                         modifier = Modifier.semantics { contentDescription = link.descricao },
                     ) { Text(link.rotulo) }
+                }
+                val projetoSalvo = projetos.firstOrNull { it.id == original.projetoId }
+                if (podeCriarIssueGithub(original, projetoSalvo)) {
+                    OutlinedButton(onClick = { lancar { vm.abrirCriarIssue() } }) { Text("Criar issue no GitHub") }
                 }
                 OutlinedTextField(
                     value = c.titulo,
@@ -143,6 +151,16 @@ fun TarefaDetalheTela(id: String, deps: AppDependencias, modifier: Modifier) {
         }
     }
 
+    estado.issue?.let { dialogo ->
+        DialogoCriarIssue(
+            dialogo = dialogo,
+            onTitulo = { vm.alterarIssue(titulo = it) },
+            onCorpo = { vm.alterarIssue(corpo = it) },
+            onCriar = { lancar { vm.criarIssue() } },
+            onFechar = vm::fecharCriarIssue,
+        )
+    }
+
     if (confirmarSaida) {
         Confirmar(
             titulo = "Descartar alterações?",
@@ -196,4 +214,68 @@ private fun SecaoSubtarefas(deps: AppDependencias) {
             enabled = !estado.criandoSubtarefa,
         ) { Text(if (estado.criandoSubtarefa) "Adicionando…" else "Adicionar subtarefa") }
     }
+}
+
+/** Prévia editável da issue: repo, aviso de repo público, título e descrição. */
+@Composable
+private fun DialogoCriarIssue(
+    dialogo: DialogoIssueGithub,
+    onTitulo: (String) -> Unit,
+    onCorpo: (String) -> Unit,
+    onCriar: () -> Unit,
+    onFechar: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onFechar,
+        title = { Text("Criar issue no GitHub") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val previa = dialogo.previa
+                when {
+                    dialogo.carregando -> Text("Preparando a issue…")
+                    dialogo.erroPrevia != null -> Text(dialogo.erroPrevia, color = MaterialTheme.colorScheme.error)
+                    previa != null -> {
+                        Text("Repositório: ${previa.repo}", style = MaterialTheme.typography.labelLarge)
+                        if (!previa.privado) {
+                            Text(
+                                "${previa.repo} é público: qualquer pessoa poderá ver este texto.",
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+                        OutlinedTextField(
+                            value = dialogo.titulo,
+                            onValueChange = onTitulo,
+                            label = { Text("Título") },
+                            enabled = !dialogo.enviando,
+                            isError = dialogo.titulo.isBlank() || dialogo.titulo.length > TITULO_ISSUE_MAX,
+                            supportingText = {
+                                Text(if (dialogo.titulo.isBlank()) "O título é obrigatório." else "${dialogo.titulo.length}/$TITULO_ISSUE_MAX")
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = dialogo.corpo,
+                            onValueChange = onCorpo,
+                            label = { Text("Descrição (opcional)") },
+                            enabled = !dialogo.enviando,
+                            minLines = 3,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        dialogo.erroEnvio?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (dialogo.previa != null) {
+                TextButton(onClick = onCriar, enabled = dialogo.podeCriar) {
+                    Text(if (dialogo.enviando) "Criando…" else "Criar issue")
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onFechar, enabled = !dialogo.enviando) { Text("Cancelar") } },
+    )
 }

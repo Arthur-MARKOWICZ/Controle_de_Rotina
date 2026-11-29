@@ -194,6 +194,15 @@
   max-width: min(100% - 2rem, 24rem);
 }
 
+.issue-github-dialog {
+  max-width: min(100% - 2rem, 36rem);
+  width: 100%;
+}
+
+.issue-github-dialog textarea {
+  resize: vertical;
+}
+
 .sessao-duracao-dialog {
   max-width: min(100% - 2rem, 36rem);
   width: 100%;

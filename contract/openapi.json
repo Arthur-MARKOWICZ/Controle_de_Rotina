@@ -912,6 +912,22 @@
         "required" : [ "diasSemana", "duracaoMinutos", "titulo" ],
         "type" : "object"
       },
+      "CriarIssueGithubRequest" : {
+        "properties" : {
+          "corpo" : {
+            "maxLength" : 65536,
+            "minLength" : 0,
+            "type" : [ "null", "string" ]
+          },
+          "titulo" : {
+            "maxLength" : 256,
+            "minLength" : 0,
+            "pattern" : "(?s).*\\S.*",
+            "type" : [ "null", "string" ]
+          }
+        },
+        "type" : "object"
+      },
       "CriarObjetivoRequest" : {
         "properties" : {
           "descricao" : {
@@ -2319,6 +2335,24 @@
           }
         },
         "required" : [ "data", "minutosAcumulados", "minutosNoDia" ],
+        "type" : "object"
+      },
+      "PreviaIssueGithubResponse" : {
+        "properties" : {
+          "corpo" : {
+            "type" : "string"
+          },
+          "privado" : {
+            "type" : "boolean"
+          },
+          "repo" : {
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "corpo", "privado", "repo", "titulo" ],
         "type" : "object"
       },
       "ProjetoExport" : {
@@ -6127,6 +6161,69 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "tarefa-controller" ]
+      }
+    },
+    "/tarefas/{id}/github-issue" : {
+      "post" : {
+        "operationId" : "criarIssueGithub",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CriarIssueGithubRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TarefaResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "tarefa-controller" ]
+      }
+    },
+    "/tarefas/{id}/github-issue/previa" : {
+      "get" : {
+        "operationId" : "previaIssueGithub",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviaIssueGithubResponse"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "tarefa-controller" ]

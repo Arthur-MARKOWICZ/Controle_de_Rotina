@@ -1140,6 +1140,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tarefas/{id}/github-issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["criarIssueGithub"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarefas/{id}/github-issue/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previaIssueGithub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tarefas/{id}/iniciar": {
         parameters: {
             query?: never;
@@ -1516,6 +1548,10 @@ export interface components {
             objetivoIds?: string[];
             tagIds?: string[];
             titulo: string;
+        };
+        CriarIssueGithubRequest: {
+            corpo?: null | string;
+            titulo?: null | string;
         };
         CriarObjetivoRequest: {
             descricao?: null | string;
@@ -2029,6 +2065,12 @@ export interface components {
             minutosAcumulados: number;
             /** Format: int32 */
             minutosNoDia: number;
+        };
+        PreviaIssueGithubResponse: {
+            corpo: string;
+            privado: boolean;
+            repo: string;
+            titulo: string;
         };
         ProjetoExport: {
             /** Format: date-time */
@@ -4629,6 +4671,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    criarIssueGithub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CriarIssueGithubRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TarefaResponse"];
+                };
+            };
+        };
+    };
+    previaIssueGithub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviaIssueGithubResponse"];
+                };
             };
         };
     };

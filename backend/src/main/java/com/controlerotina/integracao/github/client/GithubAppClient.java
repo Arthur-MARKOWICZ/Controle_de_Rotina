@@ -8,7 +8,9 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,6 +25,7 @@ import org.springframework.web.client.RestClientException;
 import com.controlerotina.integracao.github.GithubAppProperties;
 import com.controlerotina.shared.exception.GithubIndisponivelException;
 import com.controlerotina.shared.exception.IntegracaoGithubIndisponivelException;
+import com.controlerotina.shared.exception.PermissaoGithubAusenteException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.nimbusds.jose.JOSEException;
@@ -151,6 +154,66 @@ public class GithubAppClient {
     }
 
     /**
+     * {@code GET /repos/{owner}/{repo}} com o token da instalação. O GitHub redireciona um repo renomeado;
+     * o nome devolvido é o {@code full_name} atual, em minúsculas.
+     */
+    public RepoGithub buscarRepositorio(long installationId, String nome) {
+        String[] partes = partesDoNome(nome);
+        String token = tokenDaInstalacao(installationId);
+        RespostaRepositorio corpo = chamar(() -> rest.get()
+                .uri("/repos/{owner}/{repo}", partes[0], partes[1])
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .exchange((request, response) -> {
+                    exigirSucessoComToken(response.getStatusCode().value(), installationId);
+                    return response.bodyTo(RespostaRepositorio.class);
+                }));
+        if (corpo == null || corpo.id() == null || corpo.fullName() == null || corpo.fullName().isBlank()) {
+            log.warn("GitHub devolveu repositório sem id ou full_name");
+            throw new GithubIndisponivelException();
+        }
+        return new RepoGithub(corpo.id(), corpo.fullName().toLowerCase(Locale.ROOT), Boolean.TRUE.equals(corpo.privado()));
+    }
+
+    /** {@code POST /repos/{owner}/{repo}/issues}; o {@code body} vai omitido quando vazio. */
+    public IssueCriada criarIssue(long installationId, String nome, String titulo, String corpo) {
+        String[] partes = partesDoNome(nome);
+        String token = tokenDaInstalacao(installationId);
+        Map<String, String> pedido = new LinkedHashMap<>();
+        pedido.put("title", titulo);
+        if (corpo != null && !corpo.isEmpty()) {
+            pedido.put("body", corpo);
+        }
+        RespostaIssue resposta = chamar(() -> rest.post()
+                .uri("/repos/{owner}/{repo}/issues", partes[0], partes[1])
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .body(pedido)
+                .exchange((request, response) -> {
+                    exigirSucessoComToken(response.getStatusCode().value(), installationId);
+                    return response.bodyTo(RespostaIssue.class);
+                }));
+        if (resposta == null || resposta.number() == null || resposta.number() < 1
+                || resposta.htmlUrl() == null || resposta.htmlUrl().isBlank()) {
+            log.warn("GitHub devolveu issue sem number ou html_url");
+            throw new GithubIndisponivelException();
+        }
+        return new IssueCriada(resposta.number(), resposta.htmlUrl());
+    }
+
+    /** Fecha a issue como "não planejada" ({@code PATCH .../issues/{n}}). Usado para compensar issue órfã. */
+    public void fecharIssue(long installationId, String nome, int numero) {
+        String[] partes = partesDoNome(nome);
+        String token = tokenDaInstalacao(installationId);
+        chamar(() -> rest.patch()
+                .uri("/repos/{owner}/{repo}/issues/{numero}", partes[0], partes[1], numero)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .body(Map.of("state", "closed", "state_reason", "not_planned"))
+                .exchange((request, response) -> {
+                    exigirSucessoComToken(response.getStatusCode().value(), installationId);
+                    return null;
+                }));
+    }
+
+    /**
      * Token da instalação ({@code POST /app/installations/{id}/access_tokens}), reaproveitado até
      * {@link #MARGEM_RENOVACAO_TOKEN} antes de expirar. O token nunca vai para o log.
      */
@@ -217,10 +280,33 @@ public class GithubAppClient {
         throw new GithubIndisponivelException();
     }
 
+    /**
+     * Status de uma chamada feita com o token da instalação: 401 tira o token do cache, 403 é permissão
+     * ausente; o resto segue {@link #exigirSucesso}.
+     */
+    private void exigirSucessoComToken(int status, long installationId) {
+        if (status == 401) {
+            tokens.remove(installationId);
+        }
+        if (status == 403) {
+            log.warn("GitHub recusou o token da instalação (403): App sem a permissão necessária?");
+            throw new PermissaoGithubAusenteException();
+        }
+        exigirSucesso(status);
+    }
+
+    private static String[] partesDoNome(String nome) {
+        String[] partes = nome == null ? new String[0] : nome.split("/", -1);
+        if (partes.length != 2 || partes[0].isBlank() || partes[1].isBlank()) {
+            throw new IllegalArgumentException("Repositório GitHub inválido: " + nome);
+        }
+        return partes;
+    }
+
     private static <T> T chamar(java.util.function.Supplier<T> chamada) {
         try {
             return chamada.get();
-        } catch (GithubIndisponivelException e) {
+        } catch (GithubIndisponivelException | PermissaoGithubAusenteException e) {
             throw e;
         } catch (RestClientException e) {
             log.warn("Falha ao chamar o GitHub: {}", e.getClass().getSimpleName());
@@ -253,6 +339,10 @@ public class GithubAppClient {
             @JsonProperty("full_name") @Nullable String fullName,
             @JsonProperty("private") @Nullable Boolean privado
     ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespostaIssue(@Nullable Integer number, @JsonProperty("html_url") @Nullable String htmlUrl) {
     }
 
     private record TokenInstalacao(String token, Instant expiraEm) {

@@ -50,6 +50,12 @@ export type CriarTarefaRequest = Schemas['CriarTarefaRequest']
 /** `projetoId: null` desvincula o projeto; campos ausentes não mudam. */
 export type AtualizarTarefaRequest = Schemas['AtualizarTarefaRequest']
 
+/** Repo de destino, visibilidade atual e texto padrão (título e descrição da tarefa). */
+export type PreviaIssueGithub = Schemas['PreviaIssueGithubResponse']
+
+/** Campo omitido usa o texto da tarefa; `corpo: ''` cria a issue sem corpo. */
+export type CriarIssueGithubRequest = Schemas['CriarIssueGithubRequest']
+
 function appendAll(params: URLSearchParams, key: string, values?: string[]) {
   if (!values?.length) {
     return
@@ -230,4 +236,29 @@ export async function reordenarTarefas(ids: string[]): Promise<void> {
   if (!response.ok) {
     throw await lerErroApi(response, 'Não foi possível reordenar as tarefas.')
   }
+}
+
+/** `GET /tarefas/{id}/github-issue/previa`: o que seria publicado no repo do projeto. Não altera nada. */
+export async function buscarPreviaIssueGithub(id: string): Promise<PreviaIssueGithub> {
+  const response = await apiFetch(`/tarefas/${id}/github-issue/previa`)
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível preparar a issue do GitHub.')
+  }
+  return readApiJson<PreviaIssueGithub>(response)
+}
+
+/** `POST /tarefas/{id}/github-issue`: cria a issue e devolve a tarefa já ligada a ela. */
+export async function criarIssueGithub(
+  id: string,
+  body: CriarIssueGithubRequest,
+): Promise<TarefaResponse> {
+  const response = await apiFetch(`/tarefas/${id}/github-issue`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível criar a issue no GitHub.')
+  }
+  return readApiJson<TarefaResponse>(response)
 }

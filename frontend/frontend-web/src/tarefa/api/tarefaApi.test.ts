@@ -13,6 +13,8 @@ import {
   listarEsperasTarefa,
   iniciarTarefaSessao,
   buildTarefasQuery,
+  buscarPreviaIssueGithub,
+  criarIssueGithub,
   listarTarefas,
   restaurarTarefa,
   reordenarTarefas,
@@ -555,6 +557,84 @@ describe('tarefaApi', () => {
 
     it('não envia bloqueada quando ausente', () => {
       expect(buildTarefasQuery({ status: ['ATRASADA'] })).not.toContain('bloqueada')
+    })
+  })
+
+  describe('issue do GitHub', () => {
+    function json(body: unknown, status = 200) {
+      return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+    }
+
+    it('2xx: busca a prévia e cria a issue com POST e corpo JSON', async () => {
+      const previa = { repo: 'dono/app', privado: false, titulo: 'Estudar', corpo: 'Spring' }
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json(previa))
+      await expect(buscarPreviaIssueGithub('t-1')).resolves.toEqual(previa)
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/tarefas/t-1/github-issue/previa')
+
+      const vinculada = { ...tarefa, githubRepo: 'dono/app', githubIssueNumero: 42 }
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json(vinculada, 201))
+      await expect(criarIssueGithub('t-1', { titulo: 'Estudar', corpo: '' })).resolves.toEqual(vinculada)
+      const [url, init] = vi.mocked(apiClient.apiFetch).mock.calls[1]
+      expect(url).toBe('/tarefas/t-1/github-issue')
+      expect(init?.method).toBe('POST')
+      expect(JSON.parse(String(init?.body))).toEqual({ titulo: 'Estudar', corpo: '' })
+    })
+
+    it('400: propaga o erro de validação do título', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(
+        json({ title: 'Dados inválidos', errors: [{ property: 'titulo', message: 'não pode ficar em branco' }] }, 400),
+      )
+
+      await expect(criarIssueGithub('t-1', { titulo: ' ' })).rejects.toMatchObject({ status: 400, title: 'Dados inválidos' })
+    })
+
+    it('401: propaga quando o refresh falhou', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Não autorizado' }, 401))
+
+      await expect(buscarPreviaIssueGithub('t-1')).rejects.toMatchObject({ status: 401 })
+    })
+
+    it('404: usa o fallback quando o corpo é vazio', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({}, 404))
+
+      await expect(buscarPreviaIssueGithub('t-1')).rejects.toMatchObject({
+        status: 404,
+        message: 'Não foi possível preparar a issue do GitHub.',
+      })
+    })
+
+    it('409 e 422: propagam o title', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json({ title: 'Tarefa já ligada a uma issue' }, 409))
+      await expect(criarIssueGithub('t-1', {})).rejects.toMatchObject({ status: 409, title: 'Tarefa já ligada a uma issue' })
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json({ title: 'Projeto sem repositório do GitHub' }, 422))
+      await expect(buscarPreviaIssueGithub('t-1')).rejects.toMatchObject({ status: 422 })
+    })
+
+    it('502: preserva o title de permissão ausente', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Permissão do GitHub ausente', detail: 'Aceite' }, 502))
+
+      await expect(criarIssueGithub('t-1', {})).rejects.toMatchObject({ status: 502, title: 'Permissão do GitHub ausente' })
+    })
+
+    it('500/timeout: propaga erro e falha de rede', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json({ title: 'Erro interno' }, 500))
+      await expect(criarIssueGithub('t-1', {})).rejects.toMatchObject({ status: 500 })
+
+      vi.mocked(apiClient.apiFetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await expect(criarIssueGithub('t-1', {})).rejects.toBeInstanceOf(TypeError)
+    })
+
+    it('HTML do proxy e JSON inválido viram ApiError', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(buscarPreviaIssueGithub('t-1')).rejects.toBeInstanceOf(ApiError)
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('não-é-json', { status: 201, headers: { 'Content-Type': 'application/json' } }),
+      )
+      await expect(criarIssueGithub('t-1', {})).rejects.toMatchObject({ message: 'Resposta inválida da API (não é JSON).' })
     })
   })
 })

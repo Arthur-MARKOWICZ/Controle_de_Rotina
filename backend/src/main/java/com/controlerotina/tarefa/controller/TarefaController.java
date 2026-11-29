@@ -34,12 +34,15 @@ import com.controlerotina.pendencia.service.EsperaService;
 import com.controlerotina.shared.dto.ReordenarRequest;
 import com.controlerotina.shared.exception.OrdenacaoInvalidaException;
 import com.controlerotina.tarefa.dto.AtualizarTarefaRequest;
+import com.controlerotina.tarefa.dto.CriarIssueGithubRequest;
 import com.controlerotina.tarefa.dto.CriarTarefaRequest;
+import com.controlerotina.tarefa.dto.PreviaIssueGithubResponse;
 import com.controlerotina.tarefa.dto.SessaoTarefaRequest;
 import com.controlerotina.tarefa.dto.TarefaFiltro;
 import com.controlerotina.tarefa.dto.TarefaResponse;
 import com.controlerotina.tarefa.entity.Prioridade;
 import com.controlerotina.tarefa.entity.StatusTarefa;
+import com.controlerotina.tarefa.service.GithubIssueTarefaService;
 import com.controlerotina.tarefa.service.TarefaExecucaoAvulsaService;
 import com.controlerotina.tarefa.service.TarefaService;
 import com.controlerotina.xp.dto.XpConclusaoResponse;
@@ -57,15 +60,18 @@ public class TarefaController {
     private final TarefaService tarefaService;
     private final TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService;
     private final EsperaService esperaService;
+    private final GithubIssueTarefaService githubIssueTarefaService;
 
     public TarefaController(
             TarefaService tarefaService,
             TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService,
-            EsperaService esperaService
+            EsperaService esperaService,
+            GithubIssueTarefaService githubIssueTarefaService
     ) {
         this.tarefaService = tarefaService;
         this.tarefaExecucaoAvulsaService = tarefaExecucaoAvulsaService;
         this.esperaService = esperaService;
+        this.githubIssueTarefaService = githubIssueTarefaService;
     }
 
     @PostMapping
@@ -188,6 +194,26 @@ public class TarefaController {
             @PathVariable UUID esperaId
     ) {
         esperaService.excluir(usuarioId, TipoRecursoEspera.TAREFA, id, esperaId);
+    }
+
+    /** Prévia da issue que seria criada no repo do projeto da tarefa: repo, visibilidade atual e texto padrão. */
+    @GetMapping("/{id}/github-issue/previa")
+    public PreviaIssueGithubResponse previaIssueGithub(
+            @AuthenticationPrincipal UUID usuarioId,
+            @PathVariable UUID id
+    ) {
+        return githubIssueTarefaService.previa(usuarioId, id);
+    }
+
+    /** Cria a issue no repo do projeto e liga a tarefa a ela. Corpo opcional: campos omitidos usam a tarefa. */
+    @PostMapping("/{id}/github-issue")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TarefaResponse criarIssueGithub(
+            @AuthenticationPrincipal UUID usuarioId,
+            @PathVariable UUID id,
+            @Valid @RequestBody(required = false) CriarIssueGithubRequest request
+    ) {
+        return githubIssueTarefaService.criar(usuarioId, id, request);
     }
 
     @GetMapping("/{id}")

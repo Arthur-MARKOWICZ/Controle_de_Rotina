@@ -170,6 +170,19 @@ data class Tarefa(
     val githubIssueUrl: String? = null,
 )
 
+/** Prévia da issue a criar a partir da tarefa: repo, visibilidade atual e texto padrão. */
+@Serializable
+data class PreviaIssueGithub(
+    val repo: String,
+    val privado: Boolean,
+    val titulo: String,
+    val corpo: String = "",
+)
+
+/** Corpo de `POST /tarefas/{id}/github-issue`: `corpo` vazio cria a issue sem corpo. */
+@Serializable
+data class CriarIssueGithubRequest(val titulo: String, val corpo: String)
+
 /**
  * Filtros de `GET /tarefas` que o app usa. [status] padrão são os abertos.
  * [prazoDe]/[prazoAte] são instantes ISO-8601 UTC; o backend trata os dois limites como inclusivos.

@@ -3,12 +3,14 @@ package com.controlerotina.mobile.estado
 import com.controlerotina.mobile.api.ApiErro
 import com.controlerotina.mobile.api.CriarTarefaRequest
 import com.controlerotina.mobile.api.FiltroTarefas
+import com.controlerotina.mobile.api.PreviaIssueGithub
 import com.controlerotina.mobile.api.Prioridade
 import com.controlerotina.mobile.api.RotinaApi
 import com.controlerotina.mobile.api.Tarefa
 import com.controlerotina.mobile.dominio.diffPatch
 import com.controlerotina.mobile.dominio.errosPorCampo
 import com.controlerotina.mobile.dominio.formatarDataCurta
+import com.controlerotina.mobile.dominio.mensagemErroIssueGithub
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +22,22 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.cancellation.CancellationException
 
 const val DESCRICAO_TAREFA_MAX = 2000
+const val TITULO_ISSUE_MAX = 256
+
+/** Estado do diálogo de prévia editável da issue (spec `ui-tarefa-github-issue-criacao`). */
+data class DialogoIssueGithub(
+    val carregando: Boolean = true,
+    val previa: PreviaIssueGithub? = null,
+    val titulo: String = "",
+    val corpo: String = "",
+    val enviando: Boolean = false,
+    /** Erro da prévia: o diálogo não mostra os campos. */
+    val erroPrevia: String? = null,
+    /** Erro da criação: os campos continuam com o texto editado. */
+    val erroEnvio: String? = null,
+) {
+    val podeCriar: Boolean get() = previa != null && !enviando && titulo.isNotBlank() && titulo.length <= TITULO_ISSUE_MAX
+}
 
 /** Campos editáveis da tarefa, como o usuário vê no formulário. */
 data class CamposTarefa(
@@ -71,6 +89,8 @@ data class EstadoEditarTarefa(
     val novaSubtarefaDuracao: String = "",
     val criandoSubtarefa: Boolean = false,
     val erroSubtarefa: String? = null,
+    /** Diálogo "Criar issue no GitHub" aberto; `null` quando fechado. */
+    val issue: DialogoIssueGithub? = null,
 ) {
     /** Pai com filhos: a duração é a soma dos filhos, só leitura (spec `mobile-tarefas`). */
     val duracaoEditavel: Boolean get() = original?.temFilhos != true
@@ -158,6 +178,82 @@ class EditarTarefaViewModel(
             _estado.update { it.copy(salvando = false, erroGeral = mensagemDeErro(ex)) }
             false
         }
+    }
+
+    // ---- Issue do GitHub ----
+
+    /** Abre o diálogo e carrega a prévia. */
+    suspend fun abrirCriarIssue() {
+        val original = _estado.value.original ?: return
+        _estado.update { it.copy(issue = DialogoIssueGithub()) }
+        try {
+            val previa = api.previaIssueGithub(original.id)
+            atualizarIssue { it.copy(carregando = false, previa = previa, titulo = previa.titulo, corpo = previa.corpo) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiErro) {
+            atualizarIssue { it.copy(carregando = false, erroPrevia = mensagemIssue(e)) }
+        }
+    }
+
+    fun alterarIssue(titulo: String? = null, corpo: String? = null) = atualizarIssue {
+        it.copy(titulo = titulo ?: it.titulo, corpo = corpo ?: it.corpo, erroEnvio = null)
+    }
+
+    fun fecharCriarIssue() = _estado.update { if (it.issue?.enviando == true) it else it.copy(issue = null) }
+
+    /**
+     * Cria a issue com o texto do diálogo. Com sucesso, troca só a tarefa original (campos em edição ficam);
+     * no 409 recarrega a tarefa para mostrar a issue que já existe.
+     */
+    suspend fun criarIssue(): Boolean {
+        val e = _estado.value
+        val original = e.original ?: return false
+        val dialogo = e.issue ?: return false
+        if (!dialogo.podeCriar) return false
+        atualizarIssue { it.copy(enviando = true, erroEnvio = null) }
+        return try {
+            val vinculada = api.criarIssueGithub(original.id, dialogo.titulo, dialogo.corpo)
+            _estado.update { it.copy(original = vinculada, issue = null) }
+            aoSalvar(vinculada)
+            sessaoAtiva.avisar("Issue criada no GitHub")
+            true
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (ex: ApiErro.Http) {
+            if (ex.status == 409) {
+                _estado.update { it.copy(issue = null) }
+                sessaoAtiva.avisar("Esta tarefa já tem uma issue")
+                recarregarOriginal(original.id)
+            } else {
+                atualizarIssue { it.copy(enviando = false, erroEnvio = mensagemIssue(ex)) }
+            }
+            false
+        } catch (ex: ApiErro) {
+            atualizarIssue { it.copy(enviando = false, erroEnvio = mensagemIssue(ex)) }
+            false
+        }
+    }
+
+    private suspend fun recarregarOriginal(id: String) {
+        try {
+            val atual = api.tarefa(id)
+            _estado.update { it.copy(original = atual) }
+            aoSalvar(atual)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiErro) {
+            // O link aparece na próxima abertura.
+        }
+    }
+
+    private fun atualizarIssue(mudar: (DialogoIssueGithub) -> DialogoIssueGithub) =
+        _estado.update { atual -> atual.issue?.let { atual.copy(issue = mudar(it)) } ?: atual }
+
+    private fun mensagemIssue(e: ApiErro): String = when (e) {
+        is ApiErro.Http -> mensagemErroIssueGithub(e.status, e.problema?.title)
+        is ApiErro.SessaoExpirada, is ApiErro.ContaExcluida -> mensagemDeErro(e)
+        else -> mensagemErroIssueGithub(null, null)
     }
 
     // ---- Subtarefas ----

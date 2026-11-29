@@ -121,4 +121,29 @@ class ApiExceptionHandlerTest {
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
         assertThat(problem.getTitle()).isEqualTo("Espera já existe");
     }
+
+    @Test
+    void deveMapearTarefaJaLigadaAIssuePara409() {
+        ProblemDetail problem = handler.handleErrorResponse(new TarefaJaLigadaAIssueException());
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getTitle()).isEqualTo("Tarefa já ligada a uma issue");
+    }
+
+    @Test
+    void deveMapearProjetoSemRepoGithubPara422() {
+        ProblemDetail problem = handler.handleErrorResponse(new ProjetoSemRepoGithubException());
+
+        assertThat(problem.getStatus()).isEqualTo(422);
+        assertThat(problem.getTitle()).isEqualTo("Projeto sem repositório do GitHub");
+    }
+
+    @Test
+    void deveMapearPermissaoGithubAusentePara502() {
+        ProblemDetail problem = handler.handleErrorResponse(new PermissaoGithubAusenteException());
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY.value());
+        assertThat(problem.getTitle()).isEqualTo("Permissão do GitHub ausente");
+        assertThat(problem.getDetail()).contains("Issues");
+    }
 }

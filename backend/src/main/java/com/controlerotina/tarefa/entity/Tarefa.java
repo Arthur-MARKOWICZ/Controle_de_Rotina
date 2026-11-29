@@ -1,9 +1,7 @@
 package com.controlerotina.tarefa.entity;
 
 import java.time.Instant;
-import java.util.Locale;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,8 +14,6 @@ import jakarta.persistence.Table;
 @Table(name = "tarefa")
 public class Tarefa {
 
-    private static final Pattern REPO_GITHUB = Pattern.compile("^[a-z0-9._-]+/[a-z0-9._-]+$");
-    private static final String PREFIXO_URL_GITHUB = "https://github.com/";
 
     @Id
     private UUID id;
@@ -187,19 +183,10 @@ public class Tarefa {
         if (githubRepo != null) {
             throw new IllegalStateException("Tarefa já vinculada a uma issue do GitHub.");
         }
-        String repoNormalizado = repo == null ? null : repo.trim().toLowerCase(Locale.ROOT);
-        if (repoNormalizado == null || !REPO_GITHUB.matcher(repoNormalizado).matches()) {
-            throw new IllegalArgumentException("Repositório GitHub inválido: " + repo);
-        }
-        if (numero < 1) {
-            throw new IllegalArgumentException("Número de issue inválido: " + numero);
-        }
-        if (url == null || !url.startsWith(PREFIXO_URL_GITHUB)) {
-            throw new IllegalArgumentException("URL de issue inválida: " + url);
-        }
-        this.githubRepo = repoNormalizado;
-        this.githubIssueNumero = numero;
-        this.githubIssueUrl = url;
+        VinculoIssueGithub vinculo = VinculoIssueGithub.validar(repo, numero, url);
+        this.githubRepo = vinculo.repo();
+        this.githubIssueNumero = vinculo.numero();
+        this.githubIssueUrl = vinculo.url();
         this.updatedAt = updatedAt;
     }
 

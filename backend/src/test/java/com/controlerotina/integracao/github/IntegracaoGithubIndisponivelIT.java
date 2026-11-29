@@ -137,6 +137,19 @@ class IntegracaoGithubIndisponivelIT {
         assertThat(jdbc.queryForObject("SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projeto)).isNull();
     }
 
+    @Test
+    void previaDeIssueDeveDar503SemAlterarATarefa() {
+        UUID projeto = projetoComRepo(10L, "dono/app");
+        UUID tarefa = UUID.fromString(chamar(HttpMethod.POST, "/tarefas",
+                Map.of("titulo", "T", "duracaoMinutos", 30, "projetoId", projeto)).getBody().get("id").toString());
+
+        ResponseEntity<Map> response = chamar(HttpMethod.GET, "/tarefas/" + tarefa + "/github-issue/previa", null);
+
+        assertThat(response.getStatusCode()).isEqualTo(SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).containsEntry("title", "Integração com GitHub indisponível");
+        assertThat(jdbc.queryForObject("SELECT github_repo FROM tarefa WHERE id = ?", String.class, tarefa)).isNull();
+    }
+
     private UUID projetoComRepo(Long repoId, String repo) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
