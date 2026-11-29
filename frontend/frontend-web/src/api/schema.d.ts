@@ -516,6 +516,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/integracoes/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete: operations["desconectar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/github/instalacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/github/instalar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instalar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/github/repositorios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["repositorios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -1076,6 +1140,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tarefas/{id}/github-issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["criarIssueGithub"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tarefas/{id}/github-issue/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previaIssueGithub"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tarefas/{id}/iniciar": {
         parameters: {
             query?: never;
@@ -1184,6 +1280,8 @@ export interface components {
         };
         AtualizarProjetoRequest: {
             descricao?: string;
+            /** Format: int64 */
+            githubRepoId?: number | null;
             nome?: string;
             objetivoIds?: string[] | null;
             tagIds?: string[] | null;
@@ -1388,6 +1486,11 @@ export interface components {
             /** Format: int32 */
             minutos?: number;
         };
+        ConfirmarInstalacaoGithubRequest: {
+            /** Format: int64 */
+            installationId: number;
+            state: string;
+        };
         Conta: {
             /** Format: date-time */
             createdAt: string;
@@ -1445,6 +1548,10 @@ export interface components {
             objetivoIds?: string[];
             tagIds?: string[];
             titulo: string;
+        };
+        CriarIssueGithubRequest: {
+            corpo?: null | string;
+            titulo?: null | string;
         };
         CriarObjetivoRequest: {
             descricao?: null | string;
@@ -1564,6 +1671,7 @@ export interface components {
             execucoes: components["schemas"]["ExecucaoExport"][];
             /** Format: date-time */
             geradoEm: string;
+            githubInstalacao: components["schemas"]["GithubInstalacaoExport"] | null;
             habitos: components["schemas"]["HabitoExport"][];
             itensDecidir: components["schemas"]["ItemDecidirExport"][];
             objetivos: components["schemas"]["ObjetivoExport"][];
@@ -1577,6 +1685,13 @@ export interface components {
             versao: number;
             vinculosObjetivo: components["schemas"]["VinculoObjetivoExport"][];
             vinculosTag: components["schemas"]["VinculoTagExport"][];
+        };
+        GithubInstalacaoExport: {
+            /** Format: date-time */
+            conectadoEm: string;
+            conta: string;
+            /** Format: int64 */
+            installationId: number;
         };
         HabitoDoDiaResponse: {
             cumprido: boolean;
@@ -1951,10 +2066,19 @@ export interface components {
             /** Format: int32 */
             minutosNoDia: number;
         };
+        PreviaIssueGithubResponse: {
+            corpo: string;
+            privado: boolean;
+            repo: string;
+            titulo: string;
+        };
         ProjetoExport: {
             /** Format: date-time */
             createdAt: string;
             descricao: null | string;
+            githubRepo: null | string;
+            /** Format: int64 */
+            githubRepoId: number | null;
             /** Format: uuid */
             id: string;
             nome: string;
@@ -1971,6 +2095,9 @@ export interface components {
             createdAt: string;
             descricao: null | string;
             esperas: components["schemas"]["EsperaResumo"][];
+            githubRepo: null | string;
+            /** Format: int64 */
+            githubRepoId: number | null;
             /** Format: uuid */
             id: string;
             nome: string;
@@ -2019,6 +2146,12 @@ export interface components {
         ReordenarRequest: {
             ids: string[];
         };
+        RepositorioGithubResponse: {
+            /** Format: int64 */
+            id: number;
+            nome: string;
+            privado: boolean;
+        };
         ReservaProjetoExport: {
             /** Format: date-time */
             createdAt: string;
@@ -2065,6 +2198,13 @@ export interface components {
             /** @enum {string} */
             status: "ABORTADO" | "CONCLUIDO" | "EM_ANDAMENTO" | "NAO_INICIADO";
         };
+        StatusIntegracaoGithubResponse: {
+            conectado: boolean;
+            /** Format: date-time */
+            conectadoEm: null | string;
+            conta: null | string;
+            disponivel: boolean;
+        };
         TagExport: {
             cor: string;
             /** Format: date-time */
@@ -2101,6 +2241,10 @@ export interface components {
             duracaoMinutos: number;
             /** Format: date-time */
             finalizadaEm: null | string;
+            /** Format: int32 */
+            githubIssueNumero: number | null;
+            githubIssueUrl: null | string;
+            githubRepo: null | string;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
@@ -2130,6 +2274,10 @@ export interface components {
             /** Format: int32 */
             duracaoMinutos: number;
             esperas: components["schemas"]["EsperaResumo"][];
+            /** Format: int32 */
+            githubIssueNumero: number | null;
+            githubIssueUrl: null | string;
+            githubRepo: null | string;
             /** Format: uuid */
             id: string;
             objetivos: components["schemas"]["ObjetivoResumoResponse"][];
@@ -2174,6 +2322,9 @@ export interface components {
             /** @enum {string} */
             status: "ATRASADA" | "CANCELADA" | "EM_PROGRESSO" | "FINALIZADA" | "PENDENTE";
             titulo: string;
+        };
+        UrlInstalacaoGithubResponse: {
+            url: string;
         };
         UsuarioResponse: {
             email: string;
@@ -3255,6 +3406,108 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HistoricoResumoResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoGithubResponse"];
+                };
+            };
+        };
+    };
+    desconectar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarInstalacaoGithubRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoGithubResponse"];
+                };
+            };
+        };
+    };
+    instalar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UrlInstalacaoGithubResponse"];
+                };
+            };
+        };
+    };
+    repositorios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepositorioGithubResponse"][];
                 };
             };
         };
@@ -4418,6 +4671,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    criarIssueGithub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CriarIssueGithubRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TarefaResponse"];
+                };
+            };
+        };
+    };
+    previaIssueGithub: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviaIssueGithubResponse"];
+                };
             };
         };
     };

@@ -1,4 +1,4 @@
-import { CaretLeftIcon } from '@phosphor-icons/react'
+import { CaretLeftIcon, GithubLogoIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 
@@ -24,6 +24,8 @@ import {
 import { datetimeLocalParaInstant, instantParaDatetimeLocal } from './datetime'
 import { confirmacaoCascataPai } from './cascataConfirmacao'
 import { TarefaForm } from './TarefaForm'
+import { CriarIssueGithubDialog } from './CriarIssueGithubDialog'
+import { IssueGithubLink } from './IssueGithubLink'
 import { TarefaSubtarefasSection } from './TarefaSubtarefasSection'
 import {
   validarTarefaForm,
@@ -126,12 +128,18 @@ export function TarefaDrawer() {
   const [restaurando, setRestaurando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [view, setView] = useState<DrawerView>('meta')
+  const [criandoIssue, setCriandoIssue] = useState(false)
   const confirmandoRef = useRef(false)
   const notaTextareaRef = useRef<HTMLTextAreaElement>(null)
   const descricaoEntradaRef = useRef<HTMLButtonElement>(null)
   const focarDescricaoAoVoltarRef = useRef(false)
 
   const deletada = tarefa?.deletada ?? false
+  /** Projeto salvo da tarefa (não a escolha ainda não salva do formulário), entre os ativos. */
+  const repoDoProjeto = tarefa?.projetoId
+    ? (projetosAtivos.find((projeto) => projeto.id === tarefa.projetoId)?.githubRepo ?? null)
+    : null
+  const podeCriarIssue = Boolean(tarefa && !deletada && !tarefa.githubRepo && repoDoProjeto)
   const naNota = view === 'nota'
   const alterado =
     JSON.stringify(values) !== JSON.stringify(inicial.values) ||
@@ -143,6 +151,31 @@ export function TarefaDrawer() {
     focarDescricaoAoVoltarRef.current = true
     setView('meta')
   }, [])
+
+  const fecharCriarIssue = useCallback(() => setCriandoIssue(false), [])
+
+  /** Só troca a tarefa exibida: edições ainda não salvas no formulário continuam onde estão. */
+  function aoCriarIssue(atualizada: TarefaResponse) {
+    setCriandoIssue(false)
+    setTarefa(atualizada)
+    aoAtualizar(atualizada)
+    toast.success('Issue criada no GitHub')
+  }
+
+  async function aoConflitoIssue() {
+    setCriandoIssue(false)
+    toast.error('Esta tarefa já tem uma issue')
+    if (!tarefa) {
+      return
+    }
+    try {
+      const recarregada = await buscarTarefa(tarefa.id)
+      setTarefa(recarregada)
+      aoAtualizar(recarregada)
+    } catch {
+      // Mantém a ficha como está; o link aparece na próxima abertura.
+    }
+  }
 
   function abrirNota() {
     if (deletada) {
@@ -552,6 +585,19 @@ export function TarefaDrawer() {
             {modo === 'editar' && !tarefa ? null : (
               <div className="tarefa-ficha__corpo">
                 <div className="tarefa-ficha__principal">
+                  {tarefa ? (
+                    <IssueGithubLink tarefa={tarefa} className="tarefa-ficha__issue" />
+                  ) : null}
+                  {podeCriarIssue ? (
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm tarefa-ficha__issue"
+                      onClick={() => setCriandoIssue(true)}
+                      title={`Criar issue em ${repoDoProjeto}`}
+                    >
+                      <GithubLogoIcon aria-hidden /> Criar issue no GitHub
+                    </button>
+                  ) : null}
                   <TarefaForm
                     formId={FORM_ID}
                     modo={modo}
@@ -622,6 +668,15 @@ export function TarefaDrawer() {
         )}
       </section>
       {confirmDialog}
+      {tarefa && podeCriarIssue ? (
+        <CriarIssueGithubDialog
+          tarefaId={tarefa.id}
+          aberto={criandoIssue}
+          aoFechar={fecharCriarIssue}
+          aoCriar={aoCriarIssue}
+          aoConflito={() => void aoConflitoIssue()}
+        />
+      ) : null}
     </>
   )
 }

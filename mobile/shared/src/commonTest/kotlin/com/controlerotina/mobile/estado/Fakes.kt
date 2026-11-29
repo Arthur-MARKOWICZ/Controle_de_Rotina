@@ -26,6 +26,7 @@ import com.controlerotina.mobile.api.OrigemBloco
 import com.controlerotina.mobile.api.MetadadosPagina
 import com.controlerotina.mobile.api.PaginaTarefas
 import com.controlerotina.mobile.api.Plano
+import com.controlerotina.mobile.api.PreviaIssueGithub
 import com.controlerotina.mobile.api.ProblemDetail
 import com.controlerotina.mobile.api.RotinaApi
 import com.controlerotina.mobile.api.StatusExecucao
@@ -159,6 +160,19 @@ class FakeRotinaApi : RotinaApi {
     }
 
     override suspend fun tarefa(id: String): Tarefa { registrar("tarefa:$id"); return tarefaPorId(id) }
+
+    var previaIssue = PreviaIssueGithub(repo = "dono/app", privado = false, titulo = "Tarefa", corpo = "")
+    val issuesCriadas = mutableListOf<Triple<String, String, String>>()
+    override suspend fun previaIssueGithub(id: String): PreviaIssueGithub { registrar("previaIssue:$id"); return previaIssue }
+    override suspend fun criarIssueGithub(id: String, titulo: String, corpo: String): Tarefa {
+        registrar("criarIssue:$id")
+        issuesCriadas += Triple(id, titulo, corpo)
+        return tarefaPorId(id).copy(
+            githubRepo = previaIssue.repo,
+            githubIssueNumero = 42,
+            githubIssueUrl = "https://github.com/${previaIssue.repo}/issues/42",
+        )
+    }
 
     var criadas = mutableListOf<CriarTarefaRequest>()
     override suspend fun criarTarefa(pedido: CriarTarefaRequest): Tarefa {

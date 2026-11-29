@@ -44,6 +44,7 @@ import com.controlerotina.tarefa.job.TarefaAtrasoJob;
 class TarefaIT {
 
     private static final String SENHA = "Senha@123";
+    private static final String URL_ISSUE = "https://github.com/dono/repo/issues/12";
 
     @Container
     @ServiceConnection
@@ -1158,6 +1159,117 @@ class TarefaIT {
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from objetivo_tarefa where objetivo_id = ?", Integer.class, objetivoOutro))
                 .isEqualTo(0);
+    }
+
+    // ---- Vínculo com issue do GitHub (só leitura nesta versão) ----
+
+    @Test
+    void deveDevolverVinculoGithubNoDetalheENaListagem() {
+        UUID id = criarTarefaVinculada("Vinculada");
+
+        ResponseEntity<Map> detalhe = restTemplate.exchange("/tarefas/" + id, HttpMethod.GET, autenticado(), Map.class);
+        assertThat(detalhe.getStatusCode()).isEqualTo(OK);
+        assertThat(detalhe.getBody().get("githubRepo")).isEqualTo("dono/repo");
+        assertThat(detalhe.getBody().get("githubIssueNumero")).isEqualTo(12);
+        assertThat(detalhe.getBody().get("githubIssueUrl")).isEqualTo(URL_ISSUE);
+
+        ResponseEntity<Map> lista = restTemplate.exchange("/tarefas", HttpMethod.GET, autenticado(), Map.class);
+        Map<String, Object> item = content(lista).stream()
+                .filter(t -> id.toString().equals(t.get("id"))).findFirst().orElseThrow();
+        assertThat(item.get("githubIssueNumero")).isEqualTo(12);
+    }
+
+    @Test
+    void deveDevolverVinculoDeTarefaApagadaNoFiltroDeDeletadas() {
+        UUID id = criarTarefaVinculada("Apagada vinculada");
+        jdbcTemplate.update("update tarefa set deleted_at = ? where id = ?", Timestamp.from(Instant.now()), id);
+
+        ResponseEntity<Map> lista = restTemplate.exchange(
+                "/tarefas?somenteDeletadas=true", HttpMethod.GET, autenticado(), Map.class);
+
+        Map<String, Object> item = content(lista).stream()
+                .filter(t -> id.toString().equals(t.get("id"))).findFirst().orElseThrow();
+        assertThat(item.get("githubRepo")).isEqualTo("dono/repo");
+        assertThat(item.get("githubIssueUrl")).isEqualTo(URL_ISSUE);
+    }
+
+    @Test
+    void deveIgnorarCamposDeVinculoNoPatchEAtualizarSoOTitulo() {
+        UUID id = criarTarefaVinculada("Antes");
+
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/tarefas/" + id,
+                HttpMethod.PATCH,
+                autenticadoJson(Map.of("titulo", "Depois", "githubIssueNumero", 99,
+                        "githubRepo", "outro/repo", "githubIssueUrl", "https://github.com/outro/repo/issues/99")),
+                Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody().get("titulo")).isEqualTo("Depois");
+        assertThat(response.getBody().get("githubIssueNumero")).isEqualTo(12);
+        assertThat(vinculoNoBanco(id)).containsEntry("github_repo", "dono/repo").containsEntry("github_issue_numero", 12);
+    }
+
+    @Test
+    void deveCriarTarefaSemVinculoMesmoComCamposDeVinculoNoCorpo() {
+        Map<String, Object> body = tarefaValida();
+        body.put("githubRepo", "dono/repo");
+        body.put("githubIssueNumero", 12);
+        body.put("githubIssueUrl", URL_ISSUE);
+
+        ResponseEntity<Map> response = restTemplate.exchange("/tarefas", HttpMethod.POST, autenticadoJson(body), Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+        assertThat(response.getBody().get("githubRepo")).isNull();
+        assertThat(response.getBody().get("githubIssueNumero")).isNull();
+        assertThat(response.getBody().get("githubIssueUrl")).isNull();
+    }
+
+    @Test
+    void deveRetornar404AoBuscarTarefaVinculadaDeOutroUsuario() {
+        UUID id = criarTarefaVinculada("Alheia vinculada");
+
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/tarefas/" + id, HttpMethod.GET, autenticadoCom(tokenDeNovoUsuario()), Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(NOT_FOUND);
+        assertThat(response.getBody().get("title")).isEqualTo("Tarefa não encontrada");
+        assertThat(response.getBody()).doesNotContainKey("githubIssueUrl");
+    }
+
+    @Test
+    void deveRetornar400NoPatchInvalidoSemMexerNoVinculo() {
+        UUID id = criarTarefaVinculada("Válida");
+
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/tarefas/" + id, HttpMethod.PATCH, autenticadoJson(Map.of("duracaoMinutos", 10)), Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody().get("title")).isEqualTo("Dados inválidos");
+        assertThat(vinculoNoBanco(id)).containsEntry("github_repo", "dono/repo").containsEntry("github_issue_url", URL_ISSUE);
+    }
+
+    @Test
+    void deveRetornar401AoBuscarTarefaVinculadaSemToken() {
+        UUID id = criarTarefaVinculada("Sem token");
+
+        ResponseEntity<Map> response = restTemplate.getForEntity("/tarefas/" + id, Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(UNAUTHORIZED);
+        assertThat(response.getBody().get("title")).isEqualTo("Não autorizado");
+    }
+
+    private UUID criarTarefaVinculada(String titulo) {
+        UUID id = criarTarefaAutenticada(titulo, Instant.now().plus(2, ChronoUnit.DAYS), "MEDIA", 60);
+        jdbcTemplate.update(
+                "update tarefa set github_repo = 'dono/repo', github_issue_numero = 12, github_issue_url = ? where id = ?",
+                URL_ISSUE, id);
+        return id;
+    }
+
+    private Map<String, Object> vinculoNoBanco(UUID id) {
+        return jdbcTemplate.queryForMap(
+                "select github_repo, github_issue_numero, github_issue_url from tarefa where id = ?", id);
     }
 
     private UUID criarObjetivo(String titulo) {

@@ -121,4 +121,26 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
             @Param("inicioDoDia") Instant inicioDoDia,
             @Param("agora") Instant agora
     );
+
+    /**
+     * Grava o vínculo com a issue só se a tarefa do usuário não estiver apagada nem já vinculada.
+     * Devolve as linhas afetadas: 0 quando outro pedido venceu (ou a tarefa sumiu) entre a leitura e a escrita.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE Tarefa t
+               SET t.githubRepo = :repo, t.githubIssueNumero = :numero, t.githubIssueUrl = :url, t.updatedAt = :agora
+             WHERE t.id = :id
+               AND t.usuarioId = :usuarioId
+               AND t.deletedAt IS NULL
+               AND t.githubRepo IS NULL
+            """)
+    int vincularIssueSeLivre(
+            @Param("id") UUID id,
+            @Param("usuarioId") UUID usuarioId,
+            @Param("repo") String repo,
+            @Param("numero") int numero,
+            @Param("url") String url,
+            @Param("agora") Instant agora
+    );
 }

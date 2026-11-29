@@ -51,6 +51,14 @@ describe('PerfilPage', () => {
     })
   })
 
+  it('leva às integrações pelo botão do perfil', async () => {
+    renderPerfil()
+    await screen.findByDisplayValue('Ana Silva')
+
+    expect(screen.getByRole('heading', { name: 'Integrações' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Integrações' })).toHaveAttribute('href', '/perfil/integracoes')
+  })
+
   it('carrega nome e email de /me', async () => {
     renderPerfil()
 

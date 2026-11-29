@@ -47,6 +47,7 @@ import com.controlerotina.mobile.AppDependencias
 import com.controlerotina.mobile.api.Projeto
 import com.controlerotina.mobile.api.StatusProjeto
 import com.controlerotina.mobile.api.Tarefa
+import com.controlerotina.mobile.dominio.rotuloRepoGithub
 import com.controlerotina.mobile.estado.AcaoSessaoTarefa
 import com.controlerotina.mobile.estado.Destino
 import com.controlerotina.mobile.estado.FormProjeto
@@ -120,6 +121,15 @@ private fun ProjetoCard(p: Projeto, onAbrir: () -> Unit) {
             Text(p.nome, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             p.descricao?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            rotuloRepoGithub(p)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             if (p.bloqueada) {
                 Text("Bloqueado", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

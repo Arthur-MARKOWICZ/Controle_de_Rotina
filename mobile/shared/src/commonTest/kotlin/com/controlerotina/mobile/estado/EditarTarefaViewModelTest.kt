@@ -150,4 +150,116 @@ class EditarTarefaViewModelTest {
         assertFalse(vm.criarSubtarefa())
         assertTrue(api.criadas.isEmpty())
     }
+
+    // ---- issue do GitHub ----
+
+    @Test
+    fun criarIssueComTextoEditadoTrocaSoOOriginal() = runTest {
+        api.tarefaPorId = { base }
+        api.previaIssue = com.controlerotina.mobile.api.PreviaIssueGithub("dono/app", false, "T1", "nota")
+        val vm = vm(backgroundScope)
+        vm.abrir("t1")
+        vm.alterar { it.copy(titulo = "Edição não salva") }
+
+        vm.abrirCriarIssue()
+        assertEquals("T1", vm.estado.value.issue?.titulo)
+        vm.alterarIssue(corpo = "")
+        assertTrue(vm.criarIssue())
+
+        assertEquals(Triple("t1", "T1", ""), api.issuesCriadas.single())
+        assertEquals(42, vm.estado.value.original?.githubIssueNumero)
+        assertEquals(null, vm.estado.value.issue)
+        assertEquals("Edição não salva", vm.estado.value.campos.titulo)
+        assertEquals(42, salvas.single().githubIssueNumero)
+    }
+
+    @Test
+    fun tituloEmBrancoNaoChamaACriacao() = runTest {
+        api.tarefaPorId = { base }
+        val vm = vm(backgroundScope)
+        vm.abrir("t1")
+        vm.abrirCriarIssue()
+
+        vm.alterarIssue(titulo = "   ")
+
+        assertFalse(vm.estado.value.issue!!.podeCriar)
+        assertFalse(vm.criarIssue())
+        assertTrue(api.issuesCriadas.isEmpty())
+    }
+
+    @Test
+    fun fecharDialogoNaoCriaNada() = runTest {
+        api.tarefaPorId = { base }
+        val vm = vm(backgroundScope)
+        vm.abrir("t1")
+        vm.abrirCriarIssue()
+
+        vm.fecharCriarIssue()
+
+        assertEquals(null, vm.estado.value.issue)
+        assertTrue(api.issuesCriadas.isEmpty())
+    }
+
+    @Test
+    fun conflitoAoCriarRecarregaATarefaComAIssueExistente() = runTest {
+        var chamadas = 0
+        api.tarefaPorId = {
+            chamadas++
+            if (chamadas == 1) base else base.copy(githubRepo = "dono/app", githubIssueNumero = 7, githubIssueUrl = "https://github.com/dono/app/issues/7")
+        }
+        val vm = vm(backgroundScope)
+        vm.abrir("t1")
+        vm.abrirCriarIssue()
+        api.falhaEm = mapOf("criarIssue" to erroHttp(409, titulo = "Tarefa já ligada a uma issue"))
+
+        assertFalse(vm.criarIssue())
+
+        assertEquals(null, vm.estado.value.issue)
+        assertEquals(7, vm.estado.value.original?.githubIssueNumero)
+    }
+
+    @Test
+    fun previaSemPermissaoMostraErroSemCampos() = runTest {
+        api.tarefaPorId = { base }
+        val vm = vm(backgroundScope)
+        vm.abrir("t1")
+        api.falhaEm = mapOf("previaIssue" to erroHttp(502, titulo = "Permissão do GitHub ausente"))
+
+        vm.abrirCriarIssue()
+
+        val dialogo = vm.estado.value.issue!!
+        assertTrue(dialogo.erroPrevia!!.contains("permissão Issues"))
+        assertEquals(null, dialogo.previa)
+        assertFalse(dialogo.podeCriar)
+    }
+
+    @Test
+    fun githubIndisponivelAoCriarMantemOTextoEditado() = runTest {
+        api.tarefaPorId = { base }
+        val vm = vm(backgroundScope)
+        vm.abrir("t1")
+        vm.abrirCriarIssue()
+        vm.alterarIssue(titulo = "Login expira cedo")
+        api.falhaEm = mapOf("criarIssue" to erroHttp(502, titulo = "GitHub indisponível"))
+
+        assertFalse(vm.criarIssue())
+
+        val dialogo = vm.estado.value.issue!!
+        assertEquals("Não foi possível falar com o GitHub. Tente novamente.", dialogo.erroEnvio)
+        assertEquals("Login expira cedo", dialogo.titulo)
+        assertEquals(null, vm.estado.value.original?.githubIssueNumero)
+    }
+
+    @Test
+    fun semConexaoAoCriarMostraTentarDeNovo() = runTest {
+        api.tarefaPorId = { base }
+        val vm = vm(backgroundScope)
+        vm.abrir("t1")
+        vm.abrirCriarIssue()
+        api.falhaEm = mapOf("criarIssue" to ApiErro.Rede(RuntimeException("offline")))
+
+        assertFalse(vm.criarIssue())
+
+        assertEquals("Não foi possível falar com o GitHub. Tente novamente.", vm.estado.value.issue?.erroEnvio)
+    }
 }

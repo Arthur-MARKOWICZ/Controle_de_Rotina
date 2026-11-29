@@ -16,6 +16,8 @@ const API_PROXY_PREFIXES = [
   '/historico/dia',
   '/historico/semana',
   '/historico/calibracao',
+  // /integracoes é só API; as telas ficam em /perfil/integracoes
+  '/integracoes',
 ] as const
 
 const backendProxy = {

@@ -80,6 +80,7 @@ Após alterar `nginx.conf`: `docker compose up -d --build frontend`.
 | `/tags`         | CRUD de tags (SPA e API no mesmo path; ver nota abaixo) |
 | `/decidir`      | fila Decidir (SPA e API no mesmo path; ver nota abaixo) |
 | `/objetivos`    | CRUD e ciclo de vida de objetivos (SPA e API no mesmo path; ver nota abaixo) |
+| `/integracoes`  | conexão com serviços externos (GitHub App). Só API: as telas ficam em `/perfil/integracoes`. No Nginx, sem `proxy_intercept_errors`, para os 502/503 da API chegarem com o ProblemDetail |
 
 **Nota `/calendario`, `/projetos`, `/habitos`, `/tags`, `/decidir`, `/tarefas` e `/objetivos`:** a tela React e a API compartilham o path.  
 No Vite, o proxy usa `bypass` quando `Accept` contém `text/html` (navegação → SPA).  

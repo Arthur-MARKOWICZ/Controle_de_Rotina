@@ -161,3 +161,43 @@
   font-size: 1.1rem;
   font-weight: 600;
 }
+
+/* Hub do projeto: repositório do GitHub ligado (issue 105). */
+.repo-github-secao {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 32rem);
+  margin: 0;
+}
+
+.repo-github-secao__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.repo-github-secao__texto {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.repo-github-secao__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.repo-github-secao__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.repo-github-secao__erro {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../../auth/api/authApi'
 import { ToastProvider } from '../../feedback/ToastProvider'
+import * as integracaoApi from '../../integracao/integracaoGithubApi'
 import * as objetivoApi from '../../objetivo/api/objetivoApi'
 import type { ObjetivoResponse } from '../../objetivo/api/objetivoApi'
 import * as tarefaApi from '../../tarefa/api/tarefaApi'
@@ -32,6 +33,11 @@ vi.mock('../api/projetoApi', () => ({
   criarEsperaProjeto: vi.fn(),
   excluirEsperaProjeto: vi.fn(),
   listarEsperasProjeto: vi.fn(),
+}))
+
+vi.mock('../../integracao/integracaoGithubApi', () => ({
+  buscarStatusGithub: vi.fn(),
+  listarRepositoriosGithub: vi.fn(),
 }))
 
 vi.mock('../../tarefa/api/tarefaApi', () => ({
@@ -92,6 +98,12 @@ describe('ProjetoFormPage (F1)', () => {
     vi.mocked(projetoApi.criarEsperaProjeto).mockReset()
     vi.mocked(projetoApi.excluirEsperaProjeto).mockReset()
     vi.mocked(objetivoApi.listarObjetivos).mockReset()
+    vi.mocked(integracaoApi.buscarStatusGithub).mockResolvedValue({
+      disponivel: false,
+      conectado: false,
+      conta: null,
+      conectadoEm: null,
+    })
     vi.mocked(objetivoApi.listarObjetivos).mockResolvedValue(paginaObjetivos([objetivoAtivo]))
     vi.mocked(projetoApi.listarProjetos).mockResolvedValue({
       content: [],
@@ -130,6 +142,28 @@ describe('ProjetoFormPage (F1)', () => {
 
     resolveBusca(projetoExistente)
     expect(await screen.findByDisplayValue('TCC')).toBeInTheDocument()
+  })
+
+  it('salvar o formulário principal não envia githubRepoId nem mexe no repo ligado', async () => {
+    vi.mocked(integracaoApi.buscarStatusGithub).mockResolvedValue({
+      disponivel: true,
+      conectado: true,
+      conta: 'fulano',
+      conectadoEm: null,
+    })
+    const ligado = { ...projetoExistente, githubRepoId: 10, githubRepo: 'dono/app' }
+    vi.mocked(projetoApi.buscarProjeto).mockResolvedValue(ligado)
+    vi.mocked(projetoApi.atualizarProjeto).mockResolvedValue(ligado)
+
+    const user = userEvent.setup()
+    renderEditar()
+
+    expect(await screen.findByRole('link', { name: 'dono/app' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^salvar$/i }))
+
+    await waitFor(() => expect(projetoApi.atualizarProjeto).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(projetoApi.atualizarProjeto).mock.calls[0][1]).not.toHaveProperty('githubRepoId')
+    expect(screen.getByRole('link', { name: 'dono/app' })).toBeInTheDocument()
   })
 
   it('T2b: toast ao salvar e permanece no form (não volta à lista)', async () => {

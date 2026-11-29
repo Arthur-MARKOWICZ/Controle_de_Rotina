@@ -165,7 +165,23 @@ data class Tarefa(
     val projetoId: String? = null,
     val parentId: String? = null,
     val parentTitulo: String? = null,
+    val githubRepo: String? = null,
+    val githubIssueNumero: Int? = null,
+    val githubIssueUrl: String? = null,
 )
+
+/** Prévia da issue a criar a partir da tarefa: repo, visibilidade atual e texto padrão. */
+@Serializable
+data class PreviaIssueGithub(
+    val repo: String,
+    val privado: Boolean,
+    val titulo: String,
+    val corpo: String = "",
+)
+
+/** Corpo de `POST /tarefas/{id}/github-issue`: `corpo` vazio cria a issue sem corpo. */
+@Serializable
+data class CriarIssueGithubRequest(val titulo: String, val corpo: String)
 
 /**
  * Filtros de `GET /tarefas` que o app usa. [status] padrão são os abertos.
@@ -261,6 +277,9 @@ data class Projeto(
     val status: StatusProjeto = StatusProjeto.ATIVO,
     val ordem: Int = 0,
     val bloqueada: Boolean = false,
+    /** Repo do GitHub ligado ao projeto (só leitura no app). */
+    val githubRepoId: Long? = null,
+    val githubRepo: String? = null,
 )
 
 @Serializable

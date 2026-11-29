@@ -44,6 +44,10 @@ Em **Settings → Environments → production**:
 | `POSTGRES_USER` | Secret | `controle` |
 | `POSTGRES_PASSWORD` | Secret | senha aleatória |
 | `APP_SECURITY_JWT_SECRET` | Secret | ≥ 32 bytes aleatórios |
+| `APP_GITHUB_APP_ID` | Secret | opcional; id do GitHub App (ver "GitHub App" abaixo) |
+| `APP_GITHUB_APP_SLUG` | Secret | opcional; slug do App (`github.com/apps/<slug>`) |
+| `APP_GITHUB_PRIVATE_KEY` | Secret | opcional; chave PKCS#8 numa linha, com `\n` literal |
+| `APP_GITHUB_WEBHOOK_SECRET` | Secret | opcional; só usado a partir do webhook (#107) |
 
 Gere segredos:
 
@@ -88,3 +92,32 @@ curl -fsS -o /dev/null -w "%{http_code}\n" https://gastos.arthurmlopes.systems/
 ```
 
 Os dois devem responder `200`.
+
+## GitHub App (integração opcional)
+
+Sem as variáveis `APP_GITHUB_*` a API sobe normalmente e a página `/perfil/integracoes` mostra o GitHub como indisponível. Para ligar:
+
+1. Em GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**:
+   - **Setup URL**: `https://<DOMINIO>/perfil/integracoes/github/retorno`, com **Redirect on update** marcado.
+   - **Webhook**: desligado (entra com a #107).
+   - **Permissões → Repository permissions → Metadata: Read-only** (necessária para listar os repositórios da instalação e ligar um repo a um projeto, #105).
+   - **Permissões → Repository permissions → Issues: Read and write** (necessária para criar a issue a partir da tarefa, #106).
+   - **Where can this GitHub App be installed?**: "Any account", se outras pessoas forem conectar.
+2. Anote o **App ID** e o **slug** (o final de `https://github.com/apps/<slug>`).
+3. Gere uma chave privada (`.pem`). O GitHub entrega em PKCS#1, e a API só aceita PKCS#8. Converta e deixe numa linha só (o deploy recusa quebra de linha):
+
+   ```bash
+   openssl pkcs8 -topk8 -nocrypt -in app.pem -out app-pkcs8.pem
+   awk '{printf "%s\\n", $0}' app-pkcs8.pem   # valor de APP_GITHUB_PRIVATE_KEY
+   ```
+
+   Uma chave em PKCS#1 (ou corrompida) impede a API de subir, com uma mensagem mandando converter.
+4. Cadastre `APP_GITHUB_APP_ID`, `APP_GITHUB_APP_SLUG` e `APP_GITHUB_PRIVATE_KEY` como secrets e rode o deploy. O frontend precisa de rebuild (o `nginx.conf` ganhou `/integracoes`); o workflow já reconstrói as imagens.
+
+Para desenvolvimento, crie um App separado com Setup URL `http://localhost:5173/perfil/integracoes/github/retorno` e coloque as variáveis no `.env`.
+
+Desconectar no app (ou excluir a conta) desinstala o App da conta do GitHub. Desconectar também desliga o repositório de todos os projetos do usuário.
+
+**Repositórios no seletor do projeto**: ao instalar o App, a pessoa escolhe **All repositories** ou **Only select repositories**. Só os repositórios liberados aparecem no hub do projeto (seção "Repositório do GitHub"). Para liberar outro repo depois, ajuste a instalação em GitHub → Settings → Applications → Installed GitHub Apps → Configure. Se o App ganhar uma permissão nova (como Metadata), quem já instalou precisa aceitar a atualização no GitHub.
+
+**Criar issue a partir da tarefa (#106)**: no detalhe da tarefa (web e Android), o botão "Criar issue no GitHub" aparece quando o projeto da tarefa tem repositório ligado e a tarefa ainda não tem issue. Antes de criar, o app mostra uma prévia editável e avisa quando o repositório é público. Quem instalou o App antes da permissão **Issues** precisa aceitar a atualização em GitHub → Settings → Applications → Installed GitHub Apps → Configure. Até aceitar, a criação responde 502 "Permissão do GitHub ausente" e a tarefa não muda.

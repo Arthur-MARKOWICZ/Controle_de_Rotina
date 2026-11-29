@@ -178,6 +178,11 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "githubRepoId" : {
+            "exclusiveMinimum" : 0,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
           "nome" : {
             "maxLength" : 80,
             "minLength" : 1,
@@ -712,6 +717,21 @@
         },
         "type" : "object"
       },
+      "ConfirmarInstalacaoGithubRequest" : {
+        "properties" : {
+          "installationId" : {
+            "exclusiveMinimum" : 0,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "state" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "installationId", "state" ],
+        "type" : "object"
+      },
       "Conta" : {
         "properties" : {
           "createdAt" : {
@@ -890,6 +910,22 @@
           }
         },
         "required" : [ "diasSemana", "duracaoMinutos", "titulo" ],
+        "type" : "object"
+      },
+      "CriarIssueGithubRequest" : {
+        "properties" : {
+          "corpo" : {
+            "maxLength" : 65536,
+            "minLength" : 0,
+            "type" : [ "null", "string" ]
+          },
+          "titulo" : {
+            "maxLength" : 256,
+            "minLength" : 0,
+            "pattern" : "(?s).*\\S.*",
+            "type" : [ "null", "string" ]
+          }
+        },
         "type" : "object"
       },
       "CriarObjetivoRequest" : {
@@ -1238,6 +1274,13 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "githubInstalacao" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/GithubInstalacaoExport"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "habitos" : {
             "items" : {
               "$ref" : "#/components/schemas/HabitoExport"
@@ -1309,7 +1352,24 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "type" : "object"
+      },
+      "GithubInstalacaoExport" : {
+        "properties" : {
+          "conectadoEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "conta" : {
+            "type" : "string"
+          },
+          "installationId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "conectadoEm", "conta", "installationId" ],
         "type" : "object"
       },
       "HabitoDoDiaResponse" : {
@@ -2277,6 +2337,24 @@
         "required" : [ "data", "minutosAcumulados", "minutosNoDia" ],
         "type" : "object"
       },
+      "PreviaIssueGithubResponse" : {
+        "properties" : {
+          "corpo" : {
+            "type" : "string"
+          },
+          "privado" : {
+            "type" : "boolean"
+          },
+          "repo" : {
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "corpo", "privado", "repo", "titulo" ],
+        "type" : "object"
+      },
       "ProjetoExport" : {
         "properties" : {
           "createdAt" : {
@@ -2285,6 +2363,13 @@
           },
           "descricao" : {
             "type" : [ "null", "string" ]
+          },
+          "githubRepo" : {
+            "type" : [ "null", "string" ]
+          },
+          "githubRepoId" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
           },
           "id" : {
             "format" : "uuid",
@@ -2306,7 +2391,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "descricao", "id", "nome", "ordem", "status", "updatedAt" ],
+        "required" : [ "createdAt", "descricao", "githubRepo", "githubRepoId", "id", "nome", "ordem", "status", "updatedAt" ],
         "type" : "object"
       },
       "ProjetoResponse" : {
@@ -2326,6 +2411,13 @@
               "$ref" : "#/components/schemas/EsperaResumo"
             },
             "type" : "array"
+          },
+          "githubRepo" : {
+            "type" : [ "null", "string" ]
+          },
+          "githubRepoId" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
           },
           "id" : {
             "format" : "uuid",
@@ -2363,7 +2455,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "bloqueada", "createdAt", "descricao", "esperas", "id", "nome", "objetivos", "ordem", "status", "tagMatchScore", "tags", "updatedAt" ],
+        "required" : [ "bloqueada", "createdAt", "descricao", "esperas", "githubRepo", "githubRepoId", "id", "nome", "objetivos", "ordem", "status", "tagMatchScore", "tags", "updatedAt" ],
         "type" : "object"
       },
       "PromoverDecidirRequest" : {
@@ -2461,6 +2553,22 @@
           }
         },
         "required" : [ "ids" ],
+        "type" : "object"
+      },
+      "RepositorioGithubResponse" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "privado" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "nome", "privado" ],
         "type" : "object"
       },
       "ReservaProjetoExport" : {
@@ -2562,6 +2670,25 @@
         "required" : [ "blocoId", "execucaoId", "iniciadoEm", "status" ],
         "type" : "object"
       },
+      "StatusIntegracaoGithubResponse" : {
+        "properties" : {
+          "conectado" : {
+            "type" : "boolean"
+          },
+          "conectadoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "conta" : {
+            "type" : [ "null", "string" ]
+          },
+          "disponivel" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "conectado", "conectadoEm", "conta", "disponivel" ],
+        "type" : "object"
+      },
       "TagExport" : {
         "properties" : {
           "cor" : {
@@ -2647,6 +2774,16 @@
             "format" : "date-time",
             "type" : [ "null", "string" ]
           },
+          "githubIssueNumero" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "githubIssueUrl" : {
+            "type" : [ "null", "string" ]
+          },
+          "githubRepo" : {
+            "type" : [ "null", "string" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -2683,7 +2820,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "status", "titulo", "updatedAt" ],
+        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "status", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResponse" : {
@@ -2714,6 +2851,16 @@
               "$ref" : "#/components/schemas/EsperaResumo"
             },
             "type" : "array"
+          },
+          "githubIssueNumero" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "githubIssueUrl" : {
+            "type" : [ "null", "string" ]
+          },
+          "githubRepo" : {
+            "type" : [ "null", "string" ]
           },
           "id" : {
             "format" : "uuid",
@@ -2780,7 +2927,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
+        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResumoResponse" : {
@@ -2826,6 +2973,15 @@
           }
         },
         "required" : [ "bloqueada", "duracaoMinutos", "esperas", "id", "prazo", "prioridade", "projetoId", "projetoNome", "status", "titulo" ],
+        "type" : "object"
+      },
+      "UrlInstalacaoGithubResponse" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
         "type" : "object"
       },
       "UsuarioResponse" : {
@@ -4310,6 +4466,100 @@
           }
         },
         "tags" : [ "historico-controller" ]
+      }
+    },
+    "/integracoes/github" : {
+      "delete" : {
+        "operationId" : "desconectar",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "integracao-github-controller" ]
+      },
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoGithubResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-github-controller" ]
+      }
+    },
+    "/integracoes/github/instalacoes" : {
+      "post" : {
+        "operationId" : "confirmar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmarInstalacaoGithubRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoGithubResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-github-controller" ]
+      }
+    },
+    "/integracoes/github/instalar" : {
+      "get" : {
+        "operationId" : "instalar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UrlInstalacaoGithubResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-github-controller" ]
+      }
+    },
+    "/integracoes/github/repositorios" : {
+      "get" : {
+        "operationId" : "repositorios",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RepositorioGithubResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-github-controller" ]
       }
     },
     "/me" : {
@@ -5911,6 +6161,69 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "tarefa-controller" ]
+      }
+    },
+    "/tarefas/{id}/github-issue" : {
+      "post" : {
+        "operationId" : "criarIssueGithub",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CriarIssueGithubRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TarefaResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "tarefa-controller" ]
+      }
+    },
+    "/tarefas/{id}/github-issue/previa" : {
+      "get" : {
+        "operationId" : "previaIssueGithub",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviaIssueGithubResponse"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "tarefa-controller" ]

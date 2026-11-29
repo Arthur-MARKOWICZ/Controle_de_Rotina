@@ -29,6 +29,7 @@ describe('tituloPorRota (T4)', () => {
     expect(tituloPorRota('/decidir/nova')).toBe('Novo item · Controle de Rotina')
     expect(tituloPorRota('/decidir/abc-123')).toBe('Editar item · Controle de Rotina')
     expect(tituloPorRota('/perfil')).toBe('Perfil · Controle de Rotina')
+    expect(tituloPorRota('/perfil/integracoes')).toBe('Integrações · Controle de Rotina')
     expect(tituloPorRota('/login')).toBe('Login · Controle de Rotina')
     expect(tituloPorRota('/cadastro')).toBe('Cadastro · Controle de Rotina')
   })

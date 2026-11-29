@@ -21,6 +21,7 @@ import {
 import type { ObjetivoResumo } from '../../objetivo/api/objetivoApi'
 import type { TagResumo } from '../../tag/api/tagApi'
 import { ProjetoCampos } from '../ProjetoCampos'
+import { RepositorioGithubSecao } from '../components/RepositorioGithubSecao'
 import {
   PROJETO_FORM_VAZIO,
   validarProjetoForm,
@@ -292,6 +293,8 @@ export function ProjetoFormPage() {
           onRemover={handleRemoverEspera}
         />
       ) : null}
+
+      {projeto ? <RepositorioGithubSecao projeto={projeto} onAtualizado={setProjeto} /> : null}
 
       <section className="projeto-form-panel">
         <h2 className="projeto-hub__form-titulo">Editar</h2>

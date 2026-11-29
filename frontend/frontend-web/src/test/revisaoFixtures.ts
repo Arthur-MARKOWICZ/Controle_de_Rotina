@@ -28,6 +28,9 @@ export function tarefa(parcial: Partial<TarefaResponse> & { id: string }): Taref
     esperas: [],
     bloqueada: false,
     objetivos: [],
+    githubRepo: null,
+    githubIssueNumero: null,
+    githubIssueUrl: null,
     ...parcial,
   }
 }

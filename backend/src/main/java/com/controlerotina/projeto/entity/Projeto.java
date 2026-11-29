@@ -1,7 +1,9 @@
 package com.controlerotina.projeto.entity;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,6 +15,9 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "projeto")
 public class Projeto {
+
+    /** Mesmo formato da V30/V32: {@code dono/repo} em minúsculas. */
+    private static final Pattern REPO_GITHUB = Pattern.compile("^[a-z0-9._-]+/[a-z0-9._-]+$");
 
     @Id
     private UUID id;
@@ -38,6 +43,12 @@ public class Projeto {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Column(name = "github_repo_id")
+    private Long githubRepoId;
+
+    @Column(name = "github_repo", length = 140)
+    private String githubRepo;
 
     protected Projeto() {
     }
@@ -90,6 +101,34 @@ public class Projeto {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Long getGithubRepoId() {
+        return githubRepoId;
+    }
+
+    public String getGithubRepo() {
+        return githubRepo;
+    }
+
+    /** Liga o projeto ao repo (substitui o anterior). Valida antes do banco; nada muda se for inválido. */
+    public void ligarRepoGithub(long repoId, String repo, Instant updatedAt) {
+        if (repoId < 1) {
+            throw new IllegalArgumentException("Id de repositório GitHub inválido: " + repoId);
+        }
+        String normalizado = repo == null ? null : repo.trim().toLowerCase(Locale.ROOT);
+        if (normalizado == null || !REPO_GITHUB.matcher(normalizado).matches()) {
+            throw new IllegalArgumentException("Repositório GitHub inválido: " + repo);
+        }
+        this.githubRepoId = repoId;
+        this.githubRepo = normalizado;
+        this.updatedAt = updatedAt;
+    }
+
+    public void desligarRepoGithub(Instant updatedAt) {
+        this.githubRepoId = null;
+        this.githubRepo = null;
+        this.updatedAt = updatedAt;
     }
 
     public void definirOrdem(int ordem, Instant updatedAt) {

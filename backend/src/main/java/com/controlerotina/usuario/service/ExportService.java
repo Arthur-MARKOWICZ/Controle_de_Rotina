@@ -16,6 +16,7 @@ import com.controlerotina.capacidade.entity.CapacidadeSemanal;
 import com.controlerotina.decidir.entity.ItemDecidir;
 import com.controlerotina.execucao.entity.Execucao;
 import com.controlerotina.habito.entity.Habito;
+import com.controlerotina.integracao.github.entity.GithubInstalacao;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.objetivo.entity.Objetivo;
 import com.controlerotina.objetivo.entity.ObjetivoHabito;
@@ -85,9 +86,11 @@ public class ExportService {
                 tarefas.stream().map(t -> new ExportResponse.TarefaExport(t.getId(), t.getTitulo(),
                         t.getDescricao(), t.getPrioridade(), t.getPrazo(), t.getStatus(), t.getDuracaoMinutos(),
                         t.getProjetoId(), t.getParentId(), t.getOrdem(), t.getFinalizadaEm(), t.getCreatedAt(),
-                        t.getUpdatedAt(), t.getDeletedAt())).toList(),
+                        t.getUpdatedAt(), t.getDeletedAt(), t.getGithubRepo(), t.getGithubIssueNumero(),
+                        t.getGithubIssueUrl())).toList(),
                 projetos.stream().map(p -> new ExportResponse.ProjetoExport(p.getId(), p.getNome(),
-                        p.getDescricao(), p.getStatus(), p.getOrdem(), p.getCreatedAt(), p.getUpdatedAt())).toList(),
+                        p.getDescricao(), p.getStatus(), p.getOrdem(), p.getCreatedAt(), p.getUpdatedAt(),
+                        p.getGithubRepoId(), p.getGithubRepo())).toList(),
                 doUsuario(ReservaProjetoSemanal.class, usuarioId).stream()
                         .map(r -> new ExportResponse.ReservaProjetoExport(r.getId(), r.getProjetoId(),
                                 r.getDiaSemana(), r.getMinutosReservados(), r.getCreatedAt(), r.getUpdatedAt()))
@@ -136,7 +139,11 @@ public class ExportService {
                 doUsuario(XpEvento.class, usuarioId).stream()
                         .map(x -> new ExportResponse.XpEventoExport(x.getId(), x.getTipo(), x.getOrigemId(),
                                 x.getQuantidade(), x.getCreatedAt()))
-                        .toList()
+                        .toList(),
+                doUsuario(GithubInstalacao.class, usuarioId).stream()
+                        .map(g -> new ExportResponse.GithubInstalacaoExport(g.getInstallationId(), g.getConta(),
+                                g.getCreatedAt()))
+                        .findFirst().orElse(null)
         );
     }
 

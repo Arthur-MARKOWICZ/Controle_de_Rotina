@@ -69,6 +69,8 @@ class ProjetoServiceTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
+                org.mockito.Mockito.mock(com.controlerotina.integracao.github.service.RepositorioGithubService.class),
+                org.mockito.Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class),
                 Clock.fixed(AGORA, ZoneOffset.UTC)
         );
     }

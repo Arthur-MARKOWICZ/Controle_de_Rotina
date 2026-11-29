@@ -112,6 +112,15 @@ public class ApiExceptionHandler {
 
     private static ErrorResponseException mapearUnique(DataIntegrityViolationException ex) {
         String mensagem = mensagemCompleta(ex);
+        if (contem(mensagem, "uk_github_instalacao_installation")) {
+            return new InstalacaoGithubJaConectadaException();
+        }
+        if (contem(mensagem, "uk_github_instalacao_usuario")) {
+            return new ContaGithubJaConectadaException();
+        }
+        if (contem(mensagem, "uk_projeto_github_repo")) {
+            return new RepositorioJaLigadoException(null);
+        }
         if (contem(mensagem, "uk_usuario_email")) {
             return new EmailJaCadastradoException("");
         }

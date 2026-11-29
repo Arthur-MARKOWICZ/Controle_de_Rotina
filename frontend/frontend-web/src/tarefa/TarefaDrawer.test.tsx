@@ -32,6 +32,8 @@ vi.mock('./api/tarefaApi', () => ({
   excluirEsperaTarefa: vi.fn(),
   listarEsperasTarefa: vi.fn(),
   reordenarTarefas: vi.fn(),
+  buscarPreviaIssueGithub: vi.fn(),
+  criarIssueGithub: vi.fn(),
 }))
 
 vi.mock('../projeto/api/projetoApi', () => ({
@@ -1163,6 +1165,160 @@ describe('TarefaDrawer', () => {
         'Só é possível vincular a um objetivo ativo.',
       )
       expect(drawer(/editar tarefa/i)).toBeInTheDocument()
+    })
+  })
+
+  describe('issue do GitHub', () => {
+    const vinculada: TarefaResponse = {
+      ...tarefa,
+      githubRepo: 'dono/repo',
+      githubIssueNumero: 12,
+      githubIssueUrl: 'https://github.com/dono/repo/issues/12',
+    }
+
+    it('mostra o link da issue no detalhe, fora do formulário', async () => {
+      vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue(vinculada)
+      renderApp('/tarefas/t-1')
+
+      await screen.findByDisplayValue('Estudar')
+      const link = within(drawer(/editar tarefa/i)).getByRole('link', {
+        name: /abrir issue dono\/repo#12 no github/i,
+      })
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(link.closest('form')).toBeNull()
+    })
+
+    it('não oferece campo para editar o vínculo', async () => {
+      vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue(vinculada)
+      renderApp('/tarefas/t-1')
+
+      await screen.findByDisplayValue('Estudar')
+      expect(screen.queryByRole('textbox', { name: /issue|github/i })).not.toBeInTheDocument()
+      expect(screen.queryByDisplayValue('https://github.com/dono/repo/issues/12')).not.toBeInTheDocument()
+    })
+
+    it('mantém o link visível com a tarefa excluída', async () => {
+      vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({
+        ...vinculada,
+        deletada: true,
+        deletedAt: '2026-02-01T10:00:00Z',
+      })
+      renderApp('/tarefas/t-1')
+
+      expect(
+        await within(drawer(/editar tarefa/i)).findByText(/esta tarefa está excluída/i),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /abrir issue/i })).toHaveAttribute(
+        'href',
+        'https://github.com/dono/repo/issues/12',
+      )
+    })
+
+    it('não mostra link sem vínculo', async () => {
+      renderApp('/tarefas/t-1')
+
+      await screen.findByDisplayValue('Estudar')
+      expect(screen.queryByRole('link', { name: /abrir issue/i })).not.toBeInTheDocument()
+    })
+
+    describe('criar issue', () => {
+      const comProjeto: TarefaResponse = { ...tarefa, projetoId: 'proj-gh', projetoNome: 'Site' }
+      const projetosComRepo = {
+        ...projetosAtivos,
+        content: [
+          ...projetosAtivos.content,
+          { ...projetosAtivos.content[0], id: 'proj-gh', nome: 'Site', githubRepoId: 10, githubRepo: 'dono/app' },
+        ],
+      }
+
+      beforeEach(() => {
+        vi.mocked(projetoApi.listarProjetos).mockResolvedValue(projetosComRepo)
+        vi.mocked(tarefaApi.buscarPreviaIssueGithub).mockReset()
+        vi.mocked(tarefaApi.criarIssueGithub).mockReset()
+        vi.mocked(tarefaApi.buscarPreviaIssueGithub).mockResolvedValue({
+          repo: 'dono/app',
+          privado: true,
+          titulo: 'Estudar',
+          corpo: 'Spring',
+        })
+      })
+
+      it('projeto ativo com repo mostra o botão e, ao criar, troca pelo link', async () => {
+        const user = userEvent.setup()
+        vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue(comProjeto)
+        vi.mocked(tarefaApi.criarIssueGithub).mockResolvedValue({
+          ...comProjeto,
+          githubRepo: 'dono/app',
+          githubIssueNumero: 42,
+          githubIssueUrl: 'https://github.com/dono/app/issues/42',
+        })
+        renderApp('/tarefas/t-1')
+
+        await user.click(await screen.findByRole('button', { name: /criar issue no github/i }))
+        await user.click(await screen.findByRole('button', { name: 'Criar issue' }))
+
+        expect(await screen.findByRole('link', { name: /abrir issue dono\/app#42 no github/i })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /criar issue no github/i })).not.toBeInTheDocument()
+        expect(await screen.findByText('Issue criada no GitHub')).toBeInTheDocument()
+      })
+
+      it('tarefa já vinculada não mostra o botão', async () => {
+        vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({
+          ...comProjeto,
+          githubRepo: 'dono/app',
+          githubIssueNumero: 12,
+          githubIssueUrl: 'https://github.com/dono/app/issues/12',
+        })
+        renderApp('/tarefas/t-1')
+
+        await screen.findByDisplayValue('Estudar')
+        expect(screen.queryByRole('button', { name: /criar issue no github/i })).not.toBeInTheDocument()
+      })
+
+      it('projeto sem repo não mostra o botão', async () => {
+        vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({ ...tarefa, projetoId: 'proj-tcc', projetoNome: 'TCC' })
+        renderApp('/tarefas/t-1')
+
+        await screen.findByDisplayValue('Estudar')
+        expect(screen.queryByRole('button', { name: /criar issue no github/i })).not.toBeInTheDocument()
+      })
+
+      it('tarefa excluída não mostra o botão', async () => {
+        vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({ ...comProjeto, deletada: true, deletedAt: '2026-02-01T10:00:00Z' })
+        renderApp('/tarefas/t-1')
+
+        await within(drawer(/editar tarefa/i)).findByText(/esta tarefa está excluída/i)
+        expect(screen.queryByRole('button', { name: /criar issue no github/i })).not.toBeInTheDocument()
+      })
+
+      it('409 ao criar avisa e recarrega a tarefa com o link existente', async () => {
+        const user = userEvent.setup()
+        vi.mocked(tarefaApi.buscarTarefa)
+          .mockResolvedValueOnce(comProjeto)
+          .mockResolvedValue({
+            ...comProjeto,
+            githubRepo: 'dono/app',
+            githubIssueNumero: 7,
+            githubIssueUrl: 'https://github.com/dono/app/issues/7',
+          })
+        vi.mocked(tarefaApi.criarIssueGithub).mockRejectedValue(new ApiError(409, 'x', 'Tarefa já ligada a uma issue'))
+        renderApp('/tarefas/t-1')
+
+        await user.click(await screen.findByRole('button', { name: /criar issue no github/i }))
+        await user.click(await screen.findByRole('button', { name: 'Criar issue' }))
+
+        expect(await screen.findByText('Esta tarefa já tem uma issue')).toBeInTheDocument()
+        expect(await screen.findByRole('link', { name: /abrir issue dono\/app#7 no github/i })).toBeInTheDocument()
+      })
+    })
+
+    it('não mostra link para URL javascript: e carrega o resto', async () => {
+      vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({ ...vinculada, githubIssueUrl: 'javascript:alert(1)' })
+      renderApp('/tarefas/t-1')
+
+      expect(await screen.findByDisplayValue('Estudar')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /abrir issue/i })).not.toBeInTheDocument()
     })
   })
 })

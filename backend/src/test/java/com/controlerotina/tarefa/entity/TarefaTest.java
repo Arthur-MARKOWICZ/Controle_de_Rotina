@@ -1,6 +1,7 @@
 package com.controlerotina.tarefa.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -89,6 +90,98 @@ class TarefaTest {
         tarefa.atualizar(null, null, null, null, StatusTarefa.EM_PROGRESSO, null, DEPOIS);
 
         assertThat(tarefa.getFinalizadaEm()).isNull();
+    }
+
+    private static final String URL_ISSUE = "https://github.com/dono/repo/issues/12";
+
+    @Test
+    void deveVincularIssueGithubEAtualizarUpdatedAt() {
+        Tarefa tarefa = nova();
+
+        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, DEPOIS);
+
+        assertThat(tarefa.getGithubRepo()).isEqualTo("dono/repo");
+        assertThat(tarefa.getGithubIssueNumero()).isEqualTo(12);
+        assertThat(tarefa.getGithubIssueUrl()).isEqualTo(URL_ISSUE);
+        assertThat(tarefa.getUpdatedAt()).isEqualTo(DEPOIS);
+    }
+
+    @Test
+    void deveNormalizarRepoComEspacosEMaiusculas() {
+        Tarefa tarefa = nova();
+
+        tarefa.vincularIssueGithub(" Dono/Repo ", 12, URL_ISSUE, DEPOIS);
+
+        assertThat(tarefa.getGithubRepo()).isEqualTo("dono/repo");
+    }
+
+    @Test
+    void devePermitirVincularTarefaApagada() {
+        Tarefa tarefa = nova();
+        tarefa.softDelete(FINALIZADA);
+
+        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, DEPOIS);
+
+        assertThat(tarefa.getGithubIssueNumero()).isEqualTo(12);
+        assertThat(tarefa.getDeletedAt()).isEqualTo(FINALIZADA);
+    }
+
+    @Test
+    void naoDeveAlterarNadaQuandoVinculoRecusado() {
+        Tarefa tarefa = nova();
+
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "http://github.com/dono/repo/issues/12", DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(tarefa.getGithubRepo()).isNull();
+        assertThat(tarefa.getGithubIssueNumero()).isNull();
+        assertThat(tarefa.getGithubIssueUrl()).isNull();
+        assertThat(tarefa.getUpdatedAt()).isEqualTo(CRIADA);
+    }
+
+    @Test
+    void deveRecusarRepoSemBarraOuNulo() {
+        Tarefa tarefa = nova();
+
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono", 12, URL_ISSUE, DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub(null, 12, URL_ISSUE, DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deveRecusarNumeroMenorQueUm() {
+        Tarefa tarefa = nova();
+
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 0, URL_ISSUE, DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", -3, URL_ISSUE, DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deveRecusarUrlDeOutroHostOuEsquema() {
+        Tarefa tarefa = nova();
+
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "https://evil.example/dono/repo/issues/12", DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "javascript:alert(1)", DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, null, DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deveRecusarSegundoVinculoSemAlterarOPrimeiro() {
+        Tarefa tarefa = nova();
+        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, DEPOIS);
+
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/outro", 5, "https://github.com/dono/outro/issues/5", REFINALIZADA))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(tarefa.getGithubRepo()).isEqualTo("dono/repo");
+        assertThat(tarefa.getGithubIssueNumero()).isEqualTo(12);
+        assertThat(tarefa.getUpdatedAt()).isEqualTo(DEPOIS);
     }
 
     private static Tarefa nova() {
