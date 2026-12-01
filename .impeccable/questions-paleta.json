@@ -1,0 +1,127 @@
+{
+  "title": "Escolha a identidade de cor do Rotina",
+  "question": "O sorteio atribuiu “Linhas do metrô”. Fique com ela, escolha uma alternativa ou peça outra rodada. Esboços no tema escuro.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Linhas do metrô",
+      "kicker": "THE ROLL",
+      "lineage": "mapa do metrô de São Paulo",
+      "thesis": "O dia planejado é uma linha com estações; cada projeto ganha a cor de uma linha.",
+      "palette": ["#161616", "#ffd400", "#0455a1", "#007e5e", "#9b3894", "#ff6b5e"],
+      "materials": ["grafite neutro, sem azul-marinho", "amarelo só para ação", "cores de linha para projetos e tags"],
+      "viewport": "Barra lateral grafite com o item ativo em amarelo; lista de tarefas à esquerda e, à direita, o plano do dia desenhado como uma linha vertical com estações (feito, agora, próximos).",
+      "risk": "Muitas cores de linha ao mesmo tempo podem disputar atenção se cada tag virar uma cor forte.",
+      "raised": [
+        {"from": "challenger-cassette", "raise": "A linha do dia tem comprimento fixo pela capacidade: como uma fita, não pode estourar o tempo disponível."}
+      ],
+      "html": ".impeccable/mocks/decision/assigned.html",
+      "comp": ".impeccable/mocks/decision/assigned.webp"
+    },
+    {
+      "id": "model-pick",
+      "kind": "pick",
+      "label": "Grade horária na lousa",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "quadro de horários escolar e lousa verde",
+      "thesis": "O plano é a grade do dia; o escuro é lousa, não azul-marinho.",
+      "palette": ["#1b2621", "#f4f1e6", "#9fd0f0", "#d4b8f5", "#f2cf8a", "#f2c14e"],
+      "materials": ["verde-lousa", "blocos em tons de giz", "tempo livre tracejado"],
+      "viewport": "Fundo verde-lousa, tarefas em cartões discretos e o plano do dia como uma coluna de horário com blocos coloridos por projeto; o tempo livre aparece tracejado.",
+      "risk": "Familiar: é a referência mais óbvia para quem pensa em agenda escolar.",
+      "html": ".impeccable/mocks/decision/model-pick.html",
+      "comp": ".impeccable/mocks/decision/model-pick.webp"
+    },
+    {
+      "id": "challenger-airport",
+      "kind": "challenger",
+      "catalogId": "wayfinding-cartography-signage-terminal-yellow-wayfinding",
+      "label": "Placa de aeroporto",
+      "verdict": "competitive",
+      "lineage": "sinalização amarela de terminal",
+      "thesis": "Uma placa amarela diz só a próxima decisão: o bloco de agora e quanto falta.",
+      "palette": ["#141414", "#ffd200", "#f2f2f2", "#ff6a5c"],
+      "materials": ["preto e amarelo", "número do horário em escala grande"],
+      "viewport": "Preto e cinza com uma única placa amarela mostrando o bloco atual e a hora em grande; o resto em neutro.",
+      "case": "Funde bem com 'executar o bloco de agora'; perde em clareza nas telas de lista, onde o amarelo não tem papel.",
+      "risk": "Fica monótono fora da tela de execução.",
+      "html": ".impeccable/mocks/decision/challenger-airport.html",
+      "comp": ".impeccable/mocks/decision/challenger-airport.webp",
+      "hero": "https://impeccable.style/worlds/cards/wayfinding-cartography-signage-terminal-yellow-wayfinding-hero.webp"
+    },
+    {
+      "id": "challenger-cassette",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-cassette-j-card",
+      "label": "Capa de fita cassete",
+      "verdict": "declined",
+      "lineage": "j-card de mixtape escrita à mão",
+      "palette": ["#f7f6f0", "#1d3b8f", "#9a9a9a", "#c8102e"],
+      "materials": ["caneta azul", "papel pautado"],
+      "case": "Funde mal numa tela de trabalho: vira fantasia de papel.",
+      "kept": "Orçamento de tempo: cada lado da fita não pode passar do limite."
+    },
+    {
+      "id": "challenger-ikeda",
+      "kind": "challenger",
+      "catalogId": "ikeda-datamatics",
+      "label": "Campo de dados preto e branco",
+      "verdict": "declined",
+      "lineage": "datamatics",
+      "palette": ["#000000", "#ffffff"],
+      "materials": ["barras", "monoespaçada"],
+      "case": "Sem cor não há estado, prioridade nem XP.",
+      "kept": "Densidade numérica tabular nos horários."
+    },
+    {
+      "id": "challenger-consumer",
+      "kind": "challenger",
+      "catalogId": "digital-design-canon-warm-consumer-app-surface",
+      "label": "App de consumo acolhedor",
+      "verdict": "declined",
+      "lineage": "apps de consumo",
+      "palette": ["#f6efe6", "#ffffff", "#ff5a36"],
+      "materials": ["cartões suaves"],
+      "case": "É o padrão da categoria com outra roupa.",
+      "kept": "Uma única cor de ação, que só aparece onde dá para clicar."
+    },
+    {
+      "id": "challenger-video",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-vertical-video-feed-surface",
+      "label": "Feed vertical em tela cheia",
+      "verdict": "declined",
+      "lineage": "feeds de vídeo",
+      "palette": ["#000000", "#ffffff"],
+      "materials": ["mídia em tela cheia"],
+      "case": "Não há mídia; um item por tela atrapalha planejar.",
+      "kept": "Um único foco por vez na execução."
+    },
+    {
+      "id": "challenger-centrerail",
+      "kind": "challenger",
+      "catalogId": "rw-centre-rail-reference-setting",
+      "label": "Página com trilho central",
+      "verdict": "declined",
+      "lineage": "edições de referência",
+      "palette": ["#f1ead9", "#1a1a1a", "#c0392b"],
+      "materials": ["tinta de ferro", "vermelhão"],
+      "case": "Lê como livro, não como app de tarefas.",
+      "kept": "Estados como marcas: feito, agora e pulado com sinais distintos, não só cor."
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "O padrão da categoria",
+    "thesis": "O que apps de tarefas entregam, bem executado: cinza e azul.",
+    "palette": ["#111318", "#16181d", "#3b82f6", "#e8eaed"],
+    "materials": ["grade limpa", "um acento azul"],
+    "viewport": "Barra lateral cinza, cartões neutros, ação em azul.",
+    "risk": "Intercambiável com qualquer outro app.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "comp": ".impeccable/mocks/decision/canon.webp"
+  }
+}

@@ -157,6 +157,49 @@ class TarefaRepositoryGithubIT {
         assertThat(tarefaRepository.findById(tarefa).orElseThrow().getGithubRepo()).isNull();
     }
 
+    @Test
+    void deveEncontrarTarefaAtivaPeloGithubIssueId() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+        vincular(tarefa, a, 42);
+
+        assertThat(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(a, issueId(42)))
+                .map(Tarefa::getId)
+                .contains(tarefa);
+    }
+
+    @Test
+    void deveEncontrarTarefaAtivaPeloRepoENumero() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+        vincular(tarefa, a, 42);
+
+        assertThat(tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                        a, "dono/app", 42))
+                .map(Tarefa::getId)
+                .contains(tarefa);
+    }
+
+    @Test
+    void naoDeveEncontrarTarefaSoftDeletedPelosFindersGithub() {
+        UUID a = novoUsuario();
+        Tarefa apagada = nova(a);
+        UUID tarefa = salvar(apagada);
+        vincular(tarefa, a, 42);
+        tx.executeWithoutResult(s -> {
+            Tarefa relida = tarefaRepository.findById(tarefa).orElseThrow();
+            relida.softDelete(AGORA);
+            tarefaRepository.saveAndFlush(relida);
+        });
+
+        assertThat(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(a, issueId(42)))
+                .isEmpty();
+        assertThat(tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                        a, "dono/app", 42))
+                .isEmpty();
+        assertThat(tarefaRepository.existsByUsuarioIdAndGithubIssueId(a, issueId(42))).isTrue();
+    }
+
     private int vincular(UUID tarefa, UUID usuario, int numero) {
         return tx.execute(s -> tarefaRepository.vincularIssueSeLivre(
                 tarefa, usuario, "dono/app", numero, url(numero), issueId(numero), AGORA));

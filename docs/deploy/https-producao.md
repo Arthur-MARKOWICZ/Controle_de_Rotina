@@ -100,7 +100,7 @@ Sem as variáveis `APP_GITHUB_*` a API sobe normalmente e a página `/perfil/int
 1. Em GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**:
    - **Setup URL**: `https://<DOMINIO>/perfil/integracoes/github/retorno`, com **Redirect on update** marcado.
    - **Webhook**: Active; **Webhook URL** `https://<DOMINIO>/integracoes/github/webhook`; **Webhook secret** = o mesmo valor de `APP_GITHUB_WEBHOOK_SECRET`; content type `application/json`.
-   - **Subscribe to events**: Issues, Installation, Installation repositories (actions usadas: `issues.opened`, `installation.deleted`, `installation_repositories.removed`).
+   - **Subscribe to events**: Issues, Installation, Installation repositories (actions usadas: `issues.opened`, `issues.closed` → conclui a tarefa vinculada à issue, `installation.deleted`, `installation_repositories.removed`). A mesma inscrição **Issues** no App já cobre `closed`; não há evento separado a assinar.
    - **Permissões → Repository permissions → Metadata: Read-only** (necessária para listar os repositórios da instalação e ligar um repo a um projeto, #105).
    - **Permissões → Repository permissions → Issues: Read and write** (necessária para criar a issue a partir da tarefa, #106).
    - **Where can this GitHub App be installed?**: "Any account", se outras pessoas forem conectar.

@@ -40,8 +40,8 @@ import com.controlerotina.integracao.github.ChavesGithubTeste;
 import com.controlerotina.usuario.DadosUsuarioSeeder;
 
 /**
- * Webhook ponta a ponta: HMAC, delivery idempotente, issues.opened, installation.deleted e
- * installation_repositories.removed.
+ * Webhook ponta a ponta: HMAC, delivery idempotente, issues.opened / issues.closed,
+ * installation.deleted e installation_repositories.removed.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -342,6 +342,60 @@ class GithubWebhookIT {
                 .containsEntry("github_repo", "dono/novo");
     }
 
+    @Test
+    void issuesClosedAssinadoDeveConcluirTarefaVinculada() {
+        long issueId = 5100L;
+        int numero = 51;
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", numero, issueId, "PENDENTE");
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesClosed(issueId, numero, "dono/app", 10L);
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+        assertThat(contarSugestoes(usuario)).isZero();
+        assertThat(contarTarefas(usuario)).isEqualTo(1);
+    }
+
+    @Test
+    void redeliveryDeIssuesClosedNaoDeveAlterarDeNovo() {
+        long issueId = 5200L;
+        int numero = 52;
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", numero, issueId, "PENDENTE");
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesClosed(issueId, numero, "dono/app", 10L);
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        Timestamp finalizadaEm = jdbc.queryForObject(
+                "SELECT finalizada_em FROM tarefa WHERE id = ?", Timestamp.class, tarefaId);
+        Timestamp updatedAt = jdbc.queryForObject(
+                "SELECT updated_at FROM tarefa WHERE id = ?", Timestamp.class, tarefaId);
+
+        relogio.agora = AGORA.plusSeconds(120);
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        assertThat(jdbc.queryForObject(
+                "SELECT finalizada_em FROM tarefa WHERE id = ?", Timestamp.class, tarefaId)).isEqualTo(finalizadaEm);
+        assertThat(jdbc.queryForObject(
+                "SELECT updated_at FROM tarefa WHERE id = ?", Timestamp.class, tarefaId)).isEqualTo(updatedAt);
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+    }
+
+    @Test
+    void issuesClosedSemVinculoDeveSerNoOpCom2xx() {
+        UUID tarefaId = tarefaSemVinculo(usuario, projetoId, "PENDENTE");
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesClosed(5300L, 53, "dono/app", 10L);
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(statusTarefa(tarefaId)).isEqualTo("PENDENTE");
+        assertThat(contarTarefas(usuario)).isEqualTo(1);
+        assertThat(contarSugestoes(usuario)).isZero();
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+    }
+
     private ResponseEntity<Void> postar(String delivery, String evento, String body) {
         byte[] corpo = body.getBytes(StandardCharsets.UTF_8);
         String assinatura = GithubWebhookAssinatura.assinar(corpo, SECRET);
@@ -390,6 +444,24 @@ class GithubWebhookIT {
         return issuesOpenedComInstallation(installationId, issueId, numero, titulo, corpo, fullName, repoId, viaApp);
     }
 
+    private String issuesClosed(long issueId, int numero, String fullName, long repoId) {
+        return """
+                {
+                  "action":"closed",
+                  "installation":{"id":%d},
+                  "repository":{"id":%d,"full_name":"%s"},
+                  "issue":{
+                    "id":%d,
+                    "number":%d,
+                    "title":"Fechada",
+                    "body":"ok",
+                    "html_url":"https://github.com/%s/issues/%d",
+                    "state":"closed"
+                  }
+                }
+                """.formatted(installationId, repoId, fullName, issueId, numero, fullName, numero);
+    }
+
     private static String issuesOpenedComInstallation(
             long installation,
             long issueId,
@@ -415,6 +487,38 @@ class GithubWebhookIT {
                   }
                 }
                 """.formatted(installation, repoId, fullName, issueId, numero, titulo, corpo, fullName, numero, via);
+    }
+
+    private UUID tarefaVinculada(
+            UUID usuarioId, UUID projeto, String repo, int numero, long issueId, String status
+    ) {
+        UUID id = UUID.randomUUID();
+        Timestamp ts = Timestamp.from(CRIADO);
+        String url = "https://github.com/%s/issues/%d".formatted(repo, numero);
+        jdbc.update("""
+                INSERT INTO tarefa
+                  (id, usuario_id, titulo, descricao, prioridade, status, duracao_minutos,
+                   projeto_id, created_at, updated_at, deleted_at,
+                   github_repo, github_issue_numero, github_issue_url, github_issue_id)
+                VALUES (?, ?, 'Vinculada', '', 'MEDIA', ?, 60, ?, ?, ?, NULL, ?, ?, ?, ?)
+                """, id, usuarioId, status, projeto, ts, ts, repo, numero, url, issueId);
+        return id;
+    }
+
+    private UUID tarefaSemVinculo(UUID usuarioId, UUID projeto, String status) {
+        UUID id = UUID.randomUUID();
+        Timestamp ts = Timestamp.from(CRIADO);
+        jdbc.update("""
+                INSERT INTO tarefa
+                  (id, usuario_id, titulo, descricao, prioridade, status, duracao_minutos,
+                   projeto_id, created_at, updated_at, deleted_at)
+                VALUES (?, ?, 'Sem vínculo', '', 'MEDIA', ?, 60, ?, ?, ?, NULL)
+                """, id, usuarioId, status, projeto, ts, ts);
+        return id;
+    }
+
+    private String statusTarefa(UUID tarefaId) {
+        return jdbc.queryForObject("SELECT status FROM tarefa WHERE id = ?", String.class, tarefaId);
     }
 
     private long contarSugestoes(UUID usuarioId) {

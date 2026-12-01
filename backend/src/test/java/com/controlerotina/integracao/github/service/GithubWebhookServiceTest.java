@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -36,7 +37,13 @@ import com.controlerotina.projeto.entity.StatusProjeto;
 import com.controlerotina.projeto.repository.ProjetoRepository;
 import com.controlerotina.shared.exception.GithubWebhookAssinaturaInvalidaException;
 import com.controlerotina.shared.exception.GithubWebhookRequestInvalidaException;
+import com.controlerotina.shared.exception.TarefaBloqueadaException;
+import com.controlerotina.tarefa.dto.AtualizarTarefaRequest;
+import com.controlerotina.tarefa.entity.Prioridade;
+import com.controlerotina.tarefa.entity.StatusTarefa;
+import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
+import com.controlerotina.tarefa.service.TarefaService;
 
 class GithubWebhookServiceTest {
 
@@ -53,6 +60,7 @@ class GithubWebhookServiceTest {
     private ProjetoRepository projetoRepository;
     private TarefaRepository tarefaRepository;
     private GithubSugestaoRepository sugestaoRepository;
+    private TarefaService tarefaService;
     private GithubWebhookService service;
     private GithubInstalacao instalacao;
     private Projeto projeto;
@@ -64,6 +72,7 @@ class GithubWebhookServiceTest {
         projetoRepository = Mockito.mock(ProjetoRepository.class);
         tarefaRepository = Mockito.mock(TarefaRepository.class);
         sugestaoRepository = Mockito.mock(GithubSugestaoRepository.class);
+        tarefaService = Mockito.mock(TarefaService.class);
         GithubAppProperties properties = new GithubAppProperties(APP_ID, "slug", "chave", SECRET, null);
         service = new GithubWebhookService(
                 properties,
@@ -72,6 +81,7 @@ class GithubWebhookServiceTest {
                 projetoRepository,
                 tarefaRepository,
                 sugestaoRepository,
+                tarefaService,
                 Clock.fixed(AGORA, ZoneOffset.UTC)
         );
         instalacao = new GithubInstalacao(UUID.randomUUID(), USUARIO, INSTALLATION, "dono", AGORA);
@@ -302,14 +312,204 @@ class GithubWebhookServiceTest {
     @Test
     void eventoDesconhecidoOuActionNaoTratadaDeveSerNoOp() {
         receber("ping", "{\"action\":\"opened\"}");
-        receber("issues", "{\"action\":\"closed\"}");
+        receber("issues", "{\"action\":\"edited\"}");
         receber("installation", "{\"action\":\"created\",\"installation\":{\"id\":99}}");
         receber("installation_repositories",
                 "{\"action\":\"added\",\"installation\":{\"id\":99},\"repositories_removed\":[]}");
 
         verify(sugestaoRepository, never()).save(any());
+        verify(tarefaService, never()).atualizar(any(), any(), any());
         verify(projetoRepository, never()).desligarReposGithub(any(), any());
         verify(projetoRepository, never()).desligarReposGithubPorIds(any(), any(), any());
+    }
+
+    @Test
+    void deveConcluirTarefaVinculadaQuandoIssueFecha() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.PENDENTE);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        ArgumentCaptor<AtualizarTarefaRequest> captor = ArgumentCaptor.forClass(AtualizarTarefaRequest.class);
+        verify(tarefaService).atualizar(eq(USUARIO), eq(tarefa.getId()), captor.capture());
+        assertThat(captor.getValue().status()).isEqualTo(StatusTarefa.FINALIZADA);
+        verify(sugestaoRepository, never()).save(any());
+    }
+
+    @Test
+    void closedEmPullRequestDeveSerNoOp() {
+        receberIssuesClosed(payloadIssueClosed(true));
+
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+        verify(tarefaRepository, never()).findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(any(), any());
+    }
+
+    @Test
+    void closedComInstalacaoDesconhecidaDeveSerNoOp() {
+        when(instalacaoRepository.findByInstallationId(INSTALLATION)).thenReturn(Optional.empty());
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+        verify(tarefaRepository, never()).findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(any(), any());
+    }
+
+    @Test
+    void closedSemTarefaVinculadaDeveSerNoOp() {
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.empty());
+        when(tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                USUARIO, "dono/app", 42))
+                .thenReturn(Optional.empty());
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+        verify(sugestaoRepository, never()).save(any());
+    }
+
+    @Test
+    void closedComTarefaJaFinalizadaDeveSerNoOp() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.FINALIZADA);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+    }
+
+    @Test
+    void closedComTarefaSoftDeletedDeveSerNoOp() {
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.empty());
+        when(tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                USUARIO, "dono/app", 42))
+                .thenReturn(Optional.empty());
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+    }
+
+    @Test
+    void redeliveryDeClosedNaoDeveConcluirDeNovo() {
+        when(deliveryRepository.registrarSeNovo(any(), any())).thenReturn(0);
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+        verify(instalacaoRepository, never()).findByInstallationId(anyLong());
+    }
+
+    @Test
+    void closedComTarefaBloqueadaPorEsperaDeveSerNoOp() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.PENDENTE);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+        doThrow(new TarefaBloqueadaException(tarefa.getId()))
+                .when(tarefaService).atualizar(eq(USUARIO), eq(tarefa.getId()), any());
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(tarefaService).atualizar(eq(USUARIO), eq(tarefa.getId()), any());
+        assertThat(tarefa.getStatus()).isEqualTo(StatusTarefa.PENDENTE);
+    }
+
+    @Test
+    void closedComPayloadIncompletoDeveSerNoOp() {
+        receberIssuesClosed("""
+                {
+                  "action":"closed",
+                  "installation":{"id":%d},
+                  "repository":{"id":%d,"full_name":"dono/app"},
+                  "issue":{"title":"x","html_url":"https://github.com/dono/app/issues/1"}
+                }
+                """.formatted(INSTALLATION, REPO_ID));
+
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+    }
+
+    @Test
+    void closedDeveConcluirPorFallbackRepoENumeroQuandoIdNaoAcha() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.EM_PROGRESSO);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.empty());
+        when(tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                USUARIO, "dono/app", 42))
+                .thenReturn(Optional.of(tarefa));
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(tarefaService).atualizar(eq(USUARIO), eq(tarefa.getId()), any());
+    }
+
+    @Test
+    void closedEmPaiDeveCascatearFinalizadaNosFilhosComoAtualizar() {
+        Tarefa pai = tarefaVinculada(StatusTarefa.PENDENTE);
+        Tarefa filho = new Tarefa(
+                UUID.randomUUID(), USUARIO, "Filho", "", Prioridade.MEDIA, null,
+                StatusTarefa.PENDENTE, 30, AGORA, AGORA);
+        filho.definirParentId(pai.getId());
+
+        com.controlerotina.pendencia.service.EsperaService esperaService =
+                Mockito.mock(com.controlerotina.pendencia.service.EsperaService.class);
+        com.controlerotina.tag.service.TagVinculoService tagVinculoService =
+                Mockito.mock(com.controlerotina.tag.service.TagVinculoService.class);
+        com.controlerotina.objetivo.service.ObjetivoVinculoService objetivoVinculoService =
+                Mockito.mock(com.controlerotina.objetivo.service.ObjetivoVinculoService.class);
+        com.controlerotina.execucao.repository.ExecucaoRepository execucaoRepository =
+                Mockito.mock(com.controlerotina.execucao.repository.ExecucaoRepository.class);
+        when(tarefaRepository.findByIdAndUsuarioId(pai.getId(), USUARIO)).thenReturn(Optional.of(pai));
+        when(tarefaRepository.findByParentIdAndDeletedAtIsNull(pai.getId())).thenReturn(List.of(filho));
+        when(tarefaRepository.existsByParentIdAndDeletedAtIsNull(pai.getId())).thenReturn(true);
+        when(tagVinculoService.listarTagsTarefa(pai.getId())).thenReturn(List.of());
+        when(objetivoVinculoService.listarObjetivosTarefa(pai.getId())).thenReturn(List.of());
+        when(esperaService.enriquecerTarefas(eq(USUARIO), any()))
+                .thenReturn(com.controlerotina.pendencia.dto.EsperasDeOrigem.vazio());
+        when(execucaoRepository.somarDuracaoMinutosPorTarefaEStatus(any(), any(), any()))
+                .thenReturn(0L);
+
+        TarefaService tarefaServiceReal = new TarefaService(
+                tarefaRepository,
+                projetoRepository,
+                Mockito.mock(com.controlerotina.planner.service.PropostaGeracaoService.class),
+                execucaoRepository,
+                tagVinculoService,
+                objetivoVinculoService,
+                Mockito.mock(com.controlerotina.decidir.repository.ItemDecidirRepository.class),
+                esperaService,
+                Clock.fixed(AGORA, ZoneOffset.UTC)
+        );
+        GithubWebhookService comCascata = new GithubWebhookService(
+                new GithubAppProperties(APP_ID, "slug", "chave", SECRET, null),
+                deliveryRepository,
+                instalacaoRepository,
+                projetoRepository,
+                tarefaRepository,
+                sugestaoRepository,
+                tarefaServiceReal,
+                Clock.fixed(AGORA, ZoneOffset.UTC)
+        );
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(pai));
+
+        receberCom(comCascata, "issues", payloadIssueClosed(null));
+
+        assertThat(pai.getStatus()).isEqualTo(StatusTarefa.FINALIZADA);
+        assertThat(filho.getStatus()).isEqualTo(StatusTarefa.FINALIZADA);
+    }
+
+    @Test
+    void closedNaoDeveFiltrarPerformedViaGithubApp() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.PENDENTE);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+
+        receberIssuesClosed(payloadIssueClosedComViaApp(Long.parseLong(APP_ID)));
+
+        verify(tarefaService).atualizar(eq(USUARIO), eq(tarefa.getId()), any());
     }
 
     @Test
@@ -539,11 +739,16 @@ class GithubWebhookServiceTest {
                 projetoRepository,
                 tarefaRepository,
                 sugestaoRepository,
+                tarefaService,
                 Clock.fixed(AGORA, ZoneOffset.UTC)
         );
     }
 
     private void receberIssuesOpened(String body) {
+        receber("issues", body);
+    }
+
+    private void receberIssuesClosed(String body) {
         receber("issues", body);
     }
 
@@ -557,6 +762,23 @@ class GithubWebhookServiceTest {
         alvo.receber(corpo, assinatura, "delivery-" + UUID.randomUUID(), evento);
     }
 
+    private static Tarefa tarefaVinculada(StatusTarefa status) {
+        Tarefa tarefa = new Tarefa(
+                UUID.randomUUID(), USUARIO, "Vinculada", "", Prioridade.MEDIA, null,
+                status, 60, AGORA, AGORA);
+        tarefa.vincularIssueGithub(
+                "dono/app", 42, "https://github.com/dono/app/issues/42", 999L, AGORA);
+        return tarefa;
+    }
+
+    private static String payloadIssueClosed(Boolean pullRequest) {
+        return payloadIssueAction("closed", "dono/app", "Issue", "corpo", pullRequest, null);
+    }
+
+    private static String payloadIssueClosedComViaApp(Long viaAppId) {
+        return payloadIssueAction("closed", "dono/app", "Issue", "corpo", null, viaAppId);
+    }
+
     private static String payloadIssue(String titulo, String corpo, Boolean pullRequest, Long viaAppId) {
         return payloadIssueComRepo("dono/app", titulo, corpo, pullRequest, viaAppId);
     }
@@ -568,11 +790,17 @@ class GithubWebhookServiceTest {
     private static String payloadIssueComRepo(
             String fullName, String titulo, String corpo, Boolean pullRequest, Long viaAppId
     ) {
+        return payloadIssueAction("opened", fullName, titulo, corpo, pullRequest, viaAppId);
+    }
+
+    private static String payloadIssueAction(
+            String action, String fullName, String titulo, String corpo, Boolean pullRequest, Long viaAppId
+    ) {
         String pr = Boolean.TRUE.equals(pullRequest) ? ",\"pull_request\":{\"url\":\"https://api.github.com/pr/1\"}" : "";
         String via = viaAppId == null ? "" : ",\"performed_via_github_app\":{\"id\":%d}".formatted(viaAppId);
         return """
                 {
-                  "action":"opened",
+                  "action":"%s",
                   "installation":{"id":%d},
                   "repository":{"id":%d,"full_name":"%s"},
                   "issue":{
@@ -584,6 +812,7 @@ class GithubWebhookServiceTest {
                   }
                 }
                 """.formatted(
+                action,
                 INSTALLATION,
                 REPO_ID,
                 fullName,

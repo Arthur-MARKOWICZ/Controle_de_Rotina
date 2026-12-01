@@ -129,6 +129,14 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
     boolean existsByUsuarioIdAndGithubRepoAndGithubIssueNumero(
             UUID usuarioId, String githubRepo, Integer githubIssueNumero);
 
+    /** Tarefa ativa vinculada pelo id global da issue (conclusão via webhook closed). */
+    Optional<Tarefa> findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(
+            UUID usuarioId, Long githubIssueId);
+
+    /** Fallback ativo: repo normalizado + número da issue. */
+    Optional<Tarefa> findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+            UUID usuarioId, String githubRepo, Integer githubIssueNumero);
+
     /**
      * Grava o vínculo com a issue só se a tarefa do usuário não estiver apagada nem já vinculada.
      * Devolve as linhas afetadas: 0 quando outro pedido venceu (ou a tarefa sumiu) entre a leitura e a escrita.

@@ -24,7 +24,12 @@ import com.controlerotina.projeto.entity.Projeto;
 import com.controlerotina.projeto.repository.ProjetoRepository;
 import com.controlerotina.shared.exception.GithubWebhookAssinaturaInvalidaException;
 import com.controlerotina.shared.exception.GithubWebhookRequestInvalidaException;
+import com.controlerotina.shared.exception.TarefaBloqueadaException;
+import com.controlerotina.tarefa.dto.AtualizarTarefaRequest;
+import com.controlerotina.tarefa.entity.StatusTarefa;
+import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
+import com.controlerotina.tarefa.service.TarefaService;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -47,6 +52,7 @@ public class GithubWebhookService {
     private final ProjetoRepository projetoRepository;
     private final TarefaRepository tarefaRepository;
     private final GithubSugestaoRepository sugestaoRepository;
+    private final TarefaService tarefaService;
     private final Clock clock;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -57,6 +63,7 @@ public class GithubWebhookService {
             ProjetoRepository projetoRepository,
             TarefaRepository tarefaRepository,
             GithubSugestaoRepository sugestaoRepository,
+            TarefaService tarefaService,
             Clock clock
     ) {
         this.properties = properties;
@@ -65,6 +72,7 @@ public class GithubWebhookService {
         this.projetoRepository = projetoRepository;
         this.tarefaRepository = tarefaRepository;
         this.sugestaoRepository = sugestaoRepository;
+        this.tarefaService = tarefaService;
         this.clock = clock;
     }
 
@@ -108,6 +116,8 @@ public class GithubWebhookService {
             case "issues" -> {
                 if ("opened".equals(action)) {
                     processarIssueAberta(raiz);
+                } else if ("closed".equals(action)) {
+                    processarIssueFechada(raiz);
                 }
             }
             case "installation" -> {
@@ -194,6 +204,74 @@ public class GithubWebhookService {
                 truncar(url, 500),
                 clock.instant()
         ));
+    }
+
+    void processarIssueFechada(JsonNode raiz) {
+        JsonNode issue = raiz.get("issue");
+        if (issue == null || !issue.isObject()) {
+            return;
+        }
+        if (issue.has("pull_request") && !issue.get("pull_request").isNull()) {
+            return;
+        }
+
+        Optional<GithubInstalacao> instalacao = resolverInstalacao(raiz);
+        if (instalacao.isEmpty()) {
+            return;
+        }
+        UUID usuarioId = instalacao.get().getUsuarioId();
+
+        Long issueId = longo(issue.get("id"));
+        Integer numero = inteiro(issue.get("number"));
+        JsonNode repository = raiz.get("repository");
+        String fullName = repository != null && repository.isObject()
+                ? texto(repository.get("full_name"))
+                : null;
+        String repoNormalizado = fullName == null || fullName.isBlank()
+                ? null
+                : fullName.trim().toLowerCase(Locale.ROOT);
+
+        if (issueId == null && (numero == null || repoNormalizado == null)) {
+            return;
+        }
+
+        if (repository != null && repository.isObject()) {
+            Long repoId = longo(repository.get("id"));
+            if (repoId != null) {
+                projetoRepository.findByUsuarioIdAndGithubRepoId(usuarioId, repoId)
+                        .ifPresent(projeto -> sincronizarNomeRepo(projeto, fullName));
+            }
+        }
+
+        Optional<Tarefa> encontrada = Optional.empty();
+        if (issueId != null) {
+            encontrada = tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(usuarioId, issueId);
+        }
+        if (encontrada.isEmpty() && repoNormalizado != null && numero != null) {
+            encontrada = tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                    usuarioId, repoNormalizado, numero);
+        }
+        if (encontrada.isEmpty()) {
+            return;
+        }
+
+        Tarefa tarefa = encontrada.get();
+        if (tarefa.getStatus() == StatusTarefa.FINALIZADA) {
+            return;
+        }
+
+        try {
+            tarefaService.atualizar(usuarioId, tarefa.getId(), requestSomenteFinalizada());
+        } catch (TarefaBloqueadaException ex) {
+            // espera / conflito previsível: 2xx sem mudar estado (delivery já consumido)
+        }
+    }
+
+    private static AtualizarTarefaRequest requestSomenteFinalizada() {
+        return new AtualizarTarefaRequest(
+                null, null, null, null, StatusTarefa.FINALIZADA, null,
+                null, false, null, false, null, false
+        );
     }
 
     void processarInstalacaoDeletada(JsonNode raiz) {
