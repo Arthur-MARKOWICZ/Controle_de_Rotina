@@ -1,5 +1,5 @@
 import { CheckIcon, StopIcon } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { formatarTempoRestante, minutosExcedidos, minutosRestantes } from '../execucao/data'
 
@@ -11,6 +11,10 @@ type BlocoAtivoProps = {
   ocupado: boolean
   onConcluir: () => void
   onAbortar: () => void
+  /** Classes da animação de conclusão (`classesConclusao`). */
+  classeConclusao?: string
+  /** Camadas visuais da conclusão (`ConclusaoEfeitos`). */
+  efeitosConclusao?: ReactNode
 }
 
 function percentualDecorrido(duracaoMinutos: number, restantes: number): number {
@@ -41,6 +45,8 @@ export function BlocoAtivo({
   ocupado,
   onConcluir,
   onAbortar,
+  classeConclusao = '',
+  efeitosConclusao = null,
 }: BlocoAtivoProps) {
   const agora = useAgora(iniciadoEm != null)
   const restantes = iniciadoEm ? minutosRestantes(iniciadoEm, duracaoMinutos, agora) : duracaoMinutos
@@ -48,7 +54,12 @@ export function BlocoAtivo({
   const pct = percentualDecorrido(duracaoMinutos, restantes)
 
   return (
-    <section className="bloco-ativo" role="region" aria-label="Agora">
+    <section
+      className={classeConclusao ? `bloco-ativo ${classeConclusao}` : 'bloco-ativo'}
+      role="region"
+      aria-label="Agora"
+    >
+      {efeitosConclusao}
       <div className="bloco-ativo__cabecalho">
         <div className="bloco-ativo__texto">
           <p className="bloco-ativo__rotulo">Agora</p>

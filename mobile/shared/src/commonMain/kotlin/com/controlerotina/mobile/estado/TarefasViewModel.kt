@@ -64,12 +64,16 @@ class TarefasViewModel(
     private val _form = MutableStateFlow(FormNovaTarefa())
     val form: StateFlow<FormNovaTarefa> = _form.asStateFlow()
 
+    /** Conclusões já confirmadas cuja animação ainda roda; o refetch espera [finalizarConclusao]. */
+    val conclusoes = Conclusoes()
+
     fun podeSessao(tarefa: Tarefa) = podeSessaoAvulsa(tarefa)
 
     /** Volta ao estado inicial, sem nada do usuário anterior na memória. */
     fun limpar() {
         _estado.value = EstadoTarefas()
         _form.value = FormNovaTarefa()
+        conclusoes.limpar()
     }
 
     suspend fun recarregar(puxando: Boolean = false) {
@@ -229,6 +233,7 @@ class TarefasViewModel(
         if (!podeSessaoAvulsa(tarefa)) return
         val duracao = duracaoValida(duracaoMinutos, tarefa.restanteMinutos) ?: return
         if (_estado.value.ocupado != null) return
+        if (acao == AcaoSessaoTarefa.CONCLUIR && conclusoes.concluindo(tarefa.id)) return
         _estado.update { it.copy(ocupado = tarefa.id) }
         try {
             when (acao) {
@@ -239,7 +244,9 @@ class TarefasViewModel(
                 AcaoSessaoTarefa.CONCLUIR -> {
                     val execucao = api.concluirTarefaDireto(tarefa.id, duracao, hoje())
                     sessaoAtiva.avisar(mensagemConclusao(execucao.xp))
-                    sessaoAtiva.notificarMudanca()
+                    // O card anima e só então recarrega (finalizarConclusao).
+                    conclusoes.registrar(tarefa.id, execucao.xp?.ganhoNesteRequest)
+                    return
                 }
             }
             atualizarCard(tarefa.id)
@@ -252,6 +259,13 @@ class TarefasViewModel(
         } finally {
             _estado.update { it.copy(ocupado = null) }
         }
+    }
+
+    /** A animação do card [id] terminou: avisa a mudança e traz o card atualizado. Chamada repetida não faz nada. */
+    suspend fun finalizarConclusao(id: String) {
+        if (!conclusoes.encerrar(id)) return
+        sessaoAtiva.notificarMudanca()
+        atualizarCard(id)
     }
 
     private suspend fun atualizarCard(id: String) {

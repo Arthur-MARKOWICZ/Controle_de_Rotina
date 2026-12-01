@@ -22,6 +22,7 @@ import com.controlerotina.mobile.api.ExecucoesDoDia
 import com.controlerotina.mobile.api.HabitoDoDia
 import com.controlerotina.mobile.api.ItemExecucao
 import com.controlerotina.mobile.api.MeResponse
+import com.controlerotina.mobile.api.MetricaDia
 import com.controlerotina.mobile.api.OrigemBloco
 import com.controlerotina.mobile.api.MetadadosPagina
 import com.controlerotina.mobile.api.PaginaTarefas
@@ -251,6 +252,50 @@ class FakeRotinaApi : RotinaApi {
         registrar("concluirHabito:$id")
         habitos = habitos.map { if (it.id == id) it.copy(cumprido = true, streakAtual = it.streakAtual + 1) else it }
         return execucao("eh-$id", StatusExecucao.CONCLUIDO, xp = xpConclusao)
+    }
+
+    // ---- Métrica ----
+    /** Valor de cada hábito de métrica no "servidor"; parte do `valor` de [habitos]. */
+    val metricaPorHabito: MutableMap<String, Int> = mutableMapOf()
+
+    /** Se definido, roda dentro de cada chamada de métrica (permite segurá-la para testar toques em fila). */
+    var gateMetrica: (suspend () -> Unit)? = null
+    var maximoConcorrenteMetrica = 0
+    private var emVooMetrica = 0
+
+    private suspend fun comGate(): Unit {
+        emVooMetrica += 1
+        maximoConcorrenteMetrica = maxOf(maximoConcorrenteMetrica, emVooMetrica)
+        try { gateMetrica?.invoke() } finally { emVooMetrica -= 1 }
+    }
+
+    /** Progresso de XP devolvido nas respostas de métrica (nulo = sem `progresso`). */
+    var progressoMetrica: com.controlerotina.mobile.api.XpProgresso? = null
+
+    private fun respostaMetrica(id: String, valor: Int): MetricaDia {
+        val meta = habitos.firstOrNull { it.id == id }?.metaDiaria ?: 20
+        val xpAnterior = com.controlerotina.mobile.dominio.xpMetricaDia(valorNoServidor(id), meta)
+        metricaPorHabito[id] = valor
+        return MetricaDia(
+            habitoId = id, data = HOJE, valor = valor, metaDia = meta,
+            estado = com.controlerotina.mobile.dominio.estadoMetrica(valor, meta),
+            superou = valor > meta, xpDoDia = com.controlerotina.mobile.dominio.xpMetricaDia(valor, meta),
+            xpAnterior = xpAnterior, progresso = progressoMetrica,
+        )
+    }
+
+    private fun valorNoServidor(id: String) = metricaPorHabito[id] ?: habitos.firstOrNull { it.id == id }?.valor ?: 0
+
+    override suspend fun lancarMetrica(id: String, delta: Int): MetricaDia {
+        registrar("lancarMetrica:$id:$delta")
+        comGate()
+        return respostaMetrica(id, (valorNoServidor(id) + delta).coerceAtLeast(0))
+    }
+
+    override suspend fun definirValorMetrica(id: String, valor: Int): MetricaDia {
+        registrar("definirValorMetrica:$id:$valor")
+        comGate()
+        return respostaMetrica(id, valor)
     }
 
     // ---- Projetos ----

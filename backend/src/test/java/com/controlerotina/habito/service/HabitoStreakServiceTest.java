@@ -25,6 +25,7 @@ import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.entity.StatusHabito;
+import com.controlerotina.habito.repository.HabitoMetricaDiaRepository;
 
 @ExtendWith(MockitoExtension.class)
 class HabitoStreakServiceTest {
@@ -35,6 +36,8 @@ class HabitoStreakServiceTest {
 
     @Mock
     ExecucaoRepository execucaoRepository;
+    @Mock
+    HabitoMetricaDiaRepository metricaDiaRepository;
 
     HabitoStreakService service;
 
@@ -42,6 +45,7 @@ class HabitoStreakServiceTest {
     void setUp() {
         service = new HabitoStreakService(
                 execucaoRepository,
+                metricaDiaRepository,
                 Clock.fixed(AGORA, ZoneOffset.UTC)
         );
     }

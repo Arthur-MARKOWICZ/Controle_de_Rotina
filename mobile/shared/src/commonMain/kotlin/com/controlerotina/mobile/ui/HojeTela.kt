@@ -74,6 +74,7 @@ fun HojeTela(vm: HojeViewModel, deps: AppDependencias, modifier: Modifier) {
     val lancar: (suspend () -> Unit) -> Unit = { acao -> vm.escopo.launch { acao() } }
 
     LaunchedEffect(versao, retornos) { vm.carregar() }
+    HapticoDeConclusao(vm.conclusoes.estado.collectAsState().value.sinais)
 
     PullToRefreshBox(
         isRefreshing = atualizando,
@@ -130,6 +131,7 @@ private fun PlanoConteudo(
     onAbortar: (BlocoNaTela) -> Unit,
 ) {
     val plano = e.plano
+    val conclusoes by vm.conclusoes.estado.collectAsState()
     val totalMin = plano.blocos.sumOf { it.duracaoMinutos }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
@@ -190,6 +192,10 @@ private fun PlanoConteudo(
         }
         itemsIndexed(e.blocos, key = { _, it -> it.bloco.id }) { indice, item ->
             BlocoCard(item, desabilitado = ocupado != null, carregando = ocupado == item.bloco.id,
+                concluindo = item.bloco.id in conclusoes.ids,
+                ganhoXp = conclusoes.ganhos[item.bloco.id],
+                onFimConclusao = { lancar { vm.finalizarConclusao(item.bloco.id) } },
+                modifier = Modifier.animateItem(),
                 primeiro = indice == 0,
                 ultimo = indice == e.blocos.lastIndex,
                 onIniciar = { lancar { vm.iniciar(item) } },
@@ -214,6 +220,10 @@ private fun BlocoCard(
     item: BlocoNaTela,
     desabilitado: Boolean,
     carregando: Boolean,
+    concluindo: Boolean,
+    ganhoXp: Int?,
+    onFimConclusao: () -> Unit,
+    modifier: Modifier,
     primeiro: Boolean,
     ultimo: Boolean,
     onIniciar: () -> Unit,
@@ -224,10 +234,17 @@ private fun BlocoCard(
     val concluido = item.status == StatusExecucao.CONCLUIDO
     val linha = corDaLinha(item.bloco.origem, item.bloco.tarefa?.projetoNome, Rotina.cores)
     // Plano como linha de metrô: a estação à esquerda, o trecho na cor do projeto liga os blocos.
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 12.dp, end = 16.dp)) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 12.dp, end = 16.dp)) {
         Estacao(linha, item.status, primeiro, ultimo, Modifier.width(28.dp).fillMaxHeight())
+        ConclusaoCard(
+            ativo = concluindo,
+            ganhoXp = ganhoXp,
+            parcial = false,
+            onFim = onFimConclusao,
+            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+        ) {
         Card(
-            Modifier.weight(1f).padding(vertical = 4.dp),
+            Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
                 containerColor = if (item.status == StatusExecucao.EM_ANDAMENTO) cores.primaryContainer else cores.surface,
             ),
@@ -261,13 +278,16 @@ private fun BlocoCard(
                 if (item.acoes.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
                         if (AcaoBloco.ABORTAR in item.acoes) TextButton(onClick = onAbortar, enabled = !desabilitado) { Text("Abortar") }
-                        if (AcaoBloco.CONCLUIR in item.acoes) Button(onClick = onConcluir, enabled = !desabilitado) { Text("Concluir") }
+                        if (AcaoBloco.CONCLUIR in item.acoes) {
+                            Button(onClick = onConcluir, enabled = !desabilitado && !concluindo) { Text("Concluir") }
+                        }
                         if (AcaoBloco.INICIAR in item.acoes) {
                             FilledTonalButton(onClick = onIniciar, enabled = !desabilitado) { Text(if (carregando) "Iniciando…" else "Iniciar") }
                         }
                     }
                 }
             }
+        }
         }
     }
 }

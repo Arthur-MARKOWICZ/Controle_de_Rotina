@@ -85,6 +85,48 @@ public class XpConcessaoService {
         return persistirConcessao(usuario, novos, agora);
     }
 
+    /**
+     * Ajusta o único evento {@code HABITO_METRICA_DIA} do dia ao XP vigente: cria, atualiza ou remove
+     * (XP 0). {@code xp_total} acompanha a diferença (piso 0) e o nível é sempre derivado de
+     * {@code xp_total}, então pode descer. Serializado pelo lock da linha do usuário.
+     */
+    @Transactional
+    public AjusteMetrica ajustarXpMetricaDia(UUID usuarioId, UUID metricaDiaId, int xpNovo) {
+        Usuario usuario = usuarioRepository.findByIdForUpdate(usuarioId).orElseThrow();
+        Instant agora = clock.instant();
+        XpEvento existente = xpEventoRepository
+                .findByTipoAndOrigemId(TipoXpEvento.HABITO_METRICA_DIA, metricaDiaId)
+                .orElse(null);
+        int xpAnterior = existente == null ? 0 : existente.getQuantidade();
+
+        if (xpNovo <= 0) {
+            if (existente != null) {
+                xpEventoRepository.delete(existente);
+            }
+        } else if (existente != null) {
+            existente.atualizarQuantidade(xpNovo);
+            xpEventoRepository.save(existente);
+        } else {
+            xpEventoRepository.save(new XpEvento(
+                    UUID.randomUUID(),
+                    usuarioId,
+                    TipoXpEvento.HABITO_METRICA_DIA,
+                    metricaDiaId,
+                    xpNovo,
+                    agora
+            ));
+        }
+        xpEventoRepository.flush();
+
+        int xpTotal = Math.max(0, usuario.getXpTotal() + (Math.max(xpNovo, 0) - xpAnterior));
+        XpMotor.ProgressoXp progresso = XpMotor.progresso(xpTotal);
+        if (xpTotal != usuario.getXpTotal() || progresso.nivel() != usuario.getNivel()) {
+            usuario.atualizarProgressoXp(xpTotal, progresso.nivel(), agora);
+            usuarioRepository.save(usuario);
+        }
+        return new AjusteMetrica(xpAnterior, Math.max(xpNovo, 0), xpTotal, progresso);
+    }
+
     private void adicionarEventoBloco(
             List<XpEvento> novos,
             UUID usuarioId,
@@ -148,6 +190,14 @@ public class XpConcessaoService {
             atual = atual.getCause();
         }
         return sb.toString();
+    }
+
+    public record AjusteMetrica(
+            int xpAnterior,
+            int xpAtual,
+            int xpTotal,
+            XpMotor.ProgressoXp progresso
+    ) {
     }
 
     public record ResultadoConcessao(

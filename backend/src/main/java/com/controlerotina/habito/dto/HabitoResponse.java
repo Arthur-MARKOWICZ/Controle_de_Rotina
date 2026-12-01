@@ -11,6 +11,7 @@ import java.util.UUID;
 import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.entity.StatusHabito;
+import com.controlerotina.habito.entity.TipoHabito;
 import com.controlerotina.objetivo.dto.ObjetivoResumoResponse;
 import com.controlerotina.tag.dto.TagResumoResponse;
 
@@ -18,7 +19,10 @@ public record HabitoResponse(
         UUID id,
         String titulo,
         @Nullable String descricao,
-        int duracaoMinutos,
+        TipoHabito tipo,
+        @Nullable Integer duracaoMinutos,
+        @Nullable String unidade,
+        @Nullable Integer metaDiaria,
         Set<DiaSemana> diasSemana,
         @Nullable LocalTime horarioPreferencial,
         StatusHabito status,
@@ -57,7 +61,10 @@ public record HabitoResponse(
                 habito.getId(),
                 habito.getTitulo(),
                 habito.getDescricao(),
+                habito.getTipo(),
                 habito.getDuracaoMinutos(),
+                habito.getUnidade(),
+                habito.getMetaDiaria(),
                 habito.getDiasSemana(),
                 habito.getHorarioPreferencial(),
                 habito.getStatus(),

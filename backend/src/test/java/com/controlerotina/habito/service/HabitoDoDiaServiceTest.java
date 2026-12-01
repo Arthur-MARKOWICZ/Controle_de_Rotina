@@ -21,6 +21,7 @@ import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.entity.StatusHabito;
+import com.controlerotina.habito.repository.HabitoMetricaDiaRepository;
 import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.planner.entity.StatusPlano;
@@ -45,6 +46,8 @@ class HabitoDoDiaServiceTest {
     ExecucaoRepository execucaoRepository;
     @Mock
     HabitoStreakService habitoStreakService;
+    @Mock
+    HabitoMetricaDiaRepository metricaDiaRepository;
 
     private HabitoDoDiaService service;
 
@@ -56,6 +59,7 @@ class HabitoDoDiaServiceTest {
                 blocoPlanoRepository,
                 execucaoRepository,
                 habitoStreakService,
+                metricaDiaRepository,
                 Clock.fixed(AGORA, PeriodoBRT.ZONE)
         );
     }

@@ -76,12 +76,14 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
     val estado by vm.estado.collectAsState()
     val versao by deps.sessaoAtiva.versao.collectAsState()
     val retornos by deps.retornosAoPrimeiroPlano.collectAsState()
+    val conclusoes by vm.conclusoes.estado.collectAsState()
     var novaAberta by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Pair<Tarefa, AcaoSessaoTarefa>?>(null) }
     val lancar: (suspend () -> Unit) -> Unit = { acao -> vm.escopo.launch { acao() } }
     val lista = rememberLazyListState()
 
     LaunchedEffect(versao, retornos) { vm.recarregar() }
+    HapticoDeConclusao(conclusoes.sinais)
 
     // Paginação: perto do fim da lista, busca a próxima página.
     val pertoDoFim by remember {
@@ -115,7 +117,11 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
                         item(key = t.id) {
                             TarefaCard(
                                 t,
-                                podeSessao = vm.podeSessao(t),
+                                podeSessao = vm.podeSessao(t) && t.id !in conclusoes.ids,
+                                concluindo = t.id in conclusoes.ids,
+                                ganhoXp = conclusoes.ganhos[t.id],
+                                onFimConclusao = { lancar { vm.finalizarConclusao(t.id) } },
+                                modifier = Modifier.animateItem(),
                                 ocupado = estado.ocupado,
                                 onAcao = { acao -> picker = t to acao },
                                 onAbrir = { abrirTarefa(deps, t.id) },
@@ -129,7 +135,11 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
                             items(estado.filhos[t.id].orEmpty(), key = { "${t.id}/${it.id}" }) { filho ->
                                 TarefaCard(
                                     filho,
-                                    podeSessao = vm.podeSessao(filho),
+                                    podeSessao = vm.podeSessao(filho) && filho.id !in conclusoes.ids,
+                                    concluindo = filho.id in conclusoes.ids,
+                                    ganhoXp = conclusoes.ganhos[filho.id],
+                                    onFimConclusao = { lancar { vm.finalizarConclusao(filho.id) } },
+                                    modifier = Modifier.animateItem(),
                                     ocupado = estado.ocupado,
                                     onAcao = { acao -> picker = filho to acao },
                                     onAbrir = { abrirTarefa(deps, filho.id) },
@@ -183,11 +193,22 @@ internal fun TarefaCard(
     expandido: Boolean? = null,
     onExpandir: () -> Unit = {},
     recuo: Boolean = false,
+    concluindo: Boolean = false,
+    ganhoXp: Int? = null,
+    onFimConclusao: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     val cores = MaterialTheme.colorScheme
+    ConclusaoCard(
+        ativo = concluindo,
+        ganhoXp = ganhoXp,
+        parcial = false,
+        onFim = onFimConclusao,
+        modifier = modifier.fillMaxWidth()
+            .padding(start = if (recuo) 40.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+    ) {
     Card(
         Modifier.fillMaxWidth()
-            .padding(start = if (recuo) 40.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
             .clickable(onClickLabel = "Editar tarefa", onClick = onAbrir),
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -246,6 +267,7 @@ internal fun TarefaCard(
                 }
             }
         }
+    }
     }
 }
 

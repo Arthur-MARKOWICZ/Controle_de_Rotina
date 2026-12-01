@@ -1,6 +1,7 @@
 package com.controlerotina.xp.repository;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,8 @@ import com.controlerotina.xp.entity.TipoXpEvento;
 import com.controlerotina.xp.entity.XpEvento;
 
 public interface XpEventoRepository extends JpaRepository<XpEvento, UUID> {
+
+    Optional<XpEvento> findByTipoAndOrigemId(TipoXpEvento tipo, UUID origemId);
 
     boolean existsByTipoAndOrigemId(TipoXpEvento tipo, UUID origemId);
 

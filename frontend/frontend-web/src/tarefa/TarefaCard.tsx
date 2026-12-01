@@ -12,6 +12,8 @@ import {
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import { ConclusaoEfeitos } from '../conclusao/ConclusaoEfeitos'
+import { classesConclusao, useConclusaoAnimada } from '../conclusao/useConclusaoAnimada'
 import { Popover } from '../feedback/Popover'
 import { useToast } from '../feedback/ToastProvider'
 import { useSessaoAtiva } from '../execucao/SessaoAtivaContext'
@@ -106,6 +108,14 @@ export function TarefaCard({
 
   const [picker, setPicker] = useState<PickerState>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [ganhoXp, setGanhoXp] = useState<number | null>(null)
+  const { estado, reduzido, concluir } = useConclusaoAnimada({
+    onSaiu: async () => {
+      await refrescarDoDia()
+      onSessaoAlterada?.()
+    },
+  })
+  const animando = estado !== 'ocioso'
 
   async function executarSessao(
     acao: 'iniciar' | 'concluir',
@@ -123,21 +133,27 @@ export function TarefaCard({
         const execucao = await iniciarTarefaSessao(tarefa.id, body)
         registrarInicio(tarefa.titulo, duracaoMinutos ?? restante, execucao)
         toast.success('Sessão iniciada')
+        await refrescarDoDia()
+        onSessaoAlterada?.()
       } else {
-        const execucao = await concluirTarefaDireto(tarefa.id, body)
-        const xp = execucao.xp
-        if (xp) {
-          const nivelAnterior = progresso?.nivel ?? null
-          for (const mensagem of mensagensFeedbackXp(xp, nivelAnterior)) {
-            toast.success(mensagem)
+        // Toast e XP saem no 2xx; o refetch (que tira o card da lista) vem depois da animação.
+        await concluir(async () => {
+          const execucao = await concluirTarefaDireto(tarefa.id, body)
+          const xp = execucao.xp
+          if (xp) {
+            const nivelAnterior = progresso?.nivel ?? null
+            for (const mensagem of mensagensFeedbackXp(xp, nivelAnterior)) {
+              toast.success(mensagem)
+            }
+            aplicarProgresso(xp.progresso)
+            setGanhoXp(xp.ganhoNesteRequest)
+          } else {
+            toast.success('Sessão concluída')
+            setGanhoXp(null)
           }
-          aplicarProgresso(xp.progresso)
-        } else {
-          toast.success('Sessão concluída')
-        }
+          return execucao
+        })
       }
-      await refrescarDoDia()
-      onSessaoAlterada?.()
       setPicker(null)
     } catch (error) {
       toast.error(
@@ -171,7 +187,15 @@ export function TarefaCard({
   }
 
   return (
-    <article className={tarefa.deletada ? 'tarefa-card tarefa-card--deletada' : 'tarefa-card'}>
+    <article
+      className={[
+        tarefa.deletada ? 'tarefa-card tarefa-card--deletada' : 'tarefa-card',
+        classesConclusao(estado, { reduzido }),
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {animando ? <ConclusaoEfeitos xp={ganhoXp} reduzido={reduzido} /> : null}
       {arrasteHandle}
       {onToggleExpand ? (
         <button
@@ -239,7 +263,7 @@ export function TarefaCard({
             <button
               type="button"
               className="btn btn--primary btn--sm"
-              disabled={ocupado}
+              disabled={ocupado || animando}
               onClick={() => void handleAcao('iniciar')}
               aria-label={`Iniciar ${tarefa.titulo}`}
             >
@@ -249,7 +273,7 @@ export function TarefaCard({
             <button
               type="button"
               className="btn btn--secondary btn--sm"
-              disabled={ocupado}
+              disabled={ocupado || animando}
               onClick={() => void handleAcao('concluir')}
               aria-label={`Concluir ${tarefa.titulo}`}
             >

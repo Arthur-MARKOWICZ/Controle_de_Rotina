@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.controlerotina.capacidade.entity.DiaSemana;
+import com.controlerotina.habito.entity.TipoHabito;
 import com.controlerotina.tarefa.validation.DuracaoMinutosValida;
 
 import jakarta.validation.constraints.Size;
@@ -52,7 +53,17 @@ public record AtualizarHabitoRequest(
         List<UUID> objetivoIds,
 
         @Schema(hidden = true)
-        boolean objetivoIdsPresente
+        boolean objetivoIdsPresente,
+
+        @Nullable
+        TipoHabito tipo,
+
+        @Nullable
+        @Size(max = 30)
+        String unidade,
+
+        @Nullable
+        Integer metaDiaria
 ) {
     public AtualizarHabitoRequest {
         if (titulo != null) {
@@ -62,6 +73,9 @@ public record AtualizarHabitoRequest(
             descricao = null;
         } else if (descricao != null) {
             descricao = descricao.trim();
+        }
+        if (unidade != null) {
+            unidade = unidade.trim();
         }
     }
 
@@ -96,7 +110,10 @@ public record AtualizarHabitoRequest(
                     tagIds,
                     tagIdsPresente,
                     objetivoIds,
-                    objetivoIdsPresente
+                    objetivoIdsPresente,
+                    tipoOuNulo(node),
+                    texto(node, "unidade"),
+                    inteiroOuNulo(node, "metaDiaria")
             );
         }
 
@@ -127,6 +144,11 @@ public record AtualizarHabitoRequest(
                 return null;
             }
             return valor.asInt();
+        }
+
+        private static TipoHabito tipoOuNulo(JsonNode node) {
+            String valor = texto(node, "tipo");
+            return valor == null ? null : TipoHabito.valueOf(valor);
         }
 
         private static Set<DiaSemana> diasSemanaOuNulo(JsonNode node) {

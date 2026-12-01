@@ -1,0 +1,235 @@
+/*
+ * Feedback de conclusão (tarefa e hábito): varredura, check, pop com anel, "+N XP" e recolher.
+ * Estado base = estado final (check marcado, selo, borda de sucesso/parcial). O movimento só existe
+ * em `prefers-reduced-motion: no-preference` e na classe `.conclusao--movimento`.
+ * Etapas (ms): varredura 0-450, check 100-450, pop 0-400, "+N XP" 150-1150, recolher 1000-1300.
+ */
+.conclusao--ativa {
+  position: relative;
+  border-color: var(--success);
+}
+
+.conclusao--parcial {
+  border-color: var(--warning);
+}
+
+/* Hábito por quantidade: só o chip "+N XP" do lançamento, sem varredura nem borda de sucesso. */
+.conclusao--xp-solto {
+  position: relative;
+}
+
+.conclusao__varredura {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--success-bg) 60%, transparent);
+  opacity: 0;
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.conclusao--parcial .conclusao__varredura {
+  background: color-mix(in srgb, var(--warning-bg) 60%, transparent);
+}
+
+.conclusao__check {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  right: var(--space-3);
+  z-index: 2;
+  width: 1.375rem;
+  height: 1.375rem;
+  pointer-events: none;
+}
+
+.conclusao__check-fundo {
+  fill: var(--success-bg);
+  stroke: var(--success);
+  stroke-width: 1.5;
+}
+
+.conclusao__check-traco {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.conclusao--parcial .conclusao__check-fundo {
+  fill: var(--warning-bg);
+  stroke: var(--warning);
+}
+
+.conclusao--parcial .conclusao__check-traco {
+  stroke: var(--warning);
+}
+
+.conclusao__selo {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  right: calc(var(--space-3) + 1.375rem + var(--space-2));
+  z-index: 2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.conclusao__selo--meta {
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.conclusao__selo--parcial {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.conclusao__xp {
+  position: absolute;
+  top: 50%;
+  right: var(--space-4);
+  z-index: 2;
+  padding: 0.125rem var(--space-2);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--success);
+  background: var(--success-bg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes conclusao-varredura {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  60% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes conclusao-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes conclusao-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes conclusao-assentar {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes conclusao-anel {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 0.5rem transparent;
+  }
+}
+
+@keyframes conclusao-xp {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1.6rem);
+  }
+}
+
+@keyframes conclusao-recolher {
+  from {
+    max-height: 14rem;
+    overflow: hidden;
+  }
+  to {
+    opacity: 0;
+    max-height: 0;
+    padding-block: 0;
+    margin-block: 0;
+    border-width: 0;
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .conclusao--movimento.conclusao--meta {
+    animation:
+      conclusao-pop var(--dur-slow) var(--ease-out),
+      conclusao-anel 600ms var(--ease-out) 100ms;
+  }
+
+  .conclusao--movimento.conclusao--parcial {
+    animation: conclusao-assentar 450ms var(--ease-out);
+  }
+
+  .conclusao--movimento.conclusao--meta.conclusao--recolhe {
+    animation:
+      conclusao-pop var(--dur-slow) var(--ease-out),
+      conclusao-anel 600ms var(--ease-out) 100ms,
+      conclusao-recolher var(--dur-slow) var(--ease-out) 1000ms forwards;
+  }
+
+  .conclusao--movimento.conclusao--parcial.conclusao--recolhe {
+    animation:
+      conclusao-assentar 450ms var(--ease-out),
+      conclusao-recolher var(--dur-slow) var(--ease-out) 1000ms forwards;
+  }
+
+  .conclusao--movimento .conclusao__varredura {
+    animation: conclusao-varredura 450ms var(--ease-out) forwards;
+  }
+
+  .conclusao--movimento .conclusao__check-traco {
+    animation: conclusao-check 350ms var(--ease-out) 100ms backwards;
+  }
+
+  .conclusao--movimento .conclusao__xp {
+    animation: conclusao-xp 1000ms var(--ease-out) 150ms forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conclusao,
+  .conclusao__varredura,
+  .conclusao__check-traco,
+  .conclusao__xp {
+    animation: none;
+  }
+}

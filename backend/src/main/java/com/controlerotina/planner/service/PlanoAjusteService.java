@@ -290,7 +290,7 @@ public class PlanoAjusteService {
     }
 
     private void garantirHabitoElegivel(Habito habito, Plano plano) {
-        if (habito.isDeletado() || habito.getStatus() != StatusHabito.ATIVO) {
+        if (habito.isDeletado() || habito.isMetrica() || habito.getStatus() != StatusHabito.ATIVO) {
             throw new HabitoNaoElegivelException(habito.getId());
         }
         DiaSemana dia = DiaSemana.de(plano.getData());

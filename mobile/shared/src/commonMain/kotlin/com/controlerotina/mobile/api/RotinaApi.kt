@@ -48,6 +48,12 @@ interface RotinaApi {
     suspend fun iniciarHabito(id: String, data: String): Execucao
     suspend fun concluirHabitoDireto(id: String, data: String): Execucao
 
+    /** `POST /habitos/{id}/metrica/lancamentos`: soma [delta] (pode ser negativo) ao valor de hoje. */
+    suspend fun lancarMetrica(id: String, delta: Int): MetricaDia
+
+    /** `PUT /habitos/{id}/metrica/dia`: define o valor exato de hoje. */
+    suspend fun definirValorMetrica(id: String, valor: Int): MetricaDia
+
     suspend fun projetos(status: StatusProjeto): List<Projeto>
     suspend fun projeto(id: String): Projeto
     suspend fun criarProjeto(pedido: CriarProjetoRequest): Projeto
@@ -198,6 +204,20 @@ class KtorRotinaApi(private val http: ApiHttp) : RotinaApi {
 
     override suspend fun concluirHabitoDireto(id: String, data: String) =
         http.requisitar(HttpMethod.Post, "/habitos/$id/concluir-direto", Execucao.serializer(), mapOf("data" to data))
+
+    override suspend fun lancarMetrica(id: String, delta: Int) = http.requisitar(
+        HttpMethod.Post,
+        "/habitos/$id/metrica/lancamentos",
+        MetricaDia.serializer(),
+        corpo = jsonApi.encodeToString(LancarMetricaRequest.serializer(), LancarMetricaRequest(delta)),
+    )
+
+    override suspend fun definirValorMetrica(id: String, valor: Int) = http.requisitar(
+        HttpMethod.Put,
+        "/habitos/$id/metrica/dia",
+        MetricaDia.serializer(),
+        corpo = jsonApi.encodeToString(DefinirValorMetricaRequest.serializer(), DefinirValorMetricaRequest(valor)),
+    )
 
     // ---- Projetos ----
 

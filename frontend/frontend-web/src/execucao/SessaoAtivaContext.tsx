@@ -9,10 +9,13 @@ import {
   type ReactNode,
 } from 'react'
 
+import { ConclusaoEfeitos } from '../conclusao/ConclusaoEfeitos'
+import { classesConclusao, useConclusaoAnimada } from '../conclusao/useConclusaoAnimada'
 import { useConfirmDialog } from '../feedback/useConfirmDialog'
 import { useToast } from '../feedback/ToastProvider'
 import { BlocoAtivo } from '../home/BlocoAtivo'
 import { mensagensFeedbackXp } from '../xp/feedbackXp'
+import type { XpConclusao } from '../xp/types'
 import { useXpProgress } from '../xp/XpProgressContext'
 import {
   abortarExecucao,
@@ -72,6 +75,8 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
   const { progresso, aplicarProgresso } = useXpProgress()
   const [sessao, setSessao] = useState<SessaoAtiva | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [ganhoXp, setGanhoXp] = useState<number | null>(null)
+  const xpFinalizadoRef = useRef<XpConclusao | null>(null)
   // Cada consulta e cada mudança local avança a versão; resposta de versão antiga é descartada,
   // para uma consulta lenta não trazer de volta uma sessão já encerrada (ou apagar uma nova).
   const versaoRef = useRef(0)
@@ -80,6 +85,20 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
     versaoRef.current += 1
     setSessao(proxima)
   }, [])
+
+  // Finalizar: toast e XP saem no 2xx; a sessão só some (e a Home só recarrega) depois da animação.
+  const { estado, reduzido, concluir } = useConclusaoAnimada({
+    onSaiu: () => {
+      aplicarLocal(null)
+      window.dispatchEvent(
+        new CustomEvent('sessao-ativa:atualizada', {
+          detail: { xp: xpFinalizadoRef.current },
+        }),
+      )
+      xpFinalizadoRef.current = null
+    },
+  })
+  const animando = estado !== 'ocioso'
 
   /**
    * Reconstrói a sessão a partir do servidor (qualquer plano, sem filtro de data), para que
@@ -141,27 +160,28 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
     }
     setOcupado(true)
     try {
-      const resultado = await concluirExecucao(sessao.execucaoId)
-      const xp = resultado.xp
-      if (xp) {
-        const nivelAnterior = progresso?.nivel ?? null
-        for (const mensagem of mensagensFeedbackXp(xp, nivelAnterior)) {
-          toast.success(mensagem)
+      await concluir(async () => {
+        const resultado = await concluirExecucao(sessao.execucaoId!)
+        const xp = resultado.xp
+        if (xp) {
+          const nivelAnterior = progresso?.nivel ?? null
+          for (const mensagem of mensagensFeedbackXp(xp, nivelAnterior)) {
+            toast.success(mensagem)
+          }
+          aplicarProgresso(xp.progresso)
+        } else {
+          toast.success('Sessão concluída')
         }
-        aplicarProgresso(xp.progresso)
-      } else {
-        toast.success('Sessão concluída')
-      }
-      aplicarLocal(null)
-      window.dispatchEvent(
-        new CustomEvent('sessao-ativa:atualizada', { detail: { xp: xp ?? null } }),
-      )
+        xpFinalizadoRef.current = xp ?? null
+        setGanhoXp(xp?.ganhoNesteRequest ?? null)
+        return resultado
+      })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Não foi possível concluir a sessão.')
     } finally {
       setOcupado(false)
     }
-  }, [aplicarLocal, aplicarProgresso, progresso?.nivel, sessao, toast])
+  }, [aplicarLocal, aplicarProgresso, concluir, progresso?.nivel, sessao, toast])
 
   const handleAbortar = useCallback(async () => {
     if (!sessao?.execucaoId) {
@@ -210,7 +230,11 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
             titulo={sessao.titulo}
             duracaoMinutos={sessao.duracaoMinutos}
             iniciadoEm={sessao.iniciadoEm}
-            ocupado={ocupado || sessao.execucaoId == null}
+            ocupado={ocupado || animando || sessao.execucaoId == null}
+            classeConclusao={classesConclusao(estado, { reduzido, recolhe: false })}
+            efeitosConclusao={
+              animando ? <ConclusaoEfeitos xp={ganhoXp} reduzido={reduzido} /> : null
+            }
             onConcluir={() => void handleConcluir()}
             onAbortar={() => void handleAbortar()}
           />

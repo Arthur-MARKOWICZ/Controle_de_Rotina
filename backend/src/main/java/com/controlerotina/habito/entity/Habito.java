@@ -35,8 +35,18 @@ public class Habito {
     @Column(length = 2000)
     private String descricao;
 
-    @Column(name = "duracao_minutos", nullable = false)
-    private int duracaoMinutos;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TipoHabito tipo = TipoHabito.TEMPO;
+
+    @Column(name = "duracao_minutos")
+    private Integer duracaoMinutos;
+
+    @Column(length = 30)
+    private String unidade;
+
+    @Column(name = "meta_diaria")
+    private Integer metaDiaria;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "habito_dia_semana", joinColumns = @JoinColumn(name = "habito_id"))
@@ -100,6 +110,28 @@ public class Habito {
         this.updatedAt = updatedAt;
     }
 
+    /** Hábito por quantidade: sem duração, com unidade e meta diária. */
+    public static Habito metrica(
+            UUID id,
+            UUID usuarioId,
+            String titulo,
+            String descricao,
+            String unidade,
+            int metaDiaria,
+            Set<DiaSemana> diasSemana,
+            LocalTime horarioPreferencial,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        Habito habito = new Habito(id, usuarioId, titulo, descricao, 0, diasSemana, horarioPreferencial,
+                StatusHabito.ATIVO, 0, 0, createdAt, updatedAt);
+        habito.tipo = TipoHabito.METRICA;
+        habito.duracaoMinutos = null;
+        habito.unidade = unidade;
+        habito.metaDiaria = metaDiaria;
+        return habito;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -116,8 +148,25 @@ public class Habito {
         return descricao;
     }
 
-    public int getDuracaoMinutos() {
+    public TipoHabito getTipo() {
+        return tipo;
+    }
+
+    public boolean isMetrica() {
+        return tipo == TipoHabito.METRICA;
+    }
+
+    /** Nulo para hábito {@code METRICA}. */
+    public Integer getDuracaoMinutos() {
         return duracaoMinutos;
+    }
+
+    public String getUnidade() {
+        return unidade;
+    }
+
+    public Integer getMetaDiaria() {
+        return metaDiaria;
     }
 
     public Set<DiaSemana> getDiasSemana() {
@@ -190,6 +239,16 @@ public class Habito {
             this.horarioPreferencial = null;
         } else if (horarioPreferencial != null) {
             this.horarioPreferencial = horarioPreferencial;
+        }
+        this.updatedAt = updatedAt;
+    }
+
+    public void atualizarMetrica(String unidade, Integer metaDiaria, Instant updatedAt) {
+        if (unidade != null) {
+            this.unidade = unidade;
+        }
+        if (metaDiaria != null) {
+            this.metaDiaria = metaDiaria;
         }
         this.updatedAt = updatedAt;
     }
