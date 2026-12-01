@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -73,6 +74,7 @@ public class TarefaService {
     private final ItemDecidirRepository itemDecidirRepository;
     private final EsperaService esperaService;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     public TarefaService(
             TarefaRepository tarefaRepository,
@@ -83,7 +85,8 @@ public class TarefaService {
             ObjetivoVinculoService objetivoVinculoService,
             ItemDecidirRepository itemDecidirRepository,
             EsperaService esperaService,
-            Clock clock
+            Clock clock,
+            ApplicationEventPublisher eventos
     ) {
         this.tarefaRepository = tarefaRepository;
         this.projetoRepository = projetoRepository;
@@ -94,10 +97,12 @@ public class TarefaService {
         this.itemDecidirRepository = itemDecidirRepository;
         this.esperaService = esperaService;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     @Transactional
     public TarefaResponse criar(UUID usuarioId, CriarTarefaRequest request) {
+        eventos.publishEvent(new TarefaAlteradaEvent(usuarioId));
         Instant agora = clock.instant();
         if (request.prazo() != null && request.prazo().isBefore(agora)) {
             throw new PrazoNoPassadoException();
@@ -283,6 +288,7 @@ public class TarefaService {
     @Transactional(noRollbackFor = TarefaBloqueadaException.class)
     public TarefaResponse atualizar(UUID usuarioId, UUID id, AtualizarTarefaRequest request) {
         Tarefa tarefa = buscarDoUsuario(usuarioId, id);
+        eventos.publishEvent(new TarefaAlteradaEvent(usuarioId));
         recusarObjetivosEmSubtarefa(
                 tarefa.getParentId(),
                 request.objetivoIdsPresente() ? request.objetivoIds() : null
@@ -543,6 +549,7 @@ public class TarefaService {
     @Transactional
     public void excluir(UUID usuarioId, UUID id) {
         Tarefa tarefa = buscarDoUsuario(usuarioId, id);
+        eventos.publishEvent(new TarefaAlteradaEvent(usuarioId));
         if (tarefa.getDeletedAt() != null) {
             throw new TarefaNaoEncontradaException();
         }
@@ -562,6 +569,7 @@ public class TarefaService {
     @Transactional
     public TarefaResponse restaurar(UUID usuarioId, UUID id) {
         Tarefa tarefa = buscarDoUsuario(usuarioId, id);
+        eventos.publishEvent(new TarefaAlteradaEvent(usuarioId));
         if (tarefa.getDeletedAt() == null) {
             throw new TarefaNaoEncontradaException();
         }

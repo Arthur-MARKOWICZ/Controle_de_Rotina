@@ -92,7 +92,8 @@ class TarefaServiceTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                e -> { }
         );
         when(tarefaRepository.save(any(Tarefa.class))).thenAnswer(inv -> inv.getArgument(0));
         when(tagVinculoService.substituirTagsTarefa(eq(USUARIO), any(), any())).thenReturn(List.of());
