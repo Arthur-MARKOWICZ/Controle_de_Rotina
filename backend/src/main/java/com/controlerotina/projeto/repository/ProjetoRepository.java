@@ -1,6 +1,7 @@
 package com.controlerotina.projeto.repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,4 +42,19 @@ public interface ProjetoRepository extends JpaRepository<Projeto, UUID>, JpaSpec
              where p.usuarioId = :usuarioId and p.githubRepoId is not null
             """)
     int desligarReposGithub(@Param("usuarioId") UUID usuarioId, @Param("agora") Instant agora);
+
+    /** Desliga só os repos indicados (installation_repositories.removed). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Projeto p
+               set p.githubRepoId = null, p.githubRepo = null, p.updatedAt = :agora
+             where p.usuarioId = :usuarioId and p.githubRepoId in :repoIds
+            """)
+    int desligarReposGithubPorIds(
+            @Param("usuarioId") UUID usuarioId,
+            @Param("repoIds") Collection<Long> repoIds,
+            @Param("agora") Instant agora
+    );
+
+    List<Projeto> findByUsuarioIdAndGithubRepoIdIn(UUID usuarioId, Collection<Long> githubRepoIds);
 }

@@ -69,6 +69,7 @@ class TarefaRepositoryGithubIT {
         assertThat(relida.getGithubRepo()).isEqualTo("dono/app");
         assertThat(relida.getGithubIssueNumero()).isEqualTo(42);
         assertThat(relida.getGithubIssueUrl()).isEqualTo(url(42));
+        assertThat(relida.getGithubIssueId()).isEqualTo(issueId(42));
         assertThat(relida.getUpdatedAt()).isEqualTo(AGORA);
     }
 
@@ -150,18 +151,23 @@ class TarefaRepositoryGithubIT {
         UUID tarefa = salvar(nova(a));
 
         assertThatThrownBy(() -> tx.execute(s -> tarefaRepository.vincularIssueSeLivre(
-                tarefa, a, "Dono/App", 42, url(42), AGORA)))
+                tarefa, a, "Dono/App", 42, url(42), issueId(42), AGORA)))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_tarefa_github_repo");
         assertThat(tarefaRepository.findById(tarefa).orElseThrow().getGithubRepo()).isNull();
     }
 
     private int vincular(UUID tarefa, UUID usuario, int numero) {
-        return tx.execute(s -> tarefaRepository.vincularIssueSeLivre(tarefa, usuario, "dono/app", numero, url(numero), AGORA));
+        return tx.execute(s -> tarefaRepository.vincularIssueSeLivre(
+                tarefa, usuario, "dono/app", numero, url(numero), issueId(numero), AGORA));
     }
 
     private static String url(int numero) {
         return "https://github.com/dono/app/issues/" + numero;
+    }
+
+    private static long issueId(int numero) {
+        return 90_000L + numero;
     }
 
     private UUID novoUsuario() {

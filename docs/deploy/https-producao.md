@@ -47,7 +47,7 @@ Em **Settings → Environments → production**:
 | `APP_GITHUB_APP_ID` | Secret | opcional; id do GitHub App (ver "GitHub App" abaixo) |
 | `APP_GITHUB_APP_SLUG` | Secret | opcional; slug do App (`github.com/apps/<slug>`) |
 | `APP_GITHUB_PRIVATE_KEY` | Secret | opcional; chave PKCS#8 numa linha, com `\n` literal |
-| `APP_GITHUB_WEBHOOK_SECRET` | Secret | opcional; só usado a partir do webhook (#107) |
+| `APP_GITHUB_WEBHOOK_SECRET` | Secret | opcional; secret do webhook do GitHub App (`X-Hub-Signature-256`); obrigatório para processar eventos (#107) |
 
 Gere segredos:
 
@@ -99,7 +99,8 @@ Sem as variáveis `APP_GITHUB_*` a API sobe normalmente e a página `/perfil/int
 
 1. Em GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**:
    - **Setup URL**: `https://<DOMINIO>/perfil/integracoes/github/retorno`, com **Redirect on update** marcado.
-   - **Webhook**: desligado (entra com a #107).
+   - **Webhook**: Active; **Webhook URL** `https://<DOMINIO>/integracoes/github/webhook`; **Webhook secret** = o mesmo valor de `APP_GITHUB_WEBHOOK_SECRET`; content type `application/json`.
+   - **Subscribe to events**: Issues, Installation, Installation repositories (actions usadas: `issues.opened`, `installation.deleted`, `installation_repositories.removed`).
    - **Permissões → Repository permissions → Metadata: Read-only** (necessária para listar os repositórios da instalação e ligar um repo a um projeto, #105).
    - **Permissões → Repository permissions → Issues: Read and write** (necessária para criar a issue a partir da tarefa, #106).
    - **Where can this GitHub App be installed?**: "Any account", se outras pessoas forem conectar.
@@ -112,7 +113,8 @@ Sem as variáveis `APP_GITHUB_*` a API sobe normalmente e a página `/perfil/int
    ```
 
    Uma chave em PKCS#1 (ou corrompida) impede a API de subir, com uma mensagem mandando converter.
-4. Cadastre `APP_GITHUB_APP_ID`, `APP_GITHUB_APP_SLUG` e `APP_GITHUB_PRIVATE_KEY` como secrets e rode o deploy. O frontend precisa de rebuild (o `nginx.conf` ganhou `/integracoes`); o workflow já reconstrói as imagens.
+4. Cadastre `APP_GITHUB_APP_ID`, `APP_GITHUB_APP_SLUG`, `APP_GITHUB_PRIVATE_KEY` e `APP_GITHUB_WEBHOOK_SECRET` como secrets e rode o deploy. O frontend precisa de rebuild (o `nginx.conf` ganhou `/integracoes`); o workflow já reconstrói as imagens.
+   Sem `APP_GITHUB_WEBHOOK_SECRET` (ou com secret vazio) o endpoint do webhook rejeita todos os pedidos com 401.
 
 Para desenvolvimento, crie um App separado com Setup URL `http://localhost:5173/perfil/integracoes/github/retorno` e coloque as variáveis no `.env`.
 

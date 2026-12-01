@@ -43,6 +43,7 @@ class IssueGithubTest {
         val decodificada = jsonApi.decodeFromString(Tarefa.serializer(), json)
 
         assertNull(decodificada.githubIssueUrl)
+        assertNull(decodificada.githubIssueId)
         assertNull(linkIssueGithub(decodificada))
     }
 

@@ -93,16 +93,18 @@ class TarefaTest {
     }
 
     private static final String URL_ISSUE = "https://github.com/dono/repo/issues/12";
+    private static final long ISSUE_ID = 9_012L;
 
     @Test
     void deveVincularIssueGithubEAtualizarUpdatedAt() {
         Tarefa tarefa = nova();
 
-        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, DEPOIS);
+        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, ISSUE_ID, DEPOIS);
 
         assertThat(tarefa.getGithubRepo()).isEqualTo("dono/repo");
         assertThat(tarefa.getGithubIssueNumero()).isEqualTo(12);
         assertThat(tarefa.getGithubIssueUrl()).isEqualTo(URL_ISSUE);
+        assertThat(tarefa.getGithubIssueId()).isEqualTo(ISSUE_ID);
         assertThat(tarefa.getUpdatedAt()).isEqualTo(DEPOIS);
     }
 
@@ -110,7 +112,7 @@ class TarefaTest {
     void deveNormalizarRepoComEspacosEMaiusculas() {
         Tarefa tarefa = nova();
 
-        tarefa.vincularIssueGithub(" Dono/Repo ", 12, URL_ISSUE, DEPOIS);
+        tarefa.vincularIssueGithub(" Dono/Repo ", 12, URL_ISSUE, ISSUE_ID, DEPOIS);
 
         assertThat(tarefa.getGithubRepo()).isEqualTo("dono/repo");
     }
@@ -120,9 +122,10 @@ class TarefaTest {
         Tarefa tarefa = nova();
         tarefa.softDelete(FINALIZADA);
 
-        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, DEPOIS);
+        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, ISSUE_ID, DEPOIS);
 
         assertThat(tarefa.getGithubIssueNumero()).isEqualTo(12);
+        assertThat(tarefa.getGithubIssueId()).isEqualTo(ISSUE_ID);
         assertThat(tarefa.getDeletedAt()).isEqualTo(FINALIZADA);
     }
 
@@ -130,12 +133,13 @@ class TarefaTest {
     void naoDeveAlterarNadaQuandoVinculoRecusado() {
         Tarefa tarefa = nova();
 
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "http://github.com/dono/repo/issues/12", DEPOIS))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "http://github.com/dono/repo/issues/12", ISSUE_ID, DEPOIS))
                 .isInstanceOf(IllegalArgumentException.class);
 
         assertThat(tarefa.getGithubRepo()).isNull();
         assertThat(tarefa.getGithubIssueNumero()).isNull();
         assertThat(tarefa.getGithubIssueUrl()).isNull();
+        assertThat(tarefa.getGithubIssueId()).isNull();
         assertThat(tarefa.getUpdatedAt()).isEqualTo(CRIADA);
     }
 
@@ -143,9 +147,9 @@ class TarefaTest {
     void deveRecusarRepoSemBarraOuNulo() {
         Tarefa tarefa = nova();
 
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono", 12, URL_ISSUE, DEPOIS))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono", 12, URL_ISSUE, ISSUE_ID, DEPOIS))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub(null, 12, URL_ISSUE, DEPOIS))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub(null, 12, URL_ISSUE, ISSUE_ID, DEPOIS))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -153,34 +157,46 @@ class TarefaTest {
     void deveRecusarNumeroMenorQueUm() {
         Tarefa tarefa = nova();
 
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 0, URL_ISSUE, DEPOIS))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 0, URL_ISSUE, ISSUE_ID, DEPOIS))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", -3, URL_ISSUE, DEPOIS))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", -3, URL_ISSUE, ISSUE_ID, DEPOIS))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void deveRecusarIssueIdMenorQueUm() {
+        Tarefa tarefa = nova();
+
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, 0, DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, -9, DEPOIS))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(tarefa.getGithubIssueId()).isNull();
     }
 
     @Test
     void deveRecusarUrlDeOutroHostOuEsquema() {
         Tarefa tarefa = nova();
 
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "https://evil.example/dono/repo/issues/12", DEPOIS))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "https://evil.example/dono/repo/issues/12", ISSUE_ID, DEPOIS))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "javascript:alert(1)", DEPOIS))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, "javascript:alert(1)", ISSUE_ID, DEPOIS))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, null, DEPOIS))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/repo", 12, null, ISSUE_ID, DEPOIS))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void deveRecusarSegundoVinculoSemAlterarOPrimeiro() {
         Tarefa tarefa = nova();
-        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, DEPOIS);
+        tarefa.vincularIssueGithub("dono/repo", 12, URL_ISSUE, ISSUE_ID, DEPOIS);
 
-        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/outro", 5, "https://github.com/dono/outro/issues/5", REFINALIZADA))
+        assertThatThrownBy(() -> tarefa.vincularIssueGithub("dono/outro", 5, "https://github.com/dono/outro/issues/5", 9_005L, REFINALIZADA))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(tarefa.getGithubRepo()).isEqualTo("dono/repo");
         assertThat(tarefa.getGithubIssueNumero()).isEqualTo(12);
+        assertThat(tarefa.getGithubIssueId()).isEqualTo(ISSUE_ID);
         assertThat(tarefa.getUpdatedAt()).isEqualTo(DEPOIS);
     }
 

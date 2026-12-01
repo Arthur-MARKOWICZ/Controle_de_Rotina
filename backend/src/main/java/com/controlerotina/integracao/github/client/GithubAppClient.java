@@ -191,12 +191,13 @@ public class GithubAppClient {
                     exigirSucessoComToken(response.getStatusCode().value(), installationId);
                     return response.bodyTo(RespostaIssue.class);
                 }));
-        if (resposta == null || resposta.number() == null || resposta.number() < 1
+        if (resposta == null || resposta.id() == null || resposta.id() < 1
+                || resposta.number() == null || resposta.number() < 1
                 || resposta.htmlUrl() == null || resposta.htmlUrl().isBlank()) {
-            log.warn("GitHub devolveu issue sem number ou html_url");
+            log.warn("GitHub devolveu issue sem id, number ou html_url");
             throw new GithubIndisponivelException();
         }
-        return new IssueCriada(resposta.number(), resposta.htmlUrl());
+        return new IssueCriada(resposta.id(), resposta.number(), resposta.htmlUrl());
     }
 
     /** Fecha a issue como "não planejada" ({@code PATCH .../issues/{n}}). Usado para compensar issue órfã. */
@@ -342,7 +343,11 @@ public class GithubAppClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespostaIssue(@Nullable Integer number, @JsonProperty("html_url") @Nullable String htmlUrl) {
+    record RespostaIssue(
+            @Nullable Long id,
+            @Nullable Integer number,
+            @JsonProperty("html_url") @Nullable String htmlUrl
+    ) {
     }
 
     private record TokenInstalacao(String token, Instant expiraEm) {

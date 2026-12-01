@@ -40,7 +40,7 @@ class GithubAppClientIssueTest {
     private static final String API = "https://api.github.test";
     private static final String EXPIRA = "2026-11-26T04:00:00Z";
     private static final String ISSUE_42 =
-            "{\"number\":42,\"html_url\":\"https://github.com/dono/app/issues/42\",\"state\":\"open\"}";
+            "{\"id\":90042,\"number\":42,\"html_url\":\"https://github.com/dono/app/issues/42\",\"state\":\"open\"}";
 
     private MockRestServiceServer servidor;
     private GithubAppClient client;
@@ -134,7 +134,7 @@ class GithubAppClientIssueTest {
                 .andRespond(withSuccess(ISSUE_42, MediaType.APPLICATION_JSON));
 
         assertThat(client.criarIssue(123, "dono/app", "Corrigir login", "Ver sessão"))
-                .isEqualTo(new IssueCriada(42, "https://github.com/dono/app/issues/42"));
+                .isEqualTo(new IssueCriada(90_042L, 42, "https://github.com/dono/app/issues/42"));
         servidor.verify();
     }
 
@@ -198,7 +198,19 @@ class GithubAppClientIssueTest {
     void issueSemNumeroOuUrlDeveVirarGithubIndisponivel() {
         esperarToken("ghs_um");
         servidor.expect(requestTo(API + "/repos/dono/app/issues"))
-                .andRespond(withSuccess("{\"number\":42}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"id\":90042,\"number\":42}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.criarIssue(123, "dono/app", "T", ""))
+                .isInstanceOf(GithubIndisponivelException.class);
+    }
+
+    @Test
+    void issueSemIdDeveVirarGithubIndisponivel() {
+        esperarToken("ghs_um");
+        servidor.expect(requestTo(API + "/repos/dono/app/issues"))
+                .andRespond(withSuccess(
+                        "{\"number\":42,\"html_url\":\"https://github.com/dono/app/issues/42\"}",
+                        MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> client.criarIssue(123, "dono/app", "T", ""))
                 .isInstanceOf(GithubIndisponivelException.class);

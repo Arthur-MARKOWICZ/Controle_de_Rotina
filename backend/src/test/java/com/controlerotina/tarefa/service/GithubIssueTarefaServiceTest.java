@@ -60,6 +60,8 @@ class GithubIssueTarefaServiceTest {
     private static final long INSTALACAO = 123L;
     private static final long REPO_ID = 10L;
     private static final String URL_42 = "https://github.com/dono/app/issues/42";
+    private static final long ISSUE_ID_42 = 90_042L;
+    private static final long ISSUE_ID_43 = 90_043L;
 
     private TarefaRepository tarefaRepository;
     private ProjetoRepository projetoRepository;
@@ -124,7 +126,7 @@ class GithubIssueTarefaServiceTest {
     @Test
     void tarefaJaVinculadaDeveDar409SemChamarOGithub() {
         Tarefa vinculada = tarefa("T", "");
-        vinculada.vincularIssueGithub("dono/app", 12, "https://github.com/dono/app/issues/12", AGORA);
+        vinculada.vincularIssueGithub("dono/app", 12, "https://github.com/dono/app/issues/12", 9_012L, AGORA);
         dadaTarefa(vinculada);
 
         assertThatThrownBy(() -> service.previa(USUARIO, TAREFA)).isInstanceOf(TarefaJaLigadaAIssueException.class);
@@ -188,8 +190,9 @@ class GithubIssueTarefaServiceTest {
     @Test
     void deveCriarEVincularQuandoUmaLinhaEAfetada() {
         dadaTarefa(tarefa("Corrigir login", "Ver sessão"));
-        when(client.criarIssue(INSTALACAO, "dono/app", "Corrigir login", "Ver sessão")).thenReturn(new IssueCriada(42, URL_42));
-        when(tarefaRepository.vincularIssueSeLivre(TAREFA, USUARIO, "dono/app", 42, URL_42, AGORA)).thenReturn(1);
+        when(client.criarIssue(INSTALACAO, "dono/app", "Corrigir login", "Ver sessão"))
+                .thenReturn(new IssueCriada(ISSUE_ID_42, 42, URL_42));
+        when(tarefaRepository.vincularIssueSeLivre(TAREFA, USUARIO, "dono/app", 42, URL_42, ISSUE_ID_42, AGORA)).thenReturn(1);
         TarefaResponse esperada = mock(TarefaResponse.class);
         when(tarefaService.buscarPorId(USUARIO, TAREFA)).thenReturn(esperada);
 
@@ -201,8 +204,9 @@ class GithubIssueTarefaServiceTest {
     void textoEditadoDeveIrAoGithubSemMudarATarefa() {
         Tarefa tarefa = tarefa("Corrigir login", "anotação pessoal");
         dadaTarefa(tarefa);
-        when(client.criarIssue(INSTALACAO, "dono/app", "Login expira", "")).thenReturn(new IssueCriada(42, URL_42));
-        when(tarefaRepository.vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), any())).thenReturn(1);
+        when(client.criarIssue(INSTALACAO, "dono/app", "Login expira", ""))
+                .thenReturn(new IssueCriada(ISSUE_ID_42, 42, URL_42));
+        when(tarefaRepository.vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), anyLong(), any())).thenReturn(1);
 
         service.criar(USUARIO, TAREFA, new CriarIssueGithubRequest("Login expira", ""));
 
@@ -214,8 +218,9 @@ class GithubIssueTarefaServiceTest {
     @Test
     void corridaPerdidaDeveFecharAIssueEDar409() {
         dadaTarefa(tarefa("T", ""));
-        when(client.criarIssue(anyLong(), anyString(), anyString(), anyString())).thenReturn(new IssueCriada(43, URL_42));
-        when(tarefaRepository.vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), any())).thenReturn(0);
+        when(client.criarIssue(anyLong(), anyString(), anyString(), anyString()))
+                .thenReturn(new IssueCriada(ISSUE_ID_43, 43, URL_42));
+        when(tarefaRepository.vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), anyLong(), any())).thenReturn(0);
 
         assertThatThrownBy(() -> service.criar(USUARIO, TAREFA, null)).isInstanceOf(TarefaJaLigadaAIssueException.class);
         verify(client).fecharIssue(INSTALACAO, "dono/app", 43);
@@ -225,8 +230,9 @@ class GithubIssueTarefaServiceTest {
     @Test
     void falhaAoFecharAOrfaDeveManter409ERegistrarAviso(CapturedOutput saida) {
         dadaTarefa(tarefa("T", ""));
-        when(client.criarIssue(anyLong(), anyString(), anyString(), anyString())).thenReturn(new IssueCriada(43, URL_42));
-        when(tarefaRepository.vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), any())).thenReturn(0);
+        when(client.criarIssue(anyLong(), anyString(), anyString(), anyString()))
+                .thenReturn(new IssueCriada(ISSUE_ID_43, 43, URL_42));
+        when(tarefaRepository.vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), anyLong(), any())).thenReturn(0);
         doThrow(new GithubIndisponivelException()).when(client).fecharIssue(INSTALACAO, "dono/app", 43);
 
         assertThatThrownBy(() -> service.criar(USUARIO, TAREFA, null)).isInstanceOf(TarefaJaLigadaAIssueException.class);
@@ -239,15 +245,16 @@ class GithubIssueTarefaServiceTest {
         when(client.criarIssue(anyLong(), anyString(), anyString(), anyString())).thenThrow(new PermissaoGithubAusenteException());
 
         assertThatThrownBy(() -> service.criar(USUARIO, TAREFA, null)).isInstanceOf(PermissaoGithubAusenteException.class);
-        verify(tarefaRepository, never()).vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), any());
+        verify(tarefaRepository, never()).vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), anyLong(), any());
         verify(client, never()).fecharIssue(anyLong(), anyString(), anyInt());
     }
 
     @Test
     void falhaNoBancoDeveFecharAIssueERelancar() {
         dadaTarefa(tarefa("T", ""));
-        when(client.criarIssue(anyLong(), anyString(), anyString(), anyString())).thenReturn(new IssueCriada(42, URL_42));
-        when(tarefaRepository.vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), any()))
+        when(client.criarIssue(anyLong(), anyString(), anyString(), anyString()))
+                .thenReturn(new IssueCriada(ISSUE_ID_42, 42, URL_42));
+        when(tarefaRepository.vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), anyLong(), any()))
                 .thenThrow(new DataAccessResourceFailureException("banco fora"));
 
         assertThatThrownBy(() -> service.criar(USUARIO, TAREFA, null)).isInstanceOf(DataAccessResourceFailureException.class);
@@ -258,11 +265,11 @@ class GithubIssueTarefaServiceTest {
     void urlForaDoGithubDeveCompensarEDar502() {
         dadaTarefa(tarefa("T", ""));
         when(client.criarIssue(anyLong(), anyString(), anyString(), anyString()))
-                .thenReturn(new IssueCriada(42, "https://evil.example/dono/app/issues/42"));
+                .thenReturn(new IssueCriada(ISSUE_ID_42, 42, "https://evil.example/dono/app/issues/42"));
 
         assertThatThrownBy(() -> service.criar(USUARIO, TAREFA, null)).isInstanceOf(GithubIndisponivelException.class);
         verify(client).fecharIssue(INSTALACAO, "dono/app", 42);
-        verify(tarefaRepository, never()).vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), any());
+        verify(tarefaRepository, never()).vincularIssueSeLivre(any(), any(), any(), anyInt(), any(), anyLong(), any());
     }
 
     @Test
@@ -278,13 +285,14 @@ class GithubIssueTarefaServiceTest {
         dadaTarefa(tarefa("T", ""));
         when(client.buscarRepositorio(INSTALACAO, "dono/app")).thenReturn(new RepoGithub(REPO_ID, "dono/app-novo", false));
         when(client.criarIssue(eq(INSTALACAO), eq("dono/app-novo"), anyString(), anyString()))
-                .thenReturn(new IssueCriada(42, "https://github.com/dono/app-novo/issues/42"));
-        when(tarefaRepository.vincularIssueSeLivre(any(), any(), eq("dono/app-novo"), anyInt(), any(), any())).thenReturn(1);
+                .thenReturn(new IssueCriada(ISSUE_ID_42, 42, "https://github.com/dono/app-novo/issues/42"));
+        when(tarefaRepository.vincularIssueSeLivre(any(), any(), eq("dono/app-novo"), anyInt(), any(), anyLong(), any()))
+                .thenReturn(1);
 
         service.criar(USUARIO, TAREFA, null);
 
         verify(tarefaRepository).vincularIssueSeLivre(TAREFA, USUARIO, "dono/app-novo", 42,
-                "https://github.com/dono/app-novo/issues/42", AGORA);
+                "https://github.com/dono/app-novo/issues/42", ISSUE_ID_42, AGORA);
     }
 
     private void dadaTarefa(Tarefa tarefa) {

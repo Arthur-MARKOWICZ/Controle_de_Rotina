@@ -168,6 +168,7 @@ data class Tarefa(
     val githubRepo: String? = null,
     val githubIssueNumero: Int? = null,
     val githubIssueUrl: String? = null,
+    val githubIssueId: Long? = null,
 )
 
 /** Prévia da issue a criar a partir da tarefa: repo, visibilidade atual e texto padrão. */

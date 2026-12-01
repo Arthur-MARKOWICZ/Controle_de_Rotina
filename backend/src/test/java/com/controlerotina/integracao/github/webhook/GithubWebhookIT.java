@@ -1,0 +1,432 @@
+package com.controlerotina.integracao.github.webhook;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.NO_CONTENT;
+import static org.springframework.http.HttpStatus.UNAUTHORIZED;
+
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import com.controlerotina.integracao.github.ChavesGithubTeste;
+import com.controlerotina.usuario.DadosUsuarioSeeder;
+
+/**
+ * Webhook ponta a ponta: HMAC, delivery idempotente, issues.opened, installation.deleted e
+ * installation_repositories.removed.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
+@Testcontainers
+class GithubWebhookIT {
+
+    private static final String SECRET = "webhook-it-secret";
+    private static final String APP_ID = "4242";
+    private static final Instant AGORA = Instant.parse("2026-12-01T18:00:00Z");
+    private static final Instant CRIADO = Instant.parse("2026-11-01T12:00:00Z");
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
+
+    @DynamicPropertySource
+    static void props(DynamicPropertyRegistry registry) {
+        registry.add("app.github.app-id", () -> APP_ID);
+        registry.add("app.github.slug", () -> "controle-rotina-teste");
+        registry.add("app.github.private-key", ChavesGithubTeste::pemPkcs8);
+        registry.add("app.github.webhook-secret", () -> SECRET);
+        registry.add("app.github.api-url", () -> "https://api.github.test");
+    }
+
+    @TestConfiguration
+    static class Config {
+        @Bean
+        @Primary
+        Relogio relogio() {
+            return new Relogio();
+        }
+    }
+
+    static class Relogio extends Clock {
+        volatile Instant agora = AGORA;
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return Clock.fixed(agora, zone);
+        }
+
+        @Override
+        public Instant instant() {
+            return agora;
+        }
+    }
+
+    @Autowired
+    TestRestTemplate restTemplate;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    Relogio relogio;
+
+    private DadosUsuarioSeeder seeder;
+    private UUID usuario;
+    private long installationId;
+    private UUID projetoId;
+
+    @BeforeEach
+    void setUp() {
+        relogio.agora = AGORA;
+        seeder = new DadosUsuarioSeeder(jdbc);
+        usuario = seeder.criarUsuario("wh-" + UUID.randomUUID() + "@email.com");
+        installationId = 1 + Math.abs(UUID.randomUUID().getMostSignificantBits() % 2_000_000_000L);
+        jdbc.update("""
+                INSERT INTO github_instalacao (id, usuario_id, installation_id, conta, created_at)
+                VALUES (?, ?, ?, 'dono', ?)
+                """, UUID.randomUUID(), usuario, installationId, Timestamp.from(CRIADO));
+        projetoId = projeto(usuario, "ATIVO", 10L, "dono/app");
+    }
+
+    @Test
+    void deveCriarSugestaoPendenteEmIssuesOpenedValido() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesOpened(999L, 42, "Nova issue", "detalhe", "dono/app", 10L, null);
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(contarSugestoes(usuario)).isEqualTo(1);
+        Map<String, Object> sugestao = jdbc.queryForMap(
+                "SELECT status, titulo, github_issue_id, github_issue_numero FROM github_sugestao WHERE usuario_id = ?",
+                usuario);
+        assertThat(sugestao)
+                .containsEntry("status", "PENDENTE")
+                .containsEntry("titulo", "Nova issue")
+                .containsEntry("github_issue_id", 999L)
+                .containsEntry("github_issue_numero", 42);
+        assertThat(contarTarefas(usuario)).isZero();
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+    }
+
+    @Test
+    void redeliveryMesmoIdNaoDeveDuplicarSugestao() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesOpened(1001L, 7, "Uma", "corpo", "dono/app", 10L, null);
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(contarSugestoes(usuario)).isEqualTo(1);
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+    }
+
+    @Test
+    void eventoDesconhecidoDeveSerNoOpCom2xx() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = "{\"action\":\"created\",\"zen\":\"ok\"}";
+
+        assertThat(postar(delivery, "ping", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(contarSugestoes(usuario)).isZero();
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+    }
+
+    @Test
+    void instalacaoDesconhecidaEmIssuesOpenedDeveSerNoOp() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesOpenedComInstallation(55L, 888L, 1, "x", "y", "dono/app", 10L, null);
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(contarSugestoes(usuario)).isZero();
+    }
+
+    @Test
+    void assinaturaInvalidaDeveRetornar401SemDelivery() {
+        String delivery = "d-" + UUID.randomUUID();
+        byte[] corpo = issuesOpened(1L, 1, "a", "b", "dono/app", 10L, null).getBytes(StandardCharsets.UTF_8);
+
+        HttpHeaders headers = headers(delivery, "issues", "sha256=00");
+        ResponseEntity<Void> resp = restTemplate.postForEntity(
+                "/integracoes/github/webhook", new HttpEntity<>(corpo, headers), Void.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(UNAUTHORIZED);
+        assertThat(contarDeliveries(delivery)).isZero();
+        assertThat(contarSugestoes(usuario)).isZero();
+    }
+
+    @Test
+    void semDeliveryDeveRetornar400() {
+        byte[] corpo = "{}".getBytes(StandardCharsets.UTF_8);
+        String assinatura = GithubWebhookAssinatura.assinar(corpo, SECRET);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-Hub-Signature-256", assinatura);
+        headers.set("X-GitHub-Event", "issues");
+
+        ResponseEntity<Void> resp = restTemplate.postForEntity(
+                "/integracoes/github/webhook", new HttpEntity<>(corpo, headers), Void.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(BAD_REQUEST);
+    }
+
+    @Test
+    void jsonInvalidoDeveRetornar400() {
+        String delivery = "d-" + UUID.randomUUID();
+        byte[] corpo = "nao-json".getBytes(StandardCharsets.UTF_8);
+        String assinatura = GithubWebhookAssinatura.assinar(corpo, SECRET);
+
+        ResponseEntity<Void> resp = restTemplate.postForEntity(
+                "/integracoes/github/webhook",
+                new HttpEntity<>(corpo, headers(delivery, "issues", assinatura)),
+                Void.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(contarDeliveries(delivery)).isZero();
+    }
+
+    @Test
+    void installationDeletedDeveLimparReposPendentesEInstalacaoPreservandoAceita() {
+        UUID projeto2 = projeto(usuario, "ARQUIVADO", 20L, "dono/velho");
+        UUID pendente = sugestao(usuario, projetoId, "dono/app", 1, 11L, "PENDENTE");
+        UUID aceita = sugestao(usuario, projetoId, "dono/app", 2, 12L, "ACEITA");
+
+        String delivery = "d-" + UUID.randomUUID();
+        String body = """
+                {"action":"deleted","installation":{"id":%d}}
+                """.formatted(installationId);
+
+        assertThat(postar(delivery, "installation", body).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_instalacao WHERE usuario_id = ?", Long.class, usuario)).isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projetoId)).isNull();
+        assertThat(jdbc.queryForObject(
+                "SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projeto2)).isNull();
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_sugestao WHERE id = ?", Long.class, pendente)).isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM github_sugestao WHERE id = ?", String.class, aceita)).isEqualTo("ACEITA");
+    }
+
+    @Test
+    void installationDeletedDesconhecidaDeveSerNoOp() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = "{\"action\":\"deleted\",\"installation\":{\"id\":999999}}";
+
+        assertThat(postar(delivery, "installation", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_instalacao WHERE usuario_id = ?", Long.class, usuario)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projetoId)).isEqualTo(10L);
+    }
+
+    @Test
+    void installationDeletedSemPendentesSoDesligaEApagaInstalacao() {
+        sugestao(usuario, projetoId, "dono/app", 3, 13L, "DESCARTADA");
+        String delivery = "d-" + UUID.randomUUID();
+        String body = """
+                {"action":"deleted","installation":{"id":%d}}
+                """.formatted(installationId);
+
+        assertThat(postar(delivery, "installation", body).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_instalacao WHERE usuario_id = ?", Long.class, usuario)).isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projetoId)).isNull();
+        assertThat(contarSugestoes(usuario)).isEqualTo(1);
+    }
+
+    @Test
+    void repositoriesRemovedDeveDesligarSoOsReposIndicados() {
+        UUID projetoB = projeto(usuario, "ATIVO", 20L, "dono/site");
+        UUID pendenteA = sugestao(usuario, projetoId, "dono/app", 4, 14L, "PENDENTE");
+        UUID pendenteB = sugestao(usuario, projetoB, "dono/site", 5, 15L, "PENDENTE");
+        UUID aceitaA = sugestao(usuario, projetoId, "dono/app", 6, 16L, "ACEITA");
+
+        String delivery = "d-" + UUID.randomUUID();
+        String body = """
+                {"action":"removed","installation":{"id":%d},"repositories_removed":[{"id":10,"full_name":"dono/app"}]}
+                """.formatted(installationId);
+
+        assertThat(postar(delivery, "installation_repositories", body).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projetoId)).isNull();
+        assertThat(jdbc.queryForObject(
+                "SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projetoB)).isEqualTo(20L);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_sugestao WHERE id = ?", Long.class, pendenteA)).isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_sugestao WHERE id = ?", Long.class, pendenteB)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT status FROM github_sugestao WHERE id = ?", String.class, aceitaA)).isEqualTo("ACEITA");
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_instalacao WHERE usuario_id = ?", Long.class, usuario)).isEqualTo(1);
+    }
+
+    @Test
+    void repositoriesRemovedDeRepoNaoLigadoDeveSerNoOpParcial() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = """
+                {"action":"removed","installation":{"id":%d},"repositories_removed":[{"id":999,"full_name":"dono/x"}]}
+                """.formatted(installationId);
+
+        assertThat(postar(delivery, "installation_repositories", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(jdbc.queryForObject(
+                "SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projetoId)).isEqualTo(10L);
+    }
+
+    @Test
+    void repositoriesRemovedSemListaDeveSerNoOpDocumentado() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = """
+                {"action":"removed","installation":{"id":%d}}
+                """.formatted(installationId);
+
+        HttpStatusCode status = postar(delivery, "installation_repositories", body).getStatusCode();
+        assertThat(status).isEqualTo(NO_CONTENT);
+        assertThat(jdbc.queryForObject(
+                "SELECT github_repo_id FROM projeto WHERE id = ?", Long.class, projetoId)).isEqualTo(10L);
+    }
+
+    @Test
+    void issuesOpenedDoAppNaoDeveCriarSugestao() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesOpened(2002L, 8, "Bot", "x", "dono/app", 10L, Long.parseLong(APP_ID));
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(contarSugestoes(usuario)).isZero();
+    }
+
+    @Test
+    void issuesOpenedComRenameDeveAtualizarGithubRepo() {
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesOpened(2003L, 9, "Renomeada", "c", "dono/novo", 10L, null);
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(jdbc.queryForMap("SELECT github_repo_id, github_repo FROM projeto WHERE id = ?", projetoId))
+                .containsEntry("github_repo_id", 10L)
+                .containsEntry("github_repo", "dono/novo");
+    }
+
+    private ResponseEntity<Void> postar(String delivery, String evento, String body) {
+        byte[] corpo = body.getBytes(StandardCharsets.UTF_8);
+        String assinatura = GithubWebhookAssinatura.assinar(corpo, SECRET);
+        return restTemplate.postForEntity(
+                "/integracoes/github/webhook",
+                new HttpEntity<>(corpo, headers(delivery, evento, assinatura)),
+                Void.class);
+    }
+
+    private static HttpHeaders headers(String delivery, String evento, String assinatura) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-Hub-Signature-256", assinatura);
+        headers.set("X-GitHub-Delivery", delivery);
+        headers.set("X-GitHub-Event", evento);
+        return headers;
+    }
+
+    private UUID projeto(UUID usuarioId, String status, Long repoId, String repo) {
+        UUID id = UUID.randomUUID();
+        Timestamp ts = Timestamp.from(CRIADO);
+        jdbc.update("""
+                INSERT INTO projeto (id, usuario_id, nome, status, created_at, updated_at, github_repo_id, github_repo)
+                VALUES (?, ?, 'P', ?, ?, ?, ?, ?)
+                """, id, usuarioId, status, ts, ts, repoId, repo);
+        return id;
+    }
+
+    private UUID sugestao(
+            UUID usuarioId, UUID projeto, String repo, int numero, long issueId, String status
+    ) {
+        UUID id = UUID.randomUUID();
+        Timestamp ts = Timestamp.from(CRIADO);
+        jdbc.update("""
+                INSERT INTO github_sugestao
+                  (id, usuario_id, projeto_id, github_repo, github_issue_numero, github_issue_id,
+                   titulo, corpo, url, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, 't', 'c', 'https://github.com/x/y/issues/1', ?, ?, ?)
+                """, id, usuarioId, projeto, repo, numero, issueId, status, ts, ts);
+        return id;
+    }
+
+    private String issuesOpened(
+            long issueId, int numero, String titulo, String corpo, String fullName, long repoId, Long viaApp
+    ) {
+        return issuesOpenedComInstallation(installationId, issueId, numero, titulo, corpo, fullName, repoId, viaApp);
+    }
+
+    private static String issuesOpenedComInstallation(
+            long installation,
+            long issueId,
+            int numero,
+            String titulo,
+            String corpo,
+            String fullName,
+            long repoId,
+            Long viaApp
+    ) {
+        String via = viaApp == null ? "" : ",\"performed_via_github_app\":{\"id\":%d}".formatted(viaApp);
+        return """
+                {
+                  "action":"opened",
+                  "installation":{"id":%d},
+                  "repository":{"id":%d,"full_name":"%s"},
+                  "issue":{
+                    "id":%d,
+                    "number":%d,
+                    "title":"%s",
+                    "body":"%s",
+                    "html_url":"https://github.com/%s/issues/%d"%s
+                  }
+                }
+                """.formatted(installation, repoId, fullName, issueId, numero, titulo, corpo, fullName, numero, via);
+    }
+
+    private long contarSugestoes(UUID usuarioId) {
+        return jdbc.queryForObject("SELECT count(*) FROM github_sugestao WHERE usuario_id = ?", Long.class, usuarioId);
+    }
+
+    private long contarTarefas(UUID usuarioId) {
+        return jdbc.queryForObject("SELECT count(*) FROM tarefa WHERE usuario_id = ?", Long.class, usuarioId);
+    }
+
+    private long contarDeliveries(String delivery) {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM github_webhook_delivery WHERE delivery_id = ?", Long.class, delivery);
+    }
+}

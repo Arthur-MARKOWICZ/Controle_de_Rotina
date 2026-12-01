@@ -134,15 +134,19 @@ class TarefaGithubVinculoIT {
 
     private UUID salvarVinculada(UUID usuario, String repo, int numero) {
         Tarefa tarefa = nova(usuario);
-        tarefa.vincularIssueGithub(repo, numero, URL, AGORA);
+        tarefa.vincularIssueGithub(repo, numero, URL, issueIdDe(repo, numero), AGORA);
         return salvar(tarefa);
     }
 
     private void vincular(UUID tarefaId, String repo, int numero) {
         tx.executeWithoutResult(s -> {
             Tarefa tarefa = tarefaRepository.findById(tarefaId).orElseThrow();
-            tarefa.vincularIssueGithub(repo, numero, URL, AGORA);
+            tarefa.vincularIssueGithub(repo, numero, URL, issueIdDe(repo, numero), AGORA);
             tarefaRepository.flush();
         });
+    }
+
+    private static long issueIdDe(String repo, int numero) {
+        return Math.abs((long) repo.hashCode()) * 1_000_000L + numero;
     }
 }

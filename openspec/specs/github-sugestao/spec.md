@@ -1,0 +1,197 @@
+# github-sugestao Specification
+
+## Purpose
+
+Recebe webhooks do GitHub App, transforma issues abertas em sugestões na caixa de entrada do projeto e permite aceitar (criar tarefa vinculada) ou descartar, sem loop com issues criadas pelo próprio App.
+
+## Requirements
+
+### Requirement: Webhook autenticado por HMAC
+`POST /integracoes/github/webhook` MUST ser público. O sistema MUST aceitar o pedido somente quando o cabeçalho `X-Hub-Signature-256` for um HMAC-SHA256 válido do corpo bruto com o webhook secret configurado, comparado em tempo constante. Assinatura ausente ou inválida MUST resultar em 401 sem processar o payload.
+
+#### Scenario: Assinatura válida
+- **GIVEN** um corpo assinado com o secret configurado
+- **WHEN** o GitHub envia `POST /integracoes/github/webhook` com `X-Hub-Signature-256` correto
+- **THEN** a resposta é 2xx e o evento é considerado para processamento
+
+#### Scenario: Assinatura inválida
+- **WHEN** o pedido chega com assinatura incorreta ou ausente
+- **THEN** a resposta é 401
+- **AND** nenhuma sugestão, delivery nem limpeza é gravada
+
+#### Scenario: Secret não configurado
+- **GIVEN** a integração sem webhook secret
+- **WHEN** qualquer pedido chega no webhook
+- **THEN** a resposta é 401 (ou 503 de integração indisponível)
+- **AND** nada é gravado
+
+### Requirement: Idempotência por delivery
+Cada valor distinto de `X-GitHub-Delivery` MUST ser processado no máximo uma vez. Redelivery com o mesmo id MUST devolver 2xx sem repetir efeitos. Delivery ausente ou payload JSON inválido MUST resultar em 400.
+
+#### Scenario: Mesmo delivery duas vezes
+- **GIVEN** um `issues.opened` já processado com delivery `abc`
+- **WHEN** o GitHub reenvia o mesmo evento com `X-GitHub-Delivery: abc`
+- **THEN** a resposta é 2xx
+- **AND** não nasce segunda sugestão
+
+#### Scenario: Delivery sem cabeçalho
+- **WHEN** o webhook chega sem `X-GitHub-Delivery`
+- **THEN** a resposta é 400 e nada é gravado
+
+### Requirement: Issue aberta vira sugestão pendente
+Em `issues.opened` de um repositório ligado a um projeto do usuário dono da instalação, o sistema MUST criar uma sugestão `PENDENTE` com repo, número, `githubIssueId`, título (máx. 120), corpo (máx. 2000; vazio → "(sem descrição)") e URL da issue. MUST NOT criar tarefa automaticamente.
+
+#### Scenario: Issue nova no repo ligado
+- **GIVEN** o projeto P do usuário A ligado ao repo id 10 (`dono/app`)
+- **WHEN** chega `issues.opened` da issue 42 nesse repo
+- **THEN** existe uma sugestão `PENDENTE` de A em P com número 42 e `githubIssueId` da issue
+- **AND** nenhuma tarefa nova é criada
+
+#### Scenario: Título e corpo longos são truncados
+- **WHEN** chega uma issue com título de 200 caracteres e corpo de 3000
+- **THEN** a sugestão guarda título com 120 caracteres e corpo com 2000
+
+#### Scenario: Corpo vazio
+- **WHEN** chega uma issue sem corpo
+- **THEN** a sugestão guarda corpo "(sem descrição)"
+
+### Requirement: Webhook ignora casos que não geram sugestão
+O sistema MUST ignorar (2xx, sem sugestão nova): pull requests; repo sem projeto ligado; instalação desconhecida; issue já ligada a qualquer tarefa do usuário (inclusive apagada); issue com `performed_via_github_app.id` igual ao id do App; e issue que já tem sugestão em qualquer status.
+
+#### Scenario: Issue criada pelo App
+- **GIVEN** `issues.opened` com `performed_via_github_app.id` igual a `APP_GITHUB_APP_ID`
+- **WHEN** o webhook é processado
+- **THEN** nenhuma sugestão é criada
+
+#### Scenario: Issue já ligada a tarefa apagada
+- **GIVEN** uma tarefa apagada ligada à issue 42 de `dono/app`
+- **WHEN** chega `issues.opened` dessa issue
+- **THEN** nenhuma sugestão é criada
+
+#### Scenario: Issue já descartada
+- **GIVEN** uma sugestão `DESCARTADA` para o `githubIssueId` 99
+- **WHEN** chega de novo um `issues.opened` com o mesmo id
+- **THEN** nenhuma sugestão nova é criada
+
+#### Scenario: Repo sem projeto
+- **GIVEN** `issues.opened` num repo que nenhum projeto do usuário liga
+- **WHEN** o webhook é processado
+- **THEN** nenhuma sugestão é criada
+
+#### Scenario: Instalação desconhecida
+- **GIVEN** `installation.deleted` ou `issues.opened` de uma instalação sem vínculo local
+- **WHEN** o webhook é processado
+- **THEN** a resposta é 2xx e o estado local não muda
+
+### Requirement: Desinstalação limpa vínculo e sugestões pendentes
+Em `installation.deleted` de uma instalação conhecida, o sistema MUST desligar o repo de todos os projetos do usuário, apagar o vínculo da instalação e apagar somente sugestões `PENDENTE` desse usuário. Sugestões `ACEITA` e `DESCARTADA` MUST permanecer. MUST NOT chamar a API do GitHub.
+
+#### Scenario: App desinstalado no GitHub
+- **GIVEN** usuário A com instalação, projetos ligados e sugestões PENDENTE e ACEITA
+- **WHEN** chega `installation.deleted`
+- **THEN** os projetos de A ficam sem repo, a instalação some e as PENDENTE de A são apagadas
+- **AND** a ACEITA permanece
+- **AND** nenhuma chamada é feita ao GitHub
+
+### Requirement: Remoção de repositórios desliga e limpa pendentes
+Em `installation_repositories.removed`, para cada `repository.id` removido que esteja ligado a um projeto do usuário da instalação, o sistema MUST desligar esse repo e apagar só as sugestões `PENDENTE` daqueles repos. Demais projetos e sugestões MUST permanecer.
+
+#### Scenario: Um repo sai da instalação
+- **GIVEN** projetos ligados aos repos 10 e 20, com PENDENTE em ambos
+- **WHEN** chega `removed` só do repo 10
+- **THEN** o projeto do repo 10 fica sem vínculo e suas PENDENTE somem
+- **AND** o projeto do repo 20 e suas sugestões permanecem
+
+### Requirement: Sync do nome do repositório
+Quando um evento processado trouxer `repository.id` ligado a um projeto e o `full_name` normalizado divergir de `github_repo`, o sistema MUST atualizar só o nome no projeto. O id MUST NOT mudar.
+
+#### Scenario: Repo renomeado
+- **GIVEN** projeto ligado ao id 10 com nome `dono/antigo`
+- **WHEN** chega `issues.opened` do id 10 com `full_name` `dono/novo`
+- **THEN** o projeto passa a expor `githubRepo` "dono/novo" e o mesmo `githubRepoId` 10
+
+### Requirement: Listar sugestões pendentes
+`GET /integracoes/github/sugestoes` autenticado MUST devolver só sugestões `PENDENTE` do usuário. Query `projetoId` opcional MUST restringir ao projeto. Sugestão de outro usuário MUST NOT aparecer. MUST exigir autenticação.
+
+#### Scenario: Lista geral
+- **GIVEN** o usuário tem PENDENTE nos projetos P1 e P2 e uma ACEITA
+- **WHEN** chama `GET /integracoes/github/sugestoes`
+- **THEN** a resposta traz só as duas PENDENTE
+
+#### Scenario: Filtro por projeto
+- **WHEN** chama `GET /integracoes/github/sugestoes?projetoId={P1}`
+- **THEN** só entram sugestões PENDENTE de P1
+
+#### Scenario: Sem autenticação
+- **WHEN** a listagem é chamada sem token
+- **THEN** a resposta é 401
+
+### Requirement: Aceitar sugestão cria tarefa vinculada
+`POST /integracoes/github/sugestoes/{id}/aceitar` MUST aceitar body opcional `{ duracaoMinutos?, prioridade? }`. Campos omitidos MUST usar prioridade média e duração 30 minutos. MUST criar tarefa no projeto da sugestão, sem prazo, com título/corpo da sugestão, já vinculada (repo, número, url, `githubIssueId`), marcar a sugestão como `ACEITA` e devolver a tarefa criada.
+
+#### Scenario: Aceitar com defaults
+- **GIVEN** uma sugestão PENDENTE da issue 42
+- **WHEN** o usuário aceita sem body
+- **THEN** nasce tarefa no projeto com prioridade MEDIA, duração 30, sem prazo, vinculada à issue 42
+- **AND** a sugestão fica ACEITA
+- **AND** a resposta é 201 com a tarefa
+
+#### Scenario: Aceitar com override
+- **WHEN** o usuário aceita com `{ "duracaoMinutos": 45, "prioridade": "ALTA" }`
+- **THEN** a tarefa nasce com duração 45 e prioridade ALTA
+
+#### Scenario: Aceitar sugestão já processada
+- **GIVEN** sugestão ACEITA ou DESCARTADA
+- **WHEN** o usuário tenta aceitar de novo
+- **THEN** a resposta é 409
+- **AND** nenhuma tarefa nova é criada
+
+#### Scenario: Aceitar sugestão de outro usuário
+- **WHEN** o usuário A aceita o id de uma sugestão de B
+- **THEN** a resposta é 404 e o estado de B não muda
+
+#### Scenario: Projeto sem repositório no momento do aceite
+- **GIVEN** sugestão PENDENTE cujo projeto perdeu o repo
+- **WHEN** o usuário aceita
+- **THEN** a resposta é 409
+- **AND** a sugestão continua PENDENTE e nenhuma tarefa é criada
+
+### Requirement: Descartar sugestão
+`POST /integracoes/github/sugestoes/{id}/descartar` MUST marcar a sugestão do usuário como `DESCARTADA`. Já processada MUST dar 409. De outro usuário MUST dar 404. MUST NOT criar nem apagar tarefa.
+
+#### Scenario: Descarte feliz
+- **GIVEN** sugestão PENDENTE
+- **WHEN** o usuário descarta
+- **THEN** o status passa a DESCARTADA e nenhuma tarefa é criada
+
+#### Scenario: Descarte duplicado
+- **GIVEN** sugestão já DESCARTADA
+- **WHEN** o usuário descarta de novo
+- **THEN** a resposta é 409
+
+### Requirement: Vínculo da tarefa inclui o id global da issue
+Toda resposta de tarefa MUST incluir `githubIssueId` anulável junto de repo, número e URL. Vínculo MUST ser os quatro campos preenchidos ou todos nulos. MUST existir unicidade por `(usuario, githubIssueId)` além da unicidade por `(usuario, repo, número)`, inclusive com tarefa apagada.
+
+#### Scenario: Tarefa vinculada expõe o id
+- **GIVEN** tarefa ligada à issue com id global 999
+- **WHEN** o usuário consulta a tarefa
+- **THEN** `githubIssueId` é 999 e os demais campos do vínculo vêm preenchidos
+
+#### Scenario: Unicidade pelo id global
+- **GIVEN** tarefa de A ligada ao `githubIssueId` 999
+- **WHEN** outra tarefa de A tenta vincular o mesmo id (mesmo após rename do repo)
+- **THEN** a gravação falha por unicidade
+
+### Requirement: Sugestões no export e na exclusão de conta
+O export do titular MUST incluir as sugestões do usuário (todos os status). A exclusão de conta MUST remover as sugestões e os deliveries associados ao usuário (ou à instalação), sem deixar resíduos.
+
+#### Scenario: Export traz sugestões
+- **GIVEN** o usuário tem uma PENDENTE e uma DESCARTADA
+- **WHEN** exporta os dados
+- **THEN** as duas sugestões aparecem no export
+
+#### Scenario: Exclusão apaga sugestões
+- **GIVEN** conta com sugestões
+- **WHEN** a conta é excluída
+- **THEN** não restam linhas de sugestão daquele usuário
+

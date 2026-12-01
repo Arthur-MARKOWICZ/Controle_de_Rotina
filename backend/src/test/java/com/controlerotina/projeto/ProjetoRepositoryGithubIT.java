@@ -123,6 +123,30 @@ class ProjetoRepositoryGithubIT {
         assertThat(repository.findByUsuarioIdAndGithubRepoId(usuario, 999L)).isEmpty();
     }
 
+    @Test
+    void deveDesligarApenasReposInformados() {
+        UUID usuario = novoUsuario();
+        UUID a = projeto(usuario, "ATIVO", 10L, "dono/app");
+        UUID b = projeto(usuario, "ATIVO", 20L, "dono/site");
+
+        Integer alterados = tx.execute(s ->
+                repository.desligarReposGithubPorIds(usuario, java.util.List.of(10L), AGORA));
+
+        assertThat(alterados).isEqualTo(1);
+        assertThat(linha(a)).containsEntry("github_repo_id", null).containsEntry("github_repo", null);
+        assertThat(linha(b)).containsEntry("github_repo_id", 20L).containsEntry("github_repo", "dono/site");
+    }
+
+    @Test
+    void desligarPorIdsDeveIncluirArquivados() {
+        UUID usuario = novoUsuario();
+        UUID arquivado = projeto(usuario, "ARQUIVADO", 12L, "dono/velho");
+
+        tx.execute(s -> repository.desligarReposGithubPorIds(usuario, java.util.List.of(12L), AGORA));
+
+        assertThat(linha(arquivado)).containsEntry("github_repo_id", null);
+    }
+
     private UUID novoUsuario() {
         return seeder.criarUsuario("repo-" + UUID.randomUUID() + "@email.com");
     }

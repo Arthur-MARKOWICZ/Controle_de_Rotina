@@ -125,9 +125,11 @@ class TarefaGithubIssueIT {
 
         assertThat(criada.getStatusCode()).isEqualTo(CREATED);
         assertThat(criada.getBody()).containsEntry("githubRepo", repo).containsEntry("githubIssueNumero", 42)
-                .containsEntry("githubIssueUrl", "https://github.com/" + repo + "/issues/42");
+                .containsEntry("githubIssueUrl", "https://github.com/" + repo + "/issues/42")
+                .containsEntry("githubIssueId", 90_042);
         assertThat(chamar(HttpMethod.GET, "/tarefas/" + tarefa, token, null).getBody())
-                .containsEntry("githubIssueNumero", 42);
+                .containsEntry("githubIssueNumero", 42)
+                .containsEntry("githubIssueId", 90_042);
         assertThat(corposCriados).containsExactly("{\"title\":\"Corrigir login\",\"body\":\"Ver sessão expirada\"}");
     }
 
@@ -205,8 +207,11 @@ class TarefaGithubIssueIT {
         conectar();
         UUID projeto = projetoComRepo(10L);
         UUID tarefa = criarTarefa(projeto, "T", "");
-        jdbc.update("UPDATE tarefa SET github_repo = ?, github_issue_numero = 12, github_issue_url = ? WHERE id = ?",
-                repo, "https://github.com/" + repo + "/issues/12", tarefa);
+        jdbc.update("""
+                UPDATE tarefa
+                   SET github_repo = ?, github_issue_numero = 12, github_issue_url = ?, github_issue_id = 9012
+                 WHERE id = ?
+                """, repo, "https://github.com/" + repo + "/issues/12", tarefa);
 
         ResponseEntity<Map> response = criarIssue(tarefa, null);
 
@@ -285,7 +290,8 @@ class TarefaGithubIssueIT {
                         corposCriados.add(((MockClientHttpRequest) request).getBodyAsString(StandardCharsets.UTF_8));
                         int numero = proximoNumero.getAndIncrement();
                         MockClientHttpResponse response = new MockClientHttpResponse(
-                                ("{\"number\":" + numero + ",\"html_url\":\"https://github.com/" + repo + "/issues/" + numero + "\"}")
+                                ("{\"id\":" + (90_000 + numero) + ",\"number\":" + numero
+                                        + ",\"html_url\":\"https://github.com/" + repo + "/issues/" + numero + "\"}")
                                         .getBytes(StandardCharsets.UTF_8), HttpStatus.CREATED);
                         response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
                         return response;
