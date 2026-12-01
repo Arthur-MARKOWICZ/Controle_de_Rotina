@@ -71,6 +71,9 @@ public class Tarefa {
     @Column(name = "github_issue_url", length = 500)
     private String githubIssueUrl;
 
+    @Column(name = "github_issue_id")
+    private Long githubIssueId;
+
     protected Tarefa() {
     }
 
@@ -172,21 +175,27 @@ public class Tarefa {
         return githubIssueUrl;
     }
 
+    /** Id global da issue no GitHub; nulo sem vínculo. */
+    public Long getGithubIssueId() {
+        return githubIssueId;
+    }
+
     /**
      * Liga a tarefa a uma issue do GitHub. Único ponto de escrita do vínculo; não há como trocá-lo.
      * A unicidade por usuário (inclusive com tarefa apagada) é garantida pelo banco.
      *
-     * @throws IllegalArgumentException repo fora de {@code owner/nome}, número menor que 1 ou URL fora de {@code https://github.com/}
+     * @throws IllegalArgumentException repo fora de {@code owner/nome}, número/id menor que 1 ou URL fora de {@code https://github.com/}
      * @throws IllegalStateException se a tarefa já está vinculada
      */
-    public void vincularIssueGithub(String repo, int numero, String url, Instant updatedAt) {
+    public void vincularIssueGithub(String repo, int numero, String url, long issueId, Instant updatedAt) {
         if (githubRepo != null) {
             throw new IllegalStateException("Tarefa já vinculada a uma issue do GitHub.");
         }
-        VinculoIssueGithub vinculo = VinculoIssueGithub.validar(repo, numero, url);
+        VinculoIssueGithub vinculo = VinculoIssueGithub.validar(repo, numero, url, issueId);
         this.githubRepo = vinculo.repo();
         this.githubIssueNumero = vinculo.numero();
         this.githubIssueUrl = vinculo.url();
+        this.githubIssueId = vinculo.issueId();
         this.updatedAt = updatedAt;
     }
 

@@ -6,6 +6,9 @@ type Schemas = components['schemas']
 
 export type StatusIntegracaoGithub = Schemas['StatusIntegracaoGithubResponse']
 export type RepositorioGithub = Schemas['RepositorioGithubResponse']
+export type GithubSugestaoResponse = Schemas['GithubSugestaoResponse']
+export type AceitarSugestaoRequest = Schemas['AceitarSugestaoRequest']
+export type TarefaDeSugestaoResponse = Schemas['TarefaResponse']
 
 const BASE = '/integracoes/github'
 
@@ -59,5 +62,43 @@ export async function desconectarGithub(): Promise<void> {
   const response = await apiFetch(BASE, { method: 'DELETE' })
   if (!response.ok) {
     throw await lerErroApi(response, 'Não foi possível desconectar o GitHub.')
+  }
+}
+
+/** `GET /integracoes/github/sugestoes`: sugestões pendentes (filtro opcional por projeto). */
+export async function listarSugestoesGithub(projetoId?: string): Promise<GithubSugestaoResponse[]> {
+  const params = new URLSearchParams()
+  if (projetoId) {
+    params.set('projetoId', projetoId)
+  }
+  const query = params.toString()
+  const response = await apiFetch(`${BASE}/sugestoes${query ? `?${query}` : ''}`)
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível carregar as sugestões do GitHub.')
+  }
+  return readApiJson<GithubSugestaoResponse[]>(response)
+}
+
+/** `POST /integracoes/github/sugestoes/{id}/aceitar`: cria tarefa a partir da sugestão. */
+export async function aceitarSugestaoGithub(
+  id: string,
+  body?: AceitarSugestaoRequest,
+): Promise<TarefaDeSugestaoResponse> {
+  const response = await apiFetch(`${BASE}/sugestoes/${id}/aceitar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível aceitar a sugestão.')
+  }
+  return readApiJson<TarefaDeSugestaoResponse>(response)
+}
+
+/** `POST /integracoes/github/sugestoes/{id}/descartar`: marca a sugestão como descartada. */
+export async function descartarSugestaoGithub(id: string): Promise<void> {
+  const response = await apiFetch(`${BASE}/sugestoes/${id}/descartar`, { method: 'POST' })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível descartar a sugestão.')
   }
 }

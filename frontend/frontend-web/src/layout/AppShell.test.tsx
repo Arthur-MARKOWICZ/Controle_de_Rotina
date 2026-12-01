@@ -205,7 +205,7 @@ describe('AppShell', () => {
     expect(within(bottom).getByRole('button', { name: 'Mais' })).toBeInTheDocument()
   })
 
-  it('T2: bottom tem Tarefas/Decidir/Projetos/Plano/Hábitos + Mais; Mais tem Objetivos/Capacidade/Calendário/Histórico sem Projetos', async () => {
+  it('T2: bottom tem Tarefas/Decidir/Projetos/Plano/Hábitos + Mais; Mais tem Sugestões/Objetivos/Capacidade/Calendário/Histórico sem Projetos', async () => {
     const user = userEvent.setup()
     renderShell('/tarefas')
 
@@ -217,7 +217,8 @@ describe('AppShell', () => {
 
     const sheet = screen.getByRole('dialog', { name: 'Mais opções' })
     expect(within(sheet).queryByRole('link', { name: 'Projetos' })).not.toBeInTheDocument()
-    expect(within(sheet).getAllByRole('link')[0]).toHaveTextContent('Objetivos')
+    expect(within(sheet).getAllByRole('link')[0]).toHaveTextContent('Sugestões')
+    expect(within(sheet).getByRole('link', { name: 'Objetivos' })).toBeInTheDocument()
     const capacidade = within(sheet).getByRole('link', { name: 'Capacidade' })
     expect(within(sheet).getByRole('link', { name: 'Calendário' })).toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: 'Histórico' })).toBeInTheDocument()

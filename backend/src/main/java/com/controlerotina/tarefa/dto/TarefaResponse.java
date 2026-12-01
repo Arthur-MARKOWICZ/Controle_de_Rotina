@@ -39,7 +39,8 @@ public record TarefaResponse(
         List<ObjetivoResumoResponse> objetivos,
         @Nullable String githubRepo,
         @Nullable Integer githubIssueNumero,
-        @Nullable String githubIssueUrl
+        @Nullable String githubIssueUrl,
+        @Nullable Long githubIssueId
 ) {
     public static TarefaResponse from(Tarefa tarefa) {
         return from(tarefa, null, tarefa.getDuracaoMinutos(), List.of(), null);
@@ -151,7 +152,8 @@ public record TarefaResponse(
                 objetivosSafe,
                 tarefa.getGithubRepo(),
                 tarefa.getGithubIssueNumero(),
-                tarefa.getGithubIssueUrl()
+                tarefa.getGithubIssueUrl(),
+                tarefa.getGithubIssueId()
         );
     }
 }

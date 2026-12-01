@@ -7,15 +7,18 @@ import {
   GaugeIcon,
   SignOutIcon,
   TagIcon,
+  TrayIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
 import { useAuth } from '../auth/session/AuthContext'
+import { useSugestoesPendentes } from '../integracao/SugestoesPendentesContext'
 import { ThemePreferenceField } from '../theme/ThemePreferenceField'
 
 const ITENS = [
+  { to: '/sugestoes', label: 'Sugestões', Icon: TrayIcon, badgeKey: 'sugestoes' as const },
   { to: '/objetivos', label: 'Objetivos', Icon: FlagIcon },
   { to: '/capacidade', label: 'Capacidade', Icon: GaugeIcon },
   { to: '/calendario', label: 'Calendário', Icon: CalendarBlankIcon },
@@ -28,6 +31,7 @@ const ITENS = [
 /** Bottom bar (< 640px): destinos que não cabem nela, em sheet ancorado embaixo. */
 export function MenuMais() {
   const { logout } = useAuth()
+  const { pendentesCount, atualizarContagem } = useSugestoesPendentes()
   const [aberto, setAberto] = useState(false)
   const gatilhoRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -38,6 +42,12 @@ export function MenuMais() {
       dialog.showModal()
     }
   }, [aberto])
+
+  useEffect(() => {
+    if (aberto) {
+      void atualizarContagem()
+    }
+  }, [aberto, atualizarContagem])
 
   function fechar() {
     setAberto(false)
@@ -80,10 +90,15 @@ export function MenuMais() {
         >
           <div className="sheet__corpo">
             <nav aria-label="Mais destinos" className="sheet__nav">
-              {ITENS.map(({ to, label, Icon }) => (
+              {ITENS.map(({ to, label, Icon, badgeKey }) => (
                 <NavLink key={to} to={to} className="sheet__item" onClick={() => setAberto(false)}>
                   <Icon aria-hidden />
-                  {label}
+                  <span className="sheet__item-rotulo">{label}</span>
+                  {badgeKey === 'sugestoes' && pendentesCount != null && pendentesCount > 0 ? (
+                    <span className="badge sheet__badge" aria-label={`${pendentesCount} pendentes`}>
+                      {pendentesCount}
+                    </span>
+                  ) : null}
                 </NavLink>
               ))}
             </nav>

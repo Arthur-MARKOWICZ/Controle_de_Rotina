@@ -147,8 +147,13 @@ class TarefaGithubVinculoMigrationIT {
     }
 
     private static void vincular(UUID tarefa, String repo, int numero, String url) {
-        jdbc.update("UPDATE tarefa SET github_repo = ?, github_issue_numero = ?, github_issue_url = ? WHERE id = ?",
-                repo, numero, url, tarefa);
+        // V33 exige os quatro campos juntos; o id é só para satisfazer o CHECK nestes cenários de (repo, número).
+        long issueId = Math.abs((long) repo.hashCode()) * 1_000_000L + numero;
+        jdbc.update("""
+                UPDATE tarefa
+                   SET github_repo = ?, github_issue_numero = ?, github_issue_url = ?, github_issue_id = ?
+                 WHERE id = ?
+                """, repo, numero, url, issueId, tarefa);
     }
 
     private static String repoDe(UUID tarefa) {

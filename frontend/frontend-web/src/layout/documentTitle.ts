@@ -23,6 +23,7 @@ const ROTULOS: [RegExp, string][] = [
   [/^\/historico$/, 'Histórico'],
   [/^\/revisao$/, 'Revisão da semana'],
   [/^\/tags$/, 'Tags'],
+  [/^\/sugestoes$/, 'Sugestões'],
   [/^\/perfil$/, 'Perfil'],
   [/^\/perfil\/integracoes$/, 'Integrações'],
   [/^\/perfil\/integracoes\/github\/retorno$/, 'Conectando o GitHub'],

@@ -122,6 +122,21 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
             @Param("agora") Instant agora
     );
 
+    /** Inclui tarefas soft-deleted: anti-loop do webhook de sugestão. */
+    boolean existsByUsuarioIdAndGithubIssueId(UUID usuarioId, Long githubIssueId);
+
+    /** Inclui tarefas soft-deleted: segunda chave anti-loop (repo + número). */
+    boolean existsByUsuarioIdAndGithubRepoAndGithubIssueNumero(
+            UUID usuarioId, String githubRepo, Integer githubIssueNumero);
+
+    /** Tarefa ativa vinculada pelo id global da issue (conclusão via webhook closed). */
+    Optional<Tarefa> findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(
+            UUID usuarioId, Long githubIssueId);
+
+    /** Fallback ativo: repo normalizado + número da issue. */
+    Optional<Tarefa> findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+            UUID usuarioId, String githubRepo, Integer githubIssueNumero);
+
     /**
      * Grava o vínculo com a issue só se a tarefa do usuário não estiver apagada nem já vinculada.
      * Devolve as linhas afetadas: 0 quando outro pedido venceu (ou a tarefa sumiu) entre a leitura e a escrita.
@@ -129,7 +144,11 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
     @Modifying(clearAutomatically = true)
     @Query("""
             UPDATE Tarefa t
-               SET t.githubRepo = :repo, t.githubIssueNumero = :numero, t.githubIssueUrl = :url, t.updatedAt = :agora
+               SET t.githubRepo = :repo,
+                   t.githubIssueNumero = :numero,
+                   t.githubIssueUrl = :url,
+                   t.githubIssueId = :issueId,
+                   t.updatedAt = :agora
              WHERE t.id = :id
                AND t.usuarioId = :usuarioId
                AND t.deletedAt IS NULL
@@ -141,6 +160,7 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
             @Param("repo") String repo,
             @Param("numero") int numero,
             @Param("url") String url,
+            @Param("issueId") long issueId,
             @Param("agora") Instant agora
     );
 }

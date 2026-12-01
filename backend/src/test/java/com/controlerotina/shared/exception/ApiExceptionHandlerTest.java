@@ -146,4 +146,28 @@ class ApiExceptionHandlerTest {
         assertThat(problem.getTitle()).isEqualTo("Permissão do GitHub ausente");
         assertThat(problem.getDetail()).contains("Issues");
     }
+
+    @Test
+    void deveMapearGithubSugestaoNaoEncontradaPara404() {
+        ProblemDetail problem = handler.handleErrorResponse(new GithubSugestaoNaoEncontradaException());
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.NOT_FOUND.value());
+        assertThat(problem.getTitle()).isEqualTo("Sugestão GitHub não encontrada");
+    }
+
+    @Test
+    void deveMapearGithubSugestaoJaProcessadaPara409() {
+        ProblemDetail problem = handler.handleErrorResponse(new GithubSugestaoJaProcessadaException());
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getTitle()).isEqualTo("Sugestão GitHub já processada");
+    }
+
+    @Test
+    void deveMapearGithubSugestaoRepositorioNaoLigadoPara409() {
+        ProblemDetail problem = handler.handleErrorResponse(new GithubSugestaoRepositorioNaoLigadoException());
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getTitle()).isEqualTo("Repositório não ligado");
+    }
 }

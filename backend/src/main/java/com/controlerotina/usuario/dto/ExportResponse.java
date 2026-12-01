@@ -13,6 +13,7 @@ import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.habito.entity.StatusHabito;
 import com.controlerotina.habito.entity.TipoHabito;
+import com.controlerotina.integracao.github.entity.StatusGithubSugestao;
 import com.controlerotina.objetivo.entity.StatusObjetivo;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
 import com.controlerotina.planner.dto.ItemNaoAlocadoResponse;
@@ -48,6 +49,7 @@ public record ExportResponse(
         List<BlocoPlanoExport> blocosPlano,
         List<ExecucaoExport> execucoes,
         List<XpEventoExport> eventosXp,
+        List<GithubSugestaoExport> githubSugestoes,
         @Nullable GithubInstalacaoExport githubInstalacao
 ) {
 
@@ -58,6 +60,23 @@ public record ExportResponse(
 
     /** Conexão com o GitHub App (#104). Sem chave, token nem state. */
     public record GithubInstalacaoExport(long installationId, String conta, Instant conectadoEm) {
+    }
+
+    /** Sugestão de issue do GitHub (#107). Todos os status. */
+    public record GithubSugestaoExport(
+            UUID id,
+            UUID projetoId,
+            String projetoNome,
+            String githubRepo,
+            int githubIssueNumero,
+            long githubIssueId,
+            String titulo,
+            String corpo,
+            String url,
+            StatusGithubSugestao status,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
     }
 
     public record Conta(
@@ -88,7 +107,8 @@ public record ExportResponse(
             @Nullable Instant deletedAt,
             @Nullable String githubRepo,
             @Nullable Integer githubIssueNumero,
-            @Nullable String githubIssueUrl
+            @Nullable String githubIssueUrl,
+            @Nullable Long githubIssueId
     ) {
     }
 

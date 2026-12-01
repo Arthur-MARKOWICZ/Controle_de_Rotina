@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../auth/api/authApi'
@@ -12,6 +13,14 @@ vi.mock('./navegacaoExterna')
 const DESCONECTADO = { disponivel: true, conectado: false, conta: null, conectadoEm: null }
 const CONECTADO = { disponivel: true, conectado: true, conta: 'fulano', conectadoEm: '2026-11-26T02:59:00Z' }
 
+function renderCard() {
+  return render(
+    <MemoryRouter>
+      <GithubIntegracaoCard />
+    </MemoryRouter>,
+  )
+}
+
 describe('GithubIntegracaoCard', () => {
   beforeEach(() => {
     vi.mocked(api.buscarStatusGithub).mockReset()
@@ -20,12 +29,13 @@ describe('GithubIntegracaoCard', () => {
     vi.mocked(navegacao.irParaUrlExterna).mockReset()
   })
 
-  it('conectado mostra a conta e o botão Desconectar', async () => {
+  it('conectado mostra a conta, link para sugestões e Desconectar', async () => {
     vi.mocked(api.buscarStatusGithub).mockResolvedValue(CONECTADO)
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
 
     expect(await screen.findByText('fulano')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /ver sugestões/i })).toHaveAttribute('href', '/sugestoes')
     expect(screen.getByRole('button', { name: 'Desconectar' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Conectar' })).not.toBeInTheDocument()
   })
@@ -34,7 +44,7 @@ describe('GithubIntegracaoCard', () => {
     vi.mocked(api.buscarStatusGithub).mockResolvedValue(DESCONECTADO)
     vi.mocked(api.pedirUrlInstalacaoGithub).mockResolvedValue('https://github.com/apps/x/installations/new?state=abc')
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Conectar' }))
 
     await waitFor(() =>
@@ -46,7 +56,7 @@ describe('GithubIntegracaoCard', () => {
     vi.mocked(api.buscarStatusGithub).mockResolvedValue(DESCONECTADO)
     vi.mocked(api.pedirUrlInstalacaoGithub).mockReturnValue(new Promise(() => {}))
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
     const botao = await screen.findByRole('button', { name: 'Conectar' })
     fireEvent.click(botao)
     fireEvent.click(botao)
@@ -58,7 +68,7 @@ describe('GithubIntegracaoCard', () => {
   it('desconectar cancelado não chama a API e mantém a conta', async () => {
     vi.mocked(api.buscarStatusGithub).mockResolvedValue(CONECTADO)
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Desconectar' }))
     const dialogo = await screen.findByRole('dialog')
     expect(dialogo).toHaveTextContent(/desinstalado da sua conta do GitHub/i)
@@ -73,7 +83,7 @@ describe('GithubIntegracaoCard', () => {
     vi.mocked(api.buscarStatusGithub).mockResolvedValue(CONECTADO)
     vi.mocked(api.desconectarGithub).mockResolvedValue()
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Desconectar' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desconectar' }))
 
@@ -85,7 +95,7 @@ describe('GithubIntegracaoCard', () => {
   it('integração indisponível não mostra botões', async () => {
     vi.mocked(api.buscarStatusGithub).mockResolvedValue({ ...DESCONECTADO, disponivel: false })
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
 
     expect(await screen.findByText(/não está disponível/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Conectar' })).not.toBeInTheDocument()
@@ -97,7 +107,7 @@ describe('GithubIntegracaoCard', () => {
       .mockRejectedValueOnce(new ApiError(500, 'Resposta inválida da API (não é JSON).'))
       .mockResolvedValueOnce(DESCONECTADO)
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Resposta inválida da API (não é JSON).')
     expect(screen.queryByRole('button', { name: 'Conectar' })).not.toBeInTheDocument()
@@ -111,7 +121,7 @@ describe('GithubIntegracaoCard', () => {
       new ApiError(503, 'A integração com o GitHub não está configurada neste servidor.', 'Integração com GitHub indisponível'),
     )
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Conectar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('não está configurada neste servidor')
@@ -123,7 +133,7 @@ describe('GithubIntegracaoCard', () => {
     vi.mocked(api.buscarStatusGithub).mockResolvedValue(CONECTADO)
     vi.mocked(api.desconectarGithub).mockRejectedValue(new ApiError(502, 'GitHub indisponível', 'GitHub indisponível'))
 
-    render(<GithubIntegracaoCard />)
+    renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Desconectar' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desconectar' }))
 

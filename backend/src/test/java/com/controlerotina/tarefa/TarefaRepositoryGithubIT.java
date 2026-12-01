@@ -69,6 +69,7 @@ class TarefaRepositoryGithubIT {
         assertThat(relida.getGithubRepo()).isEqualTo("dono/app");
         assertThat(relida.getGithubIssueNumero()).isEqualTo(42);
         assertThat(relida.getGithubIssueUrl()).isEqualTo(url(42));
+        assertThat(relida.getGithubIssueId()).isEqualTo(issueId(42));
         assertThat(relida.getUpdatedAt()).isEqualTo(AGORA);
     }
 
@@ -150,18 +151,66 @@ class TarefaRepositoryGithubIT {
         UUID tarefa = salvar(nova(a));
 
         assertThatThrownBy(() -> tx.execute(s -> tarefaRepository.vincularIssueSeLivre(
-                tarefa, a, "Dono/App", 42, url(42), AGORA)))
+                tarefa, a, "Dono/App", 42, url(42), issueId(42), AGORA)))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_tarefa_github_repo");
         assertThat(tarefaRepository.findById(tarefa).orElseThrow().getGithubRepo()).isNull();
     }
 
+    @Test
+    void deveEncontrarTarefaAtivaPeloGithubIssueId() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+        vincular(tarefa, a, 42);
+
+        assertThat(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(a, issueId(42)))
+                .map(Tarefa::getId)
+                .contains(tarefa);
+    }
+
+    @Test
+    void deveEncontrarTarefaAtivaPeloRepoENumero() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+        vincular(tarefa, a, 42);
+
+        assertThat(tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                        a, "dono/app", 42))
+                .map(Tarefa::getId)
+                .contains(tarefa);
+    }
+
+    @Test
+    void naoDeveEncontrarTarefaSoftDeletedPelosFindersGithub() {
+        UUID a = novoUsuario();
+        Tarefa apagada = nova(a);
+        UUID tarefa = salvar(apagada);
+        vincular(tarefa, a, 42);
+        tx.executeWithoutResult(s -> {
+            Tarefa relida = tarefaRepository.findById(tarefa).orElseThrow();
+            relida.softDelete(AGORA);
+            tarefaRepository.saveAndFlush(relida);
+        });
+
+        assertThat(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(a, issueId(42)))
+                .isEmpty();
+        assertThat(tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                        a, "dono/app", 42))
+                .isEmpty();
+        assertThat(tarefaRepository.existsByUsuarioIdAndGithubIssueId(a, issueId(42))).isTrue();
+    }
+
     private int vincular(UUID tarefa, UUID usuario, int numero) {
-        return tx.execute(s -> tarefaRepository.vincularIssueSeLivre(tarefa, usuario, "dono/app", numero, url(numero), AGORA));
+        return tx.execute(s -> tarefaRepository.vincularIssueSeLivre(
+                tarefa, usuario, "dono/app", numero, url(numero), issueId(numero), AGORA));
     }
 
     private static String url(int numero) {
         return "https://github.com/dono/app/issues/" + numero;
+    }
+
+    private static long issueId(int numero) {
+        return 90_000L + numero;
     }
 
     private UUID novoUsuario() {

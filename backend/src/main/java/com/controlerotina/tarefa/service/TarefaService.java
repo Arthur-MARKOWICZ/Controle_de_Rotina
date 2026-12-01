@@ -43,6 +43,7 @@ import com.controlerotina.objetivo.dto.ObjetivoResumoResponse;
 import com.controlerotina.objetivo.service.ObjetivoVinculoService;
 import com.controlerotina.shared.exception.SubtarefaNivelInvalidoException;
 import com.controlerotina.shared.exception.SubtarefaObjetivoException;
+import com.controlerotina.shared.exception.TarefaBloqueadaException;
 import com.controlerotina.shared.exception.TarefaNaoEncontradaException;
 import com.controlerotina.shared.ordem.Reordenacao;
 import com.controlerotina.tag.dto.TagResumoResponse;
@@ -278,7 +279,8 @@ public class TarefaService {
         );
     }
 
-    @Transactional
+    /** noRollbackFor: espera recusa antes de mutar; webhook closed engole e mantém a delivery. */
+    @Transactional(noRollbackFor = TarefaBloqueadaException.class)
     public TarefaResponse atualizar(UUID usuarioId, UUID id, AtualizarTarefaRequest request) {
         Tarefa tarefa = buscarDoUsuario(usuarioId, id);
         recusarObjetivosEmSubtarefa(

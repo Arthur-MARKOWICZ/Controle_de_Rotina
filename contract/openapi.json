@@ -10,6 +10,20 @@
         "required" : [ "accessToken" ],
         "type" : "object"
       },
+      "AceitarSugestaoRequest" : {
+        "properties" : {
+          "duracaoMinutos" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "prioridade" : {
+            "enum" : [ "ALTA", "BAIXA", "MEDIA" ],
+            "type" : [ "null", "string" ]
+          }
+        },
+        "type" : "object"
+      },
       "AdicionarBlocoRequest" : {
         "properties" : {
           "habitoId" : {
@@ -1317,6 +1331,12 @@
               "type" : "null"
             } ]
           },
+          "githubSugestoes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GithubSugestaoExport"
+            },
+            "type" : "array"
+          },
           "habitoMetricaDias" : {
             "items" : {
               "$ref" : "#/components/schemas/HabitoMetricaDiaExport"
@@ -1394,7 +1414,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "habitoMetricaDias", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "habitoMetricaDias", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -1412,6 +1432,104 @@
           }
         },
         "required" : [ "conectadoEm", "conta", "installationId" ],
+        "type" : "object"
+      },
+      "GithubSugestaoExport" : {
+        "properties" : {
+          "corpo" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "githubIssueId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "githubIssueNumero" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "githubRepo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "projetoId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "projetoNome" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACEITA", "DESCARTADA", "PENDENTE" ],
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "corpo", "createdAt", "githubIssueId", "githubIssueNumero", "githubRepo", "id", "projetoId", "projetoNome", "status", "titulo", "updatedAt", "url" ],
+        "type" : "object"
+      },
+      "GithubSugestaoResponse" : {
+        "properties" : {
+          "corpo" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "githubIssueId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "githubIssueNumero" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "githubRepo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "projetoId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "projetoNome" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACEITA", "DESCARTADA", "PENDENTE" ],
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "corpo", "createdAt", "githubIssueId", "githubIssueNumero", "githubRepo", "id", "projetoId", "projetoNome", "status", "titulo", "updatedAt", "url" ],
         "type" : "object"
       },
       "HabitoDoDiaResponse" : {
@@ -2989,6 +3107,10 @@
             "format" : "date-time",
             "type" : [ "null", "string" ]
           },
+          "githubIssueId" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
           "githubIssueNumero" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
@@ -3035,7 +3157,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "status", "titulo", "updatedAt" ],
+        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "status", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResponse" : {
@@ -3066,6 +3188,10 @@
               "$ref" : "#/components/schemas/EsperaResumo"
             },
             "type" : "array"
+          },
+          "githubIssueId" : {
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
           },
           "githubIssueNumero" : {
             "format" : "int32",
@@ -3142,7 +3268,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
+        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResumoResponse" : {
@@ -4062,7 +4188,7 @@
     },
     "/execucoes" : {
       "get" : {
-        "operationId" : "listar_8",
+        "operationId" : "listar_9",
         "parameters" : [ {
           "in" : "query",
           "name" : "data",
@@ -4895,6 +5021,136 @@
           }
         },
         "tags" : [ "integracao-github-controller" ]
+      }
+    },
+    "/integracoes/github/sugestoes" : {
+      "get" : {
+        "operationId" : "listar_8",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projetoId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/GithubSugestaoResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "github-sugestao-controller" ]
+      }
+    },
+    "/integracoes/github/sugestoes/{id}/aceitar" : {
+      "post" : {
+        "operationId" : "aceitar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AceitarSugestaoRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TarefaResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "github-sugestao-controller" ]
+      }
+    },
+    "/integracoes/github/sugestoes/{id}/descartar" : {
+      "post" : {
+        "operationId" : "descartar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "github-sugestao-controller" ]
+      }
+    },
+    "/integracoes/github/webhook" : {
+      "post" : {
+        "operationId" : "receber",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Hub-Signature-256",
+          "required" : false,
+          "schema" : {
+            "type" : [ "null", "string" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-GitHub-Delivery",
+          "required" : false,
+          "schema" : {
+            "type" : [ "null", "string" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-GitHub-Event",
+          "required" : false,
+          "schema" : {
+            "type" : [ "null", "string" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "github-webhook-controller" ]
       }
     },
     "/me" : {

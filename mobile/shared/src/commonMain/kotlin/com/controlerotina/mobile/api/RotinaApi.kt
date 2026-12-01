@@ -31,6 +31,16 @@ interface RotinaApi {
     suspend fun atualizarTarefa(id: String, campos: JsonObject): Tarefa
     suspend fun previaIssueGithub(id: String): PreviaIssueGithub
     suspend fun criarIssueGithub(id: String, titulo: String, corpo: String): Tarefa
+
+    /** `GET /integracoes/github/sugestoes` — só pendentes do titular; filtro opcional por projeto. */
+    suspend fun listarSugestoesGithub(projetoId: String? = null): List<GithubSugestao>
+
+    /** `POST …/sugestoes/{id}/aceitar` → 201 com a tarefa criada. */
+    suspend fun aceitarSugestaoGithub(id: String, duracaoMinutos: Int? = null, prioridade: Prioridade? = null): Tarefa
+
+    /** `POST …/sugestoes/{id}/descartar` → 204. */
+    suspend fun descartarSugestaoGithub(id: String)
+
     suspend fun iniciarTarefa(id: String, duracaoMinutos: Int, data: String): Execucao
     suspend fun concluirTarefaDireto(id: String, duracaoMinutos: Int, data: String): Execucao
 
@@ -147,6 +157,26 @@ class KtorRotinaApi(private val http: ApiHttp) : RotinaApi {
         Tarefa.serializer(),
         corpo = jsonApi.encodeToString(CriarIssueGithubRequest.serializer(), CriarIssueGithubRequest(titulo, corpo)),
     )
+
+    override suspend fun listarSugestoesGithub(projetoId: String?) = http.requisitar(
+        HttpMethod.Get,
+        "/integracoes/github/sugestoes",
+        ListSerializer(GithubSugestao.serializer()),
+        mapOf("projetoId" to projetoId),
+    )
+
+    override suspend fun aceitarSugestaoGithub(id: String, duracaoMinutos: Int?, prioridade: Prioridade?) = http.requisitar(
+        HttpMethod.Post,
+        "/integracoes/github/sugestoes/$id/aceitar",
+        Tarefa.serializer(),
+        corpo = jsonApi.encodeToString(
+            AceitarSugestaoRequest.serializer(),
+            AceitarSugestaoRequest(duracaoMinutos, prioridade),
+        ),
+    )
+
+    override suspend fun descartarSugestaoGithub(id: String) =
+        http.enviar(HttpMethod.Post, "/integracoes/github/sugestoes/$id/descartar")
 
     override suspend fun iniciarTarefa(id: String, duracaoMinutos: Int, data: String) = http.requisitar(
         HttpMethod.Post,

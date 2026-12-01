@@ -6,6 +6,7 @@ import static org.springframework.http.HttpStatus.NO_CONTENT;
 import static org.springframework.http.HttpStatus.OK;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -83,6 +84,7 @@ class ExportIT {
     @Autowired Relogio relogio;
 
     private UUID usuarioId;
+    private UUID usuarioBId;
     private String accessToken;
     private DadosUsuarioSeeder.Ids idsA;
     private DadosUsuarioSeeder.Ids idsB;
@@ -95,8 +97,8 @@ class ExportIT {
         accessToken = cadastrarELogar(email);
         usuarioId = UUID.fromString(chamar(HttpMethod.GET, "/me", accessToken).getBody().get("id").toString());
         idsA = seeder.popularTudo(usuarioId);
-        UUID b = seeder.criarUsuario("outro-" + UUID.randomUUID() + "@email.com");
-        idsB = seeder.popularTudo(b);
+        usuarioBId = seeder.criarUsuario("outro-" + UUID.randomUUID() + "@email.com");
+        idsB = seeder.popularTudo(usuarioBId);
     }
 
     @AfterEach
@@ -131,6 +133,94 @@ class ExportIT {
                 idsA.get("blocoTarefa").toString(), idsA.get("blocoHabito").toString());
         assertThat(ids(body, "execucoes")).containsExactly(idsA.get("execucao").toString());
         assertThat(ids(body, "eventosXp")).containsExactly(idsA.get("xpEvento").toString());
+        assertThat((List<?>) body.get("githubSugestoes")).isEmpty();
+    }
+
+    @Test
+    void deveExportarSugestoesGithubComProjetoNomeAtual() {
+        UUID pendente = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 1, 1001L, "PENDENTE");
+        UUID descartada = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 2, 1002L, "DESCARTADA");
+        UUID aceita = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 3, 1003L, "ACEITA");
+        UUID deOutro = inserirSugestao(usuarioBId, idsB.get("projeto"), "outro/app", 1, 2001L, "PENDENTE");
+
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(ids(body, "githubSugestoes"))
+                .containsExactlyInAnyOrder(pendente.toString(), descartada.toString(), aceita.toString())
+                .doesNotContain(deOutro.toString());
+        assertThat(item(body, "githubSugestoes", pendente))
+                .containsEntry("status", "PENDENTE")
+                .containsEntry("githubIssueId", 1001)
+                .containsEntry("githubRepo", "dono/app")
+                .containsEntry("projetoNome", "Projeto");
+        assertThat(item(body, "githubSugestoes", descartada))
+                .containsEntry("status", "DESCARTADA")
+                .containsEntry("projetoNome", "Projeto");
+        assertThat(item(body, "githubSugestoes", aceita))
+                .containsEntry("status", "ACEITA")
+                .containsEntry("projetoNome", "Projeto");
+    }
+
+    @Test
+    void variasSugestoesNoExportDevemCompartilharProjetoNomeEmBatch() {
+        UUID a = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 4, 1004L, "PENDENTE");
+        UUID b = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 5, 1005L, "PENDENTE");
+
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "githubSugestoes", a)).containsEntry("projetoNome", "Projeto");
+        assertThat(item(body, "githubSugestoes", b)).containsEntry("projetoNome", "Projeto");
+    }
+
+    @Test
+    void projetoInacessivelNoExportDeveUsarRotuloProjetoRemovido() {
+        UUID sugestaoId = inserirSugestao(usuarioId, idsB.get("projeto"), "outro/app", 8, 1008L, "PENDENTE");
+
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "githubSugestoes", sugestaoId))
+                .containsEntry("projetoId", idsB.get("projeto").toString())
+                .containsEntry("projetoNome", "(projeto removido)");
+    }
+
+    @Test
+    void exclusaoDeContaDeveRemoverSugestoesGithubPorCascata() {
+        UUID sugestaoId = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 9, 9009L, "PENDENTE");
+        HttpHeaders headers = bearer(accessToken);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        assertThat(restTemplate.exchange("/me", HttpMethod.DELETE,
+                new HttpEntity<>(Map.of("senhaAtual", SENHA), headers), Void.class).getStatusCode())
+                .isEqualTo(NO_CONTENT);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_sugestao WHERE id = ?", Long.class, sugestaoId)).isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM github_sugestao WHERE usuario_id = ?", Long.class, usuarioId)).isZero();
+    }
+
+    private UUID inserirSugestao(
+            UUID dono, UUID projetoId, String repo, int numero, long issueId, String status
+    ) {
+        UUID id = UUID.randomUUID();
+        Timestamp ts = Timestamp.from(AGORA);
+        jdbc.update("""
+                INSERT INTO github_sugestao
+                  (id, usuario_id, projeto_id, github_repo, github_issue_numero, github_issue_id,
+                   titulo, corpo, url, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, 'Titulo', 'Corpo', ?, ?, ?, ?)
+                """,
+                id,
+                dono,
+                projetoId,
+                repo,
+                numero,
+                issueId,
+                "https://github.com/" + repo + "/issues/" + numero,
+                status,
+                ts,
+                ts);
+        return id;
     }
 
     @Test
@@ -165,20 +255,29 @@ class ExportIT {
         assertThat(item(body, "tarefas", idsA.get("tarefa")))
                 .containsEntry("githubRepo", "dono/repo")
                 .containsEntry("githubIssueNumero", 12)
-                .containsEntry("githubIssueUrl", "https://github.com/dono/repo/issues/12");
+                .containsEntry("githubIssueUrl", "https://github.com/dono/repo/issues/12")
+                .containsEntry("githubIssueId", 9_012);
         assertThat(item(body, "tarefas", idsA.get("tarefaApagada")))
                 .containsEntry("githubIssueNumero", 13)
+                .containsEntry("githubIssueId", 9_013)
                 .extractingByKey("deletedAt").isNotNull();
         assertThat(item(body, "tarefas", idsA.get("subtarefa")))
                 .containsEntry("githubRepo", null)
                 .containsEntry("githubIssueNumero", null)
-                .containsEntry("githubIssueUrl", null);
+                .containsEntry("githubIssueUrl", null)
+                .containsEntry("githubIssueId", null);
         assertThat(ids(body, "tarefas")).doesNotContain(idsB.get("tarefa").toString());
     }
 
     private void vincular(UUID tarefaId, int numero) {
-        jdbc.update("update tarefa set github_repo = 'dono/repo', github_issue_numero = ?, github_issue_url = ? where id = ?",
-                numero, "https://github.com/dono/repo/issues/" + numero, tarefaId);
+        jdbc.update("""
+                update tarefa
+                   set github_repo = 'dono/repo',
+                       github_issue_numero = ?,
+                       github_issue_url = ?,
+                       github_issue_id = ?
+                 where id = ?
+                """, numero, "https://github.com/dono/repo/issues/" + numero, 9_000L + numero, tarefaId);
     }
 
     @Test

@@ -47,4 +47,16 @@ class NavegacaoTest {
         assertEquals(true, nav.voltar())
         assertEquals(Destino.Perfil, nav.pilha.value.last())
     }
+
+    @Test
+    fun sugestoesGithubEmpilhaSobrePerfilEVoltarRetornaAoPerfil() {
+        val nav = Navegacao()
+        nav.abrir(Destino.Perfil)
+        nav.abrir(Destino.SugestoesGithub)
+        assertEquals(listOf(Destino.Perfil, Destino.SugestoesGithub), nav.pilha.value)
+        nav.abrir(Destino.SugestoesGithub)
+        assertEquals(2, nav.pilha.value.size)
+        assertTrue(nav.voltar())
+        assertEquals(Destino.Perfil, nav.pilha.value.last())
+    }
 }

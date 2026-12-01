@@ -235,7 +235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_8"];
+        get: operations["listar_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -622,6 +622,70 @@ export interface paths {
         get: operations["repositorios"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/github/sugestoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/github/sugestoes/{id}/aceitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aceitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/github/sugestoes/{id}/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["descartar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/github/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receber"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1275,6 +1339,12 @@ export interface components {
         AccessTokenResponse: {
             accessToken: string;
         };
+        AceitarSugestaoRequest: {
+            /** Format: int32 */
+            duracaoMinutos?: number | null;
+            /** @enum {null|string} */
+            prioridade?: "ALTA" | "BAIXA" | "MEDIA" | null;
+        };
         AdicionarBlocoRequest: {
             /** Format: uuid */
             habitoId?: string;
@@ -1734,6 +1804,7 @@ export interface components {
             /** Format: date-time */
             geradoEm: string;
             githubInstalacao: components["schemas"]["GithubInstalacaoExport"] | null;
+            githubSugestoes: components["schemas"]["GithubSugestaoExport"][];
             habitoMetricaDias: components["schemas"]["HabitoMetricaDiaExport"][];
             habitos: components["schemas"]["HabitoExport"][];
             itensDecidir: components["schemas"]["ItemDecidirExport"][];
@@ -1755,6 +1826,48 @@ export interface components {
             conta: string;
             /** Format: int64 */
             installationId: number;
+        };
+        GithubSugestaoExport: {
+            corpo: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            githubIssueId: number;
+            /** Format: int32 */
+            githubIssueNumero: number;
+            githubRepo: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projetoId: string;
+            projetoNome: string;
+            /** @enum {string} */
+            status: "ACEITA" | "DESCARTADA" | "PENDENTE";
+            titulo: string;
+            /** Format: date-time */
+            updatedAt: string;
+            url: string;
+        };
+        GithubSugestaoResponse: {
+            corpo: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            githubIssueId: number;
+            /** Format: int32 */
+            githubIssueNumero: number;
+            githubRepo: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projetoId: string;
+            projetoNome: string;
+            /** @enum {string} */
+            status: "ACEITA" | "DESCARTADA" | "PENDENTE";
+            titulo: string;
+            /** Format: date-time */
+            updatedAt: string;
+            url: string;
         };
         HabitoDoDiaResponse: {
             cumprido: boolean;
@@ -2383,6 +2496,8 @@ export interface components {
             duracaoMinutos: number;
             /** Format: date-time */
             finalizadaEm: null | string;
+            /** Format: int64 */
+            githubIssueId: number | null;
             /** Format: int32 */
             githubIssueNumero: number | null;
             githubIssueUrl: null | string;
@@ -2416,6 +2531,8 @@ export interface components {
             /** Format: int32 */
             duracaoMinutos: number;
             esperas: components["schemas"]["EsperaResumo"][];
+            /** Format: int64 */
+            githubIssueId: number | null;
             /** Format: int32 */
             githubIssueNumero: number | null;
             githubIssueUrl: null | string;
@@ -3073,7 +3190,7 @@ export interface operations {
             };
         };
     };
-    listar_8: {
+    listar_9: {
         parameters: {
             query?: {
                 data?: string;
@@ -3728,6 +3845,100 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["RepositorioGithubResponse"][];
                 };
+            };
+        };
+    };
+    listar_8: {
+        parameters: {
+            query?: {
+                projetoId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GithubSugestaoResponse"][];
+                };
+            };
+        };
+    };
+    aceitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AceitarSugestaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TarefaResponse"];
+                };
+            };
+        };
+    };
+    descartar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receber: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Hub-Signature-256"?: null | string;
+                "X-GitHub-Delivery"?: null | string;
+                "X-GitHub-Event"?: null | string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

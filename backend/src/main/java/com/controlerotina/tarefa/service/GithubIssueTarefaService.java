@@ -88,7 +88,8 @@ public class GithubIssueTarefaService {
         try {
             VinculoIssueGithub vinculo = validarResposta(repo.nome(), issue);
             linhas = escrita.execute(status -> tarefaRepository.vincularIssueSeLivre(
-                    tarefaId, usuarioId, vinculo.repo(), vinculo.numero(), vinculo.url(), clock.instant()));
+                    tarefaId, usuarioId, vinculo.repo(), vinculo.numero(), vinculo.url(), vinculo.issueId(),
+                    clock.instant()));
         } catch (RuntimeException e) {
             compensar(alvo.installationId(), repo.nome(), issue.numero());
             throw e;
@@ -142,7 +143,7 @@ public class GithubIssueTarefaService {
 
     private static VinculoIssueGithub validarResposta(String repo, IssueCriada issue) {
         try {
-            return VinculoIssueGithub.validar(repo, issue.numero(), issue.url());
+            return VinculoIssueGithub.validar(repo, issue.numero(), issue.url(), issue.id());
         } catch (IllegalArgumentException e) {
             log.warn("GitHub devolveu issue fora do formato esperado ({}#{})", repo, issue.numero());
             throw new GithubIndisponivelException();

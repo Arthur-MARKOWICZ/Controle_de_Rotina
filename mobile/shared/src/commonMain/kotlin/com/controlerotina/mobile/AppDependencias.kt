@@ -18,6 +18,7 @@ import com.controlerotina.mobile.estado.ProjetosViewModel
 import com.controlerotina.mobile.estado.HojeViewModel
 import com.controlerotina.mobile.estado.SessaoAtivaStore
 import com.controlerotina.mobile.estado.SessaoViewModel
+import com.controlerotina.mobile.estado.SugestoesGithubViewModel
 import com.controlerotina.mobile.estado.TarefasViewModel
 import com.controlerotina.mobile.lembrete.AgendadorLembretes
 import com.controlerotina.mobile.lembrete.ExecutorLembrete
@@ -94,6 +95,7 @@ class AppDependencias(
 
     private val preferenciasLembretes = PreferenciasLembretes(preferencias)
     val lembretesVm = LembretesViewModel(preferenciasLembretes, agendador, permissao, clock, fuso)
+    val sugestoesGithubVm = SugestoesGithubViewModel(api, sessaoAtiva, escopo)
 
     /** Usado pelo worker de lembrete no mesmo processo: mesmo `ApiHttp`, mesmo Mutex de refresh (design L2). */
     val executorLembrete = ExecutorLembrete(api, preferenciasLembretes, notificador, agendador, clock, fuso)
@@ -123,6 +125,7 @@ class AppDependencias(
         habitosVm.limpar()
         projetosVm.limpar()
         decidirVm.limpar()
+        sugestoesGithubVm.limpar()
         opcoesProjeto.limpar()
         perfilVm.limpar()
         navegacao.limpar()

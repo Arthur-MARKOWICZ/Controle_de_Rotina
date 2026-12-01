@@ -1172,6 +1172,7 @@ class TarefaIT {
         assertThat(detalhe.getBody().get("githubRepo")).isEqualTo("dono/repo");
         assertThat(detalhe.getBody().get("githubIssueNumero")).isEqualTo(12);
         assertThat(detalhe.getBody().get("githubIssueUrl")).isEqualTo(URL_ISSUE);
+        assertThat(detalhe.getBody().get("githubIssueId")).isEqualTo(9012);
 
         ResponseEntity<Map> lista = restTemplate.exchange("/tarefas", HttpMethod.GET, autenticado(), Map.class);
         Map<String, Object> item = content(lista).stream()
@@ -1223,6 +1224,7 @@ class TarefaIT {
         assertThat(response.getBody().get("githubRepo")).isNull();
         assertThat(response.getBody().get("githubIssueNumero")).isNull();
         assertThat(response.getBody().get("githubIssueUrl")).isNull();
+        assertThat(response.getBody().get("githubIssueId")).isNull();
     }
 
     @Test
@@ -1261,15 +1263,20 @@ class TarefaIT {
 
     private UUID criarTarefaVinculada(String titulo) {
         UUID id = criarTarefaAutenticada(titulo, Instant.now().plus(2, ChronoUnit.DAYS), "MEDIA", 60);
-        jdbcTemplate.update(
-                "update tarefa set github_repo = 'dono/repo', github_issue_numero = 12, github_issue_url = ? where id = ?",
-                URL_ISSUE, id);
+        jdbcTemplate.update("""
+                update tarefa
+                   set github_repo = 'dono/repo',
+                       github_issue_numero = 12,
+                       github_issue_url = ?,
+                       github_issue_id = 9012
+                 where id = ?
+                """, URL_ISSUE, id);
         return id;
     }
 
     private Map<String, Object> vinculoNoBanco(UUID id) {
         return jdbcTemplate.queryForMap(
-                "select github_repo, github_issue_numero, github_issue_url from tarefa where id = ?", id);
+                "select github_repo, github_issue_numero, github_issue_url, github_issue_id from tarefa where id = ?", id);
     }
 
     private UUID criarObjetivo(String titulo) {

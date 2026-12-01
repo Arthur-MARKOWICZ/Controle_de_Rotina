@@ -53,7 +53,8 @@ class ApiHttpContaExcluidaTest {
     fun contaExcluidaNaoTentaRefreshApagaSessaoEAvisa() = runTest {
         val store = SecureTokenStoreEmMemoria("refresh_token=r1")
         val http = cliente(store) { problema(HttpStatusCode.Unauthorized, TITULO_CONTA_EXCLUIDA, "Esta conta foi excluída.") }
-        val aviso = async { http.contaExcluida.first() }
+        // UNDISPATCHED: coletor inscrito antes do tryEmit (replay=0; buffer não entrega a quem chega depois).
+        val aviso = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { http.contaExcluida.first() }
 
         assertFailsWith<ApiErro.ContaExcluida> { KtorRotinaApi(http).me() }
 

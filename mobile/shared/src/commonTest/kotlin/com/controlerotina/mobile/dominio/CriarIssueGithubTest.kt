@@ -9,6 +9,7 @@ import com.controlerotina.mobile.estado.tarefa
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CriarIssueGithubTest {
@@ -58,10 +59,20 @@ class CriarIssueGithubTest {
     @Test
     fun respostaDaCriacaoDecodificaATarefaComOVinculo() {
         val json = """{"id":"t1","titulo":"T","status":"PENDENTE","githubRepo":"dono/app","githubIssueNumero":42,""" +
-            """"githubIssueUrl":"https://github.com/dono/app/issues/42","campoNovo":1}"""
+            """"githubIssueUrl":"https://github.com/dono/app/issues/42","githubIssueId":999,"campoNovo":1}"""
         val tarefa = jsonApi.decodeFromString(Tarefa.serializer(), json)
         assertEquals(42, tarefa.githubIssueNumero)
+        assertEquals(999L, tarefa.githubIssueId)
         assertEquals("Issue #42", linkIssueGithub(tarefa)?.rotulo)
+    }
+
+    @Test
+    fun respostaAntigaSemGithubIssueIdDecodificaComNull() {
+        val json = """{"id":"t1","titulo":"T","status":"PENDENTE","githubRepo":"dono/app","githubIssueNumero":7,""" +
+            """"githubIssueUrl":"https://github.com/dono/app/issues/7"}"""
+        val tarefa = jsonApi.decodeFromString(Tarefa.serializer(), json)
+        assertNull(tarefa.githubIssueId)
+        assertEquals(7, tarefa.githubIssueNumero)
     }
 
     @Test

@@ -160,25 +160,27 @@ class TarefaResponseTest {
     void deveExporVinculoComIssueGithub() {
         Instant agora = Instant.parse("2026-11-12T12:00:00Z");
         Tarefa tarefa = raiz(agora);
-        tarefa.vincularIssueGithub("dono/repo", 12, "https://github.com/dono/repo/issues/12", agora);
+        tarefa.vincularIssueGithub("dono/repo", 12, "https://github.com/dono/repo/issues/12", 9_012L, agora);
 
         TarefaResponse response = TarefaResponse.from(tarefa);
 
         assertThat(response.githubRepo()).isEqualTo("dono/repo");
         assertThat(response.githubIssueNumero()).isEqualTo(12);
         assertThat(response.githubIssueUrl()).isEqualTo("https://github.com/dono/repo/issues/12");
+        assertThat(response.githubIssueId()).isEqualTo(9_012L);
     }
 
     @Test
     void deveDevolverRepoNormalizadoQuandoVinculadoComMaiusculas() {
         Instant agora = Instant.parse("2026-11-12T12:00:00Z");
         Tarefa tarefa = raiz(agora);
-        tarefa.vincularIssueGithub("Dono/Repo", 12, "https://github.com/Dono/Repo/issues/12", agora);
+        tarefa.vincularIssueGithub("Dono/Repo", 12, "https://github.com/Dono/Repo/issues/12", 9_012L, agora);
 
         TarefaResponse response = TarefaResponse.from(tarefa);
 
         assertThat(response.githubRepo()).isEqualTo("dono/repo");
         assertThat(response.githubIssueUrl()).isEqualTo("https://github.com/Dono/Repo/issues/12");
+        assertThat(response.githubIssueId()).isEqualTo(9_012L);
     }
 
     @Test
@@ -188,19 +190,21 @@ class TarefaResponseTest {
         assertThat(response.githubRepo()).isNull();
         assertThat(response.githubIssueNumero()).isNull();
         assertThat(response.githubIssueUrl()).isNull();
+        assertThat(response.githubIssueId()).isNull();
     }
 
     @Test
     void deveManterVinculoEmTarefaApagada() {
         Instant agora = Instant.parse("2026-11-12T12:00:00Z");
         Tarefa tarefa = raiz(agora);
-        tarefa.vincularIssueGithub("dono/repo", 12, "https://github.com/dono/repo/issues/12", agora);
+        tarefa.vincularIssueGithub("dono/repo", 12, "https://github.com/dono/repo/issues/12", 9_012L, agora);
         tarefa.softDelete(agora);
 
         TarefaResponse response = TarefaResponse.from(tarefa);
 
         assertThat(response.deletada()).isTrue();
         assertThat(response.githubIssueNumero()).isEqualTo(12);
+        assertThat(response.githubIssueId()).isEqualTo(9_012L);
     }
 
     private static Tarefa raiz(Instant agora) {
