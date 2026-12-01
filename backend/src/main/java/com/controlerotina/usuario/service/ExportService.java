@@ -22,6 +22,7 @@ import com.controlerotina.habito.entity.HabitoMetricaDia;
 import com.controlerotina.integracao.github.dto.GithubSugestaoResponse;
 import com.controlerotina.integracao.github.entity.GithubInstalacao;
 import com.controlerotina.integracao.github.entity.GithubSugestao;
+import com.controlerotina.integracao.google.entity.GoogleCalendarConexao;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.objetivo.entity.Objetivo;
 import com.controlerotina.objetivo.entity.ObjetivoHabito;
@@ -169,6 +170,9 @@ public class ExportService {
                 doUsuario(GithubInstalacao.class, usuarioId).stream()
                         .map(g -> new ExportResponse.GithubInstalacaoExport(g.getInstallationId(), g.getConta(),
                                 g.getCreatedAt()))
+                        .findFirst().orElse(null),
+                doUsuario(GoogleCalendarConexao.class, usuarioId).stream()
+                        .map(g -> new ExportResponse.GoogleCalendarExport(g.getSituacao(), g.getCreatedAt()))
                         .findFirst().orElse(null)
         );
     }

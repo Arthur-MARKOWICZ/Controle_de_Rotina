@@ -4,11 +4,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { IntegracoesPage } from './IntegracoesPage'
 import * as api from './integracaoGithubApi'
+import * as apiGoogle from './integracaoGoogleApi'
 
 vi.mock('./integracaoGithubApi')
+vi.mock('./integracaoGoogleApi')
 
 describe('IntegracoesPage', () => {
   beforeEach(() => {
+    vi.mocked(apiGoogle.buscarStatusGoogle).mockResolvedValue({
+      disponivel: false,
+      conectado: false,
+      situacao: null,
+      conectadoEm: null,
+    })
     vi.mocked(api.buscarStatusGithub).mockResolvedValue({
       disponivel: true,
       conectado: false,
@@ -28,6 +36,30 @@ describe('IntegracoesPage', () => {
     expect(screen.getByRole('link', { name: /voltar ao perfil/i })).toHaveAttribute('href', '/perfil')
     expect(await screen.findByRole('button', { name: 'Conectar' })).toBeInTheDocument()
     expect(screen.queryByText('GitHub conectado.')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Google Calendar' })).toBeInTheDocument()
+  })
+
+  it('falha do Google não esconde o card do GitHub', async () => {
+    vi.mocked(apiGoogle.buscarStatusGoogle).mockRejectedValue(new Error('Falhou'))
+    render(
+      <MemoryRouter initialEntries={['/perfil/integracoes']}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Falhou')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Conectar' })).toBeInTheDocument()
+  })
+
+  it('avisa quando acabou de conectar o Google', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/perfil/integracoes', state: { googleConectado: true } }]}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('Google Calendar conectado.')
+    await screen.findByRole('button', { name: 'Conectar' })
   })
 
   it('avisa quando acabou de conectar', async () => {

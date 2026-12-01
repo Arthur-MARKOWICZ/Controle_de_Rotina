@@ -14,6 +14,7 @@ import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.habito.entity.StatusHabito;
 import com.controlerotina.habito.entity.TipoHabito;
 import com.controlerotina.integracao.github.entity.StatusGithubSugestao;
+import com.controlerotina.integracao.google.entity.SituacaoConexaoGoogle;
 import com.controlerotina.objetivo.entity.StatusObjetivo;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
 import com.controlerotina.planner.dto.ItemNaoAlocadoResponse;
@@ -50,7 +51,8 @@ public record ExportResponse(
         List<ExecucaoExport> execucoes,
         List<XpEventoExport> eventosXp,
         List<GithubSugestaoExport> githubSugestoes,
-        @Nullable GithubInstalacaoExport githubInstalacao
+        @Nullable GithubInstalacaoExport githubInstalacao,
+        @Nullable GoogleCalendarExport googleCalendar
 ) {
 
     public static final int VERSAO_ATUAL = 1;
@@ -60,6 +62,10 @@ public record ExportResponse(
 
     /** Conexão com o GitHub App (#104). Sem chave, token nem state. */
     public record GithubInstalacaoExport(long installationId, String conta, Instant conectadoEm) {
+    }
+
+    /** Conexão com o Google Calendar. Sem token nem calendarId. */
+    public record GoogleCalendarExport(SituacaoConexaoGoogle situacao, Instant conectadoEm) {
     }
 
     /** Sugestão de issue do GitHub (#107). Todos os status. */

@@ -84,7 +84,8 @@ class TarefaServiceListarBloqueadaTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                e -> { }
         );
         when(tagVinculoService.mapearTagsPorTarefa(any())).thenReturn(Map.of());
         when(objetivoVinculoService.mapearObjetivosPorTarefa(any())).thenReturn(Map.of());

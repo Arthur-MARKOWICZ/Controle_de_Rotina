@@ -118,6 +118,9 @@ public class ApiExceptionHandler {
         if (contem(mensagem, "uk_github_instalacao_usuario")) {
             return new ContaGithubJaConectadaException();
         }
+        if (contem(mensagem, "uk_google_calendar_conexao_usuario")) {
+            return new GoogleCalendarJaConectadoException();
+        }
         if (contem(mensagem, "uk_projeto_github_repo")) {
             return new RepositorioJaLigadoException(null);
         }

@@ -48,6 +48,10 @@ Em **Settings → Environments → production**:
 | `APP_GITHUB_APP_SLUG` | Secret | opcional; slug do App (`github.com/apps/<slug>`) |
 | `APP_GITHUB_PRIVATE_KEY` | Secret | opcional; chave PKCS#8 numa linha, com `\n` literal |
 | `APP_GITHUB_WEBHOOK_SECRET` | Secret | opcional; secret do webhook do GitHub App (`X-Hub-Signature-256`); obrigatório para processar eventos (#107) |
+| `APP_GOOGLE_CLIENT_ID` | Secret | opcional; id do cliente OAuth do Google (ver "Google Calendar" abaixo) |
+| `APP_GOOGLE_CLIENT_SECRET` | Secret | opcional; segredo do cliente OAuth |
+| `APP_GOOGLE_REDIRECT_URI` | Secret | opcional; `https://<DOMINIO>/perfil/integracoes/google/retorno` |
+| `APP_GOOGLE_TOKEN_ENCRYPTION_KEY` | Secret | opcional; chave AES de 32 bytes em base64 (`openssl rand -base64 32`) que cifra os tokens no banco |
 
 Gere segredos:
 
@@ -92,6 +96,23 @@ curl -fsS -o /dev/null -w "%{http_code}\n" https://gastos.arthurmlopes.systems/
 ```
 
 Os dois devem responder `200`.
+
+## Google Calendar (integração opcional)
+
+Sem as variáveis `APP_GOOGLE_*` a API sobe normalmente e a página `/perfil/integracoes` mostra o Google Calendar como indisponível. Para ligar:
+
+1. No Google Cloud Console, crie um projeto e habilite a **Google Calendar API** (APIs e serviços → Biblioteca).
+2. Configure a tela de consentimento OAuth e adicione o escopo `https://www.googleapis.com/auth/calendar.app.created` (só acessa calendários criados pelo próprio app).
+3. Em Credenciais, crie um **ID do cliente OAuth** do tipo **Aplicativo da Web** com a URI de redirecionamento autorizada `https://<DOMINIO>/perfil/integracoes/google/retorno`.
+4. Gere a chave de cifra dos tokens:
+
+   ```bash
+   openssl rand -base64 32   # valor de APP_GOOGLE_TOKEN_ENCRYPTION_KEY
+   ```
+
+5. Cadastre `APP_GOOGLE_CLIENT_ID`, `APP_GOOGLE_CLIENT_SECRET`, `APP_GOOGLE_REDIRECT_URI` e `APP_GOOGLE_TOKEN_ENCRYPTION_KEY` como secrets e rode o deploy. Nenhum prefixo novo de proxy é necessário: `/integracoes` já está no `vite.config.ts`, no `nginx.conf` e no `API_PROXY.md`.
+
+Aviso: com o app em modo **Testing** na tela de consentimento, o refresh token expira em 7 dias e a pessoa precisa reconectar. Para uso real, **publique o app** (status "In production"). Rollback: remover as variáveis desativa a integração; para apagar o calendário no Google, desconecte pelo app antes.
 
 ## GitHub App (integração opcional)
 

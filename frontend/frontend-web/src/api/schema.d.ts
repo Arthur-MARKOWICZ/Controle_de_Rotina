@@ -571,10 +571,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status"];
+        get: operations["status_1"];
         put?: never;
         post?: never;
-        delete: operations["desconectar"];
+        delete: operations["desconectar_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -589,7 +589,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["confirmar"];
+        post: operations["confirmar_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -603,7 +603,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["instalar"];
+        get: operations["instalar_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -686,6 +686,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["receber"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete: operations["desconectar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/google/conexoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/google/instalar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instalar"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1609,6 +1657,10 @@ export interface components {
             /** Format: int32 */
             minutos?: number;
         };
+        ConfirmarConexaoGoogleRequest: {
+            code: string;
+            state: string;
+        };
         ConfirmarInstalacaoGithubRequest: {
             /** Format: int64 */
             installationId: number;
@@ -1805,6 +1857,7 @@ export interface components {
             geradoEm: string;
             githubInstalacao: components["schemas"]["GithubInstalacaoExport"] | null;
             githubSugestoes: components["schemas"]["GithubSugestaoExport"][];
+            googleCalendar: components["schemas"]["GoogleCalendarExport"] | null;
             habitoMetricaDias: components["schemas"]["HabitoMetricaDiaExport"][];
             habitos: components["schemas"]["HabitoExport"][];
             itensDecidir: components["schemas"]["ItemDecidirExport"][];
@@ -1868,6 +1921,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             url: string;
+        };
+        GoogleCalendarExport: {
+            /** Format: date-time */
+            conectadoEm: string;
+            /** @enum {string} */
+            situacao: "ATIVA" | "REVOGADA";
         };
         HabitoDoDiaResponse: {
             cumprido: boolean;
@@ -2460,6 +2519,14 @@ export interface components {
             conta: null | string;
             disponivel: boolean;
         };
+        StatusIntegracaoGoogleResponse: {
+            conectado: boolean;
+            /** Format: date-time */
+            conectadoEm: null | string;
+            disponivel: boolean;
+            /** @enum {null|string} */
+            situacao: "ATIVA" | "REVOGADA" | null;
+        };
         TagExport: {
             cor: string;
             /** Format: date-time */
@@ -2581,6 +2648,9 @@ export interface components {
             /** @enum {string} */
             status: "ATRASADA" | "CANCELADA" | "EM_PROGRESSO" | "FINALIZADA" | "PENDENTE";
             titulo: string;
+        };
+        UrlConsentimentoGoogleResponse: {
+            url: string;
         };
         UrlInstalacaoGithubResponse: {
             url: string;
@@ -3746,7 +3816,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3766,7 +3836,7 @@ export interface operations {
             };
         };
     };
-    desconectar: {
+    desconectar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3784,7 +3854,7 @@ export interface operations {
             };
         };
     };
-    confirmar: {
+    confirmar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3808,7 +3878,7 @@ export interface operations {
             };
         };
     };
-    instalar: {
+    instalar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3939,6 +4009,88 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoGoogleResponse"];
+                };
+            };
+        };
+    };
+    desconectar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarConexaoGoogleRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoGoogleResponse"];
+                };
+            };
+        };
+    };
+    instalar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UrlConsentimentoGoogleResponse"];
+                };
             };
         };
     };

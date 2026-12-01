@@ -209,6 +209,11 @@ jobs:
           APP_GITHUB_APP_SLUG: ${{ secrets.APP_GITHUB_APP_SLUG }}
           APP_GITHUB_PRIVATE_KEY: ${{ secrets.APP_GITHUB_PRIVATE_KEY }}
           APP_GITHUB_WEBHOOK_SECRET: ${{ secrets.APP_GITHUB_WEBHOOK_SECRET }}
+          # Google Calendar (opcional): vazio deixa a integração indisponível.
+          APP_GOOGLE_CLIENT_ID: ${{ secrets.APP_GOOGLE_CLIENT_ID }}
+          APP_GOOGLE_CLIENT_SECRET: ${{ secrets.APP_GOOGLE_CLIENT_SECRET }}
+          APP_GOOGLE_REDIRECT_URI: ${{ secrets.APP_GOOGLE_REDIRECT_URI }}
+          APP_GOOGLE_TOKEN_ENCRYPTION_KEY: ${{ secrets.APP_GOOGLE_TOKEN_ENCRYPTION_KEY }}
         run: |
           set -Eeuo pipefail
           set +x
@@ -232,7 +237,8 @@ jobs:
             *[!A-Za-z0-9_]*) echo "POSTGRES_USER aceita apenas letras, números e underscore" >&2; exit 1 ;;
           esac
           for VALUE in "$PUBLIC_APP_URL" "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$APP_SECURITY_JWT_SECRET" \
-              "$APP_GITHUB_APP_ID" "$APP_GITHUB_APP_SLUG" "$APP_GITHUB_PRIVATE_KEY" "$APP_GITHUB_WEBHOOK_SECRET"; do
+              "$APP_GITHUB_APP_ID" "$APP_GITHUB_APP_SLUG" "$APP_GITHUB_PRIVATE_KEY" "$APP_GITHUB_WEBHOOK_SECRET" \
+              "$APP_GOOGLE_CLIENT_ID" "$APP_GOOGLE_CLIENT_SECRET" "$APP_GOOGLE_REDIRECT_URI" "$APP_GOOGLE_TOKEN_ENCRYPTION_KEY"; do
             case "$VALUE" in
               *$'\n'*) echo "Variáveis de produção não podem conter quebra de linha" >&2; exit 1 ;;
             esac
@@ -254,6 +260,10 @@ jobs:
             printf 'export APP_GITHUB_APP_SLUG=%q\n' "$APP_GITHUB_APP_SLUG"
             printf 'export APP_GITHUB_PRIVATE_KEY=%q\n' "$APP_GITHUB_PRIVATE_KEY"
             printf 'export APP_GITHUB_WEBHOOK_SECRET=%q\n' "$APP_GITHUB_WEBHOOK_SECRET"
+            printf 'export APP_GOOGLE_CLIENT_ID=%q\n' "$APP_GOOGLE_CLIENT_ID"
+            printf 'export APP_GOOGLE_CLIENT_SECRET=%q\n' "$APP_GOOGLE_CLIENT_SECRET"
+            printf 'export APP_GOOGLE_REDIRECT_URI=%q\n' "$APP_GOOGLE_REDIRECT_URI"
+            printf 'export APP_GOOGLE_TOKEN_ENCRYPTION_KEY=%q\n' "$APP_GOOGLE_TOKEN_ENCRYPTION_KEY"
             cat <<'REMOTE_SCRIPT'
             set -Eeuo pipefail
             set +x

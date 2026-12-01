@@ -20,6 +20,10 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
 
     Optional<Tarefa> findByIdAndUsuarioId(UUID id, UUID usuarioId);
 
+    /** Tarefas candidatas a evento no Google Calendar: ativas, com prazo e nos status informados. */
+    List<Tarefa> findByUsuarioIdAndDeletedAtIsNullAndPrazoIsNotNullAndStatusIn(
+            UUID usuarioId, Collection<StatusTarefa> status);
+
     boolean existsByParentIdAndDeletedAtIsNull(UUID parentId);
 
     List<Tarefa> findByParentIdAndDeletedAtIsNull(UUID parentId);

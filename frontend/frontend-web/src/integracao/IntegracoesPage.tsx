@@ -4,13 +4,16 @@ import { Link, useLocation } from 'react-router-dom'
 import { InlineAlert } from '../feedback/InlineAlert'
 import { PageHeader } from '../layout/PageHeader'
 import { GithubIntegracaoCard } from './GithubIntegracaoCard'
+import { GoogleIntegracaoCard } from './GoogleIntegracaoCard'
 
-type EstadoNavegacao = { conectado?: boolean } | null
+type EstadoNavegacao = { conectado?: boolean; googleConectado?: boolean } | null
 
 /** /perfil/integracoes: um card por serviço externo. */
 export function IntegracoesPage() {
   const location = useLocation()
-  const conectado = (location.state as EstadoNavegacao)?.conectado === true
+  const estado = location.state as EstadoNavegacao
+  const conectado = estado?.conectado === true
+  const googleConectado = estado?.googleConectado === true
 
   return (
     <main className="integracoes-page">
@@ -25,8 +28,10 @@ export function IntegracoesPage() {
         }
       />
       {conectado ? <InlineAlert tone="success">GitHub conectado.</InlineAlert> : null}
+      {googleConectado ? <InlineAlert tone="success">Google Calendar conectado.</InlineAlert> : null}
       <div className="integracoes-lista">
         <GithubIntegracaoCard />
+        <GoogleIntegracaoCard />
       </div>
     </main>
   )
