@@ -21,11 +21,16 @@ import com.controlerotina.habito.dto.CriarHabitoRequest;
 import com.controlerotina.habito.dto.HabitoResponse;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.entity.StatusHabito;
+import com.controlerotina.habito.entity.TipoHabito;
 import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.habito.repository.HabitoSpecs;
 import com.controlerotina.objetivo.dto.ObjetivoResumoResponse;
 import com.controlerotina.objetivo.service.ObjetivoVinculoService;
+import com.controlerotina.shared.exception.CamposIncompativeisHabitoException;
 import com.controlerotina.shared.exception.HabitoJaAtivoException;
+import com.controlerotina.shared.exception.MetaDiariaInvalidaException;
+import com.controlerotina.shared.exception.TipoHabitoImutavelException;
+import com.controlerotina.shared.exception.UnidadeHabitoInvalidaException;
 import com.controlerotina.shared.exception.HabitoJaPausadoException;
 import com.controlerotina.shared.exception.HabitoNaoEncontradoException;
 import com.controlerotina.shared.exception.ReordenacaoInvalidaException;
@@ -35,6 +40,8 @@ import com.controlerotina.tag.service.TagVinculoService;
 
 @Service
 public class HabitoService {
+
+    private static final int UNIDADE_MAXIMA = 30;
 
     private final HabitoRepository habitoRepository;
     private final HabitoStreakService habitoStreakService;
@@ -59,20 +66,50 @@ public class HabitoService {
     @Transactional
     public HabitoResponse criar(UUID usuarioId, CriarHabitoRequest request) {
         Instant agora = clock.instant();
-        Habito habito = new Habito(
-                UUID.randomUUID(),
-                usuarioId,
-                request.titulo(),
-                request.descricao(),
-                request.duracaoMinutos(),
-                request.diasSemana(),
-                request.horarioPreferencial(),
-                StatusHabito.ATIVO,
-                0,
-                0,
-                agora,
-                agora
-        );
+        TipoHabito tipo = request.tipo() == null ? TipoHabito.TEMPO : request.tipo();
+        Habito habito;
+        if (tipo == TipoHabito.METRICA) {
+            if (request.duracaoMinutos() != null) {
+                throw new CamposIncompativeisHabitoException(
+                        "Hábito por quantidade não aceita duracaoMinutos.");
+            }
+            String unidade = validarUnidade(request.unidade());
+            int meta = validarMeta(request.metaDiaria());
+            habito = Habito.metrica(
+                    UUID.randomUUID(),
+                    usuarioId,
+                    request.titulo(),
+                    request.descricao(),
+                    unidade,
+                    meta,
+                    request.diasSemana(),
+                    request.horarioPreferencial(),
+                    agora,
+                    agora
+            );
+        } else {
+            if (request.unidade() != null || request.metaDiaria() != null) {
+                throw new CamposIncompativeisHabitoException(
+                        "Hábito por tempo não aceita unidade nem metaDiaria.");
+            }
+            if (request.duracaoMinutos() == null) {
+                throw new CamposIncompativeisHabitoException("Hábito por tempo exige duracaoMinutos.");
+            }
+            habito = new Habito(
+                    UUID.randomUUID(),
+                    usuarioId,
+                    request.titulo(),
+                    request.descricao(),
+                    request.duracaoMinutos(),
+                    request.diasSemana(),
+                    request.horarioPreferencial(),
+                    StatusHabito.ATIVO,
+                    0,
+                    0,
+                    agora,
+                    agora
+            );
+        }
         habito.definirOrdem(habitoRepository.findMaxOrdemAtivos(usuarioId) + 1, agora);
         Habito salvo = habitoRepository.save(habito);
         habitoRepository.flush();
@@ -159,6 +196,7 @@ public class HabitoService {
     @Transactional
     public HabitoResponse atualizar(UUID usuarioId, UUID id, AtualizarHabitoRequest request) {
         Habito habito = buscarDoUsuario(usuarioId, id);
+        validarAtualizacaoPorTipo(habito, request);
         habito.atualizar(
                 request.titulo(),
                 request.descricao(),
@@ -168,6 +206,13 @@ public class HabitoService {
                 request.horarioPreferencialPresente() && request.horarioPreferencial() == null,
                 clock.instant()
         );
+        if (habito.isMetrica()) {
+            habito.atualizarMetrica(
+                    request.unidade() == null ? null : validarUnidade(request.unidade()),
+                    request.metaDiaria() == null ? null : validarMeta(request.metaDiaria()),
+                    clock.instant()
+            );
+        }
         List<TagResumoResponse> tags = request.tagIdsPresente()
                 ? tagVinculoService.substituirTagsHabito(usuarioId, habito.getId(), request.tagIds())
                 : tagVinculoService.listarTagsHabito(habito.getId());
@@ -251,6 +296,40 @@ public class HabitoService {
             reordenados.get(i).definirOrdem(i, agora);
         }
         habitoRepository.saveAll(reordenados);
+    }
+
+    private static void validarAtualizacaoPorTipo(Habito habito, AtualizarHabitoRequest request) {
+        if (request.tipo() != null && request.tipo() != habito.getTipo()) {
+            throw new TipoHabitoImutavelException();
+        }
+        if (habito.isMetrica() && request.duracaoMinutos() != null) {
+            throw new CamposIncompativeisHabitoException("Hábito por quantidade não aceita duracaoMinutos.");
+        }
+        if (!habito.isMetrica() && (request.unidade() != null || request.metaDiaria() != null)) {
+            throw new CamposIncompativeisHabitoException("Hábito por tempo não aceita unidade nem metaDiaria.");
+        }
+        if (habito.isMetrica()) {
+            if (request.unidade() != null) {
+                validarUnidade(request.unidade());
+            }
+            if (request.metaDiaria() != null) {
+                validarMeta(request.metaDiaria());
+            }
+        }
+    }
+
+    private static String validarUnidade(String unidade) {
+        if (unidade == null || unidade.isBlank() || unidade.trim().length() > UNIDADE_MAXIMA) {
+            throw new UnidadeHabitoInvalidaException();
+        }
+        return unidade.trim();
+    }
+
+    private static int validarMeta(Integer meta) {
+        if (meta == null || meta < 1 || meta > MetaDiariaInvalidaException.META_MAXIMA) {
+            throw new MetaDiariaInvalidaException();
+        }
+        return meta;
     }
 
     private Habito buscarNaoDeletado(UUID usuarioId, UUID id) {

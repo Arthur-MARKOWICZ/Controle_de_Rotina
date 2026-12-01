@@ -9,6 +9,8 @@ public final class XpMotor {
 
     private static final double FRACAO_CREDITO_CHEIO = 0.8;
 
+    public static final int XP_CHEIO_METRICA = 10;
+
     private XpMotor() {
     }
 
@@ -61,6 +63,19 @@ public final class XpMotor {
 
     public static int bonusTarefa(int somaMinutosEfetivos, Prioridade prioridade) {
         return (int) Math.round(somaMinutosEfetivos * peso(prioridade) * 0.1);
+    }
+
+    /**
+     * XP do dia de um hábito de métrica: proporcional ao valor até a meta, mínimo 1 com valor &gt; 0,
+     * teto {@link #XP_CHEIO_METRICA}. Meia unidade arredonda para cima.
+     */
+    public static int xpMetricaDia(int valor, int meta) {
+        if (valor <= 0 || meta <= 0) {
+            return 0;
+        }
+        long limitado = Math.min(valor, meta);
+        int xp = (int) ((XP_CHEIO_METRICA * limitado * 2 + meta) / (2L * meta));
+        return Math.max(1, xp);
     }
 
     public static int xpParaSubir(int nivel) {

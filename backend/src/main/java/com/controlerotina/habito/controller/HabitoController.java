@@ -32,11 +32,16 @@ import com.controlerotina.habito.dto.ConcluirHabitoDiretoRequest;
 import com.controlerotina.habito.dto.CriarHabitoRequest;
 import com.controlerotina.habito.dto.HabitoDoDiaResponse;
 import com.controlerotina.habito.dto.HabitoHistoricoDiaResponse;
+import com.controlerotina.habito.dto.DefinirValorMetricaRequest;
+import com.controlerotina.habito.dto.HabitoMetricaHistoricoDiaResponse;
 import com.controlerotina.habito.dto.HabitoResponse;
+import com.controlerotina.habito.dto.LancarMetricaRequest;
+import com.controlerotina.habito.dto.MetricaDiaResponse;
 import com.controlerotina.habito.entity.StatusHabito;
 import com.controlerotina.habito.service.HabitoDoDiaService;
 import com.controlerotina.habito.service.HabitoExecucaoAvulsaService;
 import com.controlerotina.habito.service.HabitoHistoricoService;
+import com.controlerotina.habito.service.HabitoMetricaService;
 import com.controlerotina.habito.service.HabitoService;
 import com.controlerotina.xp.dto.XpConclusaoResponse;
 
@@ -53,17 +58,20 @@ public class HabitoController {
     private final HabitoDoDiaService habitoDoDiaService;
     private final HabitoExecucaoAvulsaService habitoExecucaoAvulsaService;
     private final HabitoHistoricoService habitoHistoricoService;
+    private final HabitoMetricaService habitoMetricaService;
 
     public HabitoController(
             HabitoService habitoService,
             HabitoDoDiaService habitoDoDiaService,
             HabitoExecucaoAvulsaService habitoExecucaoAvulsaService,
-            HabitoHistoricoService habitoHistoricoService
+            HabitoHistoricoService habitoHistoricoService,
+            HabitoMetricaService habitoMetricaService
     ) {
         this.habitoService = habitoService;
         this.habitoDoDiaService = habitoDoDiaService;
         this.habitoExecucaoAvulsaService = habitoExecucaoAvulsaService;
         this.habitoHistoricoService = habitoHistoricoService;
+        this.habitoMetricaService = habitoMetricaService;
     }
 
     @PostMapping
@@ -133,6 +141,34 @@ public class HabitoController {
             @RequestParam(required = false) LocalDate dataAte
     ) {
         return habitoHistoricoService.listar(usuarioId, id, dataDe, dataAte);
+    }
+
+    @PostMapping("/{id}/metrica/lancamentos")
+    public MetricaDiaResponse lancarMetrica(
+            @AuthenticationPrincipal UUID usuarioId,
+            @PathVariable UUID id,
+            @Valid @RequestBody LancarMetricaRequest request
+    ) {
+        return habitoMetricaService.lancar(usuarioId, id, request.delta());
+    }
+
+    @PutMapping("/{id}/metrica/dia")
+    public MetricaDiaResponse definirValorMetrica(
+            @AuthenticationPrincipal UUID usuarioId,
+            @PathVariable UUID id,
+            @Valid @RequestBody DefinirValorMetricaRequest request
+    ) {
+        return habitoMetricaService.definirValor(usuarioId, id, request.valor());
+    }
+
+    @GetMapping("/{id}/metrica/historico")
+    public List<HabitoMetricaHistoricoDiaResponse> historicoMetrica(
+            @AuthenticationPrincipal UUID usuarioId,
+            @PathVariable UUID id,
+            @RequestParam(required = false) LocalDate dataDe,
+            @RequestParam(required = false) LocalDate dataAte
+    ) {
+        return habitoMetricaService.historico(usuarioId, id, dataDe, dataAte);
     }
 
     @GetMapping("/{id}")

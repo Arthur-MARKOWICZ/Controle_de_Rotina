@@ -3,7 +3,7 @@ import type { ObjetivoResumo } from '../objetivo/api/objetivoApi'
 import { ObjetivoPicker } from '../objetivo/ObjetivoPicker'
 import type { TagResumo } from '../tag/api/tagApi'
 import { TagPicker } from '../tag/TagPicker'
-import { DIAS_SEMANA_ORDEM, type HabitoFormValues } from './validation/habitoForm'
+import { DIAS_SEMANA_ORDEM, UNIDADE_MAXIMO, type HabitoFormValues } from './validation/habitoForm'
 
 type Props = {
   values: HabitoFormValues
@@ -15,6 +15,8 @@ type Props = {
   objetivoIds: string[]
   objetivosSelecionados?: ObjetivoResumo[]
   onObjetivosChange: (objetivoIds: string[], objetivos: ObjetivoResumo[]) => void
+  /** Editando: o tipo é fixo (o servidor não aceita troca). */
+  tipoFixo?: boolean
 }
 
 function alternarDia(dias: DiaSemana[], dia: DiaSemana): DiaSemana[] {
@@ -31,6 +33,7 @@ export function HabitoCampos({
   objetivoIds,
   objetivosSelecionados,
   onObjetivosChange,
+  tipoFixo = false,
 }: Props) {
   return (
     <>
@@ -73,6 +76,73 @@ export function HabitoCampos({
         />
       </div>
 
+      {tipoFixo ? (
+        <p className="field-hint" id="habito-tipo-fixo">
+          Tipo: {values.tipo === 'METRICA' ? 'Por quantidade' : 'Por tempo'} (não pode ser alterado)
+        </p>
+      ) : (
+        <fieldset className="field habito-tipo" disabled={desabilitado}>
+          <legend>Como medir</legend>
+          <div className="habito-tipo__opcoes" role="radiogroup" aria-label="Como medir">
+            {(
+              [
+                { id: 'TEMPO', label: 'Por tempo' },
+                { id: 'METRICA', label: 'Por quantidade' },
+              ] as const
+            ).map((opcao) => (
+              <label key={opcao.id} className="habito-tipo__opcao">
+                <input
+                  type="radio"
+                  name="tipo"
+                  value={opcao.id}
+                  checked={values.tipo === opcao.id}
+                  onChange={() => onChange({ ...values, tipo: opcao.id })}
+                />
+                <span>{opcao.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {values.tipo === 'METRICA' ? (
+        <>
+          <div className="field">
+            <label htmlFor="habito-unidade">Unidade</label>
+            <input
+              id="habito-unidade"
+              name="unidade"
+              type="text"
+              maxLength={UNIDADE_MAXIMO}
+              placeholder="páginas, flexões, copos…"
+              value={values.unidade}
+              disabled={desabilitado}
+              onChange={(e) => onChange({ ...values, unidade: e.target.value })}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="habito-meta">Meta diária</label>
+            <input
+              id="habito-meta"
+              name="metaDiaria"
+              type="number"
+              min={1}
+              max={100000}
+              step={1}
+              value={values.metaDiaria}
+              disabled={desabilitado}
+              onChange={(e) => {
+                const raw = e.target.value
+                onChange({ ...values, metaDiaria: raw === '' ? '' : Number(raw) })
+              }}
+              required
+            />
+            <p className="field-hint">Quanto fechar o dia: de 1 a 100000.</p>
+          </div>
+        </>
+      ) : (
+        <>
       <div className="field">
         <label htmlFor="habito-duracao">Duração (minutos)</label>
         <input
@@ -94,6 +164,8 @@ export function HabitoCampos({
         />
         <p className="field-hint">Múltiplos de 15, no mínimo 15.</p>
       </div>
+        </>
+      )}
 
       <fieldset className="field habito-dias" disabled={desabilitado}>
         <legend>Dias da semana</legend>

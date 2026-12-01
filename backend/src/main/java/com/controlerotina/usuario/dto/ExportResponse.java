@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.habito.entity.StatusHabito;
+import com.controlerotina.habito.entity.TipoHabito;
 import com.controlerotina.objetivo.entity.StatusObjetivo;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
 import com.controlerotina.planner.dto.ItemNaoAlocadoResponse;
@@ -36,6 +37,7 @@ public record ExportResponse(
         List<TagExport> tags,
         List<VinculoTagExport> vinculosTag,
         List<HabitoExport> habitos,
+        List<HabitoMetricaDiaExport> habitoMetricaDias,
         List<ItemDecidirExport> itensDecidir,
         List<PendenciaExport> pendencias,
         List<ObjetivoExport> objetivos,
@@ -123,7 +125,10 @@ public record ExportResponse(
             UUID id,
             String titulo,
             @Nullable String descricao,
-            int duracaoMinutos,
+            TipoHabito tipo,
+            @Nullable Integer duracaoMinutos,
+            @Nullable String unidade,
+            @Nullable Integer metaDiaria,
             Set<DiaSemana> diasSemana,
             @Nullable LocalTime horarioPreferencial,
             StatusHabito status,
@@ -133,6 +138,18 @@ public record ExportResponse(
             Instant createdAt,
             Instant updatedAt,
             @Nullable Instant deletedAt
+    ) {
+    }
+
+    public record HabitoMetricaDiaExport(
+            UUID id,
+            UUID habitoId,
+            LocalDate data,
+            int valor,
+            int metaDia,
+            int xp,
+            Instant createdAt,
+            Instant updatedAt
     ) {
     }
 

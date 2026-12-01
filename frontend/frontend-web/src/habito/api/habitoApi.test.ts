@@ -5,6 +5,10 @@ import * as apiClient from '../../auth/session/apiClient'
 import {
   atualizarHabito,
   buscarHistoricoHabito,
+  buscarHistoricoMetrica,
+  definirValorMetrica,
+  lancarMetrica,
+  type MetricaDia,
   buscarHabito,
   concluirHabitoDireto,
   criarHabito,
@@ -353,5 +357,185 @@ describe('habitoApi — minutos no concluir direto e histórico', () => {
     await expect(buscarHistoricoHabito('h-1')).rejects.toMatchObject({
       message: expect.stringMatching(/SPA|HTML/i),
     })
+  })
+})
+
+describe('habitoApi — métrica', () => {
+  const metrica: MetricaDia = {
+    habitoId: 'h-1',
+    data: '2026-11-11',
+    valor: 17,
+    metaDia: 20,
+    estado: 'PARCIAL',
+    superou: false,
+    xpDoDia: 9,
+    xpAnterior: 6,
+    streakAtual: 2,
+    melhorStreak: 4,
+    progresso: { xpTotal: 100, nivel: 2, xpNoNivel: 10, xpParaProximoNivel: 90 },
+  }
+
+  beforeEach(() => {
+    vi.mocked(apiClient.apiFetch).mockReset()
+  })
+
+  it('lança POST /habitos/{id}/metrica/lancamentos com delta (2xx)', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes(metrica))
+
+    const resultado = await lancarMetrica('h-1', 5)
+
+    const [url, init] = vi.mocked(apiClient.apiFetch).mock.calls[0]
+    expect(url).toBe('/habitos/h-1/metrica/lancamentos')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({ delta: 5 })
+    expect(resultado.valor).toBe(17)
+  })
+
+  it('define o valor exato com PUT /habitos/{id}/metrica/dia (2xx)', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes({ ...metrica, valor: 25 }))
+
+    const resultado = await definirValorMetrica('h-1', 25)
+
+    const [url, init] = vi.mocked(apiClient.apiFetch).mock.calls[0]
+    expect(url).toBe('/habitos/h-1/metrica/dia')
+    expect(init?.method).toBe('PUT')
+    expect(JSON.parse(String(init?.body))).toEqual({ valor: 25 })
+    expect(resultado.valor).toBe(25)
+  })
+
+  it('propaga 400 com a mensagem do título ao lançar', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify({ title: 'Delta inválido', status: 400 }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    )
+
+    await expect(lancarMetrica('h-1', 0)).rejects.toMatchObject({
+      status: 400,
+      message: 'Delta inválido',
+    })
+  })
+
+  it('propaga 401 quando o refresh falhou', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      problemRes(401, 'Não autorizado', 'Não autenticado. Faça login novamente.'),
+    )
+
+    await expect(lancarMetrica('h-1', 1)).rejects.toMatchObject({ status: 401 })
+  })
+
+  it('propaga 404 de hábito de outro usuário ao definir valor', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify({ title: 'Hábito não encontrado', status: 404 }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    )
+
+    await expect(definirValorMetrica('h-x', 3)).rejects.toMatchObject({
+      status: 404,
+      message: 'Hábito não encontrado',
+    })
+  })
+
+  it('propaga 409 quando o hábito não é de métrica', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify({ title: 'Hábito não é de métrica', status: 409 }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    )
+
+    await expect(lancarMetrica('h-1', 1)).rejects.toMatchObject({
+      status: 409,
+      message: 'Hábito não é de métrica',
+    })
+  })
+
+  it('usa a mensagem padrão em 500 sem detalhe', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes({}, 500))
+
+    await expect(lancarMetrica('h-1', 1)).rejects.toMatchObject({
+      status: 500,
+      message: 'Não foi possível registrar o lançamento.',
+    })
+  })
+
+  it('propaga falha de rede/timeout sem engolir o erro', async () => {
+    vi.mocked(apiClient.apiFetch).mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await expect(definirValorMetrica('h-1', 3)).rejects.toThrow('Failed to fetch')
+  })
+
+  it('explica HTML do proxy na resposta do lançamento', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response('<!doctype html><html></html>', { status: 200 }),
+    )
+
+    await expect(lancarMetrica('h-1', 1)).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('rejeita JSON inválido na resposta', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(new Response('{nao-json', { status: 200 }))
+
+    await expect(definirValorMetrica('h-1', 1)).rejects.toMatchObject({
+      message: 'Resposta inválida da API (não é JSON).',
+    })
+  })
+
+  it('busca o histórico de métrica com e sem período (2xx)', async () => {
+    const dia = { data: '2026-11-10', valor: 25, metaDia: 20, estado: 'COMPLETO', superou: true, xp: 10 }
+    vi.mocked(apiClient.apiFetch).mockImplementation(async () => jsonRes([dia]))
+
+    expect(await buscarHistoricoMetrica('h-1')).toEqual([dia])
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[0][0]).toBe('/habitos/h-1/metrica/historico')
+
+    await buscarHistoricoMetrica('h-1', '2026-10-01', '2026-11-11')
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[1][0]).toBe(
+      '/habitos/h-1/metrica/historico?dataDe=2026-10-01&dataAte=2026-11-11',
+    )
+  })
+
+  it('propaga 400 de intervalo inválido e 404 no histórico de métrica', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+      problemRes(400, 'Intervalo inválido', 'dataAte deve ser maior ou igual a dataDe.'),
+    )
+    await expect(buscarHistoricoMetrica('h-1', '2026-11-11', '2026-11-01')).rejects.toMatchObject({
+      status: 400,
+      message: 'dataAte deve ser maior ou igual a dataDe.',
+    })
+
+    vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ title: 'Hábito não encontrado', status: 404 }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    )
+    await expect(buscarHistoricoMetrica('h-x')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('explica HTML do proxy no histórico de métrica', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response('<!doctype html><html></html>', { status: 200 }),
+    )
+
+    await expect(buscarHistoricoMetrica('h-1')).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('envia tipo, unidade e meta na criação sem duracaoMinutos', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes({ ...habito, tipo: 'METRICA' }, 201))
+
+    await criarHabito({
+      titulo: 'Ler',
+      diasSemana: ['SEGUNDA'],
+      tipo: 'METRICA',
+      unidade: 'páginas',
+      metaDiaria: 20,
+    })
+
+    const body = JSON.parse(String(vi.mocked(apiClient.apiFetch).mock.calls[0][1]?.body))
+    expect(body).toMatchObject({ tipo: 'METRICA', unidade: 'páginas', metaDiaria: 20 })
+    expect(body).not.toHaveProperty('duracaoMinutos')
   })
 })

@@ -163,8 +163,9 @@ public class PlannerGeracaoService {
             }
         }
 
+        // Hábito por quantidade (METRICA) não tem duração: fica fora do plano e da capacidade.
         List<Habito> habitosAtivos = habitoRepository.findByUsuarioIdAndStatusAndDeletedAtIsNull(
-                usuarioId, StatusHabito.ATIVO);
+                usuarioId, StatusHabito.ATIVO).stream().filter(h -> !h.isMetrica()).toList();
 
         LocalDate fim = MotorAlocacao.fimJanela(inicio, elegiveis);
         List<CapacidadeResolvidaResponse> capacidades = capacidadeResolvidaService

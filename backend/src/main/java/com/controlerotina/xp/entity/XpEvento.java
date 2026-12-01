@@ -59,6 +59,14 @@ public class XpEvento {
         this.createdAt = createdAt;
     }
 
+    /** Só o evento {@code HABITO_METRICA_DIA} é atualizável; os demais são imutáveis. */
+    public void atualizarQuantidade(int quantidade) {
+        if (tipo != TipoXpEvento.HABITO_METRICA_DIA) {
+            throw new IllegalStateException("Evento de XP " + tipo + " é imutável.");
+        }
+        this.quantidade = quantidade;
+    }
+
     public UUID getId() {
         return id;
     }

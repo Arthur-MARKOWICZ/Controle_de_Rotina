@@ -18,6 +18,7 @@ import {
 } from './api/habitoApi'
 import { HabitoCampos } from './HabitoCampos'
 import { HabitoHistoricoSecao } from './HabitoHistoricoSecao'
+import { HabitoMetricaHistoricoSecao } from './HabitoMetricaHistoricoSecao'
 import {
   HABITO_FORM_VAZIO,
   primeiroErroHabito,
@@ -40,9 +41,12 @@ const FORM_ID = 'habito-drawer-form'
 
 function valoresDoHabito(habito: HabitoResponse): HabitoFormValues {
   return {
+    tipo: habito.tipo ?? 'TEMPO',
+    unidade: habito.unidade ?? '',
+    metaDiaria: habito.metaDiaria ?? '',
     titulo: habito.titulo,
     descricao: habito.descricao ?? '',
-    duracaoMinutos: habito.duracaoMinutos,
+    duracaoMinutos: habito.duracaoMinutos ?? '',
     diasSemana: [...habito.diasSemana],
     horarioPreferencial: habito.horarioPreferencial
       ? habito.horarioPreferencial.slice(0, 5)
@@ -180,20 +184,25 @@ export function HabitoDrawer() {
 
     const descricao = values.descricao.trim()
     const horario = values.horarioPreferencial.trim() || null
-    const body = {
+    const metrica = values.tipo === 'METRICA'
+    const base = {
       titulo: values.titulo.trim(),
       descricao: descricao || null,
-      duracaoMinutos: values.duracaoMinutos as number,
       diasSemana: values.diasSemana,
       horarioPreferencial: horario,
       tagIds,
       objetivoIds,
     }
+    const campos = metrica
+      ? { unidade: values.unidade.trim(), metaDiaria: values.metaDiaria as number }
+      : { duracaoMinutos: values.duracaoMinutos as number }
+    const bodyCriar = { ...base, tipo: values.tipo, ...campos }
+    const bodyAtualizar = { ...base, ...campos }
 
     setEnviando(true)
     try {
       if (modo === 'criar') {
-        const criado = await criarHabito(body)
+        const criado = await criarHabito(bodyCriar)
         toast.success('Hábito criado')
         aoCriar(criado)
         navigate(`/habitos/${criado.id}`, { replace: true, state: { daLista: true } })
@@ -202,7 +211,7 @@ export function HabitoDrawer() {
       if (!id) {
         return
       }
-      const atualizado = await atualizarHabito(id, body)
+      const atualizado = await atualizarHabito(id, bodyAtualizar)
       toast.success('Hábito atualizado')
       aoAtualizar(atualizado)
       const form = valoresDoHabito(atualizado)
@@ -337,6 +346,7 @@ export function HabitoDrawer() {
               values={values}
               onChange={setValues}
               desabilitado={deletada}
+              tipoFixo={modo === 'editar'}
               tagIds={tagIds}
               tagsSelecionadas={tagsSelecionadas}
               onTagsChange={(ids, tags) => {
@@ -369,7 +379,13 @@ export function HabitoDrawer() {
             ) : null}
           </form>
         ) : null}
-        {modo === 'editar' && id ? <HabitoHistoricoSecao habitoId={id} /> : null}
+        {modo === 'editar' && id ? (
+          values.tipo === 'METRICA' ? (
+            <HabitoMetricaHistoricoSecao habitoId={id} unidade={habito?.unidade} />
+          ) : (
+            <HabitoHistoricoSecao habitoId={id} />
+          )
+        ) : null}
       </Drawer>
       {confirmDialog}
     </>

@@ -102,3 +102,53 @@ describe('fundação visual v2 (T3)', () => {
     expect(readAppCss()).not.toMatch(/Fraunces/)
   })
 })
+
+describe('conclusao.css (T1.3)', () => {
+  const conclusaoCss = readFileSync(join(stylesDir, 'conclusao.css'), 'utf8')
+
+  function semBlocoDeMedia(css: string, consulta: string): string {
+    const inicio = css.indexOf(`@media (${consulta})`)
+    if (inicio < 0) {
+      return css
+    }
+    let profundidade = 0
+    let fim = css.indexOf('{', inicio)
+    for (let i = fim; i < css.length; i += 1) {
+      if (css[i] === '{') profundidade += 1
+      if (css[i] === '}') profundidade -= 1
+      if (profundidade === 0) {
+        fim = i
+        break
+      }
+    }
+    return semBlocoDeMedia(css.slice(0, inicio) + css.slice(fim + 1), consulta)
+  }
+
+  it('só anima dentro de prefers-reduced-motion: no-preference', () => {
+    const fora = semBlocoDeMedia(
+      semBlocoDeMedia(conclusaoCss, 'prefers-reduced-motion: no-preference'),
+      'prefers-reduced-motion: reduce',
+    )
+    const declaracoes = fora.match(/\banimation(-name)?\s*:[^;]+;/g) ?? []
+    expect(declaracoes).toEqual([])
+    expect(conclusaoCss).toMatch(/@media \(prefers-reduced-motion: no-preference\)/)
+  })
+
+  it('zera a animação em prefers-reduced-motion: reduce', () => {
+    expect(conclusaoCss).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation:\s*none/)
+  })
+
+  it('usa só tokens de tema, sem cor fixa', () => {
+    expect(conclusaoCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    expect(conclusaoCss).not.toMatch(/\brgba?\(/)
+    expect(conclusaoCss).toMatch(/var\(--success\)/)
+    expect(conclusaoCss).toMatch(/var\(--warning\)/)
+    expect(conclusaoCss).toMatch(/var\(--warning-bg\)/)
+    expect(conclusaoCss).toMatch(/var\(--ease-out\)/)
+    expect(conclusaoCss).toMatch(/var\(--dur-slow\)/)
+  })
+
+  it('não usa !important', () => {
+    expect(conclusaoCss).not.toMatch(/!important/)
+  })
+})

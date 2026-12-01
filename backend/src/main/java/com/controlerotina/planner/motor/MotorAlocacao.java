@@ -206,6 +206,7 @@ public final class MotorAlocacao {
         return habitos.stream()
                 .filter(h -> h.getDeletedAt() == null)
                 .filter(h -> h.getStatus() == StatusHabito.ATIVO)
+                .filter(h -> !h.isMetrica())
                 .filter(h -> h.getDiasSemana().contains(weekday))
                 .toList();
     }

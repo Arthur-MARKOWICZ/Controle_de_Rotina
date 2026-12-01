@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { execucaoConcluida, simularMovimentoReduzido } from '../test/conclusaoFixtures'
 import { AuthProvider } from '../auth/session/AuthContext'
 import * as meApi from '../auth/api/meApi'
 import * as capacidadeOverrideApi from '../capacidade/api/capacidadeOverrideApi'
@@ -11,6 +12,7 @@ import * as capacidadeSemanalApi from '../capacidade/api/capacidadeSemanalApi'
 import { ApiError } from '../auth/api/authApi'
 import * as execucaoApi from '../execucao/api/execucaoApi'
 import type { ItemExecucaoResponse } from '../execucao/api/execucaoApi'
+import { definirDuracaoConclusaoPadrao } from '../conclusao/useConclusaoAnimada'
 import { SessaoAtivaProvider } from '../execucao/SessaoAtivaContext'
 import { ToastProvider } from '../feedback/ToastProvider'
 import * as habitoApi from '../habito/api/habitoApi'
@@ -1571,6 +1573,162 @@ describe('HomePage — plano do dia', () => {
 
       expect(await screen.findByText('Minutos informados inválidos')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /concluir direto meditar/i })).toBeInTheDocument()
+    })
+  })
+
+  describe('animação de conclusão (#111)', () => {
+    const itemHabito: ItemExecucaoResponse = {
+      ...itemExecucaoBase,
+      bloco: { id: 'b-h', duracaoMinutos: 20, ordem: 2 },
+      tarefaResumo: null,
+      habitoResumo: { id: 'h-1', titulo: 'Meditar', horarioPreferencial: null, streakAtual: 2 },
+    }
+
+    beforeEach(() => {
+      definirDuracaoConclusaoPadrao(250)
+      simularMovimentoReduzido(false)
+      vi.mocked(tarefaApi.concluirTarefaDireto).mockReset()
+      vi.mocked(habitoApi.concluirHabitoDireto).mockReset()
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...planoBase, status: 'APROVADO' })
+      vi.mocked(execucaoApi.listarExecucoes).mockResolvedValue({
+        planoAprovado: { id: 'p-1', data: '2026-10-20', versao: 1 },
+        itens: [itemExecucaoBase, itemHabito],
+      })
+    })
+    afterEach(() => {
+      definirDuracaoConclusaoPadrao(0)
+      vi.unstubAllGlobals()
+    })
+
+    it('concluir tarefa anima com "+25 XP" e só recarrega as execuções depois da animação', async () => {
+      vi.mocked(tarefaApi.concluirTarefaDireto).mockResolvedValue(execucaoConcluida(25))
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto estudar spring/i }))
+
+      await waitFor(() => expect(document.querySelector('li.conclusao--meta')).not.toBeNull())
+      expect(document.querySelector('.conclusao__xp')).toHaveTextContent('+25 XP')
+      expect(screen.getAllByText('+25 XP').length).toBeGreaterThan(1)
+      const chamadasAntes = vi.mocked(execucaoApi.listarExecucoes).mock.calls.length
+      await waitFor(() => expect(document.querySelector('li.conclusao')).toBeNull())
+      expect(vi.mocked(execucaoApi.listarExecucoes).mock.calls.length).toBeGreaterThan(chamadasAntes)
+    })
+
+    it('concluir o último bloco leva ao estado vazio só depois da animação', async () => {
+      vi.mocked(execucaoApi.listarExecucoes).mockResolvedValue({
+        planoAprovado: { id: 'p-1', data: '2026-10-20', versao: 1 },
+        itens: [itemExecucaoBase],
+      })
+      vi.mocked(tarefaApi.concluirTarefaDireto).mockImplementation(async () => {
+        vi.mocked(execucaoApi.listarExecucoes).mockResolvedValue({
+          planoAprovado: { id: 'p-1', data: '2026-10-20', versao: 1 },
+          itens: [],
+        })
+        return execucaoConcluida(25)
+      })
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto estudar spring/i }))
+
+      await waitFor(() => expect(document.querySelector('li.conclusao--meta')).not.toBeNull())
+      expect(screen.queryByText('Nenhum bloco neste plano.')).not.toBeInTheDocument()
+      expect(await screen.findByText('Nenhum bloco neste plano.')).toBeInTheDocument()
+    })
+
+    it('sem xp na resposta não mostra o chip "+N XP"', async () => {
+      vi.mocked(tarefaApi.concluirTarefaDireto).mockResolvedValue(execucaoConcluida(null))
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto estudar spring/i }))
+
+      await waitFor(() => expect(document.querySelector('li.conclusao--meta')).not.toBeNull())
+      expect(document.querySelector('.conclusao__xp')).toBeNull()
+    })
+
+    it('hábito com 12 de 20 min mostra "Parcial 12/20 min" em âmbar', async () => {
+      vi.mocked(habitoApi.concluirHabitoDireto).mockResolvedValue(execucaoConcluida(6))
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto meditar/i }))
+      await user.clear(screen.getByLabelText('Minutos dedicados'))
+      await user.type(screen.getByLabelText('Minutos dedicados'), '12')
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+
+      const selo = await screen.findByLabelText('Parcial 12/20 min')
+      expect(selo.closest('li')).toHaveClass('conclusao--parcial')
+    })
+
+    it('hábito com a meta inteira mostra "Meta batida"', async () => {
+      vi.mocked(habitoApi.concluirHabitoDireto).mockResolvedValue(execucaoConcluida(20))
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto meditar/i }))
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+
+      expect(await screen.findByLabelText('Meta batida')).toBeInTheDocument()
+    })
+
+    it('cancelar o diálogo de minutos não anima nem envia', async () => {
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto meditar/i }))
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+      expect(habitoApi.concluirHabitoDireto).not.toHaveBeenCalled()
+      expect(document.querySelector('.conclusao')).toBeNull()
+    })
+
+    it.each([
+      ['409', new ApiError(409, 'Tarefa já concluída')],
+      ['500', new ApiError(500, 'Erro interno do servidor')],
+      ['HTML do proxy', new ApiError(200, 'Resposta inválida da API (não é JSON).')],
+    ])('erro %s na tarefa mantém o bloco pendente, sem animação, com a mensagem', async (_nome, erro) => {
+      vi.mocked(tarefaApi.concluirTarefaDireto).mockRejectedValue(erro)
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto estudar spring/i }))
+
+      expect(await screen.findByText(erro.message)).toBeInTheDocument()
+      expect(document.querySelector('.conclusao')).toBeNull()
+      expect(screen.getByRole('button', { name: /concluir direto estudar spring/i })).not.toBeDisabled()
+    })
+
+    it('erro 500 no hábito mantém o bloco sem animação', async () => {
+      vi.mocked(habitoApi.concluirHabitoDireto).mockRejectedValue(new ApiError(500, 'Falha no hábito'))
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto meditar/i }))
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+
+      expect(await screen.findByText('Falha no hábito')).toBeInTheDocument()
+      expect(document.querySelector('.conclusao')).toBeNull()
+    })
+
+    it('com movimento reduzido a tarefa mostra o estado final sem classe de movimento e o toast é status', async () => {
+      simularMovimentoReduzido(true)
+      vi.mocked(tarefaApi.concluirTarefaDireto).mockResolvedValue(execucaoConcluida(25))
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto estudar spring/i }))
+
+      await waitFor(() => expect(document.querySelector('li.conclusao--reduzido')).not.toBeNull())
+      expect(document.querySelector('li.conclusao--movimento')).toBeNull()
+      expect(document.querySelector('.conclusao__xp')).toBeNull()
+      expect(screen.getAllByRole('status').some((el) => el.textContent?.includes('+25 XP'))).toBe(true)
+    })
+
+    it('com movimento reduzido o selo de parcial aparece de uma vez', async () => {
+      simularMovimentoReduzido(true)
+      vi.mocked(habitoApi.concluirHabitoDireto).mockResolvedValue(execucaoConcluida(6))
+      const user = userEvent.setup()
+      renderHome()
+      await user.click(await screen.findByRole('button', { name: /concluir direto meditar/i }))
+      await user.clear(screen.getByLabelText('Minutos dedicados'))
+      await user.type(screen.getByLabelText('Minutos dedicados'), '12')
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+
+      expect(await screen.findByLabelText('Parcial 12/20 min')).toBeInTheDocument()
+      expect(document.querySelector('li.conclusao--movimento')).toBeNull()
     })
   })
 })

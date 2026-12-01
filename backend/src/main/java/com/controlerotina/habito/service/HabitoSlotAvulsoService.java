@@ -20,6 +20,7 @@ import com.controlerotina.planner.entity.Plano;
 import com.controlerotina.planner.entity.StatusPlano;
 import com.controlerotina.planner.repository.BlocoPlanoRepository;
 import com.controlerotina.planner.repository.PlanoRepository;
+import com.controlerotina.shared.exception.HabitoMetricaSemTimerException;
 import com.controlerotina.shared.exception.HabitoNaoElegivelException;
 import com.controlerotina.shared.exception.HabitoNaoEncontradoException;
 
@@ -68,6 +69,9 @@ public class HabitoSlotAvulsoService {
                 .orElseThrow(HabitoNaoEncontradoException::new);
         if (habito.getDeletedAt() != null) {
             throw new HabitoNaoEncontradoException();
+        }
+        if (habito.isMetrica()) {
+            throw new HabitoMetricaSemTimerException();
         }
         if (habito.getStatus() != StatusHabito.ATIVO) {
             throw new HabitoNaoElegivelException(habitoId);

@@ -382,3 +382,125 @@
     text-align: right;
   }
 }
+
+/* Hábito por quantidade (card do dia) */
+.habito-metrica__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.habito-metrica__valor {
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.habito-metrica__valor:disabled {
+  border-style: solid;
+  border-color: transparent;
+  cursor: default;
+}
+
+.habito-metrica__valor:focus-visible,
+.habito-metrica__input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.habito-metrica__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.habito-metrica__input {
+  width: 6rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.habito-metrica__estado {
+  padding: 0.1rem var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.habito-metrica__estado--parcial {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.habito-metrica__estado--completo {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.habito-metrica__xp {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--xp);
+}
+
+.habito-metrica__barra {
+  height: 0.375rem;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.habito-metrica__barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+.habito-metrica--completo .habito-metrica__barra > span {
+  background: var(--success);
+}
+
+.habito-metrica--parcial .habito-metrica__barra > span {
+  background: var(--warning);
+}
+
+.habito-historico__resultado--superou {
+  color: var(--success);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .habito-metrica__barra > span {
+    transition: none;
+  }
+}
+
+.habito-tipo__opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.habito-tipo__opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}

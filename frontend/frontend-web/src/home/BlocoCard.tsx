@@ -36,6 +36,10 @@ type BlocoCardProps = {
   /** Rótulo da espera que bloqueia a tarefa deste bloco. */
   espera?: string | null
   acoes?: ReactNode
+  /** Classes da animação de conclusão (`classesConclusao`). */
+  classeConclusao?: string
+  /** Camadas visuais da conclusão (`ConclusaoEfeitos`). */
+  efeitosConclusao?: ReactNode
 }
 
 function Marcador({ ordem, status }: { ordem: number; status?: StatusExecucao }) {
@@ -92,6 +96,8 @@ export function BlocoCard({
   pendente = false,
   espera = null,
   acoes,
+  classeConclusao = '',
+  efeitosConclusao = null,
 }: BlocoCardProps) {
   const justificativa =
     mostrarJustificativa && origem === 'TAREFA' && prazo && prioridade
@@ -106,6 +112,7 @@ export function BlocoCard({
     statusExecucao === 'CONCLUIDO' ? 'plano-bloco--concluido' : null,
     statusExecucao === 'EM_ANDAMENTO' ? 'plano-bloco--andamento' : null,
     pendente ? 'plano-bloco--pendente' : null,
+    classeConclusao || null,
   ]
     .filter(Boolean)
     .join(' ')
@@ -116,6 +123,7 @@ export function BlocoCard({
       aria-busy={pendente || undefined}
       style={{ '--linha-cor': corDaLinha({ origem, projetoNome }) } as CSSProperties}
     >
+      {efeitosConclusao}
       <Marcador ordem={ordem} status={statusExecucao} />
       <div className="plano-bloco-corpo">
         <p className="plano-bloco-titulo">
