@@ -1,8 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import * as integracaoApi from '../integracao/integracaoGithubApi'
+import { SugestoesPendentesProvider } from '../integracao/SugestoesPendentesContext'
 import { ThemeProvider } from '../theme/ThemeProvider'
 import { MenuMais } from './MenuMais'
 
@@ -12,17 +14,29 @@ vi.mock('../auth/session/AuthContext', () => ({
   useAuth: () => ({ logout, isAuthenticated: true, loginWithToken: vi.fn() }),
 }))
 
+vi.mock('../integracao/integracaoGithubApi', () => ({
+  listarSugestoesGithub: vi.fn(),
+}))
+
 function renderMenu() {
   return render(
     <ThemeProvider>
-      <MemoryRouter>
-        <MenuMais />
-      </MemoryRouter>
+      <SugestoesPendentesProvider>
+        <MemoryRouter>
+          <MenuMais />
+        </MemoryRouter>
+      </SugestoesPendentesProvider>
     </ThemeProvider>,
   )
 }
 
 describe('MenuMais', () => {
+  beforeEach(() => {
+    logout.mockReset()
+    vi.mocked(integracaoApi.listarSugestoesGithub).mockReset()
+    vi.mocked(integracaoApi.listarSugestoesGithub).mockResolvedValue([])
+  })
+
   it('abre o sheet com destinos extras', async () => {
     const user = userEvent.setup()
     renderMenu()
@@ -55,7 +69,7 @@ describe('MenuMais', () => {
   })
 
   it('chama logout', async () => {
-    logout.mockReset().mockResolvedValue(undefined)
+    logout.mockResolvedValue(undefined)
     const user = userEvent.setup()
     renderMenu()
 
@@ -66,7 +80,6 @@ describe('MenuMais', () => {
   })
 
   it('não chama logout só por abrir', async () => {
-    logout.mockReset()
     const user = userEvent.setup()
     renderMenu()
 
@@ -76,12 +89,13 @@ describe('MenuMais', () => {
     expect(screen.getByRole('button', { name: /mais/i })).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('expõe os cinco destinos do sheet', async () => {
+  it('expõe destinos do sheet incluindo sugestões', async () => {
     const user = userEvent.setup()
     renderMenu()
 
     await user.click(screen.getByRole('button', { name: /mais/i }))
 
+    expect(screen.getByRole('link', { name: /sugestões/i })).toHaveAttribute('href', '/sugestoes')
     expect(screen.getByRole('link', { name: /capacidade/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /calendário/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /histórico/i })).toBeInTheDocument()
@@ -98,5 +112,47 @@ describe('MenuMais', () => {
     await user.click(screen.getByRole('dialog', { name: /mais opções/i }))
 
     expect(gatilho).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('mostra badge com N pendentes ao abrir Mais', async () => {
+    vi.mocked(integracaoApi.listarSugestoesGithub).mockResolvedValue([
+      { id: '1' },
+      { id: '2' },
+      { id: '3' },
+    ] as Awaited<ReturnType<typeof integracaoApi.listarSugestoesGithub>>)
+    const user = userEvent.setup()
+    renderMenu()
+
+    await user.click(screen.getByRole('button', { name: /mais/i }))
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('3 pendentes')).toHaveTextContent('3')
+    })
+    expect(integracaoApi.listarSugestoesGithub).toHaveBeenCalledWith()
+  })
+
+  it('não destaca badge quando não há pendentes', async () => {
+    vi.mocked(integracaoApi.listarSugestoesGithub).mockResolvedValue([])
+    const user = userEvent.setup()
+    renderMenu()
+
+    await user.click(screen.getByRole('button', { name: /mais/i }))
+
+    await waitFor(() => {
+      expect(integracaoApi.listarSugestoesGithub).toHaveBeenCalled()
+    })
+    expect(screen.queryByLabelText(/pendentes/i)).not.toBeInTheDocument()
+  })
+
+  it('navega para /sugestoes pelo item do sheet', async () => {
+    const user = userEvent.setup()
+    renderMenu()
+
+    await user.click(screen.getByRole('button', { name: /mais/i }))
+    const link = await screen.findByRole('link', { name: /sugestões/i })
+    expect(link).toHaveAttribute('href', '/sugestoes')
+    await user.click(link)
+
+    expect(screen.queryByRole('dialog', { name: /mais opções/i })).not.toBeInTheDocument()
   })
 })

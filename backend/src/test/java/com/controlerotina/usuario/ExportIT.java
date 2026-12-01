@@ -137,7 +137,7 @@ class ExportIT {
     }
 
     @Test
-    void deveExportarSugestoesGithubPendentesEDescartadas() {
+    void deveExportarSugestoesGithubComProjetoNomeAtual() {
         UUID pendente = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 1, 1001L, "PENDENTE");
         UUID descartada = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 2, 1002L, "DESCARTADA");
         UUID aceita = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 3, 1003L, "ACEITA");
@@ -151,9 +151,36 @@ class ExportIT {
         assertThat(item(body, "githubSugestoes", pendente))
                 .containsEntry("status", "PENDENTE")
                 .containsEntry("githubIssueId", 1001)
-                .containsEntry("githubRepo", "dono/app");
-        assertThat(item(body, "githubSugestoes", descartada)).containsEntry("status", "DESCARTADA");
-        assertThat(item(body, "githubSugestoes", aceita)).containsEntry("status", "ACEITA");
+                .containsEntry("githubRepo", "dono/app")
+                .containsEntry("projetoNome", "Projeto");
+        assertThat(item(body, "githubSugestoes", descartada))
+                .containsEntry("status", "DESCARTADA")
+                .containsEntry("projetoNome", "Projeto");
+        assertThat(item(body, "githubSugestoes", aceita))
+                .containsEntry("status", "ACEITA")
+                .containsEntry("projetoNome", "Projeto");
+    }
+
+    @Test
+    void variasSugestoesNoExportDevemCompartilharProjetoNomeEmBatch() {
+        UUID a = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 4, 1004L, "PENDENTE");
+        UUID b = inserirSugestao(usuarioId, idsA.get("projeto"), "dono/app", 5, 1005L, "PENDENTE");
+
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "githubSugestoes", a)).containsEntry("projetoNome", "Projeto");
+        assertThat(item(body, "githubSugestoes", b)).containsEntry("projetoNome", "Projeto");
+    }
+
+    @Test
+    void projetoInacessivelNoExportDeveUsarRotuloProjetoRemovido() {
+        UUID sugestaoId = inserirSugestao(usuarioId, idsB.get("projeto"), "outro/app", 8, 1008L, "PENDENTE");
+
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "githubSugestoes", sugestaoId))
+                .containsEntry("projetoId", idsB.get("projeto").toString())
+                .containsEntry("projetoNome", "(projeto removido)");
     }
 
     @Test

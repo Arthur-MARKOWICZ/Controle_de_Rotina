@@ -223,6 +223,15 @@
   height: var(--icon-md);
 }
 
+.sheet__item-rotulo {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet__badge {
+  margin-inline-start: auto;
+}
+
 .menu-conta__item:hover,
 .sheet__item:hover {
   background: var(--raised);

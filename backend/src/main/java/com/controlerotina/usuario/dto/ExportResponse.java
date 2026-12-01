@@ -64,6 +64,7 @@ public record ExportResponse(
     public record GithubSugestaoExport(
             UUID id,
             UUID projetoId,
+            String projetoNome,
             String githubRepo,
             int githubIssueNumero,
             long githubIssueId,

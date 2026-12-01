@@ -61,6 +61,9 @@ fun PerfilTela(deps: AppDependencias, modifier: Modifier) {
             OutlinedButton(onClick = { deps.navegacao.abrir(Destino.Lembretes) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Lembretes")
             }
+            OutlinedButton(onClick = { deps.navegacao.abrir(Destino.SugestoesGithub) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Sugestões do GitHub")
+            }
             OutlinedButton(
                 onClick = {
                     saindo = true

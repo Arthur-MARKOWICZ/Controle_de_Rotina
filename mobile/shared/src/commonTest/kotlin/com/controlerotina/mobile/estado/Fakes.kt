@@ -26,10 +26,13 @@ import com.controlerotina.mobile.api.OrigemBloco
 import com.controlerotina.mobile.api.MetadadosPagina
 import com.controlerotina.mobile.api.PaginaTarefas
 import com.controlerotina.mobile.api.Plano
+import com.controlerotina.mobile.api.GithubSugestao
 import com.controlerotina.mobile.api.PreviaIssueGithub
+import com.controlerotina.mobile.api.Prioridade
 import com.controlerotina.mobile.api.ProblemDetail
 import com.controlerotina.mobile.api.RotinaApi
 import com.controlerotina.mobile.api.StatusExecucao
+import com.controlerotina.mobile.api.StatusGithubSugestao
 import com.controlerotina.mobile.api.StatusPlano
 import com.controlerotina.mobile.api.StatusTarefa
 import com.controlerotina.mobile.api.Tarefa
@@ -76,6 +79,28 @@ fun projeto(id: String, status: StatusProjeto = StatusProjeto.ATIVO) = Projeto(i
 
 fun itemDecidir(id: String, decidirAte: String? = null, tarefaId: String? = null) =
     ItemDecidir(id = id, titulo = "Item $id", decidirAte = decidirAte, tarefaId = tarefaId)
+
+fun sugestaoGithub(
+    id: String,
+    projetoId: String = "p1",
+    projetoNome: String = "Projeto $projetoId",
+    repo: String = "dono/repo",
+    numero: Int = 7,
+    url: String = "https://github.com/$repo/issues/$numero",
+) = GithubSugestao(
+    id = id,
+    projetoId = projetoId,
+    projetoNome = projetoNome,
+    githubRepo = repo,
+    githubIssueNumero = numero,
+    githubIssueId = numero.toLong(),
+    titulo = "Sugestão $id",
+    corpo = "",
+    url = url,
+    status = StatusGithubSugestao.PENDENTE,
+    createdAt = "2026-11-12T10:00:00Z",
+    updatedAt = "2026-11-12T10:00:00Z",
+)
 
 fun erroHttp(status: Int, detalhe: String = "Recusado", titulo: String? = null) =
     ApiErro.Http(status, ProblemDetail(status = status, title = titulo, detail = detalhe))
@@ -172,6 +197,28 @@ class FakeRotinaApi : RotinaApi {
             githubIssueNumero = 42,
             githubIssueUrl = "https://github.com/${previaIssue.repo}/issues/42",
         )
+    }
+
+    var sugestoes: List<GithubSugestao> = emptyList()
+    val aceitesSugestao = mutableListOf<Triple<String, Int?, Prioridade?>>()
+    val descartesSugestao = mutableListOf<String>()
+
+    override suspend fun listarSugestoesGithub(projetoId: String?): List<GithubSugestao> {
+        registrar("listarSugestoes:${projetoId ?: "-"}")
+        return if (projetoId == null) sugestoes else sugestoes.filter { it.projetoId == projetoId }
+    }
+
+    override suspend fun aceitarSugestaoGithub(id: String, duracaoMinutos: Int?, prioridade: Prioridade?): Tarefa {
+        registrar("aceitarSugestao:$id")
+        aceitesSugestao += Triple(id, duracaoMinutos, prioridade)
+        sugestoes = sugestoes.filter { it.id != id }
+        return tarefa("t-$id").copy(titulo = "De sugestão $id")
+    }
+
+    override suspend fun descartarSugestaoGithub(id: String) {
+        registrar("descartarSugestao:$id")
+        descartesSugestao += id
+        sugestoes = sugestoes.filter { it.id != id }
     }
 
     var criadas = mutableListOf<CriarTarefaRequest>()

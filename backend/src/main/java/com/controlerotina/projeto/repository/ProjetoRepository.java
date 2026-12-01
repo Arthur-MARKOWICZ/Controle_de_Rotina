@@ -21,6 +21,8 @@ public interface ProjetoRepository extends JpaRepository<Projeto, UUID>, JpaSpec
 
     Optional<Projeto> findByIdAndUsuarioId(UUID id, UUID usuarioId);
 
+    List<Projeto> findByUsuarioIdAndIdIn(UUID usuarioId, Collection<UUID> ids);
+
     Page<Projeto> findByUsuarioIdAndStatus(UUID usuarioId, StatusProjeto status, Pageable pageable);
 
     List<Projeto> findByUsuarioIdOrderByOrdemAscCreatedAtAsc(UUID usuarioId);

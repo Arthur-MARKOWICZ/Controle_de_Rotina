@@ -9,6 +9,7 @@ import com.controlerotina.integracao.github.entity.StatusGithubSugestao;
 public record GithubSugestaoResponse(
         UUID id,
         UUID projetoId,
+        String projetoNome,
         String githubRepo,
         int githubIssueNumero,
         long githubIssueId,
@@ -20,10 +21,14 @@ public record GithubSugestaoResponse(
         Instant updatedAt
 ) {
 
-    public static GithubSugestaoResponse de(GithubSugestao sugestao) {
+    /** Rótulo estável quando o projeto sumiu ou não é acessível ao titular. */
+    public static final String PROJETO_REMOVIDO = "(projeto removido)";
+
+    public static GithubSugestaoResponse de(GithubSugestao sugestao, String projetoNome) {
         return new GithubSugestaoResponse(
                 sugestao.getId(),
                 sugestao.getProjetoId(),
+                projetoNome,
                 sugestao.getGithubRepo(),
                 sugestao.getGithubIssueNumero(),
                 sugestao.getGithubIssueId(),

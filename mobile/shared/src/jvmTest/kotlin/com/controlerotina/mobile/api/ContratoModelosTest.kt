@@ -41,6 +41,7 @@ class ContratoModelosTest {
         ItemDecidir.serializer().descriptor to "DecidirResponse",
         CapacidadeSemanal.serializer().descriptor to "CapacidadeSemanalResponse",
         CapacidadeResolvida.serializer().descriptor to "CapacidadeResolvidaResponse",
+        GithubSugestao.serializer().descriptor to "GithubSugestaoResponse",
     )
 
     private val requisicoes: List<Pair<SerialDescriptor, String>> = listOf(
@@ -54,6 +55,7 @@ class ContratoModelosTest {
         CriarCapacidadeSemanalItem.serializer().descriptor to "CriarCapacidadeSemanalItemRequest",
         CriarCapacidadeSemanalRequest.serializer().descriptor to "CriarCapacidadeSemanalRequest",
         AtualizarCapacidadeSemanalRequest.serializer().descriptor to "AtualizarCapacidadeSemanalRequest",
+        AceitarSugestaoRequest.serializer().descriptor to "AceitarSugestaoRequest",
     )
 
     private val enums: List<Triple<SerialDescriptor, String, String>> = listOf(
@@ -65,6 +67,7 @@ class ContratoModelosTest {
         Triple(StatusProjeto.serializer().descriptor, "ProjetoResponse", "status"),
         Triple(DiaSemana.serializer().descriptor, "CapacidadeSemanalResponse", "diaSemana"),
         Triple(OrigemCapacidade.serializer().descriptor, "CapacidadeResolvidaResponse", "origem"),
+        Triple(StatusGithubSugestao.serializer().descriptor, "GithubSugestaoResponse", "status"),
     )
 
     @Test

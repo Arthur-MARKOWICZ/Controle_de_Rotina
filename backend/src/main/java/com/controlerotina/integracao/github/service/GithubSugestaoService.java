@@ -2,8 +2,12 @@ package com.controlerotina.integracao.github.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +61,23 @@ public class GithubSugestaoService {
                         usuarioId, StatusGithubSugestao.PENDENTE)
                 : sugestaoRepository.findByUsuarioIdAndProjetoIdAndStatusOrderByCreatedAtDesc(
                         usuarioId, projetoId, StatusGithubSugestao.PENDENTE);
-        return sugestoes.stream().map(GithubSugestaoResponse::de).toList();
+        Map<UUID, String> nomes = nomesDosProjetos(usuarioId, sugestoes);
+        return sugestoes.stream()
+                .map(s -> GithubSugestaoResponse.de(
+                        s,
+                        nomes.getOrDefault(s.getProjetoId(), GithubSugestaoResponse.PROJETO_REMOVIDO)))
+                .toList();
+    }
+
+    private Map<UUID, String> nomesDosProjetos(UUID usuarioId, Collection<GithubSugestao> sugestoes) {
+        Set<UUID> ids = sugestoes.stream()
+                .map(GithubSugestao::getProjetoId)
+                .collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return projetoRepository.findByUsuarioIdAndIdIn(usuarioId, ids).stream()
+                .collect(Collectors.toMap(Projeto::getId, Projeto::getNome));
     }
 
     @Transactional

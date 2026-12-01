@@ -67,16 +67,19 @@ class GithubSugestaoServiceTest {
     }
 
     @Test
-    void deveListarSomentePendentesDoUsuario() {
+    void deveListarSomentePendentesDoUsuarioComProjetoNome() {
         GithubSugestao pendente = sugestao(StatusGithubSugestao.PENDENTE);
         when(sugestaoRepository.findByUsuarioIdAndStatusOrderByCreatedAtDesc(
                 USUARIO, StatusGithubSugestao.PENDENTE)).thenReturn(List.of(pendente));
+        when(projetoRepository.findByUsuarioIdAndIdIn(eq(USUARIO), any()))
+                .thenReturn(List.of(projetoComRepo()));
 
         List<GithubSugestaoResponse> lista = service.listar(USUARIO, null);
 
         assertThat(lista).hasSize(1);
         assertThat(lista.getFirst().id()).isEqualTo(SUGESTAO_ID);
         assertThat(lista.getFirst().status()).isEqualTo(StatusGithubSugestao.PENDENTE);
+        assertThat(lista.getFirst().projetoNome()).isEqualTo("App");
     }
 
     @Test
@@ -88,6 +91,7 @@ class GithubSugestaoServiceTest {
         verify(sugestaoRepository).findByUsuarioIdAndProjetoIdAndStatusOrderByCreatedAtDesc(
                 USUARIO, PROJETO_ID, StatusGithubSugestao.PENDENTE);
         verify(sugestaoRepository, never()).findByUsuarioIdAndStatusOrderByCreatedAtDesc(any(), any());
+        verify(projetoRepository, never()).findByUsuarioIdAndIdIn(any(), any());
     }
 
     @Test
@@ -96,6 +100,20 @@ class GithubSugestaoServiceTest {
                 USUARIO, StatusGithubSugestao.PENDENTE)).thenReturn(List.of());
 
         assertThat(service.listar(USUARIO, null)).isEmpty();
+        verify(projetoRepository, never()).findByUsuarioIdAndIdIn(any(), any());
+    }
+
+    @Test
+    void deveUsarRotuloProjetoRemovidoQuandoProjetoAusente() {
+        GithubSugestao pendente = sugestao(StatusGithubSugestao.PENDENTE);
+        when(sugestaoRepository.findByUsuarioIdAndStatusOrderByCreatedAtDesc(
+                USUARIO, StatusGithubSugestao.PENDENTE)).thenReturn(List.of(pendente));
+        when(projetoRepository.findByUsuarioIdAndIdIn(eq(USUARIO), any())).thenReturn(List.of());
+
+        List<GithubSugestaoResponse> lista = service.listar(USUARIO, null);
+
+        assertThat(lista).hasSize(1);
+        assertThat(lista.getFirst().projetoNome()).isEqualTo(GithubSugestaoResponse.PROJETO_REMOVIDO);
     }
 
     @Test

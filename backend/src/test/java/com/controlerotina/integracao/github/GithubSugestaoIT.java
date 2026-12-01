@@ -122,7 +122,7 @@ class GithubSugestaoIT {
     }
 
     @Test
-    void deveListarSomentePendentesDoUsuario() {
+    void deveListarSomentePendentesDoUsuarioComProjetoNome() {
         UUID p1 = sugestao(usuarioA, projetoP1, "dono/app", 1, 101L, "PENDENTE");
         UUID p2 = sugestao(usuarioA, projetoP2, "dono/outro", 2, 102L, "PENDENTE");
         sugestao(usuarioA, projetoP1, "dono/app", 3, 103L, "ACEITA");
@@ -134,10 +134,12 @@ class GithubSugestaoIT {
         assertThat(resp.getBody()).extracting(m -> m.get("id").toString())
                 .containsExactlyInAnyOrder(p1.toString(), p2.toString());
         assertThat(resp.getBody()).allMatch(m -> "PENDENTE".equals(m.get("status")));
+        assertThat(item(resp.getBody(), p1)).containsEntry("projetoNome", "P1");
+        assertThat(item(resp.getBody(), p2)).containsEntry("projetoNome", "P2");
     }
 
     @Test
-    void deveFiltrarPendentesPorProjeto() {
+    void deveFiltrarPendentesPorProjetoMantendoProjetoNome() {
         UUID p1 = sugestao(usuarioA, projetoP1, "dono/app", 1, 111L, "PENDENTE");
         sugestao(usuarioA, projetoP2, "dono/outro", 2, 112L, "PENDENTE");
 
@@ -146,6 +148,35 @@ class GithubSugestaoIT {
         assertThat(resp.getStatusCode()).isEqualTo(OK);
         assertThat(resp.getBody()).extracting(m -> m.get("id").toString())
                 .containsExactly(p1.toString());
+        assertThat(item(resp.getBody(), p1))
+                .containsEntry("projetoId", projetoP1.toString())
+                .containsEntry("projetoNome", "P1");
+    }
+
+    @Test
+    void variasSugestoesNoMesmoProjetoDevemCompartilharProjetoNome() {
+        UUID a = sugestao(usuarioA, projetoP1, "dono/app", 1, 211L, "PENDENTE");
+        UUID b = sugestao(usuarioA, projetoP1, "dono/app", 2, 212L, "PENDENTE");
+
+        ResponseEntity<List<Map<String, Object>>> resp = listar(tokenA, null);
+
+        assertThat(resp.getStatusCode()).isEqualTo(OK);
+        assertThat(resp.getBody()).extracting(m -> m.get("id").toString())
+                .containsExactlyInAnyOrder(a.toString(), b.toString());
+        assertThat(resp.getBody()).allMatch(m -> "P1".equals(m.get("projetoNome")));
+    }
+
+    @Test
+    void projetoInacessivelNaListagemDeveUsarRotuloProjetoRemovido() {
+        UUID projetoB = projeto(usuarioB, "B", 70L, "outro/z");
+        UUID id = sugestao(usuarioA, projetoB, "outro/z", 1, 221L, "PENDENTE");
+
+        ResponseEntity<List<Map<String, Object>>> resp = listar(tokenA, null);
+
+        assertThat(resp.getStatusCode()).isEqualTo(OK);
+        assertThat(item(resp.getBody(), id))
+                .containsEntry("projetoId", projetoB.toString())
+                .containsEntry("projetoNome", "(projeto removido)");
     }
 
     @Test
@@ -386,5 +417,12 @@ class GithubSugestaoIT {
 
     private long contarTarefas(UUID usuarioId) {
         return jdbc.queryForObject("SELECT count(*) FROM tarefa WHERE usuario_id = ?", Long.class, usuarioId);
+    }
+
+    private static Map<String, Object> item(List<Map<String, Object>> lista, UUID id) {
+        return lista.stream()
+                .filter(m -> id.toString().equals(m.get("id").toString()))
+                .findFirst()
+                .orElseThrow();
     }
 }

@@ -1,0 +1,84 @@
+/* ——— Sugestões GitHub (caixa de entrada) ——— */
+
+.sugestoes-page {
+  min-width: 0;
+}
+
+.sugestoes-filtros {
+  margin-bottom: var(--space-4);
+  max-width: 20rem;
+}
+
+.sugestoes-empty__icone {
+  width: 2rem;
+  height: 2rem;
+  color: var(--muted);
+}
+
+.sugestoes-empty__titulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sugestoes-empty {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-6) 0;
+  color: var(--muted);
+}
+
+.sugestoes-meta {
+  color: var(--muted);
+  margin: 0 0 var(--space-3);
+}
+
+.sugestoes-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sugestoes-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  min-width: 0;
+}
+
+.sugestoes-card__principal {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.sugestoes-card__titulo {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.sugestoes-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.sugestoes-card__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

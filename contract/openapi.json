@@ -1420,6 +1420,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "projetoNome" : {
+            "type" : "string"
+          },
           "status" : {
             "enum" : [ "ACEITA", "DESCARTADA", "PENDENTE" ],
             "type" : "string"
@@ -1435,7 +1438,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "corpo", "createdAt", "githubIssueId", "githubIssueNumero", "githubRepo", "id", "projetoId", "status", "titulo", "updatedAt", "url" ],
+        "required" : [ "corpo", "createdAt", "githubIssueId", "githubIssueNumero", "githubRepo", "id", "projetoId", "projetoNome", "status", "titulo", "updatedAt", "url" ],
         "type" : "object"
       },
       "GithubSugestaoResponse" : {
@@ -1466,6 +1469,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "projetoNome" : {
+            "type" : "string"
+          },
           "status" : {
             "enum" : [ "ACEITA", "DESCARTADA", "PENDENTE" ],
             "type" : "string"
@@ -1481,7 +1487,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "corpo", "createdAt", "githubIssueId", "githubIssueNumero", "githubRepo", "id", "projetoId", "status", "titulo", "updatedAt", "url" ],
+        "required" : [ "corpo", "createdAt", "githubIssueId", "githubIssueNumero", "githubRepo", "id", "projetoId", "projetoNome", "status", "titulo", "updatedAt", "url" ],
         "type" : "object"
       },
       "HabitoDoDiaResponse" : {

@@ -3,10 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../auth/api/authApi'
 import * as apiClient from '../auth/session/apiClient'
 import {
+  aceitarSugestaoGithub,
   buscarStatusGithub,
   confirmarInstalacaoGithub,
   desconectarGithub,
+  descartarSugestaoGithub,
   listarRepositoriosGithub,
+  listarSugestoesGithub,
   pedirUrlInstalacaoGithub,
 } from './integracaoGithubApi'
 
@@ -175,6 +178,183 @@ describe('integracaoGithubApi', () => {
         new Response('não-é-json', { status: 200, headers: { 'Content-Type': 'application/json' } }),
       )
       await expect(listarRepositoriosGithub()).rejects.toMatchObject({ message: 'Resposta inválida da API (não é JSON).' })
+    })
+  })
+
+  describe('listarSugestoesGithub', () => {
+    const sugestao = {
+      id: 's-1',
+      projetoId: 'p-1',
+      projetoNome: 'TCC',
+      titulo: 'Corrigir bug',
+      corpo: '',
+      githubIssueId: 99,
+      githubIssueNumero: 12,
+      githubRepo: 'dono/app',
+      url: 'https://github.com/dono/app/issues/12',
+      status: 'PENDENTE' as const,
+      createdAt: '2026-03-01T00:00:00Z',
+      updatedAt: '2026-03-01T00:00:00Z',
+    }
+
+    it('2xx: lista sugestões e aceita filtro projetoId', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json([sugestao]))
+      await expect(listarSugestoesGithub()).resolves.toEqual([sugestao])
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/github/sugestoes')
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json([sugestao]))
+      await expect(listarSugestoesGithub('p-1')).resolves.toEqual([sugestao])
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/github/sugestoes?projetoId=p-1')
+    })
+
+    it('400: propaga o title', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Dados inválidos' }, 400))
+      await expect(listarSugestoesGithub()).rejects.toMatchObject({ status: 400, title: 'Dados inválidos' })
+    })
+
+    it('401: propaga quando o refresh falhou', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Não autorizado' }, 401))
+      await expect(listarSugestoesGithub()).rejects.toMatchObject({ status: 401 })
+    })
+
+    it('404: usa o fallback quando o corpo é vazio', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({}, 404))
+      await expect(listarSugestoesGithub()).rejects.toMatchObject({
+        status: 404,
+        message: 'Não foi possível carregar as sugestões do GitHub.',
+      })
+    })
+
+    it('409: propaga conflito', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'GitHub não conectado' }, 409))
+      await expect(listarSugestoesGithub()).rejects.toMatchObject({ status: 409, title: 'GitHub não conectado' })
+    })
+
+    it('500/timeout: propaga erro e falha de rede', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json({ title: 'Erro interno' }, 500))
+      await expect(listarSugestoesGithub()).rejects.toMatchObject({ status: 500 })
+
+      vi.mocked(apiClient.apiFetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await expect(listarSugestoesGithub()).rejects.toBeInstanceOf(TypeError)
+    })
+
+    it('HTML do proxy e JSON inválido viram ApiError', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(listarSugestoesGithub()).rejects.toBeInstanceOf(ApiError)
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('não-é-json', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      )
+      await expect(listarSugestoesGithub()).rejects.toMatchObject({ message: 'Resposta inválida da API (não é JSON).' })
+    })
+  })
+
+  describe('aceitarSugestaoGithub', () => {
+    const tarefa = { id: 't-1', titulo: 'Corrigir bug' }
+
+    it('2xx: POST com body e sem body', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json(tarefa, 201))
+      await expect(aceitarSugestaoGithub('s-1', { duracaoMinutos: 45, prioridade: 'ALTA' })).resolves.toEqual(tarefa)
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/github/sugestoes/s-1/aceitar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ duracaoMinutos: 45, prioridade: 'ALTA' }),
+      })
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json(tarefa, 201))
+      await expect(aceitarSugestaoGithub('s-1')).resolves.toEqual(tarefa)
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/github/sugestoes/s-1/aceitar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      })
+    })
+
+    it('400: propaga o title', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Dados inválidos' }, 400))
+      await expect(aceitarSugestaoGithub('s-1')).rejects.toMatchObject({ status: 400, title: 'Dados inválidos' })
+    })
+
+    it('401: propaga quando o refresh falhou', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Não autorizado' }, 401))
+      await expect(aceitarSugestaoGithub('s-1')).rejects.toMatchObject({ status: 401 })
+    })
+
+    it('404: propaga sugestão não encontrada', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Sugestão não encontrada' }, 404))
+      await expect(aceitarSugestaoGithub('s-x')).rejects.toMatchObject({ status: 404, title: 'Sugestão não encontrada' })
+    })
+
+    it('409: propaga já processada', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(
+        json({ title: 'Sugestão já processada', detail: 'Esta sugestão já foi aceita ou descartada.' }, 409),
+      )
+      await expect(aceitarSugestaoGithub('s-1')).rejects.toMatchObject({ status: 409, title: 'Sugestão já processada' })
+    })
+
+    it('500/timeout: propaga erro e falha de rede', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json({ title: 'Erro interno' }, 500))
+      await expect(aceitarSugestaoGithub('s-1')).rejects.toMatchObject({ status: 500 })
+
+      vi.mocked(apiClient.apiFetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await expect(aceitarSugestaoGithub('s-1')).rejects.toBeInstanceOf(TypeError)
+    })
+
+    it('HTML do proxy e JSON inválido viram ApiError', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('<!doctype html><html></html>', { status: 201, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(aceitarSugestaoGithub('s-1')).rejects.toBeInstanceOf(ApiError)
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('não-é-json', { status: 201, headers: { 'Content-Type': 'application/json' } }),
+      )
+      await expect(aceitarSugestaoGithub('s-1')).rejects.toMatchObject({ message: 'Resposta inválida da API (não é JSON).' })
+    })
+  })
+
+  describe('descartarSugestaoGithub', () => {
+    it('2xx: POST sem corpo', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(new Response(null, { status: 204 }))
+      await expect(descartarSugestaoGithub('s-1')).resolves.toBeUndefined()
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/github/sugestoes/s-1/descartar', { method: 'POST' })
+    })
+
+    it('400: propaga o title', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Dados inválidos' }, 400))
+      await expect(descartarSugestaoGithub('s-1')).rejects.toMatchObject({ status: 400, title: 'Dados inválidos' })
+    })
+
+    it('401: propaga quando o refresh falhou', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Não autorizado' }, 401))
+      await expect(descartarSugestaoGithub('s-1')).rejects.toMatchObject({ status: 401 })
+    })
+
+    it('404: propaga sugestão não encontrada', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Sugestão não encontrada' }, 404))
+      await expect(descartarSugestaoGithub('s-x')).rejects.toMatchObject({ status: 404, title: 'Sugestão não encontrada' })
+    })
+
+    it('409: propaga já processada', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Sugestão já processada' }, 409))
+      await expect(descartarSugestaoGithub('s-1')).rejects.toMatchObject({ status: 409, title: 'Sugestão já processada' })
+    })
+
+    it('500/timeout: propaga erro e falha de rede', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(json({ title: 'Erro interno' }, 500))
+      await expect(descartarSugestaoGithub('s-1')).rejects.toMatchObject({ status: 500 })
+
+      vi.mocked(apiClient.apiFetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await expect(descartarSugestaoGithub('s-1')).rejects.toBeInstanceOf(TypeError)
+    })
+
+    it('HTML do proxy em erro e corpo inválido usam lerErroApi', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('<!doctype html><html></html>', { status: 500, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(descartarSugestaoGithub('s-1')).rejects.toBeInstanceOf(ApiError)
     })
   })
 })

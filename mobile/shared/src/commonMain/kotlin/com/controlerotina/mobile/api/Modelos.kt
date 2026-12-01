@@ -184,6 +184,34 @@ data class PreviaIssueGithub(
 @Serializable
 data class CriarIssueGithubRequest(val titulo: String, val corpo: String)
 
+/** Status da sugestão de issue do GitHub (`GithubSugestaoResponse.status`). */
+@Serializable
+enum class StatusGithubSugestao { PENDENTE, ACEITA, DESCARTADA }
+
+/** Item da caixa de entrada (`GithubSugestaoResponse`); `projetoNome` é obrigatório no contrato. */
+@Serializable
+data class GithubSugestao(
+    val id: String,
+    val projetoId: String,
+    val projetoNome: String,
+    val githubRepo: String,
+    val githubIssueNumero: Int,
+    val githubIssueId: Long,
+    val titulo: String,
+    val corpo: String,
+    val url: String,
+    val status: StatusGithubSugestao,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+/** Corpo opcional de `POST …/sugestoes/{id}/aceitar`; omitido → MEDIA / 30 no backend. */
+@Serializable
+data class AceitarSugestaoRequest(
+    val duracaoMinutos: Int? = null,
+    val prioridade: Prioridade? = null,
+)
+
 /**
  * Filtros de `GET /tarefas` que o app usa. [status] padrão são os abertos.
  * [prazoDe]/[prazoAte] são instantes ISO-8601 UTC; o backend trata os dois limites como inclusivos.

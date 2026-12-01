@@ -1,5 +1,6 @@
 import { GithubLogoIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { InlineAlert } from '../feedback/InlineAlert'
 import { useConfirmDialog } from '../feedback/useConfirmDialog'
@@ -138,6 +139,9 @@ export function GithubIntegracaoCard() {
           <p className="integracao-card__status">
             Conectado como <strong>{estado.status.conta}</strong>
           </p>
+          <Link to="/sugestoes" className="btn btn--secondary">
+            Ver sugestões
+          </Link>
           <button
             type="button"
             className="btn btn--ghost btn--danger"

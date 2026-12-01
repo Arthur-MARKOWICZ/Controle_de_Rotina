@@ -1777,6 +1777,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             projetoId: string;
+            projetoNome: string;
             /** @enum {string} */
             status: "ACEITA" | "DESCARTADA" | "PENDENTE";
             titulo: string;
@@ -1797,6 +1798,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             projetoId: string;
+            projetoNome: string;
             /** @enum {string} */
             status: "ACEITA" | "DESCARTADA" | "PENDENTE";
             titulo: string;

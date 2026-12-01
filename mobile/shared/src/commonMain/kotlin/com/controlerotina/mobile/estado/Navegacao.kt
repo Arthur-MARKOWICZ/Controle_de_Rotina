@@ -18,6 +18,7 @@ enum class Aba(val rotulo: String) {
 sealed interface Destino {
     data object Perfil : Destino
     data object Lembretes : Destino
+    data object SugestoesGithub : Destino
     data class TarefaDetalhe(val id: String) : Destino
     data class ProjetoDetalhe(val id: String) : Destino
     data class DecidirDetalhe(val id: String) : Destino

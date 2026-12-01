@@ -62,4 +62,13 @@ class IssueGithubTest {
         assertNull(linkIssueGithub(vinculada(urlIssue = "https://evil.example/dono/repo/issues/12")))
         assertNull(linkIssueGithub(vinculada(urlIssue = "https://github.com.evil.example/x")))
     }
+
+    @Test
+    fun deveMontarLinkDiretoParaSugestaoComUrlSegura() {
+        assertEquals(
+            LinkIssue(url = url, rotulo = "Issue #12", descricao = "Abrir issue dono/repo#12 no GitHub"),
+            linkIssueGithub(url, 12, "dono/repo"),
+        )
+        assertNull(linkIssueGithub("https://evil.example/x", 12, "dono/repo"))
+    }
 }
