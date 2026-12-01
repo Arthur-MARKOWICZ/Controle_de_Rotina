@@ -17,17 +17,43 @@ import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
 import com.controlerotina.habito.entity.Habito;
+import com.controlerotina.habito.repository.HabitoMetricaDiaRepository;
 import com.controlerotina.historico.PeriodoBRT;
 
 @Service
 public class HabitoStreakService {
 
     private final ExecucaoRepository execucaoRepository;
+    private final HabitoMetricaDiaRepository metricaDiaRepository;
     private final Clock clock;
 
-    public HabitoStreakService(ExecucaoRepository execucaoRepository, Clock clock) {
+    public HabitoStreakService(
+            ExecucaoRepository execucaoRepository,
+            HabitoMetricaDiaRepository metricaDiaRepository,
+            Clock clock
+    ) {
         this.execucaoRepository = execucaoRepository;
+        this.metricaDiaRepository = metricaDiaRepository;
         this.clock = clock;
+    }
+
+    /**
+     * Recalcula a sequência de um hábito {@code METRICA} após mudar o valor de {@code dia}: conta os
+     * dias agendados consecutivos com valor &gt; 0 terminando em {@code dia} (ou no dia agendado
+     * anterior, se {@code dia} ficou sem progresso). O recorde nunca desce.
+     * O chamador já gravou o valor do dia (flush) antes de chamar.
+     */
+    @Transactional
+    public void recalcularMetrica(Habito habito, LocalDate dia) {
+        Set<LocalDate> comProgresso = new HashSet<>(
+                metricaDiaRepository.listarDatasComProgressoAte(habito.getId(), dia));
+        int streak = comProgresso.contains(dia) ? 1 : 0;
+        LocalDate cursor = ultimoDiaAgendadoAntes(dia, habito.getDiasSemana());
+        while (cursor != null && comProgresso.contains(cursor)) {
+            streak++;
+            cursor = ultimoDiaAgendadoAntes(cursor, habito.getDiasSemana());
+        }
+        habito.atualizarStreak(streak, Math.max(habito.getMelhorStreak(), streak), clock.instant());
     }
 
     /**
@@ -68,8 +94,7 @@ public class HabitoStreakService {
         if (anterior == null) {
             return false;
         }
-        if (!execucaoRepository.existsCumprimentoHabitoNaData(
-                habito.getId(), anterior, StatusExecucao.CONCLUIDO)) {
+        if (!cumprido(habito, anterior)) {
             habito.atualizarStreak(0, habito.getMelhorStreak(), clock.instant());
             return true;
         }
@@ -87,7 +112,8 @@ public class HabitoStreakService {
             return List.of();
         }
         LocalDate hoje = LocalDate.now(clock.withZone(PeriodoBRT.ZONE));
-        Set<UUID> habitoIds = new HashSet<>();
+        Set<UUID> idsTempo = new HashSet<>();
+        Set<UUID> idsMetrica = new HashSet<>();
         Set<LocalDate> datas = new HashSet<>();
         datas.add(hoje);
 
@@ -96,18 +122,18 @@ public class HabitoStreakService {
             if (habito.getStreakAtual() <= 0) {
                 continue;
             }
-            habitoIds.add(habito.getId());
+            (habito.isMetrica() ? idsMetrica : idsTempo).add(habito.getId());
             LocalDate anterior = ultimoDiaAgendadoAntes(hoje, habito.getDiasSemana());
             if (anterior != null) {
                 anteriorPorHabito.put(habito.getId(), anterior);
                 datas.add(anterior);
             }
         }
-        if (habitoIds.isEmpty()) {
+        if (idsTempo.isEmpty() && idsMetrica.isEmpty()) {
             return List.of();
         }
 
-        Set<String> cumpridos = carregarCumprimentos(habitoIds, datas);
+        Set<String> cumpridos = carregarCumprimentos(idsTempo, idsMetrica, datas);
         List<Habito> alterados = new java.util.ArrayList<>();
         for (Habito habito : habitos) {
             if (habito.getStreakAtual() <= 0) {
@@ -130,17 +156,29 @@ public class HabitoStreakService {
     }
 
     private boolean hojeEstaCumprido(Habito habito, LocalDate hoje) {
-        return habito.getDiasSemana().contains(DiaSemana.de(hoje))
-                && execucaoRepository.existsCumprimentoHabitoNaData(
-                        habito.getId(), hoje, StatusExecucao.CONCLUIDO);
+        return habito.getDiasSemana().contains(DiaSemana.de(hoje)) && cumprido(habito, hoje);
     }
 
-    private Set<String> carregarCumprimentos(Set<UUID> habitoIds, Set<LocalDate> datas) {
-        List<Object[]> rows = execucaoRepository.listarCumprimentosHabitoNasDatas(
-                habitoIds, datas, StatusExecucao.CONCLUIDO);
+    private boolean cumprido(Habito habito, LocalDate data) {
+        if (habito.isMetrica()) {
+            return metricaDiaRepository.existsByHabitoIdAndDataAndValorGreaterThan(habito.getId(), data, 0);
+        }
+        return execucaoRepository.existsCumprimentoHabitoNaData(
+                habito.getId(), data, StatusExecucao.CONCLUIDO);
+    }
+
+    private Set<String> carregarCumprimentos(Set<UUID> idsTempo, Set<UUID> idsMetrica, Set<LocalDate> datas) {
         Set<String> cumpridos = new HashSet<>();
-        for (Object[] row : rows) {
-            cumpridos.add(chave((UUID) row[0], (LocalDate) row[1]));
+        if (!idsTempo.isEmpty()) {
+            for (Object[] row : execucaoRepository.listarCumprimentosHabitoNasDatas(
+                    idsTempo, datas, StatusExecucao.CONCLUIDO)) {
+                cumpridos.add(chave((UUID) row[0], (LocalDate) row[1]));
+            }
+        }
+        if (!idsMetrica.isEmpty()) {
+            for (Object[] row : metricaDiaRepository.listarCumprimentosNasDatas(idsMetrica, datas)) {
+                cumpridos.add(chave((UUID) row[0], (LocalDate) row[1]));
+            }
         }
         return cumpridos;
     }

@@ -93,6 +93,9 @@ class HojeViewModel(
     private val _ocupado = MutableStateFlow<String?>(null)
     val ocupado: StateFlow<String?> = _ocupado.asStateFlow()
 
+    /** Conclusões já confirmadas (por id do bloco) cuja animação ainda roda; o refetch espera [finalizarConclusao]. */
+    val conclusoes = Conclusoes()
+
     /** Template semanal lido pela guarda; base para decidir entre `POST` e `PATCH`. */
     private var semana: List<CapacidadeSemanal> = emptyList()
 
@@ -102,6 +105,7 @@ class HojeViewModel(
         _atualizando.value = false
         _ocupado.value = null
         semana = emptyList()
+        conclusoes.limpar()
     }
 
     suspend fun carregar(puxando: Boolean = false) {
@@ -243,16 +247,24 @@ class HojeViewModel(
         }
     }
 
+    /** Só depois do 2xx o card anima; o refetch e o aviso de mudança esperam [finalizarConclusao]. */
     suspend fun concluir(item: BlocoNaTela) {
         val id = item.execucao?.id ?: return
         if (AcaoBloco.CONCLUIR !in item.acoes) return
+        if (conclusoes.concluindo(item.bloco.id)) return
         acao(item.bloco.id) {
             val resultado = api.concluirExecucao(id)
             sessaoAtiva.avisar(mensagemConclusao(resultado.xp))
             if (sessaoAtiva.sessao.value?.execucaoId == id) sessaoAtiva.limpar()
-            sessaoAtiva.notificarMudanca()
-            carregar()
+            conclusoes.registrar(item.bloco.id, resultado.xp?.ganhoNesteRequest)
         }
+    }
+
+    /** A animação do bloco [blocoId] terminou: recarrega o dia. Chamada repetida não faz nada. */
+    suspend fun finalizarConclusao(blocoId: String) {
+        if (!conclusoes.encerrar(blocoId)) return
+        sessaoAtiva.notificarMudanca()
+        carregar()
     }
 
     suspend fun abortar(item: BlocoNaTela) {

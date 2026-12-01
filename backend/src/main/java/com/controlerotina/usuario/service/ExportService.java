@@ -16,6 +16,7 @@ import com.controlerotina.capacidade.entity.CapacidadeSemanal;
 import com.controlerotina.decidir.entity.ItemDecidir;
 import com.controlerotina.execucao.entity.Execucao;
 import com.controlerotina.habito.entity.Habito;
+import com.controlerotina.habito.entity.HabitoMetricaDia;
 import com.controlerotina.integracao.github.entity.GithubInstalacao;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.objetivo.entity.Objetivo;
@@ -99,9 +100,13 @@ public class ExportService {
                         t.getCreatedAt(), t.getUpdatedAt())).toList(),
                 vinculosTag(ids(tags, Tag::getId)),
                 habitos.stream().map(h -> new ExportResponse.HabitoExport(h.getId(), h.getTitulo(),
-                        h.getDescricao(), h.getDuracaoMinutos(), h.getDiasSemana(), h.getHorarioPreferencial(),
+                        h.getDescricao(), h.getTipo(), h.getDuracaoMinutos(), h.getUnidade(), h.getMetaDiaria(), h.getDiasSemana(), h.getHorarioPreferencial(),
                         h.getStatus(), h.getStreakAtual(), h.getMelhorStreak(), h.getOrdem(), h.getCreatedAt(),
                         h.getUpdatedAt(), h.getDeletedAt())).toList(),
+                doUsuario(HabitoMetricaDia.class, usuarioId).stream()
+                        .map(m -> new ExportResponse.HabitoMetricaDiaExport(m.getId(), m.getHabitoId(), m.getData(),
+                                m.getValor(), m.getMetaDia(), m.getXp(), m.getCreatedAt(), m.getUpdatedAt()))
+                        .toList(),
                 itensDecidir.stream().map(i -> new ExportResponse.ItemDecidirExport(i.getId(), i.getTitulo(),
                         i.getDescricao(), i.getDecidirAte(), i.getProjetoId(), i.getTarefaId(), i.getCreatedAt(),
                         i.getUpdatedAt())).toList(),

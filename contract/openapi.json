@@ -106,6 +106,10 @@
             "format" : "time-local",
             "type" : [ "null", "string" ]
           },
+          "metaDiaria" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "objetivoIds" : {
             "items" : {
               "format" : "uuid",
@@ -120,10 +124,19 @@
             },
             "type" : [ "array", "null" ]
           },
+          "tipo" : {
+            "enum" : [ "METRICA", "TEMPO" ],
+            "type" : [ "null", "string" ]
+          },
           "titulo" : {
             "maxLength" : 120,
             "minLength" : 1,
             "type" : "string"
+          },
+          "unidade" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : [ "null", "string" ]
           }
         },
         "type" : "object"
@@ -883,11 +896,15 @@
           },
           "duracaoMinutos" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "horarioPreferencial" : {
             "format" : "time-local",
             "type" : "string"
+          },
+          "metaDiaria" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "objetivoIds" : {
             "items" : {
@@ -903,13 +920,22 @@
             },
             "type" : "array"
           },
+          "tipo" : {
+            "enum" : [ "METRICA", "TEMPO" ],
+            "type" : [ "null", "string" ]
+          },
           "titulo" : {
             "maxLength" : 120,
             "minLength" : 0,
             "type" : "string"
+          },
+          "unidade" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : [ "null", "string" ]
           }
         },
-        "required" : [ "diasSemana", "duracaoMinutos", "titulo" ],
+        "required" : [ "diasSemana", "titulo" ],
         "type" : "object"
       },
       "CriarIssueGithubRequest" : {
@@ -1103,6 +1129,16 @@
         "required" : [ "createdAt", "decidirAte", "descricao", "id", "projetoId", "tagMatchScore", "tags", "tarefaId", "titulo", "updatedAt" ],
         "type" : "object"
       },
+      "DefinirValorMetricaRequest" : {
+        "properties" : {
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "valor" ],
+        "type" : "object"
+      },
       "EsperaResumo" : {
         "properties" : {
           "alvoId" : {
@@ -1281,6 +1317,12 @@
               "type" : "null"
             } ]
           },
+          "habitoMetricaDias" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HabitoMetricaDiaExport"
+            },
+            "type" : "array"
+          },
           "habitos" : {
             "items" : {
               "$ref" : "#/components/schemas/HabitoExport"
@@ -1352,7 +1394,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "habitoMetricaDias", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -1379,7 +1421,11 @@
           },
           "duracaoMinutos" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
+          },
+          "estado" : {
+            "enum" : [ "COMPLETO", "PARCIAL", "VAZIO" ],
+            "type" : [ "null", "string" ]
           },
           "execucaoAvulsa" : {
             "oneOf" : [ {
@@ -1403,6 +1449,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "metaDiaria" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "noPlanoAprovado" : {
             "type" : "boolean"
           },
@@ -1410,11 +1460,29 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "superou" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "tipo" : {
+            "enum" : [ "METRICA", "TEMPO" ],
+            "type" : "string"
+          },
           "titulo" : {
             "type" : "string"
+          },
+          "unidade" : {
+            "type" : [ "null", "string" ]
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "xpDoDia" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "cumprido", "duracaoMinutos", "execucaoAvulsa", "execucaoNoPlano", "horarioPreferencial", "id", "noPlanoAprovado", "streakAtual", "titulo" ],
+        "required" : [ "cumprido", "duracaoMinutos", "estado", "execucaoAvulsa", "execucaoNoPlano", "horarioPreferencial", "id", "metaDiaria", "noPlanoAprovado", "streakAtual", "superou", "tipo", "titulo", "unidade", "valor", "xpDoDia" ],
         "type" : "object"
       },
       "HabitoExport" : {
@@ -1440,7 +1508,7 @@
           },
           "duracaoMinutos" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "horarioPreferencial" : {
             "format" : "time-local",
@@ -1454,6 +1522,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "metaDiaria" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "ordem" : {
             "format" : "int32",
             "type" : "integer"
@@ -1466,15 +1538,22 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "tipo" : {
+            "enum" : [ "METRICA", "TEMPO" ],
+            "type" : "string"
+          },
           "titulo" : {
             "type" : "string"
+          },
+          "unidade" : {
+            "type" : [ "null", "string" ]
           },
           "updatedAt" : {
             "format" : "date-time",
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletedAt", "descricao", "diasSemana", "duracaoMinutos", "horarioPreferencial", "id", "melhorStreak", "ordem", "status", "streakAtual", "titulo", "updatedAt" ],
+        "required" : [ "createdAt", "deletedAt", "descricao", "diasSemana", "duracaoMinutos", "horarioPreferencial", "id", "melhorStreak", "metaDiaria", "ordem", "status", "streakAtual", "tipo", "titulo", "unidade", "updatedAt" ],
         "type" : "object"
       },
       "HabitoHistoricoDiaResponse" : {
@@ -1500,6 +1579,73 @@
           }
         },
         "required" : [ "data", "metaMinutos", "minutosDedicados", "origem", "suficiente" ],
+        "type" : "object"
+      },
+      "HabitoMetricaDiaExport" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "habitoId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "metaDia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "xp" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "createdAt", "data", "habitoId", "id", "metaDia", "updatedAt", "valor", "xp" ],
+        "type" : "object"
+      },
+      "HabitoMetricaHistoricoDiaResponse" : {
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "estado" : {
+            "enum" : [ "COMPLETO", "PARCIAL", "VAZIO" ],
+            "type" : "string"
+          },
+          "metaDia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "superou" : {
+            "type" : "boolean"
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "xp" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "data", "estado", "metaDia", "superou", "valor", "xp" ],
         "type" : "object"
       },
       "HabitoResponse" : {
@@ -1528,7 +1674,7 @@
           },
           "duracaoMinutos" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "horarioPreferencial" : {
             "format" : "time-local",
@@ -1541,6 +1687,10 @@
           "melhorStreak" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "metaDiaria" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "objetivos" : {
             "items" : {
@@ -1570,15 +1720,22 @@
             },
             "type" : "array"
           },
+          "tipo" : {
+            "enum" : [ "METRICA", "TEMPO" ],
+            "type" : "string"
+          },
           "titulo" : {
             "type" : "string"
+          },
+          "unidade" : {
+            "type" : [ "null", "string" ]
           },
           "updatedAt" : {
             "format" : "date-time",
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletada", "deletedAt", "descricao", "diasSemana", "duracaoMinutos", "horarioPreferencial", "id", "melhorStreak", "objetivos", "ordem", "status", "streakAtual", "tagMatchScore", "tags", "titulo", "updatedAt" ],
+        "required" : [ "createdAt", "deletada", "deletedAt", "descricao", "diasSemana", "duracaoMinutos", "horarioPreferencial", "id", "melhorStreak", "metaDiaria", "objetivos", "ordem", "status", "streakAtual", "tagMatchScore", "tags", "tipo", "titulo", "unidade", "updatedAt" ],
         "type" : "object"
       },
       "HabitoResumoResponse" : {
@@ -1746,6 +1903,16 @@
         "required" : [ "fim", "inicio" ],
         "type" : "object"
       },
+      "LancarMetricaRequest" : {
+        "properties" : {
+          "delta" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "delta" ],
+        "type" : "object"
+      },
       "LoginRequest" : {
         "properties" : {
           "email" : {
@@ -1760,6 +1927,54 @@
           }
         },
         "required" : [ "email", "senha" ],
+        "type" : "object"
+      },
+      "MetricaDiaResponse" : {
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "estado" : {
+            "enum" : [ "COMPLETO", "PARCIAL", "VAZIO" ],
+            "type" : "string"
+          },
+          "habitoId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "melhorStreak" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "metaDia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "progresso" : {
+            "$ref" : "#/components/schemas/XpProgressoResponse"
+          },
+          "streakAtual" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "superou" : {
+            "type" : "boolean"
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "xpAnterior" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "xpDoDia" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "data", "estado", "habitoId", "melhorStreak", "metaDia", "progresso", "streakAtual", "superou", "valor", "xpAnterior", "xpDoDia" ],
         "type" : "object"
       },
       "MetricasCalibracaoResponse" : {
@@ -3090,7 +3305,7 @@
             "type" : "integer"
           },
           "tipo" : {
-            "enum" : [ "BLOCO_CONCLUIDO", "TAREFA_FINALIZADA" ],
+            "enum" : [ "BLOCO_CONCLUIDO", "HABITO_METRICA_DIA", "TAREFA_FINALIZADA" ],
             "type" : "string"
           }
         },
@@ -3104,7 +3319,7 @@
             "type" : "integer"
           },
           "tipo" : {
-            "enum" : [ "BLOCO_CONCLUIDO", "TAREFA_FINALIZADA" ],
+            "enum" : [ "BLOCO_CONCLUIDO", "HABITO_METRICA_DIA", "TAREFA_FINALIZADA" ],
             "type" : "string"
           }
         },
@@ -4306,6 +4521,126 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ExecucaoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "habito-controller" ]
+      }
+    },
+    "/habitos/{id}/metrica/dia" : {
+      "put" : {
+        "operationId" : "definirValorMetrica",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DefinirValorMetricaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetricaDiaResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "habito-controller" ]
+      }
+    },
+    "/habitos/{id}/metrica/historico" : {
+      "get" : {
+        "operationId" : "historicoMetrica",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "dataDe",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "dataAte",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HabitoMetricaHistoricoDiaResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "habito-controller" ]
+      }
+    },
+    "/habitos/{id}/metrica/lancamentos" : {
+      "post" : {
+        "operationId" : "lancarMetrica",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LancarMetricaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetricaDiaResponse"
                 }
               }
             },

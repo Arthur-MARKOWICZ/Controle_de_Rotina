@@ -58,6 +58,7 @@ class HabitosViewModelTest {
         vm.carregar()
         val aviso = async(start = CoroutineStart.UNDISPATCHED) { sessao.avisos.first() }
         vm.concluir(ler)
+        vm.finalizarConclusao(ler.id)
         val depois = vm.estado.value.habitos.single()
         assertTrue(depois.cumprido)
         assertEquals(4, depois.streakAtual)

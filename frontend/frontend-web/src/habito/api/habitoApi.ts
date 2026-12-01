@@ -8,11 +8,20 @@ import type { ExecucaoResponse, StatusExecucao } from '../../execucao/api/execuc
 
 export type StatusHabito = 'ATIVO' | 'PAUSADO'
 
+export type TipoHabito = 'TEMPO' | 'METRICA'
+
+export type EstadoMetrica = 'VAZIO' | 'PARCIAL' | 'COMPLETO'
+
 export type HabitoResponse = {
   id: string
   titulo: string
   descricao: string | null
-  duracaoMinutos: number
+  /** Ausente em payloads antigos (= `TEMPO`). */
+  tipo?: TipoHabito
+  /** Nulo em hábito `METRICA`. */
+  duracaoMinutos: number | null
+  unidade?: string | null
+  metaDiaria?: number | null
   diasSemana: DiaSemana[]
   horarioPreferencial: string | null
   status: StatusHabito
@@ -44,7 +53,11 @@ export type ListarHabitosParams = {
 export type CriarHabitoRequest = {
   titulo: string
   descricao?: string | null
-  duracaoMinutos: number
+  tipo?: TipoHabito
+  /** Omitido em `METRICA`. */
+  duracaoMinutos?: number
+  unidade?: string
+  metaDiaria?: number
   diasSemana: DiaSemana[]
   horarioPreferencial?: string | null
   tagIds?: string[]
@@ -55,6 +68,8 @@ export type AtualizarHabitoRequest = {
   titulo?: string
   descricao?: string | null
   duracaoMinutos?: number
+  unidade?: string
+  metaDiaria?: number
   diasSemana?: DiaSemana[]
   horarioPreferencial?: string | null
   tagIds?: string[]
@@ -182,7 +197,15 @@ export type SlotExecucaoHabito = {
 export type HabitoDoDia = {
   id: string
   titulo: string
-  duracaoMinutos: number
+  /** Ausente em payloads antigos (= `TEMPO`). */
+  tipo?: TipoHabito
+  duracaoMinutos: number | null
+  unidade?: string | null
+  metaDiaria?: number | null
+  valor?: number | null
+  estado?: EstadoMetrica | null
+  superou?: boolean | null
+  xpDoDia?: number | null
   horarioPreferencial: string | null
   streakAtual: number
   cumprido: boolean
@@ -288,4 +311,85 @@ export async function buscarHistoricoHabito(
     throw await lerErroApi(response, 'Não foi possível carregar o histórico.')
   }
   return readApiJson<HabitoHistoricoDia[]>(response)
+}
+
+export type ProgressoXp = {
+  xpTotal: number
+  nivel: number
+  xpNoNivel: number
+  xpParaProximoNivel: number
+}
+
+export type MetricaDia = {
+  habitoId: string
+  data: string
+  valor: number
+  metaDia: number
+  estado: EstadoMetrica
+  superou: boolean
+  xpDoDia: number
+  xpAnterior: number
+  streakAtual: number
+  melhorStreak: number
+  progresso: ProgressoXp
+}
+
+export type HabitoMetricaHistoricoDia = {
+  data: string
+  valor: number
+  metaDia: number
+  estado: EstadoMetrica
+  superou: boolean
+  xp: number
+}
+
+/** Soma `delta` (pode ser negativo) ao valor de hoje; o servidor nunca deixa abaixo de 0. */
+export async function lancarMetrica(habitoId: string, delta: number): Promise<MetricaDia> {
+  const response = await apiFetch(`/habitos/${habitoId}/metrica/lancamentos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ delta }),
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível registrar o lançamento.')
+  }
+  return readApiJson<MetricaDia>(response)
+}
+
+/** Define o valor exato de hoje. */
+export async function definirValorMetrica(habitoId: string, valor: number): Promise<MetricaDia> {
+  const response = await apiFetch(`/habitos/${habitoId}/metrica/dia`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valor }),
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível registrar o valor.')
+  }
+  return readApiJson<MetricaDia>(response)
+}
+
+/** Dias com valor > 0, do mais recente ao mais antigo; sem datas, os últimos 84 dias (BRT). */
+export async function buscarHistoricoMetrica(
+  habitoId: string,
+  dataDe?: string,
+  dataAte?: string,
+): Promise<HabitoMetricaHistoricoDia[]> {
+  const params = new URLSearchParams()
+  if (dataDe) {
+    params.set('dataDe', dataDe)
+  }
+  if (dataAte) {
+    params.set('dataAte', dataAte)
+  }
+  const query = params.toString()
+  const response = await apiFetch(
+    query
+      ? `/habitos/${habitoId}/metrica/historico?${query}`
+      : `/habitos/${habitoId}/metrica/historico`,
+  )
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível carregar o histórico de métrica.')
+  }
+  return readApiJson<HabitoMetricaHistoricoDia[]>(response)
 }

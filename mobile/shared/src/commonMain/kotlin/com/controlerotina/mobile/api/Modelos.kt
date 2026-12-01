@@ -239,10 +239,24 @@ data class SlotExecucaoHabito(
 )
 
 @Serializable
+enum class TipoHabito { TEMPO, METRICA }
+
+@Serializable
+enum class EstadoMetrica { VAZIO, PARCIAL, COMPLETO }
+
+@Serializable
 data class HabitoDoDia(
     val id: String,
     val titulo: String,
+    // Servidor sem os campos de métrica (ou hábito TEMPO): tudo opcional, `TEMPO` por padrão.
+    val tipo: TipoHabito = TipoHabito.TEMPO,
     val duracaoMinutos: Int = 0,
+    val unidade: String? = null,
+    val metaDiaria: Int? = null,
+    val valor: Int? = null,
+    val estado: EstadoMetrica? = null,
+    val superou: Boolean? = null,
+    val xpDoDia: Int? = null,
     val horarioPreferencial: String? = null,
     val streakAtual: Int = 0,
     val cumprido: Boolean = false,
@@ -252,7 +266,31 @@ data class HabitoDoDia(
 ) {
     val emAndamento: SlotExecucaoHabito?
         get() = listOfNotNull(execucaoAvulsa, execucaoNoPlano).firstOrNull { it.status == StatusExecucao.EM_ANDAMENTO }
+
+    val ehMetrica: Boolean get() = tipo == TipoHabito.METRICA
 }
+
+/** Resposta dos lançamentos do hábito por quantidade (`POST .../metrica/lancamentos`, `PUT .../metrica/dia`). */
+@Serializable
+data class MetricaDia(
+    val habitoId: String,
+    val data: String,
+    val valor: Int = 0,
+    val metaDia: Int = 1,
+    val estado: EstadoMetrica = EstadoMetrica.VAZIO,
+    val superou: Boolean = false,
+    val xpDoDia: Int = 0,
+    val xpAnterior: Int = 0,
+    val streakAtual: Int = 0,
+    val melhorStreak: Int = 0,
+    val progresso: XpProgresso? = null,
+)
+
+@Serializable
+data class LancarMetricaRequest(val delta: Int)
+
+@Serializable
+data class DefinirValorMetricaRequest(val valor: Int)
 
 // ---- Páginas genéricas (Spring `Page`) ----
 

@@ -420,6 +420,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/habitos/{id}/metrica/dia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirValorMetrica"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habitos/{id}/metrica/historico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["historicoMetrica"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habitos/{id}/metrica/lancamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lancarMetrica"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/habitos/{id}/pausar": {
         parameters: {
             query?: never;
@@ -1261,9 +1309,14 @@ export interface components {
             duracaoMinutos?: number;
             /** Format: time-local */
             horarioPreferencial?: null | string;
+            /** Format: int32 */
+            metaDiaria?: number | null;
             objetivoIds?: string[] | null;
             tagIds?: string[] | null;
+            /** @enum {null|string} */
+            tipo?: "METRICA" | "TEMPO" | null;
             titulo?: string;
+            unidade?: null | string;
         };
         AtualizarMeRequest: {
             /** Format: email */
@@ -1542,12 +1595,17 @@ export interface components {
             descricao?: string;
             diasSemana: ("DOMINGO" | "QUARTA" | "QUINTA" | "SABADO" | "SEGUNDA" | "SEXTA" | "TERCA")[];
             /** Format: int32 */
-            duracaoMinutos: number;
+            duracaoMinutos?: number | null;
             /** Format: time-local */
             horarioPreferencial?: string;
+            /** Format: int32 */
+            metaDiaria?: number | null;
             objetivoIds?: string[];
             tagIds?: string[];
+            /** @enum {null|string} */
+            tipo?: "METRICA" | "TEMPO" | null;
             titulo: string;
+            unidade?: null | string;
         };
         CriarIssueGithubRequest: {
             corpo?: null | string;
@@ -1609,6 +1667,10 @@ export interface components {
             titulo: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        DefinirValorMetricaRequest: {
+            /** Format: int32 */
+            valor: number;
         };
         EsperaResumo: {
             /** Format: uuid */
@@ -1672,6 +1734,7 @@ export interface components {
             /** Format: date-time */
             geradoEm: string;
             githubInstalacao: components["schemas"]["GithubInstalacaoExport"] | null;
+            habitoMetricaDias: components["schemas"]["HabitoMetricaDiaExport"][];
             habitos: components["schemas"]["HabitoExport"][];
             itensDecidir: components["schemas"]["ItemDecidirExport"][];
             objetivos: components["schemas"]["ObjetivoExport"][];
@@ -1696,17 +1759,29 @@ export interface components {
         HabitoDoDiaResponse: {
             cumprido: boolean;
             /** Format: int32 */
-            duracaoMinutos: number;
+            duracaoMinutos: number | null;
+            /** @enum {null|string} */
+            estado: "COMPLETO" | "PARCIAL" | "VAZIO" | null;
             execucaoAvulsa: components["schemas"]["SlotExecucaoHabitoResponse"] | null;
             execucaoNoPlano: components["schemas"]["SlotExecucaoHabitoResponse"] | null;
             /** Format: time-local */
             horarioPreferencial: null | string;
             /** Format: uuid */
             id: string;
+            /** Format: int32 */
+            metaDiaria: number | null;
             noPlanoAprovado: boolean;
             /** Format: int32 */
             streakAtual: number;
+            superou: boolean | null;
+            /** @enum {string} */
+            tipo: "METRICA" | "TEMPO";
             titulo: string;
+            unidade: null | string;
+            /** Format: int32 */
+            valor: number | null;
+            /** Format: int32 */
+            xpDoDia: number | null;
         };
         HabitoExport: {
             /** Format: date-time */
@@ -1716,7 +1791,7 @@ export interface components {
             descricao: null | string;
             diasSemana: ("DOMINGO" | "QUARTA" | "QUINTA" | "SABADO" | "SEGUNDA" | "SEXTA" | "TERCA")[];
             /** Format: int32 */
-            duracaoMinutos: number;
+            duracaoMinutos: number | null;
             /** Format: time-local */
             horarioPreferencial: null | string;
             /** Format: uuid */
@@ -1724,12 +1799,17 @@ export interface components {
             /** Format: int32 */
             melhorStreak: number;
             /** Format: int32 */
+            metaDiaria: number | null;
+            /** Format: int32 */
             ordem: number;
             /** @enum {string} */
             status: "ATIVO" | "PAUSADO";
             /** Format: int32 */
             streakAtual: number;
+            /** @enum {string} */
+            tipo: "METRICA" | "TEMPO";
             titulo: string;
+            unidade: null | string;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -1744,6 +1824,37 @@ export interface components {
             origem: "INFORMADO" | "MISTO" | "TIMER";
             suficiente: boolean;
         };
+        HabitoMetricaDiaExport: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date */
+            data: string;
+            /** Format: uuid */
+            habitoId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            metaDia: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            valor: number;
+            /** Format: int32 */
+            xp: number;
+        };
+        HabitoMetricaHistoricoDiaResponse: {
+            /** Format: date */
+            data: string;
+            /** @enum {string} */
+            estado: "COMPLETO" | "PARCIAL" | "VAZIO";
+            /** Format: int32 */
+            metaDia: number;
+            superou: boolean;
+            /** Format: int32 */
+            valor: number;
+            /** Format: int32 */
+            xp: number;
+        };
         HabitoResponse: {
             /** Format: date-time */
             createdAt: string;
@@ -1753,13 +1864,15 @@ export interface components {
             descricao: null | string;
             diasSemana: ("DOMINGO" | "QUARTA" | "QUINTA" | "SABADO" | "SEGUNDA" | "SEXTA" | "TERCA")[];
             /** Format: int32 */
-            duracaoMinutos: number;
+            duracaoMinutos: number | null;
             /** Format: time-local */
             horarioPreferencial: null | string;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
             melhorStreak: number;
+            /** Format: int32 */
+            metaDiaria: number | null;
             objetivos: components["schemas"]["ObjetivoResumoResponse"][];
             /** Format: int32 */
             ordem: number;
@@ -1770,7 +1883,10 @@ export interface components {
             /** Format: int32 */
             tagMatchScore: number | null;
             tags: components["schemas"]["TagResumoResponse"][];
+            /** @enum {string} */
+            tipo: "METRICA" | "TEMPO";
             titulo: string;
+            unidade: null | string;
             /** Format: date-time */
             updatedAt: string;
         };
@@ -1838,10 +1954,36 @@ export interface components {
             /** Format: date */
             inicio: string;
         };
+        LancarMetricaRequest: {
+            /** Format: int32 */
+            delta: number;
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
             senha: string;
+        };
+        MetricaDiaResponse: {
+            /** Format: date */
+            data: string;
+            /** @enum {string} */
+            estado: "COMPLETO" | "PARCIAL" | "VAZIO";
+            /** Format: uuid */
+            habitoId: string;
+            /** Format: int32 */
+            melhorStreak: number;
+            /** Format: int32 */
+            metaDia: number;
+            progresso: components["schemas"]["XpProgressoResponse"];
+            /** Format: int32 */
+            streakAtual: number;
+            superou: boolean;
+            /** Format: int32 */
+            valor: number;
+            /** Format: int32 */
+            xpAnterior: number;
+            /** Format: int32 */
+            xpDoDia: number;
         };
         MetricasCalibracaoResponse: {
             /** Format: int32 */
@@ -2372,13 +2514,13 @@ export interface components {
             /** Format: int32 */
             quantidade: number;
             /** @enum {string} */
-            tipo: "BLOCO_CONCLUIDO" | "TAREFA_FINALIZADA";
+            tipo: "BLOCO_CONCLUIDO" | "HABITO_METRICA_DIA" | "TAREFA_FINALIZADA";
         };
         XpEventoResumoResponse: {
             /** Format: int32 */
             quantidade: number;
             /** @enum {string} */
-            tipo: "BLOCO_CONCLUIDO" | "TAREFA_FINALIZADA";
+            tipo: "BLOCO_CONCLUIDO" | "HABITO_METRICA_DIA" | "TAREFA_FINALIZADA";
         };
         XpProgressoResponse: {
             /** Format: int32 */
@@ -3276,6 +3418,83 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExecucaoResponse"];
+                };
+            };
+        };
+    };
+    definirValorMetrica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirValorMetricaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MetricaDiaResponse"];
+                };
+            };
+        };
+    };
+    historicoMetrica: {
+        parameters: {
+            query?: {
+                dataDe?: string;
+                dataAte?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HabitoMetricaHistoricoDiaResponse"][];
+                };
+            };
+        };
+    };
+    lancarMetrica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LancarMetricaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MetricaDiaResponse"];
                 };
             };
         };

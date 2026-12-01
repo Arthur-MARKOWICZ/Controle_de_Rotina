@@ -23,8 +23,11 @@ import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
 import com.controlerotina.habito.dto.HabitoDoDiaResponse;
 import com.controlerotina.habito.dto.SlotExecucaoHabitoResponse;
+import com.controlerotina.habito.HabitoMetricaDiaCalculo;
 import com.controlerotina.habito.entity.Habito;
+import com.controlerotina.habito.entity.HabitoMetricaDia;
 import com.controlerotina.habito.entity.StatusHabito;
+import com.controlerotina.habito.repository.HabitoMetricaDiaRepository;
 import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.planner.entity.BlocoPlano;
@@ -41,6 +44,7 @@ public class HabitoDoDiaService {
     private final BlocoPlanoRepository blocoPlanoRepository;
     private final ExecucaoRepository execucaoRepository;
     private final HabitoStreakService habitoStreakService;
+    private final HabitoMetricaDiaRepository metricaDiaRepository;
     private final Clock clock;
 
     public HabitoDoDiaService(
@@ -49,6 +53,7 @@ public class HabitoDoDiaService {
             BlocoPlanoRepository blocoPlanoRepository,
             ExecucaoRepository execucaoRepository,
             HabitoStreakService habitoStreakService,
+            HabitoMetricaDiaRepository metricaDiaRepository,
             Clock clock
     ) {
         this.habitoRepository = habitoRepository;
@@ -56,6 +61,7 @@ public class HabitoDoDiaService {
         this.blocoPlanoRepository = blocoPlanoRepository;
         this.execucaoRepository = execucaoRepository;
         this.habitoStreakService = habitoStreakService;
+        this.metricaDiaRepository = metricaDiaRepository;
         this.clock = clock;
     }
 
@@ -130,6 +136,8 @@ public class HabitoDoDiaService {
             }
         }
 
+        Map<String, HabitoMetricaDia> metricaPorHabitoDia = carregarMetrica(ativos, dataDe, dataAte);
+
         Map<LocalDate, List<HabitoDoDiaResponse>> porDia = new HashMap<>();
         for (LocalDate dia = dataDe; !dia.isAfter(dataAte); dia = dia.plusDays(1)) {
             DiaSemana weekday = DiaSemana.de(dia);
@@ -146,7 +154,9 @@ public class HabitoDoDiaService {
                     .sorted(Comparator
                             .comparing(Habito::getHorarioPreferencial, Comparator.nullsLast(Comparator.naturalOrder()))
                             .thenComparing(Habito::getTitulo))
-                    .map(h -> mapear(h, diaFinal, blocoAprovadoPorHabito, blocoAvulsoPorHabito, execucaoPorBloco, cumpridos))
+                    .map(h -> h.isMetrica()
+                            ? mapearMetrica(h, diaFinal, metricaPorHabitoDia.get(chaveCumprimento(h.getId(), diaFinal)))
+                            : mapear(h, diaFinal, blocoAprovadoPorHabito, blocoAvulsoPorHabito, execucaoPorBloco, cumpridos))
                     .toList();
             porDia.put(dia, itens);
         }
@@ -173,14 +183,56 @@ public class HabitoDoDiaService {
         return new HabitoDoDiaResponse(
                 habito.getId(),
                 habito.getTitulo(),
+                habito.getTipo(),
                 habito.getDuracaoMinutos(),
                 habito.getHorarioPreferencial(),
                 habito.getStreakAtual(),
                 cumpridos.contains(chaveCumprimento(habito.getId(), dia)),
                 noPlano != null,
                 execucaoAvulsa,
-                execucaoNoPlano
+                execucaoNoPlano,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
         );
+    }
+
+    private static HabitoDoDiaResponse mapearMetrica(Habito habito, LocalDate dia, HabitoMetricaDia registro) {
+        int valor = registro == null ? 0 : registro.getValor();
+        int meta = registro == null ? habito.getMetaDiaria() : registro.getMetaDia();
+        return new HabitoDoDiaResponse(
+                habito.getId(),
+                habito.getTitulo(),
+                habito.getTipo(),
+                null,
+                habito.getHorarioPreferencial(),
+                habito.getStreakAtual(),
+                valor > 0,
+                false,
+                null,
+                null,
+                habito.getUnidade(),
+                meta,
+                valor,
+                HabitoMetricaDiaCalculo.estado(valor, meta),
+                HabitoMetricaDiaCalculo.superou(valor, meta),
+                registro == null ? 0 : registro.getXp()
+        );
+    }
+
+    private Map<String, HabitoMetricaDia> carregarMetrica(List<Habito> ativos, LocalDate dataDe, LocalDate dataAte) {
+        List<UUID> ids = ativos.stream().filter(Habito::isMetrica).map(Habito::getId).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, HabitoMetricaDia> mapa = new HashMap<>();
+        for (HabitoMetricaDia registro : metricaDiaRepository.findByHabitoIdInAndDataBetween(ids, dataDe, dataAte)) {
+            mapa.put(chaveCumprimento(registro.getHabitoId(), registro.getData()), registro);
+        }
+        return mapa;
     }
 
     private static Map<UUID, BlocoPlano> indexarBlocosHabito(List<BlocoPlano> blocos) {

@@ -134,6 +134,8 @@ Streak **não** entra no histórico agregado (`historico.md`) neste slice — s�
 
 > **Atualização (#84, change OpenSpec `historico-habitos`):** existe agora um histórico **por hábito** em `GET /habitos/{id}/historico` (dia, minutos dedicados, meta do dia, `suficiente` ≥ 100%), exibido no drawer `/habitos/:id`. O concluir direto aceita `{ "minutos": n }`. O streak continua fora do `/historico` agregado e **não** depende do tempo dedicado.
 
+> **Atualização (#110, change OpenSpec `habito-metrica-quantidade`):** o hábito passa a ter `tipo` `TEMPO` (fluxo acima, inalterado) ou `METRICA` (unidade + meta diária, ex.: 20 páginas). O de métrica **não tem duração**, não vira bloco/execução e o planner, a capacidade e o timer o ignoram (`iniciar`/`concluir-direto` → 409). O progresso do dia é lançado em `POST /habitos/{id}/metrica/lancamentos` (+N/−N) ou `PUT /habitos/{id}/metrica/dia`, com estado `VAZIO`/`PARCIAL`/`COMPLETO` (+`superou`). XP proporcional e ao vivo (`max(1, round(10 × min(valor, meta)/meta))`, 1 evento por hábito/dia, com desfazer); a sequência conta o dia com valor > 0. Histórico em `GET /habitos/{id}/metrica/historico`.
+
 ---
 
 ## Back-end

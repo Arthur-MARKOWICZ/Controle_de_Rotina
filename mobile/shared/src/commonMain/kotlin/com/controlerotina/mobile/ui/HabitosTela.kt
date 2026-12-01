@@ -26,7 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.controlerotina.mobile.AppDependencias
 import com.controlerotina.mobile.api.HabitoDoDia
+import com.controlerotina.mobile.dominio.MENSAGEM_VALOR_INVALIDO
 import com.controlerotina.mobile.dominio.formatarMinutos
+import com.controlerotina.mobile.dominio.interpretarValorExato
 import com.controlerotina.mobile.estado.HabitosViewModel
 import kotlinx.coroutines.launch
 
@@ -36,9 +38,11 @@ fun HabitosTela(vm: HabitosViewModel, deps: AppDependencias, modifier: Modifier)
     val estado by vm.estado.collectAsState()
     val versao by deps.sessaoAtiva.versao.collectAsState()
     val retornos by deps.retornosAoPrimeiroPlano.collectAsState()
+    val conclusoes by vm.conclusoes.estado.collectAsState()
     val lancar: (suspend () -> Unit) -> Unit = { acao -> vm.escopo.launch { acao() } }
 
     LaunchedEffect(versao, retornos) { vm.carregar() }
+    HapticoDeConclusao(conclusoes.sinais)
 
     PullToRefreshBox(
         isRefreshing = estado.atualizando,
@@ -55,9 +59,31 @@ fun HabitosTela(vm: HabitosViewModel, deps: AppDependencias, modifier: Modifier)
                 val feitos = estado.habitos.count { it.cumprido }
                 item { Subtitulo("$feitos de ${estado.habitos.size} cumpridos hoje") }
                 items(estado.habitos, key = { it.id }) { h ->
+                    if (h.ehMetrica) {
+                        HabitoMetricaCard(
+                            h,
+                            modifier = Modifier.animateItem(),
+                            efeito = conclusoes.metricas[h.id],
+                            onFimEfeito = { seq -> vm.finalizarEfeitoMetrica(h.id, seq) },
+                            onLancar = { delta -> lancar { vm.lancar(h, delta) } },
+                            onValorExato = { texto ->
+                                if (interpretarValorExato(texto) == null) {
+                                    MENSAGEM_VALOR_INVALIDO
+                                } else {
+                                    lancar { vm.definirValor(h, texto) }
+                                    null
+                                }
+                            },
+                        )
+                        return@items
+                    }
                     HabitoCard(
                         h,
-                        podeAgir = vm.podeAgir(h),
+                        concluindo = h.id in conclusoes.ids,
+                        ganhoXp = conclusoes.ganhos[h.id],
+                        onFimConclusao = { lancar { vm.finalizarConclusao(h.id) } },
+                        modifier = Modifier.animateItem(),
+                        podeAgir = vm.podeAgir(h) && h.id !in conclusoes.ids,
                         desabilitado = estado.ocupado != null,
                         onIniciar = { lancar { vm.iniciar(h) } },
                         onConcluir = { lancar { vm.concluir(h) } },
@@ -71,17 +97,30 @@ fun HabitosTela(vm: HabitosViewModel, deps: AppDependencias, modifier: Modifier)
 @Composable
 private fun HabitoCard(
     h: HabitoDoDia,
+    concluindo: Boolean,
+    ganhoXp: Int?,
+    onFimConclusao: () -> Unit,
+    modifier: Modifier,
     podeAgir: Boolean,
     desabilitado: Boolean,
     onIniciar: () -> Unit,
     onConcluir: () -> Unit,
 ) {
     val cores = MaterialTheme.colorScheme
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+    ConclusaoCard(
+        ativo = concluindo,
+        ganhoXp = ganhoXp,
+        parcial = false,
+        onFim = onFimConclusao,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+    Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(h.titulo, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val selo = if (concluindo) seloDaConclusao(h.duracaoMinutos) else null
                 when {
+                    selo != null -> SeloConclusao(selo)
                     h.cumprido -> Etiqueta("Cumprido", Rotina.cores.sucessoFundo, Rotina.cores.sucesso)
                     h.emAndamento != null -> Etiqueta("Em andamento", cores.primary.copy(alpha = 0.15f), cores.primary)
                 }
@@ -101,5 +140,6 @@ private fun HabitoCard(
                 }
             }
         }
+    }
     }
 }

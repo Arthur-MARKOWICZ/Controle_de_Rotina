@@ -36,7 +36,8 @@ final class RegrasContagemObjetivo {
     }
 
     static boolean contaNoProgresso(Habito habito) {
-        return habito.getDeletedAt() == null && habito.getStatus() == StatusHabito.ATIVO;
+        // METRICA não tem duração em minutos: não entra na conta de minutos do objetivo.
+        return habito.getDeletedAt() == null && habito.getStatus() == StatusHabito.ATIVO && !habito.isMetrica();
     }
 
     static Janela janela(Objetivo objetivo, Instant vinculoCreatedAt, LocalDate hoje) {

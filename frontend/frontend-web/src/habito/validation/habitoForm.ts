@@ -1,3 +1,5 @@
+import type { TipoHabito } from '../api/habitoApi'
+import { mensagemMetaInvalida } from '../metrica'
 import type { DiaSemana } from '../../capacidade/api/capacidadeSemanalApi'
 
 export const DIAS_SEMANA_ORDEM: { id: DiaSemana; label: string; curto: string }[] = [
@@ -11,6 +13,9 @@ export const DIAS_SEMANA_ORDEM: { id: DiaSemana; label: string; curto: string }[
 ]
 
 export type HabitoFormValues = {
+  tipo: TipoHabito
+  unidade: string
+  metaDiaria: number | ''
   titulo: string
   descricao: string
   duracaoMinutos: number | ''
@@ -19,6 +24,8 @@ export type HabitoFormValues = {
 }
 
 export type HabitoFormErros = {
+  unidade?: string
+  metaDiaria?: string
   titulo?: string
   descricao?: string
   duracaoMinutos?: string
@@ -26,7 +33,12 @@ export type HabitoFormErros = {
   horarioPreferencial?: string
 }
 
+export const UNIDADE_MAXIMO = 30
+
 export const HABITO_FORM_VAZIO: HabitoFormValues = {
+  tipo: 'TEMPO',
+  unidade: '',
+  metaDiaria: '',
   titulo: '',
   descricao: '',
   duracaoMinutos: 30,
@@ -59,7 +71,18 @@ export function validarHabitoForm(values: HabitoFormValues): HabitoFormErros {
     erros.descricao = 'A descrição deve ter no máximo 2000 caracteres.'
   }
 
-  if (values.duracaoMinutos === '' || values.duracaoMinutos == null) {
+  if (values.tipo === 'METRICA') {
+    const unidade = values.unidade.trim()
+    if (!unidade) {
+      erros.unidade = 'Informe a unidade (ex.: páginas).'
+    } else if (unidade.length > UNIDADE_MAXIMO) {
+      erros.unidade = `A unidade deve ter no máximo ${UNIDADE_MAXIMO} caracteres.`
+    }
+    const metaInvalida = mensagemMetaInvalida(values.metaDiaria)
+    if (metaInvalida) {
+      erros.metaDiaria = metaInvalida
+    }
+  } else if (values.duracaoMinutos === '' || values.duracaoMinutos == null) {
     erros.duracaoMinutos = 'Informe a duração em minutos.'
   } else if (
     !Number.isInteger(values.duracaoMinutos) ||
@@ -86,6 +109,8 @@ export function primeiroErroHabito(erros: HabitoFormErros): string | null {
   return (
     erros.titulo ??
     erros.descricao ??
+    erros.unidade ??
+    erros.metaDiaria ??
     erros.duracaoMinutos ??
     erros.diasSemana ??
     erros.horarioPreferencial ??

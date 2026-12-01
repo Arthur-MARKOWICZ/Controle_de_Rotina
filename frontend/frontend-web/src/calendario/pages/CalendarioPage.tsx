@@ -402,7 +402,9 @@ function CelulaSemana({
                 <span className="calendario-pilula__ponto" aria-hidden="true" />
                 <span className="calendario-pilula__titulo">{habito.titulo}</span>
                 <span className="calendario-pilula__duracao">
-                  {formatarCapacidadeMinutos(habito.duracaoMinutos)}
+                  {habito.tipo === 'METRICA'
+                    ? `${habito.valor ?? 0}/${habito.metaDiaria ?? 0} ${habito.unidade ?? ''}`.trim()
+                    : formatarCapacidadeMinutos(habito.duracaoMinutos ?? 0)}
                 </span>
                 {habito.cumprido ? (
                   <span className="visually-hidden">, cumprido</span>

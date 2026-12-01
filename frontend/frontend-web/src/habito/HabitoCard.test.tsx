@@ -364,4 +364,19 @@ describe('HabitoCard', () => {
       expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument()
     })
   })
+
+  it('hábito por quantidade mostra a meta e não oferece Iniciar nem Concluir', () => {
+    renderCard({
+      ...ativo,
+      tipo: 'METRICA',
+      duracaoMinutos: null,
+      unidade: 'páginas',
+      metaDiaria: 20,
+      diasSemana: ['QUARTA'],
+    })
+
+    expect(screen.getByText('Meta 20 páginas/dia')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /iniciar correr/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /concluir correr/i })).not.toBeInTheDocument()
+  })
 })

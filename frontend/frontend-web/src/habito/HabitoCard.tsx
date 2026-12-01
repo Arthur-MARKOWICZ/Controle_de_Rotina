@@ -2,6 +2,8 @@ import { CheckIcon, PauseIcon, PencilSimpleIcon, PlayIcon } from '@phosphor-icon
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import { ConclusaoEfeitos } from '../conclusao/ConclusaoEfeitos'
+import { classesConclusao, useConclusaoAnimada } from '../conclusao/useConclusaoAnimada'
 import { abortarExecucao, concluirExecucao } from '../execucao/api/execucaoApi'
 import { useSessaoAtiva } from '../execucao/SessaoAtivaContext'
 import { useToast } from '../feedback/ToastProvider'
@@ -18,6 +20,10 @@ import {
   type StatusHabito,
 } from './api/habitoApi'
 import type { HabitoDrawerState } from './HabitoDrawer'
+import {
+  seloConclusaoHabito,
+  type ResultadoConclusaoHabito,
+} from './resultadoConclusaoHabito'
 import { useMinutosHabito } from './useMinutosHabito'
 import { rotuloDiasSemana } from './validation/habitoForm'
 
@@ -64,12 +70,20 @@ export function HabitoCard({
   const { progresso, aplicarProgresso } = useXpProgress()
   const { registrarInicio, refrescarDoDia, sessao, limpar } = useSessaoAtiva()
   const [ocupado, setOcupado] = useState(false)
+  const [efeito, setEfeito] = useState<{ xp: number | null; selo: ResultadoConclusaoHabito | null }>({
+    xp: null,
+    selo: null,
+  })
+  // O card continua na lista de hábitos: a animação não recolhe, e o refetch só sincroniza a sessão.
+  const { estado, reduzido, concluir } = useConclusaoAnimada({ onSaiu: refrescarDoDia })
+  const animando = estado !== 'ocioso'
   const dias = rotuloDiasSemana(habito.diasSemana)
-  const podeSessao = podeSessaoHabito(habito)
+  const metrica = habito.tipo === 'METRICA'
+  const podeSessao = podeSessaoHabito(habito) && !metrica
   // Fonte única: a sessão ativa do contexto, reconstruída do servidor (sobrevive ao F5).
   const execucaoId = sessao?.habitoId === habito.id ? sessao.execucaoId : null
   const emAndamento = execucaoId != null
-  const pendente = ocupado || acaoId === habito.id
+  const pendente = ocupado || animando || acaoId === habito.id
   const destino = `/habitos/${habito.id}`
 
   function creditarXp(xp: XpConclusao) {
@@ -83,7 +97,7 @@ export function HabitoCard({
   async function handleAcao(acao: 'iniciar' | 'concluir') {
     let minutos: number | null = null
     if (acao === 'concluir') {
-      minutos = await pedirMinutos(habito.titulo, habito.duracaoMinutos)
+      minutos = await pedirMinutos(habito.titulo, habito.duracaoMinutos ?? 0)
       if (minutos === null) {
         return
       }
@@ -93,15 +107,23 @@ export function HabitoCard({
       const hoje = dataHojeIso()
       if (acao === 'iniciar') {
         const execucao = await iniciarHabitoAvulso(habito.id, hoje)
-        registrarInicio(habito.titulo, habito.duracaoMinutos, execucao, { habitoId: habito.id })
+        registrarInicio(habito.titulo, habito.duracaoMinutos ?? 0, execucao, { habitoId: habito.id })
         toast.success('Sessão iniciada')
       } else {
-        const execucao = await concluirHabitoDireto(habito.id, hoje, minutos ?? undefined)
-        if (execucao.xp) {
-          creditarXp(execucao.xp)
-        } else {
-          toast.success('Hábito concluído')
-        }
+        await concluir(async () => {
+          const execucao = await concluirHabitoDireto(habito.id, hoje, minutos ?? undefined)
+          if (execucao.xp) {
+            creditarXp(execucao.xp)
+          } else {
+            toast.success('Hábito concluído')
+          }
+          setEfeito({
+            xp: execucao.xp?.ganhoNesteRequest ?? null,
+            selo: minutos === null ? null : seloConclusaoHabito(minutos, habito.duracaoMinutos ?? 0),
+          })
+          return execucao
+        })
+        return
       }
       await refrescarDoDia()
     } catch (error) {
@@ -124,14 +146,18 @@ export function HabitoCard({
     }
     setOcupado(true)
     try {
-      const execucao = await concluirExecucao(execucaoId)
-      if (execucao.xp) {
-        creditarXp(execucao.xp)
-      } else {
-        toast.success('Sessão concluída')
-      }
-      limpar()
-      await refrescarDoDia()
+      await concluir(async () => {
+        const execucao = await concluirExecucao(execucaoId)
+        if (execucao.xp) {
+          creditarXp(execucao.xp)
+        } else {
+          toast.success('Sessão concluída')
+        }
+        // Finalizar pelo timer: a resposta não traz os minutos dedicados, então sem selo.
+        setEfeito({ xp: execucao.xp?.ganhoNesteRequest ?? null, selo: null })
+        limpar()
+        return execucao
+      })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Não foi possível finalizar o hábito.')
     } finally {
@@ -165,10 +191,18 @@ export function HabitoCard({
           ? 'habito-card habito-card--pausado'
           : 'habito-card',
         arrastando ? 'lista-arraste__item--arrastando' : '',
+        classesConclusao(estado, {
+          parcial: efeito.selo?.tipo === 'PARCIAL',
+          reduzido,
+          recolhe: false,
+        }),
       ]
         .filter(Boolean)
         .join(' ')}
     >
+      {animando ? (
+        <ConclusaoEfeitos xp={efeito.xp} selo={efeito.selo} reduzido={reduzido} />
+      ) : null}
       {arrasteHandle}
       <div className="habito-card__principal">
         <Link to={destino} state={DRAWER_STATE} className="habito-card__titulo">
@@ -189,7 +223,11 @@ export function HabitoCard({
               {dias}
             </span>
           ) : null}
-          <span>{formatarCapacidadeMinutos(habito.duracaoMinutos)}</span>
+          <span>
+            {metrica
+              ? `Meta ${habito.metaDiaria ?? 0} ${habito.unidade ?? ''}/dia`
+              : formatarCapacidadeMinutos(habito.duracaoMinutos ?? 0)}
+          </span>
           {habito.horarioPreferencial ? (
             <span aria-label="Horário preferencial">
               Pref. {habito.horarioPreferencial.slice(0, 5)}

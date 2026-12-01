@@ -72,8 +72,8 @@ export default defineConfig({
       ],
       // Catraca (ver AGENTS.md — Testes): só sobe, nunca desce. Alvo: 70/60.
       thresholds: {
-        lines: 88,
-        branches: 84,
+        lines: 89,
+        branches: 85,
       },
     },
   },

@@ -1,4 +1,3 @@
-import { CheckIcon, PlayIcon } from '@phosphor-icons/react'
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -6,10 +5,8 @@ import { tituloDoItemExecucao } from '../execucao/api/execucaoApi'
 import { useSessaoAtiva } from '../execucao/SessaoAtivaContext'
 import { InlineAlert } from '../feedback/InlineAlert'
 import { Skeleton } from '../feedback/Skeleton'
-import { useToast } from '../feedback/ToastProvider'
 import { HabitoDoDiaLista } from '../habito/HabitoDoDiaLista'
 import {
-  concluirHabitoDireto,
   listarHabitosDoDia,
   type HabitoDoDia,
 } from '../habito/api/habitoApi'
@@ -17,8 +14,8 @@ import { useMinutosHabito } from '../habito/useMinutosHabito'
 import { AdicionarTarefaForm } from '../home/AdicionarTarefaForm'
 import { AjustarCapacidadeHoje } from '../home/AjustarCapacidadeHoje'
 import { BlocoCard } from '../home/BlocoCard'
+import { BlocoExecucaoItem } from '../home/BlocoExecucaoItem'
 import { CapacidadeInicialDialog } from '../home/CapacidadeInicialDialog'
-import { concluirTarefaDireto } from '../tarefa/api/tarefaApi'
 import { CapacidadeBar } from '../home/CapacidadeBar'
 import { ConflitoBanner } from '../home/ConflitoBanner'
 import { DiaConcluido } from '../home/DiaConcluido'
@@ -28,7 +25,6 @@ import { labelStatusPlano } from '../home/labels'
 import { OnboardingChecklist } from '../home/OnboardingChecklist'
 import { usePlanoDoDia } from '../home/usePlanoDoDia'
 import { PageHeader } from '../layout/PageHeader'
-import { rotuloEspera } from '../pendencia/api/espera'
 import {
   chaveOrigemBloco,
   ehBlocoHabito,
@@ -52,7 +48,6 @@ function descricaoCabecalho(visao: VisaoHome, dataSelecionada: string, dataHoje:
 }
 
 export function HomePage() {
-  const toast = useToast()
   const { pedirMinutos, dialog: minutosDialog } = useMinutosHabito()
   const { refrescarDoDia, registrarInicio } = useSessaoAtiva()
   const home = usePlanoDoDia()
@@ -405,143 +400,19 @@ export function HomePage() {
                   </p>
                 ) : (
                   <ol className="plano-blocos">
-                    {itensExecucao.map((item) => {
-                      const status = item.execucao.status
-                      const pendente = pendentes.has(item.bloco.id)
-                      const titulo = tituloDoItemExecucao(item)
-                      const origem = item.habitoResumo ? 'HABITO' : 'TAREFA'
-                      const habitoId = item.habitoResumo?.id
-                      const bloqueada = origem === 'TAREFA' && (item.tarefaResumo?.bloqueada ?? false)
-                      const espera = bloqueada
-                        ? (rotuloEspera(item.tarefaResumo?.esperas) ?? 'Bloqueada por espera')
-                        : null
-                      const podeIniciar =
-                        (status === 'NAO_INICIADO' || status === 'ABORTADO') && !bloqueada
-                      return (
-                        <BlocoCard
-                          key={item.bloco.id}
-                          ordem={item.bloco.ordem}
-                          titulo={titulo}
-                          origem={origem}
-                          tarefaId={item.tarefaResumo?.id}
-                          habitoId={habitoId}
-                          duracaoMinutos={item.bloco.duracaoMinutos}
-                          prioridade={item.tarefaResumo?.prioridade}
-                          projetoNome={item.tarefaResumo?.projetoNome}
-                          horarioPreferencial={item.habitoResumo?.horarioPreferencial}
-                          statusExecucao={status}
-                          pendente={pendente}
-                          espera={espera}
-                          acoes={
-                            podeIniciar ? (
-                              <>
-                                <button
-                                  type="button"
-                                  className="btn btn--primary btn--sm"
-                                  onClick={() => {
-                                    void (async () => {
-                                      registrarInicio(titulo, item.bloco.duracaoMinutos, {
-                                        id: null,
-                                        blocoPlanoId: item.bloco.id,
-                                        status: 'EM_ANDAMENTO',
-                                        iniciadoEm: new Date().toISOString(),
-                                        concluidoEm: null,
-                                        abortadoEm: null,
-                                      })
-                                      const resposta = await home.handleIniciar(item)
-                                      if (resposta) {
-                                        registrarInicio(titulo, item.bloco.duracaoMinutos, resposta)
-                                      } else {
-                                        await refrescarDoDia()
-                                      }
-                                    })()
-                                  }}
-                                  disabled={pendente}
-                                  aria-label={`Iniciar ${titulo}`}
-                                >
-                                  <PlayIcon aria-hidden />
-                                  <span className="plano-bloco-acao-rotulo">Iniciar</span>
-                                </button>
-                                {origem === 'HABITO' && habitoId ? (
-                                  <button
-                                    type="button"
-                                    className="btn btn--secondary btn--sm"
-                                    disabled={pendente}
-                                    onClick={() => {
-                                      void (async () => {
-                                        const minutos = await pedirMinutos(
-                                          titulo,
-                                          item.bloco.duracaoMinutos,
-                                        )
-                                        if (minutos === null) {
-                                          return
-                                        }
-                                        try {
-                                          const execucao = await concluirHabitoDireto(
-                                            habitoId,
-                                            dataSelecionada,
-                                            minutos,
-                                          )
-                                          const xp = execucao.xp?.ganhoNesteRequest ?? 0
-                                          toast.success(xp > 0 ? `+${xp} XP` : 'Hábito concluído')
-                                          await home.recarregarExecucoes()
-                                          const lista = await listarHabitosDoDia(dataSelecionada)
-                                          setHabitosDoDia(lista)
-                                        } catch (error) {
-                                          toast.error(
-                                            error instanceof Error
-                                              ? error.message
-                                              : 'Não foi possível concluir o hábito.',
-                                          )
-                                        }
-                                      })()
-                                    }}
-                                    aria-label={`Concluir direto ${titulo}`}
-                                  >
-                                    <CheckIcon aria-hidden />
-                                    <span className="plano-bloco-acao-rotulo">Concluir</span>
-                                  </button>
-                                ) : null}
-                                {origem === 'TAREFA' && item.tarefaResumo?.id ? (
-                                  <button
-                                    type="button"
-                                    className="btn btn--secondary btn--sm"
-                                    disabled={pendente}
-                                    onClick={() => {
-                                      void (async () => {
-                                        try {
-                                          const execucao = await concluirTarefaDireto(
-                                            item.tarefaResumo!.id,
-                                            {
-                                              data: dataSelecionada,
-                                              blocoId: item.bloco.id,
-                                            },
-                                          )
-                                          const xp = execucao.xp?.ganhoNesteRequest ?? 0
-                                          toast.success(xp > 0 ? `+${xp} XP` : 'Sessão concluída')
-                                          await home.recarregarExecucoes()
-                                          await refrescarDoDia()
-                                        } catch (error) {
-                                          toast.error(
-                                            error instanceof Error
-                                              ? error.message
-                                              : 'Não foi possível concluir a tarefa.',
-                                          )
-                                        }
-                                      })()
-                                    }}
-                                    aria-label={`Concluir direto ${titulo}`}
-                                  >
-                                    <CheckIcon aria-hidden />
-                                    <span className="plano-bloco-acao-rotulo">Concluir</span>
-                                  </button>
-                                ) : null}
-                              </>
-                            ) : null
-                          }
-                        />
-                      )
-                    })}
+                    {itensExecucao.map((item) => (
+                      <BlocoExecucaoItem
+                        key={item.bloco.id}
+                        item={item}
+                        pendente={pendentes.has(item.bloco.id)}
+                        home={home}
+                        dataSelecionada={dataSelecionada}
+                        pedirMinutos={pedirMinutos}
+                        registrarInicio={registrarInicio}
+                        refrescarDoDia={refrescarDoDia}
+                        onHabitosDoDia={setHabitosDoDia}
+                      />
+                    ))}
                   </ol>
                 )
               ) : plano.blocos.length === 0 && !home.tarefaEmAdicao ? (
