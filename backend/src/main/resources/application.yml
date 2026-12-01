@@ -26,7 +26,7 @@ spring:
         one-indexed-parameters: false
   http:
     clients:
-      # Único cliente HTTP de saída hoje: GitHub App (integracao/github).
+      # Clientes HTTP de saída: GitHub App (integracao/github) e Google (integracao/google).
       connect-timeout: 3s
       read-timeout: 10s
 
@@ -70,6 +70,18 @@ app:
     # Usado só pelo webhook (#107).
     webhook-secret: ${APP_GITHUB_WEBHOOK_SECRET:}
     api-url: https://api.github.com
+  google:
+    # Google Calendar (change google-calendar-sync). Os quatro primeiros são tudo ou nada: vazios, a integração
+    # fica indisponível; preenchidos pela metade (ou chave inválida), a API não sobe.
+    # Chave de cifra do refresh token: `openssl rand -base64 32`.
+    client-id: ${APP_GOOGLE_CLIENT_ID:}
+    client-secret: ${APP_GOOGLE_CLIENT_SECRET:}
+    redirect-uri: ${APP_GOOGLE_REDIRECT_URI:}
+    token-encryption-key: ${APP_GOOGLE_TOKEN_ENCRYPTION_KEY:}
+    oauth-url: https://accounts.google.com/o/oauth2/v2/auth
+    token-url: https://oauth2.googleapis.com/token
+    revoke-url: https://oauth2.googleapis.com/revoke
+    calendar-api-url: https://www.googleapis.com/calendar/v3
   rate-limit:
     # Proteção de abuso em POST /usuarios e POST /auth/login (por IP, janela de 1 min).
     enabled: true

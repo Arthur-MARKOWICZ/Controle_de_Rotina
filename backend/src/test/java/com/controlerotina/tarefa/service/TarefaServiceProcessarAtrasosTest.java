@@ -71,7 +71,8 @@ class TarefaServiceProcessarAtrasosTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                e -> { }
         );
     }
 
@@ -144,7 +145,8 @@ class TarefaServiceProcessarAtrasosTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
-                Clock.fixed(meiaNoite, ZoneOffset.UTC)
+                Clock.fixed(meiaNoite, ZoneOffset.UTC),
+                e -> { }
         );
 
         noLimite.processarAtrasos();
@@ -168,7 +170,8 @@ class TarefaServiceProcessarAtrasosTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
-                Clock.fixed(quaseMeiaNoite, ZoneOffset.UTC)
+                Clock.fixed(quaseMeiaNoite, ZoneOffset.UTC),
+                e -> { }
         );
 
         antes.processarAtrasos();

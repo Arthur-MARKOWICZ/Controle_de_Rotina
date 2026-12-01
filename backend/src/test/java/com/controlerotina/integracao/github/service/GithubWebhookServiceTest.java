@@ -480,7 +480,8 @@ class GithubWebhookServiceTest {
                 objetivoVinculoService,
                 Mockito.mock(com.controlerotina.decidir.repository.ItemDecidirRepository.class),
                 esperaService,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                e -> { }
         );
         GithubWebhookService comCascata = new GithubWebhookService(
                 new GithubAppProperties(APP_ID, "slug", "chave", SECRET, null),

@@ -744,6 +744,20 @@
         },
         "type" : "object"
       },
+      "ConfirmarConexaoGoogleRequest" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "state" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "state" ],
+        "type" : "object"
+      },
       "ConfirmarInstalacaoGithubRequest" : {
         "properties" : {
           "installationId" : {
@@ -1337,6 +1351,13 @@
             },
             "type" : "array"
           },
+          "googleCalendar" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/GoogleCalendarExport"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "habitoMetricaDias" : {
             "items" : {
               "$ref" : "#/components/schemas/HabitoMetricaDiaExport"
@@ -1414,7 +1435,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "habitoMetricaDias", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -1530,6 +1551,20 @@
           }
         },
         "required" : [ "corpo", "createdAt", "githubIssueId", "githubIssueNumero", "githubRepo", "id", "projetoId", "projetoNome", "status", "titulo", "updatedAt", "url" ],
+        "type" : "object"
+      },
+      "GoogleCalendarExport" : {
+        "properties" : {
+          "conectadoEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "situacao" : {
+            "enum" : [ "ATIVA", "REVOGADA" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "conectadoEm", "situacao" ],
         "type" : "object"
       },
       "HabitoDoDiaResponse" : {
@@ -3022,6 +3057,26 @@
         "required" : [ "conectado", "conectadoEm", "conta", "disponivel" ],
         "type" : "object"
       },
+      "StatusIntegracaoGoogleResponse" : {
+        "properties" : {
+          "conectado" : {
+            "type" : "boolean"
+          },
+          "conectadoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "disponivel" : {
+            "type" : "boolean"
+          },
+          "situacao" : {
+            "enum" : [ "ATIVA", "REVOGADA" ],
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "conectado", "conectadoEm", "disponivel", "situacao" ],
+        "type" : "object"
+      },
       "TagExport" : {
         "properties" : {
           "cor" : {
@@ -3314,6 +3369,15 @@
           }
         },
         "required" : [ "bloqueada", "duracaoMinutos", "esperas", "id", "prazo", "prioridade", "projetoId", "projetoNome", "status", "titulo" ],
+        "type" : "object"
+      },
+      "UrlConsentimentoGoogleResponse" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
         "type" : "object"
       },
       "UrlInstalacaoGithubResponse" : {
@@ -4931,7 +4995,7 @@
     },
     "/integracoes/github" : {
       "delete" : {
-        "operationId" : "desconectar",
+        "operationId" : "desconectar_1",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -4940,7 +5004,7 @@
         "tags" : [ "integracao-github-controller" ]
       },
       "get" : {
-        "operationId" : "status",
+        "operationId" : "status_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -4958,7 +5022,7 @@
     },
     "/integracoes/github/instalacoes" : {
       "post" : {
-        "operationId" : "confirmar",
+        "operationId" : "confirmar_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4986,7 +5050,7 @@
     },
     "/integracoes/github/instalar" : {
       "get" : {
-        "operationId" : "instalar",
+        "operationId" : "instalar_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -5151,6 +5215,79 @@
           }
         },
         "tags" : [ "github-webhook-controller" ]
+      }
+    },
+    "/integracoes/google" : {
+      "delete" : {
+        "operationId" : "desconectar",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "integracao-google-controller" ]
+      },
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoGoogleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-google-controller" ]
+      }
+    },
+    "/integracoes/google/conexoes" : {
+      "post" : {
+        "operationId" : "confirmar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmarConexaoGoogleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoGoogleResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "integracao-google-controller" ]
+      }
+    },
+    "/integracoes/google/instalar" : {
+      "get" : {
+        "operationId" : "instalar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UrlConsentimentoGoogleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-google-controller" ]
       }
     },
     "/me" : {
