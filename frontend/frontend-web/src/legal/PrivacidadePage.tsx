@@ -1,0 +1,105 @@
+import { PaginaLegal } from './PaginaLegal'
+
+export function PrivacidadePage() {
+  return (
+    <PaginaLegal titulo="Política de privacidade" atualizadoEm="2 de dezembro de 2026">
+      <p>
+        O Controle de Rotina (&quot;Rotina&quot;) é um assistente que monta o plano do seu dia a partir das
+        tarefas, prazos e hábitos que você cadastra. Esta página explica quais dados o Rotina guarda,
+        para quê e como você pode removê-los.
+      </p>
+
+      <h2>Dados que guardamos</h2>
+      <ul>
+        <li>
+          <strong>Conta:</strong> nome, e-mail e senha. A senha é guardada apenas como hash; nunca em
+          texto legível.
+        </li>
+        <li>
+          <strong>Conteúdo que você cria:</strong> tarefas, projetos, objetivos, hábitos, tags,
+          planos, histórico de execução e pontos de XP.
+        </li>
+        <li>
+          <strong>Integração com o Google Calendar</strong> (opcional): o token de acesso offline
+          (refresh token) que o Google entrega ao autorizar. Ele é guardado cifrado. Também
+          guardamos o vínculo entre cada tarefa com prazo e o evento correspondente no calendário.
+        </li>
+        <li>
+          <strong>Integração com o GitHub</strong> (opcional): o identificador da instalação do
+          GitHub App, os repositórios que você liga a projetos e as issues vinculadas às tarefas.
+        </li>
+      </ul>
+
+      <h2>Como usamos os dados</h2>
+      <p>
+        Usamos os dados apenas para fazer o Rotina funcionar: gerar e exibir seu plano, calcular
+        capacidade e XP e executar as integrações que você ativou. Não vendemos nem compartilhamos
+        seus dados com terceiros para publicidade, e não usamos os dados do Google ou do GitHub para
+        treinar modelos de inteligência artificial.
+      </p>
+
+      <h2>Google Calendar</h2>
+      <p>
+        Ao conectar o Google Calendar, o Rotina pede o acesso{' '}
+        <code>calendar.app.created</code>. Esse acesso permite ler e alterar somente calendários
+        criados pelo próprio Rotina. O app não consegue ver nem alterar seus outros calendários e
+        eventos.
+      </p>
+      <p>
+        O Rotina cria um calendário próprio e espelha nele as tarefas que têm prazo. O uso e a
+        transferência de informações recebidas das APIs do Google seguem a{' '}
+        <a
+          href="https://developers.google.com/terms/api-services-user-data-policy"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Política de Dados do Usuário dos Serviços de API do Google
+        </a>
+        , incluindo os requisitos de Uso Limitado.
+      </p>
+
+      <h2>GitHub</h2>
+      <p>
+        Ao instalar o GitHub App do Rotina, ele acessa somente os repositórios que você liberar. Ele
+        lê metadados dos repositórios e das issues, cria issues a partir de tarefas quando você pede
+        e recebe avisos (webhooks) de issues abertas ou fechadas para sugerir ou concluir tarefas.
+      </p>
+
+      <h2>Retenção e exclusão</h2>
+      <ul>
+        <li>
+          Você pode <strong>desconectar</strong> o Google Calendar ou o GitHub a qualquer momento em
+          Perfil → Integrações. Ao desconectar, o Rotina revoga o acesso e apaga os vínculos
+          guardados; no Google, o calendário criado pelo app é removido.
+        </li>
+        <li>
+          Você pode <strong>exportar todos os seus dados</strong> e <strong>excluir sua conta</strong>{' '}
+          em Perfil → Seus dados. A exclusão apaga a conta e o conteúdo associado, e desinstala as
+          integrações.
+        </li>
+        <li>
+          Você também pode revogar o acesso diretamente no Google (Conta Google → Segurança → Acesso
+          de terceiros) ou no GitHub (Settings → Applications).
+        </li>
+      </ul>
+
+      <h2>Segurança</h2>
+      <p>
+        O acesso ao Rotina usa HTTPS. Senhas são guardadas com hash e tokens das integrações são
+        cifrados no banco de dados. Nenhum sistema é totalmente imune a falhas; se houver um incidente
+        que afete seus dados, avisaremos você.
+      </p>
+
+      <h2>Seus direitos</h2>
+      <p>
+        Conforme a Lei Geral de Proteção de Dados (LGPD), você pode acessar, corrigir, exportar e
+        excluir seus dados. As telas de Perfil permitem fazer isso sem precisar falar com ninguém.
+      </p>
+
+      <h2>Mudanças nesta política</h2>
+      <p>
+        Se esta política mudar de forma relevante, a data no topo desta página será atualizada.
+      </p>
+    </PaginaLegal>
+  )
+}

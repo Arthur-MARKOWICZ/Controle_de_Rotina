@@ -103,6 +103,7 @@ Sem as variáveis `APP_GOOGLE_*` a API sobe normalmente e a página `/perfil/int
 
 1. No Google Cloud Console, crie um projeto e habilite a **Google Calendar API** (APIs e serviços → Biblioteca).
 2. Configure a tela de consentimento OAuth e adicione o escopo `https://www.googleapis.com/auth/calendar.app.created` (só acessa calendários criados pelo próprio app).
+   Na tela de consentimento, informe a página inicial `https://<DOMINIO>`, a política de privacidade `https://<DOMINIO>/privacidade` e os termos `https://<DOMINIO>/termos` (páginas públicas do próprio app) e autorize o domínio.
 3. Em Credenciais, crie um **ID do cliente OAuth** do tipo **Aplicativo da Web** com a URI de redirecionamento autorizada `https://<DOMINIO>/perfil/integracoes/google/retorno`.
 4. Gere a chave de cifra dos tokens:
 
