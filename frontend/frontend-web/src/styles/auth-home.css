@@ -486,3 +486,42 @@
 .home-page {
   place-items: start stretch;
 }
+
+/* ——— Páginas públicas: privacidade e termos ——— */
+
+.legal-page {
+  min-height: 100vh;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-4);
+}
+
+.legal-page__conteudo {
+  width: min(100%, 44rem);
+  line-height: 1.6;
+}
+
+.legal-page__conteudo h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.legal-page__conteudo h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.legal-page__conteudo p,
+.legal-page__conteudo ul {
+  margin: 0 0 var(--space-3);
+}
+
+.legal-page__data,
+.legal-page__rodape {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

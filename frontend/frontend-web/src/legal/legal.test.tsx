@@ -1,0 +1,69 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { describe, expect, it } from 'vitest'
+
+import App from '../App'
+import { clearAccessToken } from '../auth/session/tokenStore'
+import { tituloPorRota } from '../layout/documentTitle'
+import { PrivacidadePage } from './PrivacidadePage'
+import { TermosPage } from './TermosPage'
+
+function renderEm(caminho: string) {
+  return render(
+    <MemoryRouter initialEntries={[caminho]}>
+      <Routes>
+        <Route path="/privacidade" element={<PrivacidadePage />} />
+        <Route path="/termos" element={<TermosPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('páginas legais públicas', () => {
+  it('deveExibirPoliticaDePrivacidadeComEscopoDoGoogle', () => {
+    renderEm('/privacidade')
+    expect(screen.getByRole('heading', { level: 1, name: 'Política de privacidade' })).toBeInTheDocument()
+    expect(screen.getByText('calendar.app.created')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Política de Dados do Usuário/ })).toHaveAttribute(
+      'href',
+      'https://developers.google.com/terms/api-services-user-data-policy',
+    )
+  })
+
+  it('deveExibirTermosDeUso', () => {
+    renderEm('/termos')
+    expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument()
+    expect(screen.getByText(/Lei aplicável/)).toBeInTheDocument()
+  })
+
+  it('deveNavegarEntreTermosEPrivacidadePeloRodape', async () => {
+    const user = userEvent.setup()
+    renderEm('/termos')
+    await user.click(screen.getAllByRole('link', { name: 'Privacidade' })[0])
+    expect(screen.getByRole('heading', { level: 1, name: 'Política de privacidade' })).toBeInTheDocument()
+  })
+
+  it('deveLinkarTermosParaPrivacidadeSemRecarregarAPagina', () => {
+    renderEm('/termos')
+    expect(screen.getByRole('link', { name: 'política de privacidade' })).toHaveAttribute('href', '/privacidade')
+  })
+
+  it('deveTerTituloDeAbaNasDuasRotas', () => {
+    expect(tituloPorRota('/privacidade')).toBe('Privacidade · Controle de Rotina')
+    expect(tituloPorRota('/termos')).toBe('Termos de uso · Controle de Rotina')
+  })
+
+  it('naoDeveRotearSubcaminhoDesconhecidoParaAPaginaLegal', () => {
+    expect(tituloPorRota('/privacidade/x')).toBe('Controle de Rotina')
+  })
+
+  it.each(['/privacidade', '/termos'])('deveAbrir%sSemLoginNoApp', (caminho) => {
+    clearAccessToken()
+    window.history.pushState({}, '', caminho)
+    render(<App />)
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(window.location.pathname).toBe(caminho)
+    expect(screen.queryByRole('button', { name: /entrar/i })).not.toBeInTheDocument()
+  })
+})

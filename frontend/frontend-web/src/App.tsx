@@ -18,6 +18,8 @@ import { IntegracoesPage } from './integracao/IntegracoesPage'
 import { SugestoesPage } from './integracao/pages/SugestoesPage'
 import { AppShell } from './layout/AppShell'
 import { DocumentTitle } from './layout/DocumentTitle'
+import { PrivacidadePage } from './legal/PrivacidadePage'
+import { TermosPage } from './legal/TermosPage'
 import { ObjetivoDrawer } from './objetivo/ObjetivoDrawer'
 import { ObjetivoDetalhePage } from './objetivo/pages/ObjetivoDetalhePage'
 import { ObjetivosPage } from './objetivo/pages/ObjetivosPage'
@@ -40,6 +42,8 @@ export default function App() {
           <Routes>
             <Route path="/cadastro" element={<CadastroPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/privacidade" element={<PrivacidadePage />} />
+            <Route path="/termos" element={<TermosPage />} />
             <Route
               element={
                 <ProtectedRoute>
