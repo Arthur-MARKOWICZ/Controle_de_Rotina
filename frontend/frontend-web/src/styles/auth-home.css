@@ -158,6 +158,123 @@
   min-width: 0;
 }
 
+.perfil-card--estreito {
+  max-width: 36rem;
+}
+
+.perfil-identidade {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.perfil-identidade__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.perfil-identidade__nome {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.perfil-identidade__email {
+  margin: 0;
+}
+
+.perfil-atalhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-4);
+}
+
+.perfil-atalho {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.perfil-atalho:hover {
+  border-color: var(--line-strong);
+  background: var(--raised);
+}
+
+.perfil-atalho--xp {
+  border-color: var(--xp);
+}
+
+.perfil-atalho__icone {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  color: var(--accent);
+}
+
+.perfil-atalho--xp .perfil-atalho__icone {
+  color: var(--xp);
+}
+
+.perfil-atalho__titulo {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.perfil-atalho .perfil-card__descricao {
+  margin: 0 0 var(--space-2);
+}
+
+.perfil-atalho__seta {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  color: var(--muted);
+}
+
+.perfil-xp-hero {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+
+.perfil-xp-hero__rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.perfil-xp-hero__nivel {
+  margin: 0;
+  color: var(--xp);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.perfil-xp__track--grande {
+  height: 0.875rem;
+  background: var(--raised);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
 .perfil-grid,
 .perfil-grid__lateral {
   display: grid;

@@ -645,3 +645,35 @@
     padding-inline: 0.2rem;
   }
 }
+
+/* ——— Integrações (sidebar) ——— */
+
+.menu-integracoes__gatilho {
+  width: 100%;
+}
+
+.menu-integracoes__seta {
+  margin-left: auto;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.menu-integracoes__seta--aberta {
+  transform: rotate(180deg);
+}
+
+.menu-integracoes__sub {
+  padding-left: var(--space-6, 1.75rem);
+  font-size: var(--text-xs, 0.8125rem);
+}
+
+.menu-integracoes__status {
+  margin-left: auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.menu-integracoes__status--on {
+  background: var(--success);
+}

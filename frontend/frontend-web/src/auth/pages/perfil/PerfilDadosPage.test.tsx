@@ -3,20 +3,20 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ThemeProvider } from '../../theme/ThemeProvider'
-import { ApiError } from '../api/authApi'
-import * as meApi from '../api/meApi'
-import { AuthProvider } from '../session/AuthContext'
+import { ThemeProvider } from '../../../theme/ThemeProvider'
+import { ApiError } from '../../api/authApi'
+import * as meApi from '../../api/meApi'
+import { AuthProvider } from '../../session/AuthContext'
 import {
   clearAccessToken,
   getAccessToken,
   limparAvisoContaExcluida,
   setAccessToken,
   temAvisoContaExcluida,
-} from '../session/tokenStore'
-import { PerfilPage } from './PerfilPage'
+} from '../../session/tokenStore'
+import { PerfilDadosPage } from './PerfilDadosPage'
 
-vi.mock('../api/meApi', () => ({
+vi.mock('../../api/meApi', () => ({
   buscarMe: vi.fn(),
   atualizarMe: vi.fn(),
   exportarDados: vi.fn(),
@@ -28,7 +28,7 @@ function renderPerfil() {
     <ThemeProvider>
       <AuthProvider>
         <MemoryRouter>
-          <PerfilPage />
+          <PerfilDadosPage />
         </MemoryRouter>
       </AuthProvider>
     </ThemeProvider>,
@@ -37,12 +37,12 @@ function renderPerfil() {
 
 async function abrirDialogExclusao(user: ReturnType<typeof userEvent.setup>) {
   renderPerfil()
-  await screen.findByDisplayValue('Ana Silva')
+  await screen.findByRole('button', { name: /exportar meus dados/i })
   await user.click(screen.getByRole('button', { name: /^excluir conta$/i }))
   return screen.getByRole('dialog', { name: 'Excluir conta' })
 }
 
-describe('PerfilPage › Seus dados', () => {
+describe('PerfilDadosPage', () => {
   const createObjectURL = vi.fn(() => 'blob:export')
   const revokeObjectURL = vi.fn()
 
@@ -79,7 +79,7 @@ describe('PerfilPage › Seus dados', () => {
     })
     const user = userEvent.setup()
     renderPerfil()
-    await screen.findByDisplayValue('Ana Silva')
+    await screen.findByRole('button', { name: /exportar meus dados/i })
 
     await user.click(screen.getByRole('button', { name: /exportar meus dados/i }))
 
@@ -96,7 +96,7 @@ describe('PerfilPage › Seus dados', () => {
     vi.mocked(meApi.exportarDados).mockReturnValue(new Promise((r) => (resolver = r)))
     const user = userEvent.setup()
     renderPerfil()
-    await screen.findByDisplayValue('Ana Silva')
+    await screen.findByRole('button', { name: /exportar meus dados/i })
     const botao = screen.getByRole('button', { name: /exportar meus dados/i })
 
     await user.click(botao)
@@ -112,7 +112,7 @@ describe('PerfilPage › Seus dados', () => {
     vi.mocked(meApi.exportarDados).mockRejectedValue(new ApiError(500, 'Erro interno.'))
     const user = userEvent.setup()
     renderPerfil()
-    await screen.findByDisplayValue('Ana Silva')
+    await screen.findByRole('button', { name: /exportar meus dados/i })
 
     await user.click(screen.getByRole('button', { name: /exportar meus dados/i }))
 
@@ -126,7 +126,7 @@ describe('PerfilPage › Seus dados', () => {
     vi.mocked(meApi.exportarDados).mockRejectedValue(new TypeError('Failed to fetch'))
     const user = userEvent.setup()
     renderPerfil()
-    await screen.findByDisplayValue('Ana Silva')
+    await screen.findByRole('button', { name: /exportar meus dados/i })
 
     await user.click(screen.getByRole('button', { name: /exportar meus dados/i }))
 

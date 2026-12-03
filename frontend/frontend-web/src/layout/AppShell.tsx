@@ -24,6 +24,7 @@ import { XpProgressProvider, useXpProgress } from '../xp/XpProgressContext'
 import { AtalhosAjudaDialog } from './AtalhosAjudaDialog'
 import { rotuloPorRota } from './documentTitle'
 import { MenuConta } from './MenuConta'
+import { MenuIntegracoes } from './MenuIntegracoes'
 import { MenuMais } from './MenuMais'
 import { QuickAddProvider, useQuickAdd } from './QuickAddContext'
 import { useAtalhosTeclado } from './useAtalhosTeclado'
@@ -207,6 +208,7 @@ export function AppShell() {
                         <LinkNav key={item.to} item={item} />
                       ))}
                     </div>
+                    <MenuIntegracoes />
                   </nav>
                   <MenuConta />
                 </aside>

@@ -4,6 +4,11 @@ import { ProtectedRoute } from './auth/components/ProtectedRoute'
 import { CadastroPage } from './auth/pages/CadastroPage'
 import { LoginPage } from './auth/pages/LoginPage'
 import { PerfilPage } from './auth/pages/PerfilPage'
+import { PerfilAparenciaPage } from './auth/pages/perfil/PerfilAparenciaPage'
+import { PerfilContaPage } from './auth/pages/perfil/PerfilContaPage'
+import { PerfilDadosPage } from './auth/pages/perfil/PerfilDadosPage'
+import { PerfilSegurancaPage } from './auth/pages/perfil/PerfilSegurancaPage'
+import { PerfilXpPage } from './auth/pages/perfil/PerfilXpPage'
 import { AuthProvider } from './auth/session/AuthContext'
 import { CalendarioPage } from './calendario/pages/CalendarioPage'
 import { CapacidadePage } from './capacidade/pages/CapacidadePage'
@@ -54,7 +59,14 @@ export default function App() {
               <Route path="/" element={<Navigate to="/tarefas" replace />} />
               <Route path="/plano" element={<HomePage />} />
               <Route path="/perfil" element={<PerfilPage />} />
+              <Route path="/perfil/conta" element={<PerfilContaPage />} />
+              <Route path="/perfil/seguranca" element={<PerfilSegurancaPage />} />
+              <Route path="/perfil/aparencia" element={<PerfilAparenciaPage />} />
+              <Route path="/perfil/xp" element={<PerfilXpPage />} />
+              <Route path="/perfil/dados" element={<PerfilDadosPage />} />
               <Route path="/perfil/integracoes" element={<IntegracoesPage />} />
+              <Route path="/perfil/integracoes/github" element={<IntegracoesPage servico="github" />} />
+              <Route path="/perfil/integracoes/google" element={<IntegracoesPage servico="google" />} />
               <Route path="/perfil/integracoes/github/retorno" element={<GithubRetornoPage />} />
               <Route path="/perfil/integracoes/google/retorno" element={<GoogleRetornoPage />} />
               <Route path="/sugestoes" element={<SugestoesPage />} />
