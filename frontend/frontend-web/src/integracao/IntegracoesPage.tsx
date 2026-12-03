@@ -9,7 +9,7 @@ import { GoogleIntegracaoCard } from './GoogleIntegracaoCard'
 type EstadoNavegacao = { conectado?: boolean; googleConectado?: boolean } | null
 
 /** /perfil/integracoes: um card por serviço externo. */
-export function IntegracoesPage() {
+export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) {
   const location = useLocation()
   const estado = location.state as EstadoNavegacao
   const conectado = estado?.conectado === true
@@ -30,8 +30,8 @@ export function IntegracoesPage() {
       {conectado ? <InlineAlert tone="success">GitHub conectado.</InlineAlert> : null}
       {googleConectado ? <InlineAlert tone="success">Google Calendar conectado.</InlineAlert> : null}
       <div className="integracoes-lista">
-        <GithubIntegracaoCard />
-        <GoogleIntegracaoCard />
+        {servico !== 'google' ? <GithubIntegracaoCard /> : null}
+        {servico !== 'github' ? <GoogleIntegracaoCard /> : null}
       </div>
     </main>
   )
