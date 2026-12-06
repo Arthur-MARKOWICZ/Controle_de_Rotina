@@ -27,7 +27,7 @@
 ## 4. Web
 
 - [x] 4.1 Em `habitoForm.ts`: estado `lembretesMinutosAntes`, envio na criação/edição (lista vazia sem horário) e função pura `horaDoLembrete`; verificar com testes unitários (07:00 → 07:00/06:55/06:50, 00:05 → 23:55 dia anterior, 00:00, 23:59).
-- [ ] 4.2 Em `HabitoCampos.tsx` e `habitos.css`: bloco "Avisar no celular" (switch derivado, três checkboxes com hora, desabilitado sem horário, novo hint, aviso ao limpar horário); verificar no navegador embutido contra `.ui-opcoes/habito-lembretes.html` em largura desktop e mobile.
+- [x] 4.2 Em `HabitoCampos.tsx` e `habitos.css`: bloco "Avisar no celular" (switch derivado, três checkboxes com hora, desabilitado sem horário, novo hint, aviso ao limpar horário); verificar no navegador embutido contra `.ui-opcoes/habito-lembretes.html` em largura desktop e mobile. Conferido em 2026-12-06 com backend e Postgres descartáveis: bloco desabilitado sem horário; horas 07:00/06:55/06:50; 00:05 mostra 23:55 (dia anterior); switch liga "Na hora"; limpar horário zera e avisa; layout sem overflow a 375px.
 - [x] 4.3 Testes `HabitoCampos` (≥ 7 cenários): ligar marca "Na hora"; desligar desmarca; desmarcar a última desliga o switch; sem horário bloco desabilitado; definir horário habilita sem marcar; limpar horário com lembretes mostra aviso e zera; limpar sem lembretes não avisa; erro 400 do servidor mostra a mensagem e mantém os valores. Verificar com `npm run test:coverage`.
 - [x] 4.4 Verificar `npm run build` (`tsc -b` inclui os testes; usar `vi.mocked(...)`) e atualizar `API_PROXY.md` apenas se algo mudar (esperado: nada).
 

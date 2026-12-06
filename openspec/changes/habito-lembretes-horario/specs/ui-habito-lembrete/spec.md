@@ -56,12 +56,12 @@ Sem horário preferencial, o bloco MUST permanecer visível e desabilitado, com 
 - **THEN** o bloco é habilitado com as horas calculadas e nenhuma opção marcada
 
 ### Requirement: Aviso ao limpar o horário
-Ao limpar o horário com lembretes marcados, o formulário MUST avisar que os lembretes serão removidos ao salvar e desmarcá-los.
+Ao limpar o horário com lembretes marcados, o formulário MUST avisar que os lembretes foram removidos e desmarcá-los.
 
 #### Scenario: Limpar horário com lembretes
 - **GIVEN** horário 07:00 e "Na hora" marcada
 - **WHEN** o usuário aciona "Limpar horário"
-- **THEN** aparece o aviso "Os lembretes serão removidos ao salvar"
+- **THEN** aparece o aviso "Ao limpar o horário, os lembretes foram removidos."
 - **AND** o bloco fica desabilitado e o envio leva lista vazia
 
 #### Scenario: Limpar horário sem lembretes
