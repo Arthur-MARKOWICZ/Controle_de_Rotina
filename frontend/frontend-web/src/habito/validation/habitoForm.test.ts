@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { HABITO_FORM_VAZIO, primeiroErroHabito, rotuloDiasSemana, validarHabitoForm } from './habitoForm'
+import {
+  ATALHOS_DIAS,
+  HABITO_FORM_VAZIO,
+  mesmoConjuntoDias,
+  primeiroErroHabito,
+  rotuloDiasSemana,
+  validarHabitoForm,
+} from './habitoForm'
 
 describe('validarHabitoForm (T2)', () => {
   it('exige pelo menos um dia da semana', () => {
@@ -114,5 +121,31 @@ describe('validarHabitoForm (T2)', () => {
     it('ignora a duração inválida quando é métrica', () => {
       expect(validarHabitoForm({ ...metrica, duracaoMinutos: 7 }).duracaoMinutos).toBeUndefined()
     })
+  })
+})
+
+describe('atalhos de dias', () => {
+  const [todos, uteis, fim] = ATALHOS_DIAS.map((a) => a.dias)
+
+  it('define os três conjuntos esperados', () => {
+    expect(todos).toHaveLength(7)
+    expect(uteis).toEqual(['SEGUNDA', 'TERCA', 'QUARTA', 'QUINTA', 'SEXTA'])
+    expect(fim).toEqual(['SABADO', 'DOMINGO'])
+  })
+
+  it('compara conjuntos ignorando a ordem', () => {
+    expect(mesmoConjuntoDias(['SEXTA', 'SEGUNDA', 'QUARTA', 'TERCA', 'QUINTA'], uteis)).toBe(true)
+  })
+
+  it('não considera igual conjunto vazio nem 6 de 7 dias', () => {
+    expect(mesmoConjuntoDias([], todos)).toBe(false)
+    expect(mesmoConjuntoDias(todos.slice(1), todos)).toBe(false)
+    expect(mesmoConjuntoDias(uteis, fim)).toBe(false)
+  })
+
+  it('erro de nenhum dia começa com o prefixo e cita os atalhos', () => {
+    const erros = validarHabitoForm({ ...HABITO_FORM_VAZIO, titulo: 'x', diasSemana: [] })
+    expect(erros.diasSemana).toBe('Selecione pelo menos um dia da semana. Use os atalhos ou os dias.')
+    expect(primeiroErroHabito(erros)).toMatch(/^Selecione pelo menos um dia da semana\./)
   })
 })

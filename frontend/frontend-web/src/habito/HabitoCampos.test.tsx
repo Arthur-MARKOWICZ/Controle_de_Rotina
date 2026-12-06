@@ -114,4 +114,69 @@ describe('HabitoCampos', () => {
 
     expect(screen.getByLabelText(/descrição/i)).toHaveValue('Manhã')
   })
+
+  describe('atalhos de dias', () => {
+    const atalho = (nome: RegExp) => screen.getByRole('button', { name: nome })
+
+    it('"Todos os dias" marca os 7 dias e fica ativo', async () => {
+      const user = userEvent.setup()
+      render(<Harness />)
+
+      await user.click(atalho(/todos os dias/i))
+
+      expect(screen.getByTestId('dias').textContent?.split(',')).toHaveLength(7)
+      expect(atalho(/todos os dias/i)).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('substitui em vez de somar e repetir o clique mantém', async () => {
+      const user = userEvent.setup()
+      render(<Harness />)
+
+      await user.click(atalho(/fins de semana/i))
+      expect(screen.getByTestId('dias')).toHaveTextContent('SABADO,DOMINGO')
+      await user.click(atalho(/dias úteis/i))
+      expect(screen.getByTestId('dias')).toHaveTextContent('SEGUNDA,TERCA,QUARTA,QUINTA,SEXTA')
+      await user.click(atalho(/dias úteis/i))
+      expect(screen.getByTestId('dias')).toHaveTextContent('SEGUNDA,TERCA,QUARTA,QUINTA,SEXTA')
+      expect(atalho(/fins de semana/i)).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('desmarcar um chip desativa o atalho e marcar à mão o conjunto o ativa', async () => {
+      const user = userEvent.setup()
+      render(<Harness />)
+
+      await user.click(atalho(/todos os dias/i))
+      await user.click(screen.getByRole('checkbox', { name: /sábado/i }))
+      await user.click(screen.getByRole('checkbox', { name: /domingo/i }))
+
+      expect(atalho(/todos os dias/i)).toHaveAttribute('aria-pressed', 'false')
+      expect(atalho(/dias úteis/i)).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('Limpar zera os dias e nenhum atalho fica ativo', async () => {
+      const user = userEvent.setup()
+      render(<Harness inicial={{ ...HABITO_FORM_VAZIO, diasSemana: ['SABADO', 'DOMINGO'] }} />)
+
+      await user.click(screen.getByRole('button', { name: /^limpar$/i }))
+
+      expect(screen.getByTestId('dias')).toHaveTextContent('')
+      expect(atalho(/fins de semana/i)).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('começa sem atalho ativo no formulário novo', () => {
+      render(<Harness />)
+
+      expect(atalho(/todos os dias/i)).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('desabilitado: atalhos e Limpar bloqueados e dias intactos', async () => {
+      const user = userEvent.setup()
+      render(<Harness inicial={{ ...HABITO_FORM_VAZIO, diasSemana: ['SEGUNDA'] }} desabilitado />)
+
+      expect(atalho(/todos os dias/i)).toBeDisabled()
+      expect(screen.getByRole('button', { name: /^limpar$/i })).toBeDisabled()
+      await user.click(atalho(/todos os dias/i))
+      expect(screen.getByTestId('dias')).toHaveTextContent('SEGUNDA')
+    })
+  })
 })

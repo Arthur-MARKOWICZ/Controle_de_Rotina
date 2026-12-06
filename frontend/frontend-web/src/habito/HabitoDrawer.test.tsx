@@ -130,6 +130,66 @@ describe('HabitoDrawer', () => {
     expect(aoCriar).not.toHaveBeenCalled()
   })
 
+  it('criar com "Todos os dias" envia os 7 dias', async () => {
+    vi.mocked(habitoApi.criarHabito).mockResolvedValue(habito)
+    const user = userEvent.setup()
+    renderDrawer('/habitos/nova')
+
+    await user.type(screen.getByLabelText('Título'), 'Correr')
+    await user.click(screen.getByRole('button', { name: /todos os dias/i }))
+    await user.click(screen.getByRole('button', { name: /criar hábito/i }))
+
+    await waitFor(() => expect(habitoApi.criarHabito).toHaveBeenCalled())
+    expect(vi.mocked(habitoApi.criarHabito).mock.calls[0][0].diasSemana).toHaveLength(7)
+  })
+
+  it('Limpar + salvar mostra a mensagem dos atalhos e não chama a API', async () => {
+    const user = userEvent.setup()
+    renderDrawer('/habitos/nova')
+
+    await user.type(screen.getByLabelText('Título'), 'Correr')
+    await user.click(screen.getByRole('button', { name: /dias úteis/i }))
+    await user.click(screen.getByRole('button', { name: /^limpar$/i }))
+    await user.click(screen.getByRole('button', { name: /criar hábito/i }))
+
+    expect(await screen.findByText(/use os atalhos/i)).toBeInTheDocument()
+    expect(habitoApi.criarHabito).not.toHaveBeenCalled()
+  })
+
+  it('editar: atalho "Fins de semana" é salvo substituindo os dias', async () => {
+    vi.mocked(habitoApi.buscarHabito).mockResolvedValue(habito)
+    vi.mocked(habitoApi.atualizarHabito).mockResolvedValue(habito)
+    const user = userEvent.setup()
+    renderDrawer('/habitos/h-1')
+
+    await screen.findByDisplayValue('Correr')
+    await user.click(screen.getByRole('button', { name: /fins de semana/i }))
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+    await waitFor(() => expect(habitoApi.atualizarHabito).toHaveBeenCalled())
+    expect(vi.mocked(habitoApi.atualizarHabito).mock.calls[0][1].diasSemana).toEqual([
+      'SABADO',
+      'DOMINGO',
+    ])
+  })
+
+  it('hábito excluído: atalhos desabilitados e dias intactos', async () => {
+    vi.mocked(habitoApi.buscarHabito).mockResolvedValue({
+      ...habito,
+      deletada: true,
+      deletedAt: '2026-11-01T00:00:00Z',
+    })
+    const user = userEvent.setup()
+    renderDrawer('/habitos/h-1')
+
+    await screen.findByDisplayValue('Correr')
+    const todos = screen.getByRole('button', { name: /todos os dias/i })
+    expect(todos).toBeDisabled()
+    await user.click(todos)
+    expect(screen.getByRole('checkbox', { name: /segunda/i })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /terça/i })).not.toBeChecked()
+  })
+
   it('carrega hábito existente para edição', async () => {
     vi.mocked(habitoApi.buscarHabito).mockResolvedValue(habito)
     renderDrawer('/habitos/h-1')

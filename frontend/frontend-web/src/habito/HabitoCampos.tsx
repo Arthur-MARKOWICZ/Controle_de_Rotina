@@ -3,7 +3,13 @@ import type { ObjetivoResumo } from '../objetivo/api/objetivoApi'
 import { ObjetivoPicker } from '../objetivo/ObjetivoPicker'
 import type { TagResumo } from '../tag/api/tagApi'
 import { TagPicker } from '../tag/TagPicker'
-import { DIAS_SEMANA_ORDEM, UNIDADE_MAXIMO, type HabitoFormValues } from './validation/habitoForm'
+import {
+  ATALHOS_DIAS,
+  DIAS_SEMANA_ORDEM,
+  mesmoConjuntoDias,
+  UNIDADE_MAXIMO,
+  type HabitoFormValues,
+} from './validation/habitoForm'
 
 type Props = {
   values: HabitoFormValues
@@ -169,6 +175,30 @@ export function HabitoCampos({
 
       <fieldset className="field habito-dias" disabled={desabilitado}>
         <legend>Dias da semana</legend>
+        <div className="habito-dias__atalhos">
+          {ATALHOS_DIAS.map((atalho) => {
+            const ativo = mesmoConjuntoDias(values.diasSemana, atalho.dias)
+            return (
+              <button
+                key={atalho.id}
+                type="button"
+                aria-pressed={ativo}
+                className={ativo ? 'habito-atalho habito-atalho--ativo' : 'habito-atalho'}
+                onClick={() => onChange({ ...values, diasSemana: [...atalho.dias] })}
+              >
+                <span>{atalho.label}</span>
+                <small>{atalho.intervalo}</small>
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => onChange({ ...values, diasSemana: [] })}
+          >
+            Limpar
+          </button>
+        </div>
         <div className="habito-dias__chips" role="group" aria-label="Dias da semana">
           {DIAS_SEMANA_ORDEM.map((dia) => {
             const ativo = values.diasSemana.includes(dia.id)

@@ -118,6 +118,45 @@
   font-weight: 500;
 }
 
+.habito-dias__atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.habito-atalho {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.habito-atalho small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.habito-atalho--ativo {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  font-weight: 600;
+}
+
+.habito-atalho:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .habito-dias__chips {
   display: flex;
   flex-wrap: wrap;

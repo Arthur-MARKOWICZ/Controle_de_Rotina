@@ -12,6 +12,17 @@ export const DIAS_SEMANA_ORDEM: { id: DiaSemana; label: string; curto: string }[
   { id: 'DOMINGO', label: 'Domingo', curto: 'Dom' },
 ]
 
+export const ATALHOS_DIAS: { id: string; label: string; intervalo: string; dias: DiaSemana[] }[] = [
+  { id: 'todos', label: 'Todos os dias', intervalo: 'Seg–Dom', dias: DIAS_SEMANA_ORDEM.map((d) => d.id) },
+  { id: 'uteis', label: 'Dias úteis', intervalo: 'Seg–Sex', dias: DIAS_SEMANA_ORDEM.slice(0, 5).map((d) => d.id) },
+  { id: 'fim', label: 'Fins de semana', intervalo: 'Sáb, Dom', dias: ['SABADO', 'DOMINGO'] },
+]
+
+/** Mesmo conjunto de dias, ignorando a ordem. */
+export function mesmoConjuntoDias(a: DiaSemana[], b: DiaSemana[]): boolean {
+  return a.length === b.length && a.every((d) => b.includes(d))
+}
+
 export type HabitoFormValues = {
   tipo: TipoHabito
   unidade: string
@@ -93,7 +104,7 @@ export function validarHabitoForm(values: HabitoFormValues): HabitoFormErros {
   }
 
   if (values.diasSemana.length < 1) {
-    erros.diasSemana = 'Selecione pelo menos um dia da semana.'
+    erros.diasSemana = 'Selecione pelo menos um dia da semana. Use os atalhos ou os dias.'
   }
 
   if (values.horarioPreferencial) {
