@@ -22,6 +22,7 @@ import { HabitoMetricaHistoricoSecao } from './HabitoMetricaHistoricoSecao'
 import {
   formularioAlterado,
   HABITO_FORM_VAZIO,
+  lembretesParaEnvio,
   primeiroErroHabito,
   validarHabitoForm,
   type HabitoFormValues,
@@ -52,6 +53,7 @@ function valoresDoHabito(habito: HabitoResponse): HabitoFormValues {
     horarioPreferencial: habito.horarioPreferencial
       ? habito.horarioPreferencial.slice(0, 5)
       : '',
+    lembretesMinutosAntes: [...(habito.lembretesMinutosAntes ?? [])],
   }
 }
 
@@ -182,6 +184,7 @@ export function HabitoDrawer() {
       descricao: descricao || null,
       diasSemana: values.diasSemana,
       horarioPreferencial: horario,
+      lembretesMinutosAntes: lembretesParaEnvio(values),
       tagIds,
       objetivoIds,
     }

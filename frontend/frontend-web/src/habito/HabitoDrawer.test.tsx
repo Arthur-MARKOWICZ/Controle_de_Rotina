@@ -242,6 +242,28 @@ describe('HabitoDrawer', () => {
     expect(aoAtualizar).not.toHaveBeenCalled()
   })
 
+  it('envia lembretes marcados e, em erro 400 do servidor, mostra a mensagem e mantém os valores', async () => {
+    vi.mocked(habitoApi.buscarHabito).mockResolvedValue({
+      ...habito,
+      horarioPreferencial: '07:00:00',
+      lembretesMinutosAntes: [10],
+    })
+    vi.mocked(habitoApi.atualizarHabito).mockRejectedValue(
+      new ApiError(400, 'Antecedência de lembrete inválida'),
+    )
+    const user = userEvent.setup()
+    renderDrawer('/habitos/h-1')
+
+    await screen.findByDisplayValue('Correr')
+    await user.click(screen.getByRole('checkbox', { name: /na hora/i }))
+    await user.click(screen.getByRole('button', { name: /^salvar$/i }))
+
+    expect(await screen.findByText('Antecedência de lembrete inválida')).toBeInTheDocument()
+    expect(vi.mocked(habitoApi.atualizarHabito).mock.calls[0][1].lembretesMinutosAntes).toEqual([0, 10])
+    expect(screen.getByRole('checkbox', { name: /na hora/i })).toBeChecked()
+    expect(aoAtualizar).not.toHaveBeenCalled()
+  })
+
   it('não exclui quando o usuário cancela a confirmação', async () => {
     vi.mocked(habitoApi.buscarHabito).mockResolvedValue(habito)
     const user = userEvent.setup()

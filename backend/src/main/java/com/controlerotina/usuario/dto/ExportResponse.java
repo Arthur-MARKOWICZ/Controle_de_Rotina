@@ -157,6 +157,7 @@ public record ExportResponse(
             @Nullable Integer metaDiaria,
             Set<DiaSemana> diasSemana,
             @Nullable LocalTime horarioPreferencial,
+            List<Integer> lembretesMinutosAntes,
             StatusHabito status,
             int streakAtual,
             int melhorStreak,

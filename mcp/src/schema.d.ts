@@ -1427,6 +1427,7 @@ export interface components {
             duracaoMinutos?: number;
             /** Format: time-local */
             horarioPreferencial?: null | string;
+            lembretesMinutosAntes?: number[] | null;
             /** Format: int32 */
             metaDiaria?: number | null;
             objetivoIds?: string[] | null;
@@ -1720,6 +1721,7 @@ export interface components {
             duracaoMinutos?: number | null;
             /** Format: time-local */
             horarioPreferencial?: string;
+            lembretesMinutosAntes?: number[] | null;
             /** Format: int32 */
             metaDiaria?: number | null;
             objetivoIds?: string[];
@@ -1940,6 +1942,7 @@ export interface components {
             horarioPreferencial: null | string;
             /** Format: uuid */
             id: string;
+            lembretesMinutosAntes: number[];
             /** Format: int32 */
             metaDiaria: number | null;
             noPlanoAprovado: boolean;
@@ -1968,6 +1971,7 @@ export interface components {
             horarioPreferencial: null | string;
             /** Format: uuid */
             id: string;
+            lembretesMinutosAntes: number[];
             /** Format: int32 */
             melhorStreak: number;
             /** Format: int32 */
@@ -2041,6 +2045,7 @@ export interface components {
             horarioPreferencial: null | string;
             /** Format: uuid */
             id: string;
+            lembretesMinutosAntes: number[];
             /** Format: int32 */
             melhorStreak: number;
             /** Format: int32 */

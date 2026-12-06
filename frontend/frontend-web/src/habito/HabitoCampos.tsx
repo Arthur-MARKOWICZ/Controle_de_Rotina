@@ -1,11 +1,15 @@
+import { useState } from 'react'
+
 import type { DiaSemana } from '../capacidade/api/capacidadeSemanalApi'
 import type { ObjetivoResumo } from '../objetivo/api/objetivoApi'
 import { ObjetivoPicker } from '../objetivo/ObjetivoPicker'
 import type { TagResumo } from '../tag/api/tagApi'
 import { TagPicker } from '../tag/TagPicker'
 import {
+  ANTECEDENCIAS_LEMBRETE,
   ATALHOS_DIAS,
   DIAS_SEMANA_ORDEM,
+  horaDoLembrete,
   mesmoConjuntoDias,
   UNIDADE_MAXIMO,
   type HabitoFormValues,
@@ -41,6 +45,29 @@ export function HabitoCampos({
   onObjetivosChange,
   tipoFixo = false,
 }: Props) {
+  const [avisoLimpou, setAvisoLimpou] = useState(false)
+  const horario = values.horarioPreferencial
+  const lembretes = values.lembretesMinutosAntes
+  const semHorario = !horario
+  const ligado = lembretes.length > 0
+
+  function mudarHorario(novo: string) {
+    if (novo) {
+      setAvisoLimpou(false)
+      onChange({ ...values, horarioPreferencial: novo })
+      return
+    }
+    setAvisoLimpou(ligado)
+    onChange({ ...values, horarioPreferencial: '', lembretesMinutosAntes: [] })
+  }
+
+  function alternarLembrete(minutos: number) {
+    const novos = lembretes.includes(minutos)
+      ? lembretes.filter((m) => m !== minutos)
+      : [...lembretes, minutos].sort((a, b) => a - b)
+    onChange({ ...values, lembretesMinutosAntes: novos })
+  }
+
   return (
     <>
       <TagPicker
@@ -234,21 +261,68 @@ export function HabitoCampos({
             type="time"
             value={values.horarioPreferencial}
             disabled={desabilitado}
-            onChange={(e) => onChange({ ...values, horarioPreferencial: e.target.value })}
+            onChange={(e) => mudarHorario(e.target.value)}
           />
           {values.horarioPreferencial ? (
             <button
               type="button"
               className="btn btn--ghost btn--sm"
               disabled={desabilitado}
-              onClick={() => onChange({ ...values, horarioPreferencial: '' })}
+              onClick={() => mudarHorario('')}
             >
               Limpar horário
             </button>
           ) : null}
         </div>
-        <p className="field-hint">Dica visual no plano — não fixa o horário na agenda.</p>
+        <p className="field-hint">O app do celular avisa nesses momentos.</p>
+        {avisoLimpou ? (
+          <p className="habito-lembretes__aviso" role="status">
+            Ao limpar o horário, os lembretes foram removidos.
+          </p>
+        ) : null}
       </div>
+
+      <fieldset
+        className={semHorario ? 'habito-lembretes habito-lembretes--off' : 'habito-lembretes'}
+        disabled={desabilitado || semHorario}
+      >
+        <legend className="habito-lembretes__titulo">Avisar no celular</legend>
+        <label className="habito-lembretes__switch">
+          <input
+            type="checkbox"
+            role="switch"
+            aria-label="Avisar no celular"
+            checked={ligado}
+            onChange={() => onChange({ ...values, lembretesMinutosAntes: ligado ? [] : [0] })}
+          />
+          <span aria-hidden className="habito-lembretes__trilho" />
+        </label>
+        {semHorario ? (
+          <p className="field-hint habito-lembretes__dica">
+            Defina um horário preferencial para ativar.
+          </p>
+        ) : (
+          ANTECEDENCIAS_LEMBRETE.map(({ minutos, rotulo }) => {
+            const { hora, diaAnterior } = horaDoLembrete(horario, minutos)
+            return (
+              <div key={minutos} className="habito-lembretes__linha">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={lembretes.includes(minutos)}
+                    onChange={() => alternarLembrete(minutos)}
+                  />
+                  <span>{rotulo}</span>
+                </label>
+                <span className="habito-lembretes__hora">
+                  {hora}
+                  {diaAnterior ? ' (dia anterior)' : ''}
+                </span>
+              </div>
+            )
+          })
+        )}
+      </fieldset>
     </>
   )
 }

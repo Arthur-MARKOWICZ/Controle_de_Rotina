@@ -68,11 +68,11 @@ class HabitoServiceTipoTest {
     }
 
     private static CriarHabitoRequest criar(TipoHabito tipo, Integer duracao, String unidade, Integer meta) {
-        return new CriarHabitoRequest("Ler", null, tipo, duracao, unidade, meta, DIAS, null, null, null);
+        return new CriarHabitoRequest("Ler", null, tipo, duracao, unidade, meta, DIAS, null, null, null, null);
     }
 
     private static AtualizarHabitoRequest atualizar(TipoHabito tipo, Integer duracao, String unidade, Integer meta) {
-        return new AtualizarHabitoRequest(null, null, duracao, null, null, false, null, false, null, false,
+        return new AtualizarHabitoRequest(null, null, duracao, null, null, false, null, false, null, false, null, false,
                 tipo, unidade, meta);
     }
 

@@ -42,6 +42,9 @@ public record CriarHabitoRequest(
 
         LocalTime horarioPreferencial,
 
+        @Nullable
+        List<Integer> lembretesMinutosAntes,
+
         List<UUID> tagIds,
 
         List<UUID> objetivoIds

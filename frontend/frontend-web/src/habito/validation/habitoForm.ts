@@ -32,6 +32,8 @@ export type HabitoFormValues = {
   duracaoMinutos: number | ''
   diasSemana: DiaSemana[]
   horarioPreferencial: string
+  /** Minutos antes do horário preferencial (subconjunto de {@link ANTECEDENCIAS_LEMBRETE}). */
+  lembretesMinutosAntes: number[]
 }
 
 export type HabitoFormErros = {
@@ -55,6 +57,30 @@ export const HABITO_FORM_VAZIO: HabitoFormValues = {
   duracaoMinutos: 30,
   diasSemana: [],
   horarioPreferencial: '',
+  lembretesMinutosAntes: [],
+}
+
+export const ANTECEDENCIAS_LEMBRETE: { minutos: number; rotulo: string }[] = [
+  { minutos: 0, rotulo: 'Na hora' },
+  { minutos: 5, rotulo: '5 min antes' },
+  { minutos: 10, rotulo: '10 min antes' },
+]
+
+/** Hora do aviso (HH:MM); `diaAnterior` quando cruza a meia-noite. */
+export function horaDoLembrete(
+  horario: string,
+  minutosAntes: number,
+): { hora: string; diaAnterior: boolean } {
+  const [h, m] = horario.split(':').map(Number)
+  const bruto = h * 60 + m - minutosAntes
+  const total = ((bruto % 1440) + 1440) % 1440
+  const hora = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+  return { hora, diaAnterior: bruto < 0 }
+}
+
+/** Lista enviada à API: sem horário não há lembretes. */
+export function lembretesParaEnvio(values: HabitoFormValues): number[] {
+  return values.horarioPreferencial.trim() ? [...values.lembretesMinutosAntes].sort((a, b) => a - b) : []
 }
 
 export function rotuloDiasSemana(dias: DiaSemana[]): string {

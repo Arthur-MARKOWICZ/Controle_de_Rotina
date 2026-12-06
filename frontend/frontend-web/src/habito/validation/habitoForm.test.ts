@@ -5,6 +5,8 @@ import {
   ATALHOS_DIAS,
   formularioAlterado,
   HABITO_FORM_VAZIO,
+  horaDoLembrete,
+  lembretesParaEnvio,
   mesmoConjuntoDias,
   primeiroErroHabito,
   rotuloDiasSemana,
@@ -149,6 +151,45 @@ describe('atalhos de dias', () => {
     const erros = validarHabitoForm({ ...HABITO_FORM_VAZIO, titulo: 'x', diasSemana: [] })
     expect(erros.diasSemana).toBe('Selecione pelo menos um dia da semana. Use os atalhos ou os dias.')
     expect(primeiroErroHabito(erros)).toMatch(/^Selecione pelo menos um dia da semana\./)
+  })
+})
+
+describe('horaDoLembrete', () => {
+  it('07:00 -> 07:00, 06:55, 06:50', () => {
+    expect([0, 5, 10].map((m) => horaDoLembrete('07:00', m))).toEqual([
+      { hora: '07:00', diaAnterior: false },
+      { hora: '06:55', diaAnterior: false },
+      { hora: '06:50', diaAnterior: false },
+    ])
+  })
+
+  it('00:05 com 10 min cruza a meia-noite para 23:55 do dia anterior', () => {
+    expect(horaDoLembrete('00:05', 10)).toEqual({ hora: '23:55', diaAnterior: true })
+  })
+
+  it('00:00 na hora não cruza; 5 min antes cruza', () => {
+    expect(horaDoLembrete('00:00', 0)).toEqual({ hora: '00:00', diaAnterior: false })
+    expect(horaDoLembrete('00:00', 5)).toEqual({ hora: '23:55', diaAnterior: true })
+  })
+
+  it('23:59 na hora continua 23:59', () => {
+    expect(horaDoLembrete('23:59', 0)).toEqual({ hora: '23:59', diaAnterior: false })
+  })
+})
+
+describe('lembretesParaEnvio', () => {
+  it('sem horário envia lista vazia mesmo com lembretes no estado', () => {
+    expect(lembretesParaEnvio({ ...HABITO_FORM_VAZIO, lembretesMinutosAntes: [5] })).toEqual([])
+  })
+
+  it('com horário envia ordenado sem alterar o estado', () => {
+    const values = { ...HABITO_FORM_VAZIO, horarioPreferencial: '07:00', lembretesMinutosAntes: [10, 0] }
+    expect(lembretesParaEnvio(values)).toEqual([0, 10])
+    expect(values.lembretesMinutosAntes).toEqual([10, 0])
+  })
+
+  it('horário só com espaços conta como sem horário', () => {
+    expect(lembretesParaEnvio({ ...HABITO_FORM_VAZIO, horarioPreferencial: ' ', lembretesMinutosAntes: [0] })).toEqual([])
   })
 })
 

@@ -24,6 +24,8 @@ export type HabitoResponse = {
   metaDiaria?: number | null
   diasSemana: DiaSemana[]
   horarioPreferencial: string | null
+  /** Ausente em servidor anterior à H-02 (= nenhum). */
+  lembretesMinutosAntes?: number[]
   status: StatusHabito
   streakAtual: number
   melhorStreak: number
@@ -60,6 +62,7 @@ export type CriarHabitoRequest = {
   metaDiaria?: number
   diasSemana: DiaSemana[]
   horarioPreferencial?: string | null
+  lembretesMinutosAntes?: number[]
   tagIds?: string[]
   objetivoIds?: string[]
 }
@@ -72,6 +75,7 @@ export type AtualizarHabitoRequest = {
   metaDiaria?: number
   diasSemana?: DiaSemana[]
   horarioPreferencial?: string | null
+  lembretesMinutosAntes?: number[]
   tagIds?: string[]
   objetivoIds?: string[]
 }

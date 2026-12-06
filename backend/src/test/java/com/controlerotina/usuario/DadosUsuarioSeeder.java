@@ -73,6 +73,8 @@ public final class DadosUsuarioSeeder {
                 VALUES (?, ?, 'Habito', 30, 'ATIVO', ?, ?)
                 """, habito, usuarioId, agora, agora);
         jdbc.update("INSERT INTO habito_dia_semana (habito_id, dia_semana) VALUES (?, 'SEGUNDA')", habito);
+        jdbc.update("UPDATE habito SET horario_preferencial = '07:00' WHERE id = ?", habito);
+        jdbc.update("INSERT INTO habito_lembrete (habito_id, minutos_antes) VALUES (?, 0), (?, 10)", habito, habito);
         UUID habitoApagado = novo(ids, "habitoApagado");
         jdbc.update("""
                 INSERT INTO habito (id, usuario_id, titulo, duracao_minutos, status, created_at, updated_at, deleted_at)

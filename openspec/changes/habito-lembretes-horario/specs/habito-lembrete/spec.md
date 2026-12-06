@@ -78,11 +78,6 @@ O sistema MUST restringir lembretes ao dono do hábito e MUST tratar hábitos cr
 - **WHEN** o usuário o consulta
 - **THEN** `lembretesMinutosAntes` é uma lista vazia
 
-#### Scenario: Hábito excluído
-- **GIVEN** um hábito excluído
-- **WHEN** o usuário tenta atualizar seus lembretes
-- **THEN** a resposta é 404, igual aos demais campos do hábito
-
 ### Requirement: Leitura pelo app Android
 O app Android MUST ler `lembretesMinutosAntes` de cada hábito em `/habitos/do-dia` e MUST tratar a ausência do campo (servidor anterior) como lista vazia. O app MUST NOT exibir tela de edição nem agendar avisos nesta change.
 

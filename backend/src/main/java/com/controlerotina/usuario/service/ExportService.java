@@ -108,6 +108,7 @@ public class ExportService {
                 vinculosTag(ids(tags, Tag::getId)),
                 habitos.stream().map(h -> new ExportResponse.HabitoExport(h.getId(), h.getTitulo(),
                         h.getDescricao(), h.getTipo(), h.getDuracaoMinutos(), h.getUnidade(), h.getMetaDiaria(), h.getDiasSemana(), h.getHorarioPreferencial(),
+                        h.getLembretesMinutosAntes(),
                         h.getStatus(), h.getStreakAtual(), h.getMelhorStreak(), h.getOrdem(), h.getCreatedAt(),
                         h.getUpdatedAt(), h.getDeletedAt())).toList(),
                 doUsuario(HabitoMetricaDia.class, usuarioId).stream()
