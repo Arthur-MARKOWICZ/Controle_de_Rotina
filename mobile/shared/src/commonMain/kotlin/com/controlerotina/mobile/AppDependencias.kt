@@ -20,7 +20,10 @@ import com.controlerotina.mobile.estado.SessaoAtivaStore
 import com.controlerotina.mobile.estado.SessaoViewModel
 import com.controlerotina.mobile.estado.SugestoesGithubViewModel
 import com.controlerotina.mobile.estado.TarefasViewModel
+import com.controlerotina.mobile.lembrete.AgendadorHabitosFaltam
 import com.controlerotina.mobile.lembrete.AgendadorLembretes
+import com.controlerotina.mobile.lembrete.ExecutorHabitosFaltam
+import com.controlerotina.mobile.lembrete.PreferenciasHabitosFaltam
 import com.controlerotina.mobile.lembrete.ExecutorLembrete
 import com.controlerotina.mobile.lembrete.LembretesViewModel
 import com.controlerotina.mobile.lembrete.Notificador
@@ -51,6 +54,7 @@ class AppDependencias(
     private val notificador: Notificador = SemNotificacao,
     private val agendador: AgendadorLembretes = SemNotificacao,
     permissao: PermissaoNotificacao = SemNotificacao,
+    private val agendadorHabitos: AgendadorHabitosFaltam = SemNotificacao,
     /** Seletor de arquivo da plataforma, para o export LGPD. */
     salvadorArquivo: SalvadorArquivo = SemSalvadorArquivo,
     /** Relógio e fuso dos lembretes; os testes passam valores fixos. */
@@ -94,11 +98,16 @@ class AppDependencias(
     )
 
     private val preferenciasLembretes = PreferenciasLembretes(preferencias)
-    val lembretesVm = LembretesViewModel(preferenciasLembretes, agendador, permissao, clock, fuso)
+    private val preferenciasHabitos = PreferenciasHabitosFaltam(preferencias)
+    val lembretesVm = LembretesViewModel(
+        preferenciasLembretes, agendador, permissao, api, preferenciasHabitos, agendadorHabitos, clock, fuso,
+    )
     val sugestoesGithubVm = SugestoesGithubViewModel(api, sessaoAtiva, escopo)
 
     /** Usado pelo worker de lembrete no mesmo processo: mesmo `ApiHttp`, mesmo Mutex de refresh (design L2). */
     val executorLembrete = ExecutorLembrete(api, preferenciasLembretes, notificador, agendador, clock, fuso)
+
+    val executorHabitosFaltam = ExecutorHabitosFaltam(api, preferenciasHabitos, notificador, agendadorHabitos, clock, fuso)
 
     // Logout ou sessão expirada: nada do usuário anterior pode aparecer para o próximo login.
     val sessao = SessaoViewModel(
@@ -118,6 +127,7 @@ class AppDependencias(
 
     private suspend fun encerrarSessaoLocal() {
         agendador.cancelarTodos()
+        agendadorHabitos.cancelarTodos()
         notificador.limparTodas()
         sessaoAtiva.limpar()
         hojeVm.limpar()

@@ -10,13 +10,21 @@ import kotlin.time.Instant
 
 // O que cada lembrete diz (spec mobile-lembretes). `null` = nada a avisar, não notifica.
 
-enum class DestinoLembrete { PLANO, TAREFAS }
+enum class DestinoLembrete { PLANO, TAREFAS, HABITOS }
 
+/** Id Android fixo dos tipos antigos (1001/1002). */
+fun TipoLembrete.idNotificacao() = when (this) {
+    TipoLembrete.RESUMO -> 1001
+    TipoLembrete.PRAZO -> 1002
+}
+
+/** [tipo] nulo = lembrete de hábitos pendentes, que passa o [id] do horário. */
 data class Notificacao(
-    val tipo: TipoLembrete,
+    val tipo: TipoLembrete?,
     val titulo: String,
     val texto: String,
     val destino: DestinoLembrete,
+    val id: Int = tipo?.idNotificacao() ?: error("Notificação sem tipo exige id"),
 )
 
 /** Status de tarefa que entram no aviso de prazo amanhã. */

@@ -16,10 +16,12 @@ class LembretesViewModelTest {
     private val prefs = PreferenciasLembretes(memoria)
     private val agendador = FakeAgendador()
     private val permissao = FakePermissao()
+    private val api = com.controlerotina.mobile.estado.FakeRotinaApi()
+    private val agendadorHabitos = FakeAgendadorHabitos()
 
     // 13/11/2026 07:00 BRT
     private val relogio = RelogioFixo(Instant.parse("2026-11-13T10:00:00Z"))
-    private val vm = LembretesViewModel(prefs, agendador, permissao, relogio) { BRT }
+    private val vm = LembretesViewModel(prefs, agendador, permissao, api, PreferenciasHabitosFaltam(memoria), agendadorHabitos, relogio) { BRT }
 
     @Test
     fun deveComecarComOsDoisDesligadosNosHorariosPadrao() = runTest {

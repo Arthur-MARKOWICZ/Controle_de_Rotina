@@ -1,7 +1,11 @@
 package com.controlerotina.mobile.lembrete
 
 import com.controlerotina.mobile.dominio.DestinoLembrete
+import com.controlerotina.mobile.dominio.TipoLembrete
+import com.controlerotina.mobile.dominio.formatarHorario
+import com.controlerotina.mobile.dominio.lerHorario
 import com.controlerotina.mobile.estado.Aba
+import kotlinx.datetime.LocalTime
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -31,4 +35,28 @@ fun destinoDoExtra(extra: String?): DestinoLembrete? =
 fun abaDoDestino(destino: DestinoLembrete): Aba = when (destino) {
     DestinoLembrete.PLANO -> Aba.PLANO
     DestinoLembrete.TAREFAS -> Aba.TAREFAS
+    DestinoLembrete.HABITOS -> Aba.HABITOS
 }
+
+/** Nome do trabalho único de um horário de hábitos pendentes: `lembrete-habitos-HHmm`. */
+fun nomeTrabalhoHabitos(hora: LocalTime): String = "lembrete-habitos-${formatarHorario(hora).replace(":", "")}"
+
+/** Entrada do worker (`HHmm`) → horário; `null` se ausente ou inválida. */
+fun horaDoTrabalho(texto: String?): LocalTime? =
+    texto?.takeIf { it.length == 4 }?.let { lerHorario("${it.substring(0, 2)}:${it.substring(2)}") }
+
+/** Valor do `inputData` para [hora]. */
+fun entradaTrabalhoHabitos(hora: LocalTime): String = formatarHorario(hora).replace(":", "")
+
+/** Para onde o worker manda a execução, conforme os extras do `inputData`. */
+sealed interface RotaTrabalho {
+    data class Habitos(val hora: LocalTime) : RotaTrabalho
+    data class Lembrete(val tipo: TipoLembrete) : RotaTrabalho
+    data object Ignorar : RotaTrabalho
+}
+
+/** Hora válida → hábitos; senão tipo conhecido → lembrete; senão ignora (extra de outra versão). */
+fun rotaDoTrabalho(horaHabitos: String?, tipo: String?): RotaTrabalho =
+    horaDoTrabalho(horaHabitos)?.let { RotaTrabalho.Habitos(it) }
+        ?: TipoLembrete.entries.firstOrNull { it.name == tipo }?.let { RotaTrabalho.Lembrete(it) }
+        ?: RotaTrabalho.Ignorar

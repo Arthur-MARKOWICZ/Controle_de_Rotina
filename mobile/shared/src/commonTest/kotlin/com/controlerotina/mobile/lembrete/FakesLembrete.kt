@@ -46,3 +46,14 @@ class FakePermissao(var concedida: Boolean = false, var respostaDoUsuario: Boole
     var aberturasConfiguracoes = 0
     override fun abrirConfiguracoes() { aberturasConfiguracoes++ }
 }
+
+class FakeAgendadorHabitos : AgendadorHabitosFaltam {
+    val agendados = mutableMapOf<kotlinx.datetime.LocalTime, Instant>()
+    var cancelamentosTotais = 0
+    override fun agendar(hora: kotlinx.datetime.LocalTime, em: Instant) { agendados[hora] = em }
+    override fun cancelar(hora: kotlinx.datetime.LocalTime) { agendados.remove(hora) }
+    override fun cancelarTodos() {
+        cancelamentosTotais++
+        agendados.clear()
+    }
+}

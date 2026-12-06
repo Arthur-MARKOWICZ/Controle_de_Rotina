@@ -25,6 +25,7 @@ import kotlin.time.Instant
 class LembretesNaSessaoTest {
     private val notificador = FakeNotificador()
     private val agendador = FakeAgendador()
+    private val agendadorHabitos = FakeAgendadorHabitos()
     private val permissao = FakePermissao(concedida = true)
     private val preferencias = PreferenciasEmMemoria()
 
@@ -85,6 +86,7 @@ class LembretesNaSessaoTest {
         notificador,
         agendador,
         permissao,
+        agendadorHabitos = agendadorHabitos,
         clock = relogio,
         fuso = { BRT },
         escopo = backgroundScope,
@@ -117,6 +119,31 @@ class LembretesNaSessaoTest {
         assertEquals(1, agendador.cancelamentosTotais)
         assertTrue(notificador.exibidas.isEmpty())
         assertEquals("true", preferencias.ler("lembrete.prazo.ligado"))
+    }
+
+    @Test
+    fun logoutDeveCancelarOsTresHorariosDeHabitosELoginReagendarOsLigados() = runTest {
+        val deps = deps()
+        preferencias.salvar("lembrete.habitos.ligado", "true")
+        preferencias.salvar("lembrete.habitos.horarios", "12:00|1,18:00|0,21:00|1")
+        deps.entrar()
+        assertEquals(
+            setOf(kotlinx.datetime.LocalTime(12, 0), kotlinx.datetime.LocalTime(21, 0)),
+            agendadorHabitos.agendados.keys,
+        )
+        deps.sessao.sair()
+        assertTrue(agendadorHabitos.agendados.isEmpty())
+        assertEquals(1, agendadorHabitos.cancelamentosTotais)
+        assertEquals("12:00|1,18:00|0,21:00|1", preferencias.ler("lembrete.habitos.horarios"))
+    }
+
+    @Test
+    fun logoutDeveRemoverNotificacoesDeHabitos() = runTest {
+        val deps = deps()
+        deps.entrar()
+        notificador.exibir(Notificacao(null, "Hábitos de hoje", "X", DestinoLembrete.HABITOS, 10720))
+        deps.sessao.sair()
+        assertTrue(notificador.exibidas.isEmpty())
     }
 
     @Test

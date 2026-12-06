@@ -31,7 +31,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.controlerotina.mobile.AppDependencias
+import com.controlerotina.mobile.dominio.MAX_HORARIOS_HABITOS
+import com.controlerotina.mobile.dominio.ERRO_CARREGAR_HABITOS
+import com.controlerotina.mobile.dominio.ROTULO_RECOLHER
+import com.controlerotina.mobile.dominio.avisoDaAdicao
+import com.controlerotina.mobile.dominio.textoContadorHorarios
+import com.controlerotina.mobile.dominio.textoIntervalo
+import com.controlerotina.mobile.dominio.textoVerTodos
 import com.controlerotina.mobile.dominio.TipoLembrete
+import com.controlerotina.mobile.dominio.ITENS_FALTANTES_RECOLHIDO
+import com.controlerotina.mobile.lembrete.EstadoHabitosFaltam
+import com.controlerotina.mobile.lembrete.EstadoLembretes
+import com.controlerotina.mobile.lembrete.FaltantesHoje
 import com.controlerotina.mobile.dominio.formatarHorario
 import com.controlerotina.mobile.lembrete.EstadoLembrete
 import kotlinx.coroutines.launch
@@ -58,6 +69,9 @@ fun LembretesTela(deps: AppDependencias, modifier: Modifier) {
 
     var explicarPara by remember { mutableStateOf<TipoLembrete?>(null) }
     var horarioPara by remember { mutableStateOf<TipoLembrete?>(null) }
+    var explicarHabitos by remember { mutableStateOf(false) }
+    var novoHorarioHabitos by remember { mutableStateOf(false) }
+    var avisoHabitos by remember { mutableStateOf<String?>(null) }
 
     TelaDetalhe("Lembretes", onVoltar = { deps.navegacao.voltar() }, modifier = modifier) {
         Column(
@@ -95,6 +109,21 @@ fun LembretesTela(deps: AppDependencias, modifier: Modifier) {
                     onHorario = { horarioPara = tipo },
                 )
             }
+            CartaoHabitosPendentes(
+                estado = estado.habitos,
+                aviso = avisoHabitos,
+                onGeral = { ligar ->
+                    when {
+                        !ligar -> deps.escopo.launch { vm.desligarHabitos() }
+                        vm.precisaPedirPermissao() -> explicarHabitos = true
+                        else -> deps.escopo.launch { vm.ligarHabitos() }
+                    }
+                },
+                onAlternar = { hora, ligado -> deps.escopo.launch { vm.alternarHorarioHabitos(hora, ligado) } },
+                onExcluir = { hora -> deps.escopo.launch { vm.removerHorarioHabitos(hora) } },
+                onAdicionar = { avisoHabitos = null; novoHorarioHabitos = true },
+            )
+            CartaoFaltamHoje(estado, vm::expandir, vm::recolher, vm::anterior, vm::proxima)
         }
     }
 
@@ -109,6 +138,33 @@ fun LembretesTela(deps: AppDependencias, modifier: Modifier) {
                 deps.escopo.launch { vm.ligar(tipo) }
             },
             onCancelar = { explicarPara = null },
+        )
+    }
+
+    if (explicarHabitos) {
+        Confirmar(
+            titulo = "Permitir notificações?",
+            texto = "Para avisar no horário que você escolheu, o Rotina precisa poder mostrar notificações. Você pode desligar quando quiser.",
+            confirmar = "Continuar",
+            cancelar = "Agora não",
+            onConfirmar = {
+                explicarHabitos = false
+                deps.escopo.launch { vm.ligarHabitos() }
+            },
+            onCancelar = { explicarHabitos = false },
+        )
+    }
+
+    if (novoHorarioHabitos) {
+        DialogoHorario(
+            inicial = LocalTime(18, 0),
+            onEscolher = { h ->
+                novoHorarioHabitos = false
+                deps.escopo.launch {
+                    avisoHabitos = avisoDaAdicao(vm.adicionarHorarioHabitos(h))
+                }
+            },
+            onCancelar = { novoHorarioHabitos = false },
         )
     }
 
@@ -145,6 +201,99 @@ private fun CartaoLembrete(
                 )
             }
             OutlinedButton(onClick = onHorario) { Text("Horário: ${formatarHorario(estado.horario)}") }
+        }
+    }
+}
+
+@Composable
+private fun CartaoHabitosPendentes(
+    estado: EstadoHabitosFaltam,
+    aviso: String?,
+    onGeral: (Boolean) -> Unit,
+    onAlternar: (LocalTime, Boolean) -> Unit,
+    onExcluir: (LocalTime) -> Unit,
+    onAdicionar: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Hábitos pendentes", style = MaterialTheme.typography.titleSmall)
+                    Text("Avisa o que ainda falta fazer hoje, só se faltar algo.", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = estado.ligado,
+                    onCheckedChange = onGeral,
+                    modifier = Modifier.semantics { contentDescription = "Hábitos pendentes: ${if (estado.ligado) "ligado" else "desligado"}" },
+                )
+            }
+            estado.horarios.forEach { h ->
+                val hora = formatarHorario(h.hora)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(hora, style = MaterialTheme.typography.titleMedium)
+                        Text("Só avisa se faltar algum hábito", style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(
+                        onClick = { onExcluir(h.hora) },
+                        modifier = Modifier.semantics { contentDescription = "Excluir horário $hora" },
+                    ) { Text("Excluir") }
+                    Switch(
+                        checked = h.ligado,
+                        enabled = estado.ligado,
+                        onCheckedChange = { onAlternar(h.hora, it) },
+                        modifier = Modifier.semantics { contentDescription = "Horário $hora: ${if (h.ligado) "ligado" else "desligado"}" },
+                    )
+                }
+            }
+            val noLimite = estado.horarios.size >= MAX_HORARIOS_HABITOS
+            OutlinedButton(onClick = onAdicionar, enabled = estado.ligado && !noLimite) { Text("+ Adicionar horário") }
+            Text(
+                textoContadorHorarios(estado.horarios.size),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+        }
+    }
+}
+
+@Composable
+private fun CartaoFaltamHoje(
+    estado: EstadoLembretes,
+    onExpandir: () -> Unit,
+    onRecolher: () -> Unit,
+    onAnterior: () -> Unit,
+    onProxima: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (val f = estado.faltantes) {
+                FaltantesHoje.Carregando -> Text("Faltam hoje", style = MaterialTheme.typography.titleSmall)
+                FaltantesHoje.Erro -> {
+                    Text("Faltam hoje", style = MaterialTheme.typography.titleSmall)
+                    Text(ERRO_CARREGAR_HABITOS, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                is FaltantesHoje.Pronto -> {
+                    val pagina = estado.paginaFaltantes ?: return@Column
+                    Text("Faltam hoje (${f.pendentes.size})", style = MaterialTheme.typography.titleSmall)
+                    if (f.pendentes.isEmpty()) {
+                        Text("Nada falta hoje.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        pagina.itens.forEach { Text(it.titulo, style = MaterialTheme.typography.bodyMedium) }
+                        if (!estado.expandido && f.pendentes.size > ITENS_FALTANTES_RECOLHIDO) {
+                            TextButton(onClick = onExpandir) { Text(textoVerTodos(f.pendentes.size)) }
+                        }
+                        if (estado.expandido) {
+                            Text(textoIntervalo(pagina), style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = onAnterior, enabled = pagina.temAnterior) { Text("Anterior") }
+                                OutlinedButton(onClick = onProxima, enabled = pagina.temProxima) { Text("Próxima") }
+                                TextButton(onClick = onRecolher) { Text(ROTULO_RECOLHER) }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
