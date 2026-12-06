@@ -9,6 +9,7 @@ import com.controlerotina.mobile.dominio.hojeIso
 import com.controlerotina.mobile.estado.DecidirDetalheViewModel
 import com.controlerotina.mobile.estado.DecidirViewModel
 import com.controlerotina.mobile.estado.EditarTarefaViewModel
+import com.controlerotina.mobile.estado.HabitoFormViewModel
 import com.controlerotina.mobile.estado.HabitosViewModel
 import com.controlerotina.mobile.estado.Navegacao
 import com.controlerotina.mobile.estado.OpcoesProjeto
@@ -104,6 +105,9 @@ class AppDependencias(
     )
     val sugestoesGithubVm = SugestoesGithubViewModel(api, sessaoAtiva, escopo)
 
+    // H-06: salvar ou excluir hábito reagenda os lembretes já ligados (design D8).
+    val habitoFormVm = HabitoFormViewModel(api, sessaoAtiva, aoMudar = { lembretesVm.reagendarLigados() })
+
     /** Usado pelo worker de lembrete no mesmo processo: mesmo `ApiHttp`, mesmo Mutex de refresh (design L2). */
     val executorLembrete = ExecutorLembrete(api, preferenciasLembretes, notificador, agendador, clock, fuso)
 
@@ -133,6 +137,7 @@ class AppDependencias(
         hojeVm.limpar()
         tarefasVm.limpar()
         habitosVm.limpar()
+        habitoFormVm.limpar()
         projetosVm.limpar()
         decidirVm.limpar()
         sugestoesGithubVm.limpar()

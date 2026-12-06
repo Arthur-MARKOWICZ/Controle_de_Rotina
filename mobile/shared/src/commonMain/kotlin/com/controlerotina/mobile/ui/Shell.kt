@@ -120,6 +120,7 @@ fun Shell(deps: AppDependencias) {
             is Destino.TarefaDetalhe -> TarefaDetalheTela(destino.id, deps, mod)
             is Destino.ProjetoDetalhe -> ProjetoDetalheTela(destino.id, deps, mod)
             is Destino.DecidirDetalhe -> DecidirDetalheTela(destino.id, deps, mod)
+            is Destino.HabitoForm -> HabitoFormTela(destino.id, deps, mod)
         }
     }
 }

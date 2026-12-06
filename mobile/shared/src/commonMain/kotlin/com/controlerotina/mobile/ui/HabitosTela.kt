@@ -1,6 +1,8 @@
 package com.controlerotina.mobile.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +31,7 @@ import com.controlerotina.mobile.api.HabitoDoDia
 import com.controlerotina.mobile.dominio.MENSAGEM_VALOR_INVALIDO
 import com.controlerotina.mobile.dominio.formatarMinutos
 import com.controlerotina.mobile.dominio.interpretarValorExato
+import com.controlerotina.mobile.estado.Destino
 import com.controlerotina.mobile.estado.HabitosViewModel
 import kotlinx.coroutines.launch
 
@@ -40,6 +43,8 @@ fun HabitosTela(vm: HabitosViewModel, deps: AppDependencias, modifier: Modifier)
     val retornos by deps.retornosAoPrimeiroPlano.collectAsState()
     val conclusoes by vm.conclusoes.estado.collectAsState()
     val lancar: (suspend () -> Unit) -> Unit = { acao -> vm.escopo.launch { acao() } }
+    val novo = { deps.navegacao.abrir(Destino.HabitoForm(null)) }
+    val editar = { id: String -> deps.navegacao.abrir(Destino.HabitoForm(id)) }
 
     LaunchedEffect(versao, retornos) { vm.carregar() }
     HapticoDeConclusao(conclusoes.sinais)
@@ -54,15 +59,20 @@ fun HabitosTela(vm: HabitosViewModel, deps: AppDependencias, modifier: Modifier)
             estado.erro != null && estado.habitos.isEmpty() ->
                 Aviso("Não foi possível carregar os hábitos", estado.erro, "Tentar de novo") { lancar { vm.carregar() } }
             estado.habitos.isEmpty() ->
-                Aviso("Nenhum hábito para hoje", "Hábitos são criados e agendados na versão web.")
+                Aviso("Nenhum hábito para hoje", "Crie um hábito para ele entrar no seu plano.", "Novo hábito", onAcao = novo)
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 val feitos = estado.habitos.count { it.cumprido }
-                item { Subtitulo("$feitos de ${estado.habitos.size} cumpridos hoje") }
+                item {
+                    Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { Subtitulo("$feitos de ${estado.habitos.size} cumpridos hoje") }
+                        OutlinedButton(onClick = novo) { Text("Novo hábito") }
+                    }
+                }
                 items(estado.habitos, key = { it.id }) { h ->
                     if (h.ehMetrica) {
                         HabitoMetricaCard(
                             h,
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.animateItem().clickable(onClickLabel = "Editar hábito") { editar(h.id) },
                             efeito = conclusoes.metricas[h.id],
                             onFimEfeito = { seq -> vm.finalizarEfeitoMetrica(h.id, seq) },
                             onLancar = { delta -> lancar { vm.lancar(h, delta) } },
@@ -82,7 +92,7 @@ fun HabitosTela(vm: HabitosViewModel, deps: AppDependencias, modifier: Modifier)
                         concluindo = h.id in conclusoes.ids,
                         ganhoXp = conclusoes.ganhos[h.id],
                         onFimConclusao = { lancar { vm.finalizarConclusao(h.id) } },
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier.animateItem().clickable(onClickLabel = "Editar hábito") { editar(h.id) },
                         podeAgir = vm.podeAgir(h) && h.id !in conclusoes.ids,
                         desabilitado = estado.ocupado != null,
                         onIniciar = { lancar { vm.iniciar(h) } },
