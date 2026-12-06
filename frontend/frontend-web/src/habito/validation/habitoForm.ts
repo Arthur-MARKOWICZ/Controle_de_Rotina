@@ -128,3 +128,24 @@ export function primeiroErroHabito(erros: HabitoFormErros): string | null {
     null
   )
 }
+
+export type HabitoFormEstado = { values: HabitoFormValues; tagIds: string[]; objetivoIds: string[] }
+
+function mesmoConjunto<T extends string | number>(a: T[], b: T[]): boolean {
+  const sa = new Set(a)
+  const sb = new Set(b)
+  return sa.size === sb.size && [...sa].every((x) => sb.has(x))
+}
+
+/** Dirty-check estável: dias, tags, objetivos e lembretes comparados como conjunto. */
+export function formularioAlterado(inicial: HabitoFormEstado, atual: HabitoFormEstado): boolean {
+  const { diasSemana: d1, lembretesMinutosAntes: l1, ...r1 } = inicial.values
+  const { diasSemana: d2, lembretesMinutosAntes: l2, ...r2 } = atual.values
+  return (
+    (Object.keys(r1) as (keyof typeof r1)[]).some((k) => r1[k] !== r2[k]) ||
+    !mesmoConjunto(d1, d2) ||
+    !mesmoConjunto(l1, l2) ||
+    !mesmoConjunto(inicial.tagIds, atual.tagIds) ||
+    !mesmoConjunto(inicial.objetivoIds, atual.objetivoIds)
+  )
+}

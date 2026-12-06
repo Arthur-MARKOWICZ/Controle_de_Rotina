@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 
 import { ApiError } from '../auth/api/authApi'
@@ -20,6 +20,7 @@ import { HabitoCampos } from './HabitoCampos'
 import { HabitoHistoricoSecao } from './HabitoHistoricoSecao'
 import { HabitoMetricaHistoricoSecao } from './HabitoMetricaHistoricoSecao'
 import {
+  formularioAlterado,
   HABITO_FORM_VAZIO,
   primeiroErroHabito,
   validarHabitoForm,
@@ -93,13 +94,13 @@ export function HabitoDrawer() {
   const [restaurando, setRestaurando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [aberto, setAberto] = useState(true)
-  const confirmandoRef = useRef(false)
+  const [confirmandoSaida, setConfirmandoSaida] = useState(false)
 
   const deletada = habito?.deletada ?? false
-  const alterado =
-    JSON.stringify(values) !== JSON.stringify(inicial) ||
-    JSON.stringify(tagIds) !== JSON.stringify(tagIdsInicial) ||
-    JSON.stringify(objetivoIds) !== JSON.stringify(objetivoIdsInicial)
+  const alterado = formularioAlterado(
+    { values: inicial, tagIds: tagIdsInicial, objetivoIds: objetivoIdsInicial },
+    { values, tagIds, objetivoIds },
+  )
 
   const voltarParaLista = useCallback(() => {
     if (estado.daLista) {
@@ -151,22 +152,13 @@ export function HabitoDrawer() {
     }
   }, [id, modo])
 
-  async function pedirFechar() {
-    if (!aberto || confirmandoRef.current) {
+  function pedirFechar() {
+    if (!aberto || confirmandoSaida || enviando) {
       return
     }
     if (alterado && !deletada) {
-      confirmandoRef.current = true
-      const descartar = await confirm({
-        title: 'Descartar alterações?',
-        message: 'O que você alterou neste hábito será perdido.',
-        confirmLabel: 'Descartar',
-        cancelLabel: 'Continuar editando',
-      })
-      confirmandoRef.current = false
-      if (!descartar) {
-        return
-      }
+      setConfirmandoSaida(true)
+      return
     }
     setAberto(false)
   }
@@ -291,9 +283,31 @@ export function HabitoDrawer() {
   const tituloDrawer =
     modo === 'criar' ? 'Novo hábito' : deletada ? 'Hábito excluído' : 'Editar hábito'
 
-  const rodape = (
+  const rodape = confirmandoSaida ? (
     <>
-      <button type="button" className="btn btn--secondary" onClick={() => void pedirFechar()}>
+      <span className="habito-rodape__aviso" role="alert">
+        Descartar?
+      </span>
+      <button
+        type="button"
+        className="btn btn--secondary"
+        autoFocus
+        onClick={() => setConfirmandoSaida(false)}
+      >
+        Continuar editando
+      </button>
+      <button type="button" className="btn btn--danger" onClick={() => setAberto(false)}>
+        Descartar
+      </button>
+    </>
+  ) : (
+    <>
+      {alterado && !deletada ? (
+        <span className="habito-rodape__aviso" role="status">
+          ● Alterações não salvas
+        </span>
+      ) : null}
+      <button type="button" className="btn btn--secondary" onClick={pedirFechar}>
         {modo === 'criar' ? 'Cancelar' : 'Fechar'}
       </button>
       {modo === 'editar' && deletada ? (
@@ -311,7 +325,7 @@ export function HabitoDrawer() {
           type="submit"
           form={FORM_ID}
           className="btn btn--primary"
-          disabled={enviando || carregando || deletada}
+          disabled={enviando || carregando || deletada || (modo === 'editar' && !alterado)}
           aria-busy={enviando}
         >
           {enviando ? 'Salvando…' : modo === 'criar' ? 'Criar hábito' : 'Salvar'}
@@ -325,7 +339,7 @@ export function HabitoDrawer() {
       <Drawer
         open={aberto}
         title={tituloDrawer}
-        onClose={() => void pedirFechar()}
+        onClose={pedirFechar}
         onExited={voltarParaLista}
         footer={rodape}
       >

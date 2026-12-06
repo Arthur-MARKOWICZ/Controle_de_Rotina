@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import type { DiaSemana } from '../../capacidade/api/capacidadeSemanalApi'
 import {
   ATALHOS_DIAS,
+  formularioAlterado,
   HABITO_FORM_VAZIO,
   mesmoConjuntoDias,
   primeiroErroHabito,
@@ -147,5 +149,43 @@ describe('atalhos de dias', () => {
     const erros = validarHabitoForm({ ...HABITO_FORM_VAZIO, titulo: 'x', diasSemana: [] })
     expect(erros.diasSemana).toBe('Selecione pelo menos um dia da semana. Use os atalhos ou os dias.')
     expect(primeiroErroHabito(erros)).toMatch(/^Selecione pelo menos um dia da semana\./)
+  })
+})
+
+describe('formularioAlterado', () => {
+  const base = {
+    values: { ...HABITO_FORM_VAZIO, titulo: 'A', diasSemana: ['SEGUNDA', 'TERCA'] as DiaSemana[], lembretesMinutosAntes: [0, 5] },
+    tagIds: ['t1', 't2'],
+    objetivoIds: ['o1', 'o2'],
+  }
+  const com = (p: { tagIds?: string[]; objetivoIds?: string[]; values?: Partial<typeof base.values> }) => ({
+    ...base,
+    ...p,
+    values: { ...base.values, ...p.values },
+  })
+
+  it('título mudado é alterado', () => {
+    expect(formularioAlterado(base, com({ values: { titulo: 'B' } }))).toBe(true)
+  })
+  it('dia na ordem inversa não é alterado', () => {
+    expect(formularioAlterado(base, com({ values: { diasSemana: ['TERCA', 'SEGUNDA'] } }))).toBe(false)
+  })
+  it('tags em ordem inversa não são alteradas', () => {
+    expect(formularioAlterado(base, com({ tagIds: ['t2', 't1'] }))).toBe(false)
+  })
+  it('adicionar e remover a mesma tag não é alterado', () => {
+    expect(formularioAlterado(base, com({ tagIds: ['t2', 't1', 't3'].filter((t) => t !== 't3') }))).toBe(false)
+  })
+  it('objetivos em outra ordem não são alterados', () => {
+    expect(formularioAlterado(base, com({ objetivoIds: ['o2', 'o1'] }))).toBe(false)
+  })
+  it('dia realmente removido é alterado', () => {
+    expect(formularioAlterado(base, com({ values: { diasSemana: ['SEGUNDA'] } }))).toBe(true)
+  })
+  it('lembrete trocado é alterado', () => {
+    expect(formularioAlterado(base, com({ values: { lembretesMinutosAntes: [0, 10] } }))).toBe(true)
+  })
+  it('tag a mais é alterado', () => {
+    expect(formularioAlterado(base, com({ tagIds: ['t1', 't2', 't3'] }))).toBe(true)
   })
 })

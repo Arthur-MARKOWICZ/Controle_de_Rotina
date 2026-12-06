@@ -386,7 +386,7 @@ describe('HabitoDrawer', () => {
       await user.keyboard('{Escape}')
       await user.keyboard('{Escape}')
 
-      expect(await screen.findByRole('dialog', { name: /descartar/i })).toBeInTheDocument()
+      expect(await screen.findByText('Descartar?')).toBeInTheDocument()
       expect(habitoApi.atualizarHabito).not.toHaveBeenCalled()
     })
 
@@ -405,6 +405,110 @@ describe('HabitoDrawer', () => {
 
       expect(await screen.findByText('Só é possível vincular a um objetivo ativo.')).toBeInTheDocument()
       expect(screen.getByLabelText('Título')).toHaveValue('Correr')
+    })
+  })
+  describe('descarte de alterações', () => {
+    async function abrirEdicao(h: HabitoResponse = habito) {
+      vi.mocked(habitoApi.buscarHabito).mockResolvedValue(h)
+      const user = userEvent.setup()
+      renderDrawer('/habitos/h-1')
+      await screen.findByDisplayValue('Correr')
+      return user
+    }
+    const fechar = () => screen.getByText('Fechar', { selector: 'button' })
+
+    it('mudar título e fechar mostra a confirmação no rodapé, sem diálogo modal', async () => {
+      const user = await abrirEdicao()
+      await user.type(screen.getByLabelText('Título'), '!')
+      expect(screen.getByText(/alterações não salvas/i)).toHaveAttribute('role', 'status')
+      await user.click(fechar())
+
+      expect(screen.getByText('Descartar?')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /continuar editando/i })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: /descartar/i })).not.toBeInTheDocument()
+    })
+
+    it('desmarcar e remarcar o dia não conta como alteração e fecha direto', async () => {
+      const user = await abrirEdicao()
+      const seg = screen.getByRole('checkbox', { name: /segunda/i })
+      await user.click(seg)
+      await user.click(seg)
+      expect(screen.queryByText(/alterações não salvas/i)).not.toBeInTheDocument()
+      await user.click(fechar())
+
+      expect(screen.queryByText('Descartar?')).not.toBeInTheDocument()
+    })
+
+    it('Continuar editando mantém os valores e volta o rodapé ao normal', async () => {
+      const user = await abrirEdicao()
+      await user.type(screen.getByLabelText('Título'), '!')
+      await user.click(fechar())
+      await user.click(screen.getByRole('button', { name: /continuar editando/i }))
+
+      expect(screen.queryByText('Descartar?')).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Título')).toHaveValue('Correr!')
+      expect(screen.getByRole('button', { name: /^salvar$/i })).toBeEnabled()
+    })
+
+    it('Descartar fecha sem salvar', async () => {
+      const user = await abrirEdicao()
+      await user.type(screen.getByLabelText('Título'), '!')
+      await user.click(fechar())
+      await user.click(screen.getByRole('button', { name: /^descartar$/i }))
+
+      expect(habitoApi.atualizarHabito).not.toHaveBeenCalled()
+      await waitFor(() => expect(screen.queryByLabelText('Título')).not.toBeInTheDocument())
+    })
+
+    it('fechar duas vezes mantém uma única confirmação', async () => {
+      const user = await abrirEdicao()
+      await user.type(screen.getByLabelText('Título'), '!')
+      await user.keyboard('{Escape}')
+      await user.keyboard('{Escape}')
+      await user.click(screen.getByLabelText('Fechar'))
+
+      expect(screen.getAllByText('Descartar?')).toHaveLength(1)
+    })
+
+    it('hábito excluído fecha sem indicador nem confirmação', async () => {
+      const user = await abrirEdicao({ ...habito, deletada: true, deletedAt: '2026-11-01T00:00:00Z' })
+      expect(screen.queryByText(/alterações não salvas/i)).not.toBeInTheDocument()
+      await user.click(fechar())
+
+      expect(screen.queryByText('Descartar?')).not.toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByLabelText('Título')).not.toBeInTheDocument())
+    })
+
+    it('fechar enquanto salva não abre a confirmação', async () => {
+      vi.mocked(habitoApi.atualizarHabito).mockReturnValue(new Promise(() => {}))
+      const user = await abrirEdicao()
+      await user.type(screen.getByLabelText('Título'), '!')
+      await user.click(screen.getByRole('button', { name: /^salvar$/i }))
+      await user.click(fechar())
+
+      expect(screen.queryByText('Descartar?')).not.toBeInTheDocument()
+    })
+
+    it('Salvar começa desabilitado e habilita ao alterar', async () => {
+      const user = await abrirEdicao()
+      expect(screen.getByRole('button', { name: /^salvar$/i })).toBeDisabled()
+      await user.type(screen.getByLabelText('Título'), '!')
+      expect(screen.getByRole('button', { name: /^salvar$/i })).toBeEnabled()
+    })
+
+    it('depois de salvar o indicador some e Salvar desabilita', async () => {
+      vi.mocked(habitoApi.atualizarHabito).mockResolvedValue({ ...habito, titulo: 'Correr!' })
+      const user = await abrirEdicao()
+      await user.type(screen.getByLabelText('Título'), '!')
+      await user.click(screen.getByRole('button', { name: /^salvar$/i }))
+
+      await waitFor(() => expect(screen.queryByText(/alterações não salvas/i)).not.toBeInTheDocument())
+      expect(screen.getByRole('button', { name: /^salvar$/i })).toBeDisabled()
+    })
+
+    it('criar mantém Criar hábito habilitado sem alterações', async () => {
+      renderDrawer('/habitos/nova')
+      expect(await screen.findByRole('button', { name: /criar hábito/i })).toBeEnabled()
     })
   })
 })

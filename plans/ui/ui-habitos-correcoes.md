@@ -17,7 +17,7 @@ Origem: achados **3, 4, 10, 11, 12, 13, 14, 15, 16, 17** de `revisao_modulo_habi
 2. Copy do rascunho: `Recorrente · [dias]` com dias reais do hábito.
 3. Na execução aprovada, streak do hábito é **visível** e atualiza após concluir quando a API devolve enrich.
 4. Adicionar omitido que mantém/gera conflito → **toast** explícito (além do banner).
-5. Dirty-check do drawer estável; create preserva `search` da lista; validação com âncora nos campos.
+5. Dirty-check do drawer estável (atendido: change `habito-drawer-dirty-check`, issue #125); create preserva `search` da lista; validação com âncora nos campos.
 6. Testes da Home cobrem wiring HABITO (não só `BlocoCard` isolado).
 
 ---
@@ -82,7 +82,7 @@ Origem: achados **3, 4, 10, 11, 12, 13, 14, 15, 16, 17** de `revisao_modulo_habi
 | T1 | Rascunho com bloco HABITO mostra `Recorrente ·` + dias reais (não placeholder) | F1 | Achado 4 |
 | T2 | Banner com só hábitos: CTA remove um bloco (não no-op) | F2 | Achado 3 |
 | T3 | `escolherBlocoMenorPrioridade` escolhe hábito quando não há tarefa | F2 | Unidade do CTA |
-| T4 | Dirty-check: toggle ida-e-volta do mesmo dia não marca alterado | F4 | Achado 12 |
+| T4 | Dirty-check: toggle ida-e-volta do mesmo dia não marca alterado | F4 | Achado 12 (atendido, #125) |
 | T5 | Create preserva query `status`/`somenteDeletadas` na URL | F4 | Achado 15 |
 | T6 | Após add omitido com `temConflito`, toast de conflito | F3 | Achado 11 |
 

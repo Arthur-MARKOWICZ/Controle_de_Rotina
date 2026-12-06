@@ -543,3 +543,10 @@
   gap: var(--space-2);
   cursor: pointer;
 }
+
+.habito-rodape__aviso {
+  margin-right: auto;
+  color: var(--warning);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
