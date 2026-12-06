@@ -23,8 +23,9 @@ import {
   formularioAlterado,
   HABITO_FORM_VAZIO,
   lembretesParaEnvio,
-  primeiroErroHabito,
+  errosEmOrdem,
   validarHabitoForm,
+  type HabitoFormErros,
   type HabitoFormValues,
 } from './validation/habitoForm'
 
@@ -40,6 +41,13 @@ export type HabitoDrawerState = {
 }
 
 const FORM_ID = 'habito-drawer-form'
+
+/** Foca o controle e o traz para o meio da área rolável. */
+function focarControle(idControle: string) {
+  const el = document.getElementById(idControle)
+  el?.focus()
+  el?.scrollIntoView?.({ block: 'center' })
+}
 
 function valoresDoHabito(habito: HabitoResponse): HabitoFormValues {
   return {
@@ -95,6 +103,8 @@ export function HabitoDrawer() {
   const [excluindo, setExcluindo] = useState(false)
   const [restaurando, setRestaurando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [errosCampo, setErrosCampo] = useState<HabitoFormErros>({})
+  const [resumoAberto, setResumoAberto] = useState(false)
   const [aberto, setAberto] = useState(true)
   const [confirmandoSaida, setConfirmandoSaida] = useState(false)
 
@@ -170,9 +180,10 @@ export function HabitoDrawer() {
     setErro(null)
 
     const validacao = validarHabitoForm(values)
-    const mensagem = primeiroErroHabito(validacao)
-    if (mensagem) {
-      setErro(mensagem)
+    const lista = errosEmOrdem(validacao)
+    setErrosCampo(validacao)
+    if (lista.length > 0) {
+      focarControle(lista[0].idControle)
       return
     }
 
@@ -283,6 +294,8 @@ export function HabitoDrawer() {
     }
   }
 
+  const listaErros = errosEmOrdem(errosCampo)
+
   const tituloDrawer =
     modo === 'criar' ? 'Novo hábito' : deletada ? 'Hábito excluído' : 'Editar hábito'
 
@@ -359,7 +372,49 @@ export function HabitoDrawer() {
             onSubmit={(e) => void handleSubmit(e)}
             noValidate
           >
+            {listaErros.length > 0 ? (
+              <div
+                className={resumoAberto ? 'habito-resumo habito-resumo--aberto' : 'habito-resumo'}
+                role="alert"
+              >
+                <div className="habito-resumo__topo">
+                  <strong>
+                    {listaErros.length === 1
+                      ? '1 campo precisa de atenção'
+                      : `${listaErros.length} campos precisam de atenção`}
+                  </strong>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm habito-resumo__ver"
+                    aria-expanded={resumoAberto}
+                    onClick={() => setResumoAberto((v) => !v)}
+                  >
+                    {resumoAberto ? 'Ocultar' : 'Ver'}
+                  </button>
+                </div>
+                <ul>
+                  {listaErros.map((e) => (
+                    <li key={e.campo}>
+                      <button
+                        type="button"
+                        className="habito-resumo__item"
+                        onClick={() => focarControle(e.idControle)}
+                      >
+                        {e.rotulo}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <HabitoCampos
+              erros={errosCampo}
+              onErroLimpo={(campo) =>
+                setErrosCampo((atuais) => {
+                  const { [campo]: _removido, ...resto } = atuais
+                  return resto
+                })
+              }
               values={values}
               onChange={setValues}
               desabilitado={deletada}

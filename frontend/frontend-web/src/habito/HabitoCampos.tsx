@@ -12,6 +12,7 @@ import {
   horaDoLembrete,
   mesmoConjuntoDias,
   UNIDADE_MAXIMO,
+  type HabitoFormErros,
   type HabitoFormValues,
 } from './validation/habitoForm'
 
@@ -27,6 +28,10 @@ type Props = {
   onObjetivosChange: (objetivoIds: string[], objetivos: ObjetivoResumo[]) => void
   /** Editando: o tipo é fixo (o servidor não aceita troca). */
   tipoFixo?: boolean
+  /** Erros de validação por campo (mostrados abaixo de cada campo). */
+  erros?: HabitoFormErros
+  /** Chamado com o campo editado; o pai remove só esse erro. */
+  onErroLimpo?: (campo: keyof HabitoFormErros) => void
 }
 
 function alternarDia(dias: DiaSemana[], dia: DiaSemana): DiaSemana[] {
@@ -44,6 +49,8 @@ export function HabitoCampos({
   objetivosSelecionados,
   onObjetivosChange,
   tipoFixo = false,
+  erros = {},
+  onErroLimpo,
 }: Props) {
   const [avisoLimpou, setAvisoLimpou] = useState(false)
   const horario = values.horarioPreferencial
@@ -51,21 +58,52 @@ export function HabitoCampos({
   const semHorario = !horario
   const ligado = lembretes.length > 0
 
+  const camposDoTipo: (keyof HabitoFormErros)[] = ['unidade', 'metaDiaria', 'duracaoMinutos']
+
+  /** Repassa a mudança e limpa o erro dos campos que mudaram (trocar o tipo limpa os campos do tipo). */
+  function mudar(novo: HabitoFormValues) {
+    onChange(novo)
+    if (!onErroLimpo) {
+      return
+    }
+    ;(Object.keys(erros) as (keyof HabitoFormErros)[]).forEach((campo) => {
+      const mudou = novo.tipo !== values.tipo ? camposDoTipo.includes(campo) : String(novo[campo]) !== String(values[campo])
+      if (mudou) {
+        onErroLimpo(campo)
+      }
+    })
+  }
+
+  /** Atributos de acessibilidade de um controle com possível erro. */
+  function atributosErro(campo: keyof HabitoFormErros, idErro: string) {
+    return erros[campo]
+      ? { 'aria-invalid': true as const, 'aria-describedby': idErro }
+      : {}
+  }
+
+  function mensagemErro(campo: keyof HabitoFormErros, idErro: string) {
+    return erros[campo] ? (
+      <p id={idErro} className="field-error">
+        {erros[campo]}
+      </p>
+    ) : null
+  }
+
   function mudarHorario(novo: string) {
     if (novo) {
       setAvisoLimpou(false)
-      onChange({ ...values, horarioPreferencial: novo })
+      mudar({ ...values, horarioPreferencial: novo })
       return
     }
     setAvisoLimpou(ligado)
-    onChange({ ...values, horarioPreferencial: '', lembretesMinutosAntes: [] })
+    mudar({ ...values, horarioPreferencial: '', lembretesMinutosAntes: [] })
   }
 
   function alternarLembrete(minutos: number) {
     const novos = lembretes.includes(minutos)
       ? lembretes.filter((m) => m !== minutos)
       : [...lembretes, minutos].sort((a, b) => a - b)
-    onChange({ ...values, lembretesMinutosAntes: novos })
+    mudar({ ...values, lembretesMinutosAntes: novos })
   }
 
   return (
@@ -91,9 +129,11 @@ export function HabitoCampos({
           maxLength={120}
           value={values.titulo}
           disabled={desabilitado}
-          onChange={(e) => onChange({ ...values, titulo: e.target.value })}
+          onChange={(e) => mudar({ ...values, titulo: e.target.value })}
           required
+          {...atributosErro('titulo', 'habito-titulo-erro')}
         />
+        {mensagemErro('titulo', 'habito-titulo-erro')}
       </div>
 
       <div className="field">
@@ -105,8 +145,10 @@ export function HabitoCampos({
           rows={3}
           value={values.descricao}
           disabled={desabilitado}
-          onChange={(e) => onChange({ ...values, descricao: e.target.value })}
+          onChange={(e) => mudar({ ...values, descricao: e.target.value })}
+          {...atributosErro('descricao', 'habito-descricao-erro')}
         />
+        {mensagemErro('descricao', 'habito-descricao-erro')}
       </div>
 
       {tipoFixo ? (
@@ -129,7 +171,7 @@ export function HabitoCampos({
                   name="tipo"
                   value={opcao.id}
                   checked={values.tipo === opcao.id}
-                  onChange={() => onChange({ ...values, tipo: opcao.id })}
+                  onChange={() => mudar({ ...values, tipo: opcao.id })}
                 />
                 <span>{opcao.label}</span>
               </label>
@@ -150,9 +192,11 @@ export function HabitoCampos({
               placeholder="páginas, flexões, copos…"
               value={values.unidade}
               disabled={desabilitado}
-              onChange={(e) => onChange({ ...values, unidade: e.target.value })}
+              onChange={(e) => mudar({ ...values, unidade: e.target.value })}
               required
+              {...atributosErro('unidade', 'habito-unidade-erro')}
             />
+            {mensagemErro('unidade', 'habito-unidade-erro')}
           </div>
           <div className="field">
             <label htmlFor="habito-meta">Meta diária</label>
@@ -167,10 +211,12 @@ export function HabitoCampos({
               disabled={desabilitado}
               onChange={(e) => {
                 const raw = e.target.value
-                onChange({ ...values, metaDiaria: raw === '' ? '' : Number(raw) })
+                mudar({ ...values, metaDiaria: raw === '' ? '' : Number(raw) })
               }}
               required
+              {...atributosErro('metaDiaria', 'habito-meta-erro')}
             />
+            {mensagemErro('metaDiaria', 'habito-meta-erro')}
             <p className="field-hint">Quanto fechar o dia: de 1 a 100000.</p>
           </div>
         </>
@@ -188,30 +234,39 @@ export function HabitoCampos({
           disabled={desabilitado}
           onChange={(e) => {
             const raw = e.target.value
-            onChange({
+            mudar({
               ...values,
               duracaoMinutos: raw === '' ? '' : Number(raw),
             })
           }}
           required
+          {...atributosErro('duracaoMinutos', 'habito-duracao-erro')}
         />
+        {mensagemErro('duracaoMinutos', 'habito-duracao-erro')}
         <p className="field-hint">Múltiplos de 15, no mínimo 15.</p>
       </div>
         </>
       )}
 
-      <fieldset className="field habito-dias" disabled={desabilitado}>
+      <fieldset
+        className="field habito-dias"
+        disabled={desabilitado}
+        {...atributosErro('diasSemana', 'habito-dias-erro')}
+      >
         <legend>Dias da semana</legend>
+        {mensagemErro('diasSemana', 'habito-dias-erro')}
         <div className="habito-dias__atalhos">
-          {ATALHOS_DIAS.map((atalho) => {
+          {ATALHOS_DIAS.map((atalho, i) => {
             const ativo = mesmoConjuntoDias(values.diasSemana, atalho.dias)
             return (
               <button
                 key={atalho.id}
+                id={i === 0 ? 'habito-dias-atalho' : undefined}
+                {...(i === 0 ? atributosErro('diasSemana', 'habito-dias-erro') : {})}
                 type="button"
                 aria-pressed={ativo}
                 className={ativo ? 'habito-atalho habito-atalho--ativo' : 'habito-atalho'}
-                onClick={() => onChange({ ...values, diasSemana: [...atalho.dias] })}
+                onClick={() => mudar({ ...values, diasSemana: [...atalho.dias] })}
               >
                 <span>{atalho.label}</span>
                 <small>{atalho.intervalo}</small>
@@ -221,7 +276,7 @@ export function HabitoCampos({
           <button
             type="button"
             className="btn btn--ghost btn--sm"
-            onClick={() => onChange({ ...values, diasSemana: [] })}
+            onClick={() => mudar({ ...values, diasSemana: [] })}
           >
             Limpar
           </button>
@@ -239,7 +294,7 @@ export function HabitoCampos({
                   checked={ativo}
                   aria-label={dia.label}
                   onChange={() =>
-                    onChange({
+                    mudar({
                       ...values,
                       diasSemana: alternarDia(values.diasSemana, dia.id),
                     })
@@ -262,6 +317,7 @@ export function HabitoCampos({
             value={values.horarioPreferencial}
             disabled={desabilitado}
             onChange={(e) => mudarHorario(e.target.value)}
+            {...atributosErro('horarioPreferencial', 'habito-horario-erro')}
           />
           {values.horarioPreferencial ? (
             <button
@@ -274,6 +330,7 @@ export function HabitoCampos({
             </button>
           ) : null}
         </div>
+        {mensagemErro('horarioPreferencial', 'habito-horario-erro')}
         <p className="field-hint">O app do celular avisa nesses momentos.</p>
         {avisoLimpou ? (
           <p className="habito-lembretes__aviso" role="status">
@@ -293,7 +350,7 @@ export function HabitoCampos({
             role="switch"
             aria-label="Avisar no celular"
             checked={ligado}
-            onChange={() => onChange({ ...values, lembretesMinutosAntes: ligado ? [] : [0] })}
+            onChange={() => mudar({ ...values, lembretesMinutosAntes: ligado ? [] : [0] })}
           />
           <span aria-hidden className="habito-lembretes__trilho" />
         </label>

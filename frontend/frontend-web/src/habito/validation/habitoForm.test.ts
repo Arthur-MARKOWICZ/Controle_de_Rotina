@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { DiaSemana } from '../../capacidade/api/capacidadeSemanalApi'
 import {
   ATALHOS_DIAS,
+  errosEmOrdem,
   formularioAlterado,
   HABITO_FORM_VAZIO,
   horaDoLembrete,
@@ -228,5 +229,42 @@ describe('formularioAlterado', () => {
   })
   it('tag a mais é alterado', () => {
     expect(formularioAlterado(base, com({ tagIds: ['t1', 't2', 't3'] }))).toBe(true)
+  })
+})
+
+describe('errosEmOrdem', () => {
+  const valido = { ...HABITO_FORM_VAZIO, titulo: 'Correr', diasSemana: ['SEGUNDA'] as DiaSemana[] }
+  const campos = (v: typeof valido) => errosEmOrdem(validarHabitoForm(v)).map((e) => e.campo)
+
+  it('formulário válido devolve lista vazia', () => {
+    expect(campos(valido)).toEqual([])
+  })
+  it('título vazio', () => {
+    const [e] = errosEmOrdem(validarHabitoForm({ ...valido, titulo: ' ' }))
+    expect(e).toMatchObject({ campo: 'titulo', idControle: 'habito-titulo', rotulo: 'Título', mensagem: 'Informe o título.' })
+  })
+  it('título acima de 120 caracteres', () => {
+    const [e] = errosEmOrdem(validarHabitoForm({ ...valido, titulo: 'a'.repeat(121) }))
+    expect(e.mensagem).toBe('O título deve ter no máximo 120 caracteres.')
+  })
+  it('duração 20 não é múltiplo de 15', () => {
+    const [e] = errosEmOrdem(validarHabitoForm({ ...valido, duracaoMinutos: 20 }))
+    expect(e).toMatchObject({ campo: 'duracaoMinutos', idControle: 'habito-duracao' })
+    expect(e.mensagem).toMatch(/múltiplo de 15/)
+  })
+  it('duração vazia', () => {
+    expect(campos({ ...valido, duracaoMinutos: '' })).toEqual(['duracaoMinutos'])
+  })
+  it('METRICA sem unidade e meta não valida a duração', () => {
+    expect(campos({ ...valido, tipo: 'METRICA', duracaoMinutos: 20 })).toEqual(['unidade', 'metaDiaria'])
+  })
+  it('nenhum dia aponta para o primeiro atalho', () => {
+    const [e] = errosEmOrdem(validarHabitoForm({ ...valido, diasSemana: [] }))
+    expect(e).toMatchObject({ campo: 'diasSemana', idControle: 'habito-dias-atalho', rotulo: 'Dias da semana' })
+  })
+  it('mantém a ordem do formulário com vários erros', () => {
+    expect(
+      campos({ ...valido, titulo: '', duracaoMinutos: 20, diasSemana: [], horarioPreferencial: 'x' }),
+    ).toEqual(['titulo', 'duracaoMinutos', 'diasSemana', 'horarioPreferencial'])
   })
 })

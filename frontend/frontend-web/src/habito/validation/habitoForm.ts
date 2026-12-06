@@ -155,6 +155,32 @@ export function primeiroErroHabito(erros: HabitoFormErros): string | null {
   )
 }
 
+const CAMPOS_EM_ORDEM: { campo: keyof HabitoFormErros; idControle: string; rotulo: string }[] = [
+  { campo: 'titulo', idControle: 'habito-titulo', rotulo: 'Título' },
+  { campo: 'descricao', idControle: 'habito-descricao', rotulo: 'Descrição' },
+  { campo: 'unidade', idControle: 'habito-unidade', rotulo: 'Unidade' },
+  { campo: 'metaDiaria', idControle: 'habito-meta', rotulo: 'Meta diária' },
+  { campo: 'duracaoMinutos', idControle: 'habito-duracao', rotulo: 'Duração' },
+  { campo: 'diasSemana', idControle: 'habito-dias-atalho', rotulo: 'Dias da semana' },
+  { campo: 'horarioPreferencial', idControle: 'habito-horario', rotulo: 'Horário preferencial' },
+]
+
+export type ErroDeCampo = {
+  campo: keyof HabitoFormErros
+  /** `id` do controle que recebe o foco (para dias, o primeiro atalho). */
+  idControle: string
+  rotulo: string
+  mensagem: string
+}
+
+/** Erros presentes, na ordem em que os campos aparecem no formulário. */
+export function errosEmOrdem(erros: HabitoFormErros): ErroDeCampo[] {
+  return CAMPOS_EM_ORDEM.flatMap(({ campo, idControle, rotulo }) => {
+    const mensagem = erros[campo]
+    return mensagem ? [{ campo, idControle, rotulo, mensagem }] : []
+  })
+}
+
 export type HabitoFormEstado = { values: HabitoFormValues; tagIds: string[]; objetivoIds: string[] }
 
 function mesmoConjunto<T extends string | number>(a: T[], b: T[]): boolean {

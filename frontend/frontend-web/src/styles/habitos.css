@@ -107,6 +107,65 @@
   gap: var(--space-4);
 }
 
+.habito-resumo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--space-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  font-size: var(--text-sm);
+}
+
+.habito-resumo__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--danger);
+}
+
+.habito-resumo ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+.habito-resumo__item {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.habito-resumo__ver {
+  display: none;
+}
+
+/* Tela estreita: só a contagem; "Ver" expande a lista. */
+@media (max-width: 480px) {
+  .habito-resumo__ver {
+    display: inline-flex;
+  }
+
+  .habito-resumo:not(.habito-resumo--aberto) ul {
+    display: none;
+  }
+}
+
+.field input[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.habito-dias[aria-invalid='true'] .habito-dia-chip {
+  border-color: var(--danger);
+}
+
 .habito-dias {
   border: none;
   margin: 0;
