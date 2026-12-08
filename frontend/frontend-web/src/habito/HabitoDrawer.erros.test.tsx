@@ -92,6 +92,7 @@ describe('HabitoDrawer: validação por campo', () => {
     renderDrawer()
 
     await user.type(screen.getByLabelText('Título'), 'Correr')
+    await user.click(screen.getByRole('button', { name: 'Outro' }))
     await user.clear(screen.getByLabelText('Duração (minutos)'))
     await user.type(screen.getByLabelText('Duração (minutos)'), '20')
     await user.click(screen.getByRole('button', { name: /dias úteis/i }))

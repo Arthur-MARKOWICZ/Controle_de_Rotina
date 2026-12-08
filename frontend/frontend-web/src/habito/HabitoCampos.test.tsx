@@ -71,6 +71,7 @@ describe('HabitoCampos', () => {
     const user = userEvent.setup()
     render(<Harness />)
 
+    await user.click(screen.getByRole('button', { name: 'Outro' }))
     await user.clear(screen.getByLabelText('Duração (minutos)'))
 
     expect(screen.getByLabelText('Duração (minutos)')).toHaveValue(null)
@@ -86,7 +87,7 @@ describe('HabitoCampos', () => {
     )
 
     expect(screen.getByLabelText('Título')).toBeDisabled()
-    expect(screen.getByLabelText('Duração (minutos)')).toBeDisabled()
+    expect(screen.getByRole('button', { name: '30' })).toBeDisabled()
     await user.click(screen.getByRole('checkbox', { name: /terça/i }))
     expect(screen.getByTestId('dias')).toHaveTextContent('SEGUNDA')
   })

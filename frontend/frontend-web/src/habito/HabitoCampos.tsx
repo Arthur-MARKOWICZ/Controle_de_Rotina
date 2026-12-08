@@ -4,6 +4,7 @@ import type { DiaSemana } from '../capacidade/api/capacidadeSemanalApi'
 import type { ObjetivoResumo } from '../objetivo/api/objetivoApi'
 import { ObjetivoPicker } from '../objetivo/ObjetivoPicker'
 import type { TagResumo } from '../tag/api/tagApi'
+import { formatarCapacidadeMinutos } from '../planner/data'
 import { TagPicker } from '../tag/TagPicker'
 import {
   ANTECEDENCIAS_LEMBRETE,
@@ -34,6 +35,8 @@ type Props = {
   onErroLimpo?: (campo: keyof HabitoFormErros) => void
 }
 
+const DURACOES_ATALHO = [15, 30, 45, 60, 90]
+
 function alternarDia(dias: DiaSemana[], dia: DiaSemana): DiaSemana[] {
   return dias.includes(dia) ? dias.filter((d) => d !== dia) : [...dias, dia]
 }
@@ -53,6 +56,15 @@ export function HabitoCampos({
   onErroLimpo,
 }: Props) {
   const [avisoLimpou, setAvisoLimpou] = useState(false)
+  // Valor inicial fora dos atalhos (ex.: 75 ao editar) abre "Outro" já preenchido.
+  const [outroAberto, setOutroAberto] = useState(
+    () => typeof values.duracaoMinutos === 'number' && !DURACOES_ATALHO.includes(values.duracaoMinutos),
+  )
+  const dur = values.duracaoMinutos
+  const totalLegivel =
+    typeof dur === 'number' && Number.isInteger(dur) && dur >= 15 && dur % 15 === 0
+      ? formatarCapacidadeMinutos(dur)
+      : ''
   // Calculado só na montagem: não reabre nem fecha sozinho enquanto o usuário digita.
   const [organizacaoAberta, setOrganizacaoAberta] = useState(
     () => tagIds.length > 0 || objetivoIds.length > 0 || values.descricao !== '',
@@ -207,25 +219,58 @@ export function HabitoCampos({
       ) : (
         <>
       <div className="field">
-        <label htmlFor="habito-duracao">Duração (minutos)</label>
-        <input
-          id="habito-duracao"
-          name="duracaoMinutos"
-          type="number"
-          min={15}
-          step={15}
-          value={values.duracaoMinutos}
-          disabled={desabilitado}
-          onChange={(e) => {
-            const raw = e.target.value
-            mudar({
-              ...values,
-              duracaoMinutos: raw === '' ? '' : Number(raw),
-            })
-          }}
-          required
-          {...atributosErro('duracaoMinutos', 'habito-duracao-erro')}
-        />
+        <span id="habito-duracao-rotulo">Duração</span>
+        <div className="habito-duracao" role="group" aria-labelledby="habito-duracao-rotulo">
+          {DURACOES_ATALHO.map((min, i) => {
+            const ativo = !outroAberto && values.duracaoMinutos === min
+            return (
+              <button
+                key={min}
+                id={i === 0 && !outroAberto ? 'habito-duracao' : undefined}
+                {...(i === 0 && !outroAberto ? atributosErro('duracaoMinutos', 'habito-duracao-erro') : {})}
+                type="button"
+                disabled={desabilitado}
+                aria-pressed={ativo}
+                className={ativo ? 'habito-atalho habito-atalho--ativo' : 'habito-atalho'}
+                onClick={() => {
+                  setOutroAberto(false)
+                  mudar({ ...values, duracaoMinutos: min })
+                }}
+              >
+                {min}
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            disabled={desabilitado}
+            aria-pressed={outroAberto}
+            className={outroAberto ? 'habito-atalho habito-atalho--ativo' : 'habito-atalho'}
+            onClick={() => setOutroAberto(true)}
+          >
+            Outro
+          </button>
+          {outroAberto ? (
+            <input
+              id="habito-duracao"
+              className="habito-duracao__outro"
+              name="duracaoMinutos"
+              type="number"
+              aria-label="Duração (minutos)"
+              min={15}
+              step={15}
+              value={values.duracaoMinutos}
+              disabled={desabilitado}
+              onChange={(e) => {
+                const raw = e.target.value
+                mudar({ ...values, duracaoMinutos: raw === '' ? '' : Number(raw) })
+              }}
+              required
+              {...atributosErro('duracaoMinutos', 'habito-duracao-erro')}
+            />
+          ) : null}
+          {totalLegivel ? <span className="habito-duracao__total">{totalLegivel}</span> : null}
+        </div>
         {mensagemErro('duracaoMinutos', 'habito-duracao-erro')}
         <p className="field-hint">Múltiplos de 15, no mínimo 15.</p>
       </div>

@@ -748,3 +748,19 @@
 .habito-organizacao > :not(summary) {
   margin: var(--space-3);
 }
+
+.habito-duracao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.habito-duracao__outro {
+  width: 6rem;
+}
+
+.habito-duracao__total {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

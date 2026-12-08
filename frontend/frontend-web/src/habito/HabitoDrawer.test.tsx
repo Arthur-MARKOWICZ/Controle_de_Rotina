@@ -173,6 +173,50 @@ describe('HabitoDrawer', () => {
     ])
   })
 
+  it('chip 60 envia duracaoMinutos 60 ao criar', async () => {
+    vi.mocked(habitoApi.criarHabito).mockResolvedValue(habito)
+    const user = userEvent.setup()
+    renderDrawer('/habitos/nova')
+
+    await user.type(screen.getByLabelText('Título'), 'Correr')
+    await user.click(screen.getByRole('button', { name: '60' }))
+    await user.click(screen.getByRole('checkbox', { name: /segunda/i }))
+    await user.click(screen.getByRole('button', { name: /criar hábito/i }))
+
+    await waitFor(() => expect(habitoApi.criarHabito).toHaveBeenCalled())
+    expect(vi.mocked(habitoApi.criarHabito).mock.calls[0][0].duracaoMinutos).toBe(60)
+  })
+
+  it('"Outro" = 20 não chama a API e mostra o erro de múltiplo', async () => {
+    const user = userEvent.setup()
+    renderDrawer('/habitos/nova')
+
+    await user.type(screen.getByLabelText('Título'), 'Correr')
+    await user.click(screen.getByRole('button', { name: 'Outro' }))
+    await user.clear(screen.getByLabelText('Duração (minutos)'))
+    await user.type(screen.getByLabelText('Duração (minutos)'), '20')
+    await user.click(screen.getByRole('checkbox', { name: /segunda/i }))
+    await user.click(screen.getByRole('button', { name: /criar hábito/i }))
+
+    expect(screen.getByLabelText('Duração (minutos)')).toHaveAccessibleDescription(/múltiplo de 15/)
+    expect(habitoApi.criarHabito).not.toHaveBeenCalled()
+  })
+
+  it('editar hábito de 75 min abre "Outro" e envia 75', async () => {
+    vi.mocked(habitoApi.buscarHabito).mockResolvedValue({ ...habito, duracaoMinutos: 75 })
+    vi.mocked(habitoApi.atualizarHabito).mockResolvedValue(habito)
+    const user = userEvent.setup()
+    renderDrawer('/habitos/h-1')
+
+    const titulo = await screen.findByLabelText('Título')
+    expect(screen.getByLabelText('Duração (minutos)')).toHaveValue(75)
+    await user.type(titulo, '!')
+    await user.click(screen.getByRole('button', { name: /^salvar$/i }))
+
+    await waitFor(() => expect(habitoApi.atualizarHabito).toHaveBeenCalled())
+    expect(vi.mocked(habitoApi.atualizarHabito).mock.calls[0][1].duracaoMinutos).toBe(75)
+  })
+
   it('hábito excluído: atalhos desabilitados e dias intactos', async () => {
     vi.mocked(habitoApi.buscarHabito).mockResolvedValue({
       ...habito,

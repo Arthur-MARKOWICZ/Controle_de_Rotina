@@ -79,7 +79,7 @@ describe('HabitoCampos com erros por campo', () => {
     const titulo = screen.getByLabelText('Título')
     expect(titulo).toHaveAttribute('aria-invalid', 'true')
     expect(titulo).toHaveAccessibleDescription('Informe o título.')
-    expect(screen.getByLabelText('Duração (minutos)')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('button', { name: '15' })).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText(/horário preferencial/i)).not.toHaveAttribute('aria-invalid')
   })
 

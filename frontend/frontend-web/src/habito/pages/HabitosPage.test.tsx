@@ -171,6 +171,7 @@ describe('HabitosPage', () => {
     expect(habitoApi.criarHabito).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('checkbox', { name: /segunda/i }))
+    await user.click(screen.getByRole('button', { name: 'Outro' }))
     await user.clear(screen.getByLabelText('Duração (minutos)'))
     await user.type(screen.getByLabelText('Duração (minutos)'), '20')
     await user.click(screen.getByRole('button', { name: /criar hábito/i }))
