@@ -8,6 +8,10 @@ import * as habitoApi from './api/habitoApi'
 import type { HabitoResponse } from './api/habitoApi'
 import { HabitoDrawer } from './HabitoDrawer'
 
+vi.mock('../execucao/SessaoAtivaContext', () => ({
+  useSessaoAtiva: () => ({ sessao: null }),
+}))
+
 vi.mock('../objetivo/api/objetivoApi', () => ({
   listarObjetivos: vi.fn().mockResolvedValue({
     content: [],

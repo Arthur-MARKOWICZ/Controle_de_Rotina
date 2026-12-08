@@ -11,6 +11,10 @@ import * as habitoApi from './api/habitoApi'
 import type { HabitoResponse } from './api/habitoApi'
 import { HabitoDrawer } from './HabitoDrawer'
 
+vi.mock('../execucao/SessaoAtivaContext', () => ({
+  useSessaoAtiva: () => ({ sessao: null }),
+}))
+
 vi.mock('../objetivo/api/objetivoApi', () => ({
   listarObjetivos: vi.fn(),
 }))
@@ -239,7 +243,7 @@ describe('HabitoDrawer', () => {
     renderDrawer('/habitos/h-1')
 
     expect(await screen.findByDisplayValue('Correr')).toBeInTheDocument()
-    expect(screen.getByText(/sequência atual: 1/i)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Estado' })).toHaveTextContent('Sequência 1 · Melhor 3')
   })
 
   it('mostra erro e não preenche o form quando buscar falha', async () => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 
 import { ApiError } from '../auth/api/authApi'
+import { useSessaoAtiva } from '../execucao/SessaoAtivaContext'
 import { Drawer } from '../feedback/Drawer'
 import { InlineAlert } from '../feedback/InlineAlert'
 import { useConfirmDialog } from '../feedback/useConfirmDialog'
@@ -13,6 +14,8 @@ import {
   buscarHabito,
   criarHabito,
   excluirHabito,
+  pausarHabito,
+  reativarHabito,
   restaurarHabito,
   type HabitoResponse,
 } from './api/habitoApi'
@@ -93,6 +96,7 @@ export function HabitoDrawer() {
   const { aoAtualizar, aoCriar } = useOutletContext<HabitosOutletContext>()
   const toast = useToast()
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
+  const { sessao } = useSessaoAtiva()
 
   const [inicial, setInicial] = useState<HabitoFormValues>(HABITO_FORM_VAZIO)
   const [values, setValues] = useState<HabitoFormValues>(HABITO_FORM_VAZIO)
@@ -107,6 +111,7 @@ export function HabitoDrawer() {
   const [enviando, setEnviando] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
   const [restaurando, setRestaurando] = useState(false)
+  const [acaoEstado, setAcaoEstado] = useState<'pausando' | 'reativando' | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [errosCampo, setErrosCampo] = useState<HabitoFormErros>({})
   const [resumoAberto, setResumoAberto] = useState(false)
@@ -277,6 +282,32 @@ export function HabitoDrawer() {
     }
   }
 
+  // Só troca `habito`: values/inicial/tags seguem intactos, então o dirty-check e o digitado se mantêm.
+  async function handleEstado(acao: 'pausando' | 'reativando') {
+    if (!id || acaoEstado) {
+      return
+    }
+    setAcaoEstado(acao)
+    setErro(null)
+    try {
+      const atualizado = await (acao === 'pausando' ? pausarHabito(id) : reativarHabito(id))
+      toast.success(acao === 'pausando' ? 'Hábito pausado' : 'Hábito reativado')
+      aoAtualizar(atualizado)
+      setHabito(atualizado)
+    } catch (error) {
+      setErro(
+        mensagemErro(
+          error,
+          acao === 'pausando'
+            ? 'Não foi possível pausar o hábito.'
+            : 'Não foi possível reativar o hábito.',
+        ),
+      )
+    } finally {
+      setAcaoEstado(null)
+    }
+  }
+
   async function handleRestaurar() {
     if (!id) {
       return
@@ -307,6 +338,8 @@ export function HabitoDrawer() {
   }
 
   const listaErros = errosEmOrdem(errosCampo)
+  const rotuloStatus = deletada ? 'Excluído' : habito?.status === 'PAUSADO' ? 'Pausado' : 'Ativo'
+  const sessaoDoHabito = sessao?.habitoId === id
 
   const tituloDrawer =
     modo === 'criar' ? 'Novo hábito' : deletada ? 'Hábito excluído' : 'Editar hábito'
@@ -367,6 +400,16 @@ export function HabitoDrawer() {
       <Drawer
         open={aberto}
         title={tituloDrawer}
+        headerEnd={
+          modo === 'editar' && habito ? (
+            <span
+              className={`badge ${deletada ? 'status-deletada' : ''}`}
+              data-testid="habito-status-badge"
+            >
+              {rotuloStatus}
+            </span>
+          ) : null
+        }
         onClose={pedirFechar}
         onExited={voltarParaLista}
         footer={rodape}
@@ -444,22 +487,66 @@ export function HabitoDrawer() {
                 setObjetivosSelecionados(objetivos)
               }}
             />
-            {habito && !deletada ? (
-              <p className="habito-streak-detalhe" role="status">
-                Sequência atual: {habito.streakAtual} · Melhor: {habito.melhorStreak}
-              </p>
-            ) : null}
             {erro ? <InlineAlert>{erro}</InlineAlert> : null}
-            {modo === 'editar' && !deletada ? (
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                disabled={excluindo}
-                aria-busy={excluindo}
-                onClick={() => void handleExcluir()}
-              >
-                {excluindo ? 'Excluindo…' : 'Excluir hábito'}
-              </button>
+            {modo === 'editar' && habito && !deletada ? (
+              <>
+                <section className="habito-estado" aria-labelledby="habito-estado-titulo">
+                  <h3 id="habito-estado-titulo" className="habito-estado__titulo">
+                    Estado
+                  </h3>
+                  <div className="habito-estado__linha">
+                    <p className="habito-estado__sequencia">
+                      Sequência <b>{habito.streakAtual}</b> · Melhor <b>{habito.melhorStreak}</b>
+                    </p>
+                    {habito.status === 'PAUSADO' ? (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        disabled={acaoEstado !== null}
+                        aria-busy={acaoEstado === 'reativando'}
+                        onClick={() => void handleEstado('reativando')}
+                      >
+                        {acaoEstado === 'reativando' ? 'Reativando…' : 'Reativar'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        disabled={acaoEstado !== null || sessaoDoHabito}
+                        aria-busy={acaoEstado === 'pausando'}
+                        aria-describedby={sessaoDoHabito ? 'habito-pausar-dica' : undefined}
+                        onClick={() => void handleEstado('pausando')}
+                      >
+                        {acaoEstado === 'pausando' ? 'Pausando…' : 'Pausar'}
+                      </button>
+                    )}
+                  </div>
+                  {sessaoDoHabito && habito.status !== 'PAUSADO' ? (
+                    <p id="habito-pausar-dica" className="habito-estado__dica">
+                      Finalize a sessão para pausar
+                    </p>
+                  ) : null}
+                </section>
+                <section className="habito-zona-risco" aria-labelledby="habito-zona-risco-titulo">
+                  <div className="habito-zona-risco__linha">
+                    <div>
+                      <h3 id="habito-zona-risco-titulo" className="habito-zona-risco__titulo">
+                        Zona de risco
+                      </h3>
+                      <p className="habito-zona-risco__texto">Excluir tira o hábito do plano.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm habito-zona-risco__botao"
+                      disabled={excluindo}
+                      aria-busy={excluindo}
+                      onClick={() => void handleExcluir()}
+                    >
+                      {excluindo ? 'Excluindo…' : 'Excluir hábito'}
+                    </button>
+                  </div>
+                </section>
+              </>
             ) : null}
           </form>
         ) : null}

@@ -12,6 +12,8 @@ type DrawerProps = {
   title: string
   /** Slot opcional à esquerda do título (ex.: botão voltar). */
   headerStart?: ReactNode
+  /** Slot opcional entre o título e o botão fechar (ex.: badge de status). */
+  headerEnd?: ReactNode
   /** Pedido de fechamento (Esc, backdrop, botão fechar). */
   onClose: () => void
   onExited?: () => void
@@ -29,6 +31,7 @@ export function Drawer({
   open,
   title,
   headerStart,
+  headerEnd,
   onClose,
   onExited,
   busy = false,
@@ -100,6 +103,7 @@ export function Drawer({
           <h2 id={titleId} className="drawer__title">
             {title}
           </h2>
+          {headerEnd}
         </div>
         <button
           ref={fecharRef}
