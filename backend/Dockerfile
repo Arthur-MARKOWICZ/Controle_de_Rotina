@@ -7,7 +7,8 @@ RUN apt-get update \
 
 COPY pom.xml .
 COPY src ./src
-RUN mvn -B -DskipTests package \
+# O Maven Central responde 429 (rate limit) em runners compartilhados do GitHub: tenta de novo com espera.
+RUN for i in 1 2 3 4; do mvn -B -DskipTests package && break; [ "$i" = 4 ] && exit 1; sleep $((i * 30)); done \
     && mv target/*.jar /app/app.jar
 
 FROM eclipse-temurin:25-jre
