@@ -35,6 +35,14 @@ interface AgendadorHabitosFaltam {
     fun cancelarTodos()
 }
 
+/** Alarmes dos avisos por hábito (design H8) e o agendamento diário. Agendar a mesma chave substitui. */
+interface AgendadorHabitos {
+    fun agendar(chave: String, em: Instant)
+    fun cancelar(chave: String)
+    fun agendarDiario(em: Instant)
+    fun cancelarDiario()
+}
+
 /** Pedido de permissão de notificação, com o diálogo do sistema quando ele existe. */
 interface PermissaoNotificacao {
     fun concedida(): Boolean
@@ -47,7 +55,7 @@ interface PermissaoNotificacao {
 }
 
 /** Implementações vazias: plataformas sem lembrete (iOS, testes que não ligam para isso). */
-object SemNotificacao : Notificador, AgendadorLembretes, AgendadorHabitosFaltam, PermissaoNotificacao {
+object SemNotificacao : Notificador, AgendadorLembretes, AgendadorHabitosFaltam, AgendadorHabitos, PermissaoNotificacao {
     override fun permitido() = false
     override fun exibir(notificacao: Notificacao) = Unit
     override fun limparTodas() = Unit
@@ -56,6 +64,10 @@ object SemNotificacao : Notificador, AgendadorLembretes, AgendadorHabitosFaltam,
     override fun cancelarTodos() = Unit
     override fun agendar(hora: LocalTime, em: Instant) = Unit
     override fun cancelar(hora: LocalTime) = Unit
+    override fun agendar(chave: String, em: Instant) = Unit
+    override fun cancelar(chave: String) = Unit
+    override fun agendarDiario(em: Instant) = Unit
+    override fun cancelarDiario() = Unit
     override fun concedida() = false
     override suspend fun solicitar() = false
     override fun abrirConfiguracoes() = Unit

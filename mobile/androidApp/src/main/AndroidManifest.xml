@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lembretes locais (change mobile-lembretes-locais); pedida só ao ligar um lembrete. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Avisos por hábito (change mobile-lembretes-habitos): recria os alarmes depois de reiniciar. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:name=".RotinaApplication"
         android:allowBackup="false"
@@ -22,5 +24,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".ReceptorAlarmeHabito"
+            android:exported="false" />
+        <receiver
+            android:name=".ReceptorBoot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

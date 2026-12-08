@@ -27,8 +27,8 @@ class HabitosFaltamViewModelTest {
     // 13/11/2026 07:00 BRT
     private val relogio = RelogioFixo(Instant.parse("2026-11-13T10:00:00Z"))
     private val vm = LembretesViewModel(
-        PreferenciasLembretes(memoria), FakeAgendador(), permissao, api, habitosPrefs, agendadorHabitos, relogio,
-    ) { BRT }
+        PreferenciasLembretes(memoria), FakeAgendador(), permissao, api, habitosPrefs, agendadorHabitos, relogio, fuso = { BRT },
+    )
 
     private fun h(i: Int, cumprido: Boolean = false) = HabitoDoDia(id = "h$i", titulo = "H$i", cumprido = cumprido)
     private fun hora(h: Int) = LocalTime(h, 0)

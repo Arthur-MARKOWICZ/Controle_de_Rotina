@@ -24,6 +24,7 @@ import androidx.work.workDataOf
 import com.controlerotina.mobile.dominio.Notificacao
 import com.controlerotina.mobile.dominio.TipoLembrete
 import com.controlerotina.mobile.dominio.idNotificacao
+import com.controlerotina.mobile.dominio.ehIdAvisoHabito
 import com.controlerotina.mobile.dominio.ehIdNotificacaoHabitos
 import com.controlerotina.mobile.lembrete.AgendadorHabitosFaltam
 import com.controlerotina.mobile.lembrete.entradaTrabalhoHabitos
@@ -49,7 +50,7 @@ private const val CHAVE_HORA_HABITOS = "horaHabitos"
 private const val TAG_HABITOS = "lembrete-habitos"
 private const val CANAL = "lembretes"
 
-/** Extra da notificação: aba a abrir (`PLANO`/`TAREFAS`). */
+/** Extra da notificação: aba a abrir (`PLANO`/`TAREFAS`/`HABITOS`). */
 const val EXTRA_DESTINO = "com.controlerotina.mobile.DESTINO"
 
 /**
@@ -169,7 +170,7 @@ class NotificadorAndroid(contexto: Context) : Notificador {
     override fun limparTodas() {
         TipoLembrete.entries.forEach { gerenciador.cancel(it.idNotificacao()) }
         // Um id por minuto do dia (10000 + minuto); cancela só os que estão na bandeja.
-        gerenciador.activeNotifications.filter { ehIdNotificacaoHabitos(it.id) }.forEach { gerenciador.cancel(it.id) }
+        gerenciador.activeNotifications.filter { ehIdNotificacaoHabitos(it.id) || ehIdAvisoHabito(it.id) }.forEach { gerenciador.cancel(it.id) }
     }
 }
 

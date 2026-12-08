@@ -21,6 +21,7 @@ class RotinaApplication : Application() {
             notificador = NotificadorAndroid(this),
             agendador = AgendadorWorkManager(this),
             agendadorHabitos = AgendadorHabitosWorkManager(this),
+            agendadorAvisos = AgendadorAlarmeHabitos(this),
             permissao = permissaoNotificacao,
             salvadorArquivo = salvadorArquivo,
         )

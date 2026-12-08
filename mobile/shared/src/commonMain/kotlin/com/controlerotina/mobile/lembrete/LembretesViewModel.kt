@@ -35,6 +35,14 @@ sealed interface FaltantesHoje {
     data object Erro : FaltantesHoje
 }
 
+/** Linha "avisos de cada hábito" da tela (design H7), derivada da agenda local e da permissão. */
+data class StatusHabitos(
+    val agendadosHoje: Int = 0,
+    val bloqueado: Boolean = false,
+    /** Nenhum aviso de hábito previsto para hoje (nada com lembrete configurado). */
+    val semHabitos: Boolean = true,
+)
+
 data class EstadoLembretes(
     val tipos: Map<TipoLembrete, EstadoLembrete> = TipoLembrete.entries.associateWith { EstadoLembrete(false, it.horarioPadrao) },
     /** Notificações bloqueadas pelo usuário: a tela mostra o atalho para as configurações. */
@@ -44,6 +52,7 @@ data class EstadoLembretes(
     val faltantes: FaltantesHoje = FaltantesHoje.Carregando,
     val expandido: Boolean = false,
     val pagina: Int = 0,
+    val statusHabitos: StatusHabitos = StatusHabitos(),
 ) {
     operator fun get(tipo: TipoLembrete): EstadoLembrete = tipos.getValue(tipo)
 
@@ -62,6 +71,7 @@ class LembretesViewModel(
     private val agendadorHabitos: AgendadorHabitosFaltam,
     private val clock: Clock = Clock.System,
     private val fuso: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    private val agendaAvisos: AgendaHabitos? = null,
 ) {
     private val _estado = MutableStateFlow(EstadoLembretes())
     val estado: StateFlow<EstadoLembretes> = _estado.asStateFlow()
@@ -81,7 +91,21 @@ class LembretesViewModel(
         val algumLigado = tipos.values.any { it.ligado } || habitos.ligado
         val bloqueado = (algumLigado || recusada) && !permissao.concedida()
         _estado.update { it.copy(tipos = tipos, habitos = habitos, bloqueado = bloqueado, carregado = true) }
+        carregarStatusHabitos()
         carregarFaltantes()
+    }
+
+    /** Só lê a agenda e a permissão: nunca pede permissão nem agenda nada. */
+    private suspend fun carregarStatusHabitos() {
+        val agora = clock.now()
+        val hoje = hojeIso(clock, fuso())
+        val deHoje = agendaAvisos?.listar().orEmpty().filter { it.dia == hoje }
+        val status = StatusHabitos(
+            agendadosHoje = deHoje.count { it.pendenteEm(agora) },
+            bloqueado = deHoje.isNotEmpty() && !permissao.concedida(),
+            semHabitos = deHoje.isEmpty(),
+        )
+        _estado.update { it.copy(statusHabitos = status) }
     }
 
     /** Busca os pendentes de hoje; falha vira [FaltantesHoje.Erro] sem mexer nos horários. */
@@ -207,4 +231,12 @@ class LembretesViewModel(
 
     private fun atualizar(tipo: TipoLembrete, mudar: (EstadoLembrete) -> EstadoLembrete) =
         _estado.update { it.copy(tipos = it.tipos + (tipo to mudar(it[tipo]))) }
+}
+
+fun textoStatusHabitos(status: StatusHabitos): String = when {
+    status.bloqueado -> "Bloqueados: o Android está bloqueando as notificações do Rotina. Libere nas configurações."
+    status.semHabitos -> "Nenhum hábito pede aviso hoje. Configure os lembretes na versão web."
+    status.agendadosHoje == 0 -> "Nenhum aviso de hábito restante hoje."
+    status.agendadosHoje == 1 -> "1 aviso de hábito agendado hoje."
+    else -> "${status.agendadosHoje} avisos de hábito agendados hoje."
 }

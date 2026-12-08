@@ -146,4 +146,24 @@ class RegrasPlataformaTest {
             assertFalse(com.controlerotina.mobile.dominio.ehIdNotificacaoHabitos(it), "id $it")
         }
     }
+
+    @Test
+    fun deveGerarUriEstavelEUnicaPorChaveDeAvisoDeHabito() {
+        assertEquals("rotina://habito/h1/2026-11-13/10", uriDoAlarmeHabito("h1|2026-11-13|10"))
+        assertEquals(uriDoAlarmeHabito("h1|2026-11-13|10"), uriDoAlarmeHabito("h1|2026-11-13|10"))
+        assertTrue(uriDoAlarmeHabito("h1|2026-11-13|10") != uriDoAlarmeHabito("h1|2026-11-13|0"))
+        assertTrue(uriDoAlarmeHabito("h1|2026-11-13|10") != uriDoAlarmeHabito("h2|2026-11-13|10"))
+    }
+
+    @Test
+    fun deveAbrirAAbaHabitosPeloDestinoHabitos() {
+        assertEquals(Aba.HABITOS, abaDoDestino(DestinoLembrete.HABITOS))
+    }
+
+    @Test
+    fun deveNaoTerAtrasoNegativoParaAlarmeNoPassado() {
+        val agora = Instant.parse("2026-11-13T10:00:00Z")
+        assertEquals(Duration.ZERO, atrasoAte(Instant.parse("2026-11-13T09:00:00Z"), agora))
+        assertEquals(10.minutes, atrasoAte(Instant.parse("2026-11-13T10:10:00Z"), agora))
+    }
 }

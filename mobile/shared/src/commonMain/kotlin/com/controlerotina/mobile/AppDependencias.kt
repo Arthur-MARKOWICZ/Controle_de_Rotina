@@ -9,6 +9,7 @@ import com.controlerotina.mobile.dominio.hojeIso
 import com.controlerotina.mobile.estado.DecidirDetalheViewModel
 import com.controlerotina.mobile.estado.DecidirViewModel
 import com.controlerotina.mobile.estado.EditarTarefaViewModel
+import com.controlerotina.mobile.estado.EstadoApp
 import com.controlerotina.mobile.estado.HabitoFormViewModel
 import com.controlerotina.mobile.estado.HabitosViewModel
 import com.controlerotina.mobile.estado.Navegacao
@@ -21,7 +22,11 @@ import com.controlerotina.mobile.estado.SessaoAtivaStore
 import com.controlerotina.mobile.estado.SessaoViewModel
 import com.controlerotina.mobile.estado.SugestoesGithubViewModel
 import com.controlerotina.mobile.estado.TarefasViewModel
+import com.controlerotina.mobile.lembrete.AgendaHabitos
+import com.controlerotina.mobile.lembrete.AgendadorHabitos
 import com.controlerotina.mobile.lembrete.AgendadorHabitosFaltam
+import com.controlerotina.mobile.lembrete.AgendarHabitos
+import com.controlerotina.mobile.lembrete.ExecutorAvisoHabito
 import com.controlerotina.mobile.lembrete.AgendadorLembretes
 import com.controlerotina.mobile.lembrete.ExecutorHabitosFaltam
 import com.controlerotina.mobile.lembrete.PreferenciasHabitosFaltam
@@ -40,6 +45,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 
@@ -56,6 +62,8 @@ class AppDependencias(
     private val agendador: AgendadorLembretes = SemNotificacao,
     permissao: PermissaoNotificacao = SemNotificacao,
     private val agendadorHabitos: AgendadorHabitosFaltam = SemNotificacao,
+    /** Alarmes dos avisos por hábito. */
+    agendadorAvisos: AgendadorHabitos = SemNotificacao,
     /** Seletor de arquivo da plataforma, para o export LGPD. */
     salvadorArquivo: SalvadorArquivo = SemSalvadorArquivo,
     /** Relógio e fuso dos lembretes; os testes passam valores fixos. */
@@ -70,7 +78,20 @@ class AppDependencias(
     val sessaoAtiva = SessaoAtivaStore(api, preferencias, hoje)
     val hojeVm = HojeViewModel(api, sessaoAtiva, hoje, escopo)
     val tarefasVm = TarefasViewModel(api, sessaoAtiva, hoje, escopo)
-    val habitosVm = HabitosViewModel(api, sessaoAtiva, hoje, escopo)
+    private val agendaHabitos = AgendaHabitos(preferencias)
+
+    /** Avisos por hábito: usado pela UI, pelo worker diário, pelo boot e pelo receiver de alarme. */
+    val agendarHabitos = AgendarHabitos(api, agendaHabitos, agendadorAvisos, clock, fuso)
+    val executorAvisoHabito = ExecutorAvisoHabito(api, agendaHabitos, notificador, clock)
+
+    val habitosVm = HabitosViewModel(
+        api,
+        sessaoAtiva,
+        hoje,
+        escopo,
+        aoCarregar = { lista -> agendarHabitos.executar(hojeConhecido = lista) },
+        aoConcluir = { habito -> agendarHabitos.reconciliar(listOf(habito.copy(cumprido = true))) },
+    )
 
     val navegacao = Navegacao()
     val opcoesProjeto = OpcoesProjeto(api)
@@ -101,7 +122,7 @@ class AppDependencias(
     private val preferenciasLembretes = PreferenciasLembretes(preferencias)
     private val preferenciasHabitos = PreferenciasHabitosFaltam(preferencias)
     val lembretesVm = LembretesViewModel(
-        preferenciasLembretes, agendador, permissao, api, preferenciasHabitos, agendadorHabitos, clock, fuso,
+        preferenciasLembretes, agendador, permissao, api, preferenciasHabitos, agendadorHabitos, clock, fuso, agendaHabitos,
     )
     val sugestoesGithubVm = SugestoesGithubViewModel(api, sessaoAtiva, escopo)
 
@@ -117,7 +138,11 @@ class AppDependencias(
     val sessao = SessaoViewModel(
         http,
         escopo,
-        aoAutenticar = { lembretesVm.reagendarLigados() },
+        aoAutenticar = {
+            lembretesVm.reagendarLigados()
+            agendarHabitos.agendarProximoDiario()
+            agendarHabitos.executar()
+        },
         aoEncerrar = ::encerrarSessaoLocal,
     )
 
@@ -132,6 +157,7 @@ class AppDependencias(
     private suspend fun encerrarSessaoLocal() {
         agendador.cancelarTodos()
         agendadorHabitos.cancelarTodos()
+        agendarHabitos.encerrar()
         notificador.limparTodas()
         sessaoAtiva.limpar()
         hojeVm.limpar()
@@ -153,5 +179,7 @@ class AppDependencias(
 
     fun aoVoltarAoPrimeiroPlano() {
         _retornos.value += 1
+        // Troca de fuso ou de dia com o app em outra aba: recalcula os avisos (só com sessão).
+        if (sessao.estado.value == EstadoApp.Autenticado) escopo.launch { agendarHabitos.executar() }
     }
 }

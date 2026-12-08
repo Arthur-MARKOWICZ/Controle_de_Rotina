@@ -123,6 +123,8 @@ class FakeRotinaApi : RotinaApi {
     var gerado: Plano = plano(StatusPlano.RASCUNHO, bloco("b1", 1))
     var itensExecucao: List<ItemExecucao> = emptyList()
     var habitos: List<HabitoDoDia> = emptyList()
+    /** Lista por data; ausente cai em [habitos]. */
+    var habitosPorData: Map<String, List<HabitoDoDia>> = emptyMap()
     var paginas: List<List<Tarefa>> = emptyList()
     var falhaEm: Map<String, Throwable> = emptyMap()
     var xpConclusao = 0
@@ -247,7 +249,7 @@ class FakeRotinaApi : RotinaApi {
         return execucao("e-$id", StatusExecucao.CONCLUIDO, xp = xpConclusao)
     }
 
-    override suspend fun habitosDoDia(data: String): List<HabitoDoDia> { registrar("habitos:$data"); return habitos }
+    override suspend fun habitosDoDia(data: String): List<HabitoDoDia> { registrar("habitos:$data"); return habitosPorData[data] ?: habitos }
 
     override suspend fun iniciarHabito(id: String, data: String): Execucao {
         registrar("iniciarHabito:$id")

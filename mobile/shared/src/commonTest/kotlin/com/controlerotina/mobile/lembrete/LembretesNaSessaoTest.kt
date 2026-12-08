@@ -26,6 +26,8 @@ class LembretesNaSessaoTest {
     private val notificador = FakeNotificador()
     private val agendador = FakeAgendador()
     private val agendadorHabitos = FakeAgendadorHabitos()
+    private val agendadorAvisos = FakeAgendadorAvisos()
+    private var habitosDoDia = "[]"
     private val permissao = FakePermissao(concedida = true)
     private val preferencias = PreferenciasEmMemoria()
 
@@ -44,7 +46,8 @@ class LembretesNaSessaoTest {
      * (o backend revogaria a família inteira).
      */
     private val engine = MockEngine { req ->
-        val autorizado = req.headers[HttpHeaders.Authorization] == "Bearer a2"
+        // Sessão revogada: o access em mãos também deixa de valer.
+        val autorizado = refreshValido && req.headers[HttpHeaders.Authorization] == "Bearer a2"
         when (req.url.encodedPath) {
             "/auth/login" -> respond(
                 """{"accessToken":"a1"}""",
@@ -69,6 +72,7 @@ class LembretesNaSessaoTest {
             }
             "/auth/logout" -> respond("", HttpStatusCode.NoContent)
             "/me" -> if (autorizado) respond("""{"email":"x@y.z"}""", HttpStatusCode.OK, json) else respond("{}", HttpStatusCode.Unauthorized, json)
+            "/habitos/do-dia" -> if (autorizado) respond(habitosDoDia, HttpStatusCode.OK, json) else respond("{}", HttpStatusCode.Unauthorized, json)
             "/planos" -> if (autorizado) {
                 respond("""{"status":404,"title":"Not Found"}""", HttpStatusCode.NotFound, json)
             } else {
@@ -87,6 +91,7 @@ class LembretesNaSessaoTest {
         agendador,
         permissao,
         agendadorHabitos = agendadorHabitos,
+        agendadorAvisos = agendadorAvisos,
         clock = relogio,
         fuso = { BRT },
         escopo = backgroundScope,
@@ -181,5 +186,62 @@ class LembretesNaSessaoTest {
         assertEquals(0, reusosDeRefresh, "nenhum refresh rotacionado pode ser reenviado")
         assertEquals("refresh_token=r2", store.ler())
         assertEquals("Seu dia ainda não tem plano", notificador.exibidas.single().titulo)
+    }
+
+    @Test
+    fun loginDeveAgendarOsAvisosDeHabitoEODiario() = runTest {
+        // 13/11/2026 08:03 BRT: o hábito das 09:00 com {10, 0} ainda tem os dois avisos pela frente.
+        habitosDoDia = """[{"id":"h1","titulo":"Ler","horarioPreferencial":"09:00","lembretesMinutosAntes":[10,0]}]"""
+        deps().entrar()
+        assertEquals(setOf("h1|2026-11-13|10", "h1|2026-11-13|0"), agendadorAvisos.alarmes.keys)
+        assertEquals(Instant.parse("2026-11-14T03:05:00Z"), agendadorAvisos.diario)
+    }
+
+    @Test
+    fun logoutDeveCancelarAvisosDeHabitoEApagarAAgenda() = runTest {
+        habitosDoDia = """[{"id":"h1","titulo":"Ler","horarioPreferencial":"09:00","lembretesMinutosAntes":[0]}]"""
+        val deps = deps()
+        deps.entrar()
+        assertEquals(1, agendadorAvisos.alarmes.size)
+
+        deps.sessao.sair()
+
+        assertTrue(agendadorAvisos.alarmes.isEmpty())
+        assertEquals(null, agendadorAvisos.diario)
+        assertEquals(null, preferencias.ler("lembrete.avisosHabito"))
+    }
+
+    @Test
+    fun novoLoginNaoDeveHerdarAvisosDoUsuarioAnterior() = runTest {
+        habitosDoDia = """[{"id":"h1","titulo":"Ler","horarioPreferencial":"09:00","lembretesMinutosAntes":[0]}]"""
+        val deps = deps()
+        deps.entrar()
+        deps.sessao.sair()
+
+        habitosDoDia = "[]"
+        deps.entrar()
+
+        assertTrue(agendadorAvisos.alarmes.isEmpty())
+        assertEquals(null, preferencias.ler("lembrete.avisosHabito"))
+    }
+
+    @Test
+    fun avisoDeUsuarioAnteriorNaoDeveNotificarParaOUsuarioSeguinte() = runTest {
+        habitosDoDia = """[{"id":"h1","titulo":"Ler","horarioPreferencial":"09:00","lembretesMinutosAntes":[0]}]"""
+        val deps = deps()
+        deps.entrar() // usuário A
+        deps.sessao.sair()
+
+        habitosDoDia = "[]"
+        deps.entrar() // usuário B
+        assertEquals(null, preferencias.ler("lembrete.avisosHabito"))
+        assertTrue(agendadorAvisos.alarmes.isEmpty())
+
+        // O alarme de A (já cancelado) dispara mesmo assim às 09:00.
+        relogio.agora = Instant.parse("2026-11-13T12:00:00Z")
+        val resultado = deps.executorAvisoHabito.executar("h1|2026-11-13|0")
+
+        assertEquals(ResultadoLembrete.Pulada(MotivoPulo.NADA_A_AVISAR), resultado)
+        assertTrue(notificador.exibidas.isEmpty())
     }
 }

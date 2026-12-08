@@ -60,3 +60,6 @@ fun rotaDoTrabalho(horaHabitos: String?, tipo: String?): RotaTrabalho =
     horaDoTrabalho(horaHabitos)?.let { RotaTrabalho.Habitos(it) }
         ?: TipoLembrete.entries.firstOrNull { it.name == tipo }?.let { RotaTrabalho.Lembrete(it) }
         ?: RotaTrabalho.Ignorar
+
+/** `data` do PendingIntent do alarme: única e estável por chave (`id|dia|min` → `rotina://habito/id/dia/min`). */
+fun uriDoAlarmeHabito(chave: String): String = "rotina://habito/" + chave.replace('|', '/')

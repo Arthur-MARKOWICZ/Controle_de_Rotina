@@ -43,6 +43,8 @@ import com.controlerotina.mobile.dominio.ITENS_FALTANTES_RECOLHIDO
 import com.controlerotina.mobile.lembrete.EstadoHabitosFaltam
 import com.controlerotina.mobile.lembrete.EstadoLembretes
 import com.controlerotina.mobile.lembrete.FaltantesHoje
+import com.controlerotina.mobile.lembrete.StatusHabitos
+import com.controlerotina.mobile.lembrete.textoStatusHabitos
 import com.controlerotina.mobile.dominio.formatarHorario
 import com.controlerotina.mobile.lembrete.EstadoLembrete
 import kotlinx.coroutines.launch
@@ -123,6 +125,7 @@ fun LembretesTela(deps: AppDependencias, modifier: Modifier) {
                 onExcluir = { hora -> deps.escopo.launch { vm.removerHorarioHabitos(hora) } },
                 onAdicionar = { avisoHabitos = null; novoHorarioHabitos = true },
             )
+            CartaoAvisosHabito(estado.statusHabitos, vm::abrirConfiguracoes)
             CartaoFaltamHoje(estado, vm::expandir, vm::recolher, vm::anterior, vm::proxima)
         }
     }
@@ -309,4 +312,16 @@ private fun DialogoHorario(inicial: LocalTime, onEscolher: (LocalTime) -> Unit, 
         confirmButton = { TextButton(onClick = { onEscolher(LocalTime(picker.hour, picker.minute)) }) { Text("OK") } },
         dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar") } },
     )
+}
+
+/** Linha de status dos avisos de cada hábito; quem edita os lembretes é a versão web. */
+@Composable
+private fun CartaoAvisosHabito(status: StatusHabitos, onAbrirConfiguracoes: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Avisos de cada hábito", style = MaterialTheme.typography.titleSmall)
+            Text(textoStatusHabitos(status), style = MaterialTheme.typography.bodySmall)
+            if (status.bloqueado) OutlinedButton(onClick = onAbrirConfiguracoes) { Text("Abrir configurações") }
+        }
+    }
 }

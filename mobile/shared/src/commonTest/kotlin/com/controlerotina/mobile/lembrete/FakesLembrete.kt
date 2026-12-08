@@ -57,3 +57,17 @@ class FakeAgendadorHabitos : AgendadorHabitosFaltam {
         agendados.clear()
     }
 }
+
+class FakeAgendadorAvisos : AgendadorHabitos {
+    /** Alarmes por chave; agendar de novo substitui (como `FLAG_UPDATE_CURRENT`). */
+    val alarmes = mutableMapOf<String, Instant>()
+    var diario: Instant? = null
+    var cancelamentosDiario = 0
+    override fun agendar(chave: String, em: Instant) { alarmes[chave] = em }
+    override fun cancelar(chave: String) { alarmes.remove(chave) }
+    override fun agendarDiario(em: Instant) { diario = em }
+    override fun cancelarDiario() {
+        cancelamentosDiario++
+        diario = null
+    }
+}
