@@ -30,6 +30,15 @@
   min-width: 0;
 }
 
+.habito-card--feito {
+  border-left: 3px solid var(--success);
+}
+
+.habito-card__feito {
+  color: var(--success);
+  font-weight: 600;
+}
+
 .habito-card--pausado {
   opacity: 0.8;
 }
@@ -77,6 +86,13 @@
   gap: var(--space-1);
   flex-shrink: 0;
   max-width: 100%;
+}
+
+/* Ações em uma linha a 360 px: Iniciar + 2 ícones cabem; o título é quem quebra. */
+@media (max-width: 480px) {
+  .habito-card__acoes {
+    flex-wrap: nowrap;
+  }
 }
 
 .habitos-empty {
