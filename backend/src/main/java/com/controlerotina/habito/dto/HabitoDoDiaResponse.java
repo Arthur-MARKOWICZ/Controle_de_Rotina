@@ -3,6 +3,7 @@ package com.controlerotina.habito.dto;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 import com.controlerotina.habito.entity.EstadoMetricaDia;
@@ -18,6 +19,7 @@ public record HabitoDoDiaResponse(
         TipoHabito tipo,
         @Nullable Integer duracaoMinutos,
         @Nullable LocalTime horarioPreferencial,
+        List<Integer> lembretesMinutosAntes,
         int streakAtual,
         boolean cumprido,
         boolean noPlanoAprovado,

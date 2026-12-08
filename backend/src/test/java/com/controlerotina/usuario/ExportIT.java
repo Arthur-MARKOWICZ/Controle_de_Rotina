@@ -233,6 +233,14 @@ class ExportIT {
     }
 
     @Test
+    void deveExportarLembretesDoHabito() {
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "habitos", idsA.get("habito"))).containsEntry("lembretesMinutosAntes", List.of(0, 10));
+        assertThat(item(body, "habitos", idsA.get("habitoApagado"))).containsEntry("lembretesMinutosAntes", List.of());
+    }
+
+    @Test
     void deveIncluirRegistrosApagadosEArquivadosComSeuEstado() {
         Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
 

@@ -116,6 +116,20 @@ Unicode diagram glyphs can render at different widths across terminals, fonts, a
 
 ---
 
+## Mudanças de UI: 5 opções em HTML (obrigatório)
+
+Quando a exploração envolver **mudar a interface** (tela, componente, layout, fluxo visual), não descreva só em texto nem em ASCII. Antes de recomendar ou capturar qualquer coisa, entregue um comparativo visual em HTML. Isso existe para evitar o "AI slop" de aceitar a primeira ideia genérica.
+
+1. **Estado atual** - leia o componente/CSS real (`frontend/frontend-web/src/…`, `styles/`, tokens do design system) e mostre a tela **como está hoje**: screenshot via navegador embutido (`preview_start` + `computer screenshot`) quando o app roda, ou réplica fiel em HTML/CSS usando os tokens reais do projeto. Nunca invente o "hoje".
+2. **5 opções** - exatamente cinco propostas **realmente distintas** (hierarquia, densidade, layout, padrão de interação), não cinco variações de cor. Cada uma com: nome curto, 1-2 linhas do conceito, o que ganha e o que perde. Use a skill `design-taste` e o design system do projeto (`ui-ux-pro-max`, tokens existentes) e evite os clichês de IA: gradiente roxo, cards idênticos em grid, emoji como ícone, texto genérico, sombras e cantos arredondados em tudo.
+3. **Um único arquivo HTML**, autocontido (CSS inline, sem build), com o **Hoje** no topo e as opções 1-5 lado a lado ou em abas, nos mesmos dados de exemplo para a comparação ser justa. Deve funcionar em largura desktop e mobile.
+4. **Onde salvar:** `.ui-opcoes/<tema>.html` na raiz do repo (descartável, não vai em commit). Abra no navegador embutido e mostre o caminho ao usuário.
+5. **Pare e espere a escolha.** Só depois de o usuário escolher (ou combinar) uma opção você pode recomendar, oferecer capturar no `design.md`/specs ou sugerir `/openspec-propose`. Nunca implemente a opção escolhida aqui.
+
+Este HTML é a única escrita permitida sem confirmação extra no modo explore, e só dentro de `.ui-opcoes/`.
+
+---
+
 ## OpenSpec Awareness
 
 You have full context of the OpenSpec system. Use it naturally, don't force it.
@@ -345,7 +359,7 @@ But this summary is optional. Sometimes the thinking IS the value.
 
 ## Guardrails
 
-- **Don't implement** - Never write code or implement features. Workflow configuration counts too: creating or editing schemas, templates, or `openspec/config.yaml` is a change, not thinking. Creating or updating OpenSpec change artifacts within the confirmed scope is fine, writing anything else is not. When the user is ready to build, name the handoff rather than starting: `/openspec-propose` turns the discussion into a change, and the work happens there.
+- **Don't implement** - Never write code or implement features. The only exception is the throwaway comparison HTML in `.ui-opcoes/` required for UI changes (see "Mudanças de UI"). Workflow configuration counts too: creating or editing schemas, templates, or `openspec/config.yaml` is a change, not thinking. Creating or updating OpenSpec change artifacts within the confirmed scope is fine, writing anything else is not. When the user is ready to build, name the handoff rather than starting: `/openspec-propose` turns the discussion into a change, and the work happens there.
 - **Don't fake understanding** - If something is unclear, dig deeper
 - **Don't rush** - Discovery is thinking time, not task time
 - **Don't force structure** - Let patterns emerge naturally

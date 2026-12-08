@@ -35,6 +35,10 @@ class HabitosViewModel(
     private val sessaoAtiva: SessaoAtivaStore,
     private val hoje: () -> String,
     val escopo: CoroutineScope,
+    /** Avisos por hábito: recebe a lista de hoje após cada carga com sucesso. */
+    private val aoCarregar: suspend (List<HabitoDoDia>) -> Unit = {},
+    /** Recebe o hábito logo após a conclusão confirmada. */
+    private val aoConcluir: suspend (HabitoDoDia) -> Unit = {},
 ) {
     private val _estado = MutableStateFlow(EstadoHabitos())
     val estado: StateFlow<EstadoHabitos> = _estado.asStateFlow()
@@ -86,6 +90,7 @@ class HabitosViewModel(
                 }
                 atual.copy(habitos = mesclada, carregando = false, atualizando = false)
             }
+            semFalhar { aoCarregar(lista) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiErro) {
@@ -106,7 +111,18 @@ class HabitosViewModel(
             val execucao = api.concluirHabitoDireto(habito.id, hoje())
             sessaoAtiva.avisar(mensagemConclusao(execucao.xp))
             execucao.xp?.progresso?.nivel?.let { nivelConhecido = maxOf(it, nivelConhecido ?: it) }
+            semFalhar { aoConcluir(habito) }
             conclusoes.registrar(habito.id, execucao.xp?.ganhoNesteRequest)
+        }
+    }
+
+    /** Os avisos são acessório: falha local deles não pode derrubar a tela. */
+    private suspend fun semFalhar(bloco: suspend () -> Unit) {
+        try {
+            bloco()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 

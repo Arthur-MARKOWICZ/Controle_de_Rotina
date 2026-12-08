@@ -2,11 +2,14 @@ package com.controlerotina.habito.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -26,7 +29,9 @@ import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.habito.repository.HabitoSpecs;
 import com.controlerotina.objetivo.dto.ObjetivoResumoResponse;
 import com.controlerotina.objetivo.service.ObjetivoVinculoService;
+import com.controlerotina.shared.exception.AntecedenciaLembreteInvalidaException;
 import com.controlerotina.shared.exception.CamposIncompativeisHabitoException;
+import com.controlerotina.shared.exception.LembreteSemHorarioException;
 import com.controlerotina.shared.exception.HabitoJaAtivoException;
 import com.controlerotina.shared.exception.MetaDiariaInvalidaException;
 import com.controlerotina.shared.exception.TipoHabitoImutavelException;
@@ -42,6 +47,7 @@ import com.controlerotina.tag.service.TagVinculoService;
 public class HabitoService {
 
     private static final int UNIDADE_MAXIMA = 30;
+    private static final Set<Integer> ANTECEDENCIAS = Set.of(0, 5, 10);
 
     private final HabitoRepository habitoRepository;
     private final HabitoStreakService habitoStreakService;
@@ -110,6 +116,7 @@ public class HabitoService {
                     agora
             );
         }
+        habito.definirLembretes(validarLembretes(request.lembretesMinutosAntes(), request.horarioPreferencial()));
         habito.definirOrdem(habitoRepository.findMaxOrdemAtivos(usuarioId) + 1, agora);
         Habito salvo = habitoRepository.save(habito);
         habitoRepository.flush();
@@ -197,6 +204,12 @@ public class HabitoService {
     public HabitoResponse atualizar(UUID usuarioId, UUID id, AtualizarHabitoRequest request) {
         Habito habito = buscarDoUsuario(usuarioId, id);
         validarAtualizacaoPorTipo(habito, request);
+        LocalTime horarioResultante = request.horarioPreferencial() != null
+                ? request.horarioPreferencial()
+                : request.horarioPreferencialPresente() ? null : habito.getHorarioPreferencial();
+        Set<Integer> lembretes = request.lembretesMinutosAntesPresente()
+                ? validarLembretes(request.lembretesMinutosAntes(), horarioResultante)
+                : horarioResultante == null ? Set.of() : null;
         habito.atualizar(
                 request.titulo(),
                 request.descricao(),
@@ -206,6 +219,9 @@ public class HabitoService {
                 request.horarioPreferencialPresente() && request.horarioPreferencial() == null,
                 clock.instant()
         );
+        if (lembretes != null) {
+            habito.definirLembretes(lembretes);
+        }
         if (habito.isMetrica()) {
             habito.atualizarMetrica(
                     request.unidade() == null ? null : validarUnidade(request.unidade()),
@@ -316,6 +332,20 @@ public class HabitoService {
                 validarMeta(request.metaDiaria());
             }
         }
+    }
+
+    private static Set<Integer> validarLembretes(List<Integer> valores, LocalTime horario) {
+        Set<Integer> lembretes = new HashSet<>();
+        for (Integer v : valores == null ? List.<Integer>of() : valores) {
+            if (v == null || !ANTECEDENCIAS.contains(v)) {
+                throw new AntecedenciaLembreteInvalidaException(v);
+            }
+            lembretes.add(v);
+        }
+        if (!lembretes.isEmpty() && horario == null) {
+            throw new LembreteSemHorarioException();
+        }
+        return lembretes;
     }
 
     private static String validarUnidade(String unidade) {

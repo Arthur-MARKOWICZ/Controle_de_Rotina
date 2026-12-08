@@ -22,6 +22,9 @@ sealed interface Destino {
     data class TarefaDetalhe(val id: String) : Destino
     data class ProjetoDetalhe(val id: String) : Destino
     data class DecidirDetalhe(val id: String) : Destino
+
+    /** Formulário de hábito em tela cheia; [id] nulo cria (spec `mobile-habito-formulario`). */
+    data class HabitoForm(val id: String?) : Destino
 }
 
 /**

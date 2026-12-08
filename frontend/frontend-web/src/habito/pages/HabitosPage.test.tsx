@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ApiError } from '../../auth/api/authApi'
 import * as execucaoApi from '../../execucao/api/execucaoApi'
 import { SessaoAtivaProvider } from '../../execucao/SessaoAtivaContext'
 import { ToastProvider } from '../../feedback/ToastProvider'
@@ -51,6 +52,7 @@ vi.mock('../../planner/data', async (importOriginal) => {
 
 vi.mock('../api/habitoApi', () => ({
   listarHabitos: vi.fn(),
+  listarHabitosDoDia: vi.fn(),
   pausarHabito: vi.fn(),
   reativarHabito: vi.fn(),
   excluirHabito: vi.fn(),
@@ -107,6 +109,7 @@ describe('HabitosPage', () => {
   beforeEach(() => {
     vi.mocked(habitoApi.listarHabitos).mockReset()
     vi.mocked(habitoApi.pausarHabito).mockReset()
+    vi.mocked(habitoApi.listarHabitosDoDia).mockReset().mockResolvedValue([])
     vi.mocked(habitoApi.reativarHabito).mockReset()
     vi.mocked(habitoApi.excluirHabito).mockReset()
     vi.mocked(habitoApi.iniciarHabitoAvulso).mockReset()
@@ -145,6 +148,7 @@ describe('HabitosPage', () => {
       expect.objectContaining({ status: 'ATIVO', page: 0, size: 20 }),
     )
 
+    await user.click(screen.getByRole('button', { name: 'Mais ações de Correr' }))
     await user.click(screen.getByRole('button', { name: /^pausar$/i }))
 
     await waitFor(() => {
@@ -171,6 +175,7 @@ describe('HabitosPage', () => {
     expect(habitoApi.criarHabito).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('checkbox', { name: /segunda/i }))
+    await user.click(screen.getByRole('button', { name: 'Outro' }))
     await user.clear(screen.getByLabelText('Duração (minutos)'))
     await user.type(screen.getByLabelText('Duração (minutos)'), '20')
     await user.click(screen.getByRole('button', { name: /criar hábito/i }))
@@ -418,6 +423,9 @@ describe('HabitosPage', () => {
 
       const cardMeditar = screen.getByRole('link', { name: 'Meditar' }).closest('li')
       expect(cardMeditar).not.toBeNull()
+      await user.click(
+        within(cardMeditar as HTMLElement).getByRole('button', { name: 'Mais ações de Meditar' }),
+      )
       await user.click(within(cardMeditar as HTMLElement).getByRole('button', { name: /^excluir$/i }))
       const dialog = await screen.findByRole('dialog')
       await user.click(within(dialog).getByRole('button', { name: /^excluir$/i }))
@@ -468,6 +476,154 @@ describe('HabitosPage', () => {
       expect(screen.queryByRole('button', { name: /iniciar pausado/i })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /iniciar excluído/i })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /iniciar só domingo/i })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('menu do card: falhas e confirmação', () => {
+    it('falha 409 ao pausar mostra o erro e o card permanece ativo', async () => {
+      vi.mocked(habitoApi.pausarHabito).mockRejectedValue(new ApiError(409, 'Hábito em sessão'))
+      const user = userEvent.setup()
+      renderLista()
+
+      await user.click(await screen.findByRole('button', { name: 'Mais ações de Correr' }))
+      await user.click(screen.getByRole('button', { name: /^pausar$/i }))
+
+      expect(await screen.findByText('Hábito em sessão')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /iniciar correr/i })).toBeInTheDocument()
+      expect(habitoApi.listarHabitos).toHaveBeenCalledTimes(1)
+    })
+
+    it('falha 500 ao excluir mostra o erro e o card permanece', async () => {
+      vi.mocked(habitoApi.excluirHabito).mockRejectedValue(new ApiError(500, 'Falha ao excluir'))
+      const user = userEvent.setup()
+      renderLista()
+
+      await user.click(await screen.findByRole('button', { name: 'Mais ações de Correr' }))
+      await user.click(screen.getByRole('button', { name: /^excluir$/i }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: /^excluir$/i }))
+
+      expect(await screen.findByText('Falha ao excluir')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Correr' })).toBeInTheDocument()
+    })
+
+    it('cancelar a confirmação de Excluir não chama a API', async () => {
+      const user = userEvent.setup()
+      renderLista()
+
+      await user.click(await screen.findByRole('button', { name: 'Mais ações de Correr' }))
+      await user.click(screen.getByRole('button', { name: /^excluir$/i }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: /cancelar/i }))
+
+      expect(habitoApi.excluirHabito).not.toHaveBeenCalled()
+      expect(screen.getByRole('link', { name: 'Correr' })).toBeInTheDocument()
+    })
+  })
+
+  describe('selo Feito hoje', () => {
+    const doDia = (cumprido: boolean) => ({
+      id: 'h-correr',
+      titulo: 'Correr',
+      duracaoMinutos: 30,
+      horarioPreferencial: null,
+      streakAtual: 4,
+      cumprido,
+      noPlanoAprovado: false,
+    })
+
+    it('mostra o selo e esconde Iniciar/Concluir quando a lista do dia marca cumprido', async () => {
+      vi.mocked(habitoApi.listarHabitosDoDia).mockResolvedValue([doDia(true)] as never)
+      renderLista()
+
+      expect(await screen.findByText('✓ Feito hoje')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /iniciar correr/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /concluir correr/i })).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /editar/i })).toBeInTheDocument()
+    })
+
+    it('hábito agendado mas não cumprido ou fora do dia fica sem selo', async () => {
+      vi.mocked(habitoApi.listarHabitosDoDia).mockResolvedValue([doDia(false)] as never)
+      renderLista()
+
+      expect(await screen.findByRole('button', { name: /iniciar correr/i })).toBeInTheDocument()
+      expect(screen.queryByText(/feito hoje/i)).not.toBeInTheDocument()
+    })
+
+    it('lista do dia vazia não mostra selo', async () => {
+      renderLista()
+
+      await screen.findByRole('link', { name: 'Correr' })
+      expect(screen.queryByText(/feito hoje/i)).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['500', () => Promise.reject(new ApiError(500, 'Não foi possível carregar os hábitos do dia.'))],
+      [
+        'HTML do proxy',
+        () => Promise.reject(new SyntaxError('Unexpected token \'<\', "<!doctype"')),
+      ],
+      ['JSON inválido', () => Promise.reject(new SyntaxError('JSON inválido'))],
+    ])('falha %s na lista do dia mantém cards normais, sem erro', async (_nome, falha) => {
+      vi.mocked(habitoApi.listarHabitosDoDia).mockImplementation(falha)
+      renderLista()
+
+      expect(await screen.findByRole('button', { name: /iniciar correr/i })).toBeInTheDocument()
+      expect(screen.queryByText(/feito hoje/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/não foi possível carregar/i)).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /concluir correr/i })).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByText('1 hábito')).toBeInTheDocument()
+      expect(screen.getAllByRole('link', { name: 'Correr' })).toHaveLength(1)
+      expect(habitoApi.listarHabitos).toHaveBeenCalledTimes(1)
+    })
+
+    it('concluir pelo card: após o refetch aparece o selo e somem Iniciar/Concluir', async () => {
+      vi.mocked(habitoApi.listarHabitosDoDia)
+        .mockResolvedValueOnce([doDia(false)] as never)
+        .mockResolvedValue([doDia(true)] as never)
+      vi.mocked(habitoApi.concluirHabitoDireto).mockResolvedValue({
+        id: 'e-1',
+        blocoPlanoId: 'b-1',
+        status: 'CONCLUIDO',
+        iniciadoEm: null,
+        concluidoEm: '2026-11-11T15:20:00Z',
+        abortadoEm: null,
+      })
+      const user = userEvent.setup()
+      renderLista()
+
+      await user.click(await screen.findByRole('button', { name: /concluir correr/i }))
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+
+      expect(await screen.findByText('✓ Feito hoje')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /iniciar correr/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /concluir correr/i })).not.toBeInTheDocument()
+    })
+
+    it('reordena com o novo card (selo + menu) pela seta do handle', async () => {
+      vi.mocked(habitoApi.listarHabitosDoDia).mockResolvedValue([
+        { ...doDia(true), id: 'h-a', titulo: 'Alfa' },
+      ] as never)
+      vi.mocked(habitoApi.listarHabitos).mockResolvedValue({
+        ...pagina,
+        page: { size: 20, number: 0, totalElements: 2, totalPages: 1 },
+        content: [
+          { ...pagina.content[0], id: 'h-a', titulo: 'Alfa', ordem: 0, diasSemana: ['QUARTA'] },
+          { ...pagina.content[0], id: 'h-b', titulo: 'Beta', ordem: 1, diasSemana: ['TERCA'] },
+        ],
+      })
+      const user = userEvent.setup()
+      renderLista()
+
+      expect(await screen.findByText('✓ Feito hoje')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Mais ações de Alfa' })).toBeInTheDocument()
+      screen.getByRole('button', { name: 'Reordenar Alfa' }).focus()
+      await user.keyboard('{ArrowDown}')
+
+      await waitFor(() => {
+        expect(habitoApi.reordenarHabitos).toHaveBeenCalledWith(['h-b', 'h-a'])
+      })
     })
   })
 

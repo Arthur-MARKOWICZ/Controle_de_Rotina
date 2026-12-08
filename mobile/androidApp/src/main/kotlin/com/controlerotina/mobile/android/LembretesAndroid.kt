@@ -23,6 +23,15 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.controlerotina.mobile.dominio.Notificacao
 import com.controlerotina.mobile.dominio.TipoLembrete
+import com.controlerotina.mobile.dominio.idNotificacao
+import com.controlerotina.mobile.dominio.ehIdAvisoHabito
+import com.controlerotina.mobile.dominio.ehIdNotificacaoHabitos
+import com.controlerotina.mobile.lembrete.AgendadorHabitosFaltam
+import com.controlerotina.mobile.lembrete.entradaTrabalhoHabitos
+import com.controlerotina.mobile.lembrete.RotaTrabalho
+import com.controlerotina.mobile.lembrete.rotaDoTrabalho
+import com.controlerotina.mobile.lembrete.nomeTrabalhoHabitos
+import kotlinx.datetime.LocalTime
 import com.controlerotina.mobile.lembrete.AgendadorLembretes
 import com.controlerotina.mobile.lembrete.Notificador
 import com.controlerotina.mobile.lembrete.PermissaoNotificacao
@@ -37,15 +46,12 @@ import kotlin.time.Instant
 
 private const val TAG_LEMBRETE = "lembrete"
 private const val CHAVE_TIPO = "tipo"
+private const val CHAVE_HORA_HABITOS = "horaHabitos"
+private const val TAG_HABITOS = "lembrete-habitos"
 private const val CANAL = "lembretes"
 
-/** Extra da notificação: aba a abrir (`PLANO`/`TAREFAS`). */
+/** Extra da notificação: aba a abrir (`PLANO`/`TAREFAS`/`HABITOS`). */
 const val EXTRA_DESTINO = "com.controlerotina.mobile.DESTINO"
-
-private fun TipoLembrete.idNotificacao() = when (this) {
-    TipoLembrete.RESUMO -> 1001
-    TipoLembrete.PRAZO -> 1002
-}
 
 /**
  * Executa um lembrete no horário. Usa o grafo do processo (design L2): mesmo `ApiHttp`,
@@ -54,9 +60,12 @@ private fun TipoLembrete.idNotificacao() = when (this) {
  */
 class LembreteWorker(contexto: Context, parametros: WorkerParameters) : CoroutineWorker(contexto, parametros) {
     override suspend fun doWork(): Result {
-        val tipo = inputData.getString(CHAVE_TIPO)?.let { nome -> TipoLembrete.entries.firstOrNull { it.name == nome } }
-            ?: return Result.success()
-        (applicationContext as RotinaApplication).deps.executorLembrete.executar(tipo)
+        val deps = (applicationContext as RotinaApplication).deps
+        when (val rota = rotaDoTrabalho(inputData.getString(CHAVE_HORA_HABITOS), inputData.getString(CHAVE_TIPO))) {
+            is RotaTrabalho.Habitos -> deps.executorHabitosFaltam.executar(rota.hora)
+            is RotaTrabalho.Lembrete -> deps.executorLembrete.executar(rota.tipo)
+            RotaTrabalho.Ignorar -> Unit
+        }
         return Result.success()
     }
 }
@@ -87,6 +96,30 @@ class AgendadorWorkManager(contexto: Context, private val clock: Clock = Clock.S
     }
 }
 
+/** Um trabalho único por horário (`lembrete-habitos-HHmm`), mesma restrição de rede e reencadeamento. */
+class AgendadorHabitosWorkManager(contexto: Context, private val clock: Clock = Clock.System) : AgendadorHabitosFaltam {
+    private val workManager = WorkManager.getInstance(contexto.applicationContext)
+
+    override fun agendar(hora: LocalTime, em: Instant) {
+        val atraso = atrasoAte(em, clock.now()).inWholeMilliseconds
+        val pedido = OneTimeWorkRequestBuilder<LembreteWorker>()
+            .setInitialDelay(atraso, TimeUnit.MILLISECONDS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInputData(workDataOf(CHAVE_HORA_HABITOS to entradaTrabalhoHabitos(hora)))
+            .addTag(TAG_HABITOS)
+            .build()
+        workManager.enqueueUniqueWork(nomeTrabalhoHabitos(hora), ExistingWorkPolicy.REPLACE, pedido)
+    }
+
+    override fun cancelar(hora: LocalTime) {
+        workManager.cancelUniqueWork(nomeTrabalhoHabitos(hora))
+    }
+
+    override fun cancelarTodos() {
+        workManager.cancelAllWorkByTag(TAG_HABITOS)
+    }
+}
+
 /** Canal único, IDs fixos por tipo e texto genérico na tela bloqueada (spec "Privacidade"). */
 class NotificadorAndroid(contexto: Context) : Notificador {
     private val contexto = contexto.applicationContext
@@ -108,7 +141,7 @@ class NotificadorAndroid(contexto: Context) : Notificador {
         val abrir = Intent(contexto, MainActivity::class.java)
             .putExtra(EXTRA_DESTINO, notificacao.destino.name)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val id = notificacao.tipo.idNotificacao()
+        val id = notificacao.id
         val toque = PendingIntent.getActivity(
             contexto,
             id,
@@ -136,6 +169,8 @@ class NotificadorAndroid(contexto: Context) : Notificador {
 
     override fun limparTodas() {
         TipoLembrete.entries.forEach { gerenciador.cancel(it.idNotificacao()) }
+        // Um id por minuto do dia (10000 + minuto); cancela só os que estão na bandeja.
+        gerenciador.activeNotifications.filter { ehIdNotificacaoHabitos(it.id) || ehIdAvisoHabito(it.id) }.forEach { gerenciador.cancel(it.id) }
     }
 }
 

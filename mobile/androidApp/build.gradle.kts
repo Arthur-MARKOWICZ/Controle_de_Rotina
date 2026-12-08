@@ -104,6 +104,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.datetime)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)

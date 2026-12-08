@@ -54,6 +54,23 @@ interface RotinaApi {
     /** `PUT /habitos/{id}/metrica/dia`: define o valor exato de hoje. */
     suspend fun definirValorMetrica(id: String, valor: Int): MetricaDia
 
+    /** `GET /habitos/{id}`. */
+    suspend fun habito(id: String): Habito
+
+    suspend fun criarHabito(pedido: CriarHabitoRequest): Habito
+
+    /** `PATCH /habitos/{id}`: [campos] com `JsonNull` limpa o horário (o `null` do modelo seria omitido). */
+    suspend fun atualizarHabito(id: String, campos: JsonObject): Habito
+
+    /** `DELETE /habitos/{id}` → 204 (exclusão lógica). */
+    suspend fun excluirHabito(id: String)
+
+    /** `GET /tags` (lista simples). */
+    suspend fun listarTags(): List<Tag>
+
+    /** `GET /objetivos?status=ATIVO`, numa página só. */
+    suspend fun listarObjetivosAtivos(): List<Objetivo>
+
     suspend fun projetos(status: StatusProjeto): List<Projeto>
     suspend fun projeto(id: String): Projeto
     suspend fun criarProjeto(pedido: CriarProjetoRequest): Projeto
@@ -218,6 +235,35 @@ class KtorRotinaApi(private val http: ApiHttp) : RotinaApi {
         MetricaDia.serializer(),
         corpo = jsonApi.encodeToString(DefinirValorMetricaRequest.serializer(), DefinirValorMetricaRequest(valor)),
     )
+
+    // ---- Formulário de hábito ----
+
+    override suspend fun habito(id: String) = http.requisitar(HttpMethod.Get, "/habitos/$id", Habito.serializer())
+
+    override suspend fun criarHabito(pedido: CriarHabitoRequest) = http.requisitar(
+        HttpMethod.Post,
+        "/habitos",
+        Habito.serializer(),
+        corpo = jsonApi.encodeToString(CriarHabitoRequest.serializer(), pedido),
+    )
+
+    override suspend fun atualizarHabito(id: String, campos: JsonObject) = http.requisitar(
+        HttpMethod.Patch,
+        "/habitos/$id",
+        Habito.serializer(),
+        corpo = jsonApi.encodeToString(JsonObject.serializer(), campos),
+    )
+
+    override suspend fun excluirHabito(id: String) = http.enviar(HttpMethod.Delete, "/habitos/$id")
+
+    override suspend fun listarTags() = http.requisitar(HttpMethod.Get, "/tags", ListSerializer(Tag.serializer()))
+
+    override suspend fun listarObjetivosAtivos() = http.requisitar(
+        HttpMethod.Get,
+        "/objetivos",
+        Pagina.serializer(Objetivo.serializer()),
+        mapOf("status" to StatusObjetivo.ATIVO.name, "page" to 0, "size" to TAMANHO_LISTA_CURTA),
+    ).content
 
     // ---- Projetos ----
 

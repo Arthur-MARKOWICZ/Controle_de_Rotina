@@ -13,6 +13,7 @@ import { useListaArrastavel } from '../../lista/useListaArrastavel'
 import {
   excluirHabito,
   listarHabitos,
+  listarHabitosDoDia,
   pausarHabito,
   reativarHabito,
   restaurarHabito,
@@ -54,6 +55,8 @@ function HabitosLista({
   tagIds,
   visao,
   acaoId,
+  feitosHoje,
+  onConcluido,
   onPausar,
   onReativar,
   onExcluir,
@@ -64,6 +67,8 @@ function HabitosLista({
   tagIds: string[]
   visao: Visao
   acaoId: string | null
+  feitosHoje: Set<string>
+  onConcluido: () => void
   onPausar: (id: string) => void
   onReativar: (id: string) => void
   onExcluir: (id: string, titulo: string) => void
@@ -98,6 +103,8 @@ function HabitosLista({
           <HabitoCard
             key={habito.id}
             habito={habito}
+            feitoHoje={feitosHoje.has(habito.id)}
+            onConcluido={onConcluido}
             acaoId={acaoId}
             onPausar={onPausar}
             onReativar={onReativar}
@@ -133,6 +140,7 @@ export function HabitosPage() {
   const [erro, setErro] = useState<string | null>(null)
   const [acaoId, setAcaoId] = useState<string | null>(null)
   const [recarregarEm, setRecarregarEm] = useState(0)
+  const [feitosHoje, setFeitosHoje] = useState<Set<string>>(new Set())
 
   function escreverUrl(proximo: { visao: Visao; page: number; tagIds: string[] }) {
     let params = new URLSearchParams()
@@ -169,6 +177,10 @@ export function HabitosPage() {
         setCarregando(true)
       }
       setErro(null)
+      // Selo é informação auxiliar: falha na lista do dia = sem selo, sem erro.
+      const doDia = listarHabitosDoDia()
+        .then((itens) => new Set(itens.filter((h) => h.cumprido).map((h) => h.id)))
+        .catch(() => new Set<string>())
       try {
         const data = await listarHabitos(
           visao === 'EXCLUIDOS'
@@ -180,8 +192,10 @@ export function HabitosPage() {
                 tagIds: tagIds.length ? tagIds : undefined,
               },
         )
+        const feitos = await doDia
         if (ativo) {
           setResultado(data)
+          setFeitosHoje(feitos)
         }
       } catch {
         if (ativo) {
@@ -370,6 +384,8 @@ export function HabitosPage() {
               tagIds={tagIds}
               visao={visao}
               acaoId={acaoId}
+              feitosHoje={feitosHoje}
+              onConcluido={() => setRecarregarEm((n) => n + 1)}
               onPausar={(id) => void handlePausar(id)}
               onReativar={(id) => void handleReativar(id)}
               onExcluir={(id, titulo) => void handleExcluir(id, titulo)}

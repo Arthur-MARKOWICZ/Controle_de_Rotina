@@ -287,6 +287,8 @@ data class HabitoDoDia(
     val superou: Boolean? = null,
     val xpDoDia: Int? = null,
     val horarioPreferencial: String? = null,
+    // Servidor anterior à H-02 não envia o campo: lista vazia.
+    val lembretesMinutosAntes: List<Int> = emptyList(),
     val streakAtual: Int = 0,
     val cumprido: Boolean = false,
     val noPlanoAprovado: Boolean = false,

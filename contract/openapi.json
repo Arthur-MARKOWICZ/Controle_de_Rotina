@@ -120,6 +120,13 @@
             "format" : "time-local",
             "type" : [ "null", "string" ]
           },
+          "lembretesMinutosAntes" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : [ "array", "null" ]
+          },
           "metaDiaria" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
@@ -930,6 +937,13 @@
             "format" : "time-local",
             "type" : "string"
           },
+          "lembretesMinutosAntes" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : [ "array", "null" ]
+          },
           "metaDiaria" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
@@ -1602,6 +1616,13 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "lembretesMinutosAntes" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
           "metaDiaria" : {
             "format" : "int32",
             "type" : [ "integer", "null" ]
@@ -1635,7 +1656,7 @@
             "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "cumprido", "duracaoMinutos", "estado", "execucaoAvulsa", "execucaoNoPlano", "horarioPreferencial", "id", "metaDiaria", "noPlanoAprovado", "streakAtual", "superou", "tipo", "titulo", "unidade", "valor", "xpDoDia" ],
+        "required" : [ "cumprido", "duracaoMinutos", "estado", "execucaoAvulsa", "execucaoNoPlano", "horarioPreferencial", "id", "lembretesMinutosAntes", "metaDiaria", "noPlanoAprovado", "streakAtual", "superou", "tipo", "titulo", "unidade", "valor", "xpDoDia" ],
         "type" : "object"
       },
       "HabitoExport" : {
@@ -1670,6 +1691,13 @@
           "id" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "lembretesMinutosAntes" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
           },
           "melhorStreak" : {
             "format" : "int32",
@@ -1706,7 +1734,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletedAt", "descricao", "diasSemana", "duracaoMinutos", "horarioPreferencial", "id", "melhorStreak", "metaDiaria", "ordem", "status", "streakAtual", "tipo", "titulo", "unidade", "updatedAt" ],
+        "required" : [ "createdAt", "deletedAt", "descricao", "diasSemana", "duracaoMinutos", "horarioPreferencial", "id", "lembretesMinutosAntes", "melhorStreak", "metaDiaria", "ordem", "status", "streakAtual", "tipo", "titulo", "unidade", "updatedAt" ],
         "type" : "object"
       },
       "HabitoHistoricoDiaResponse" : {
@@ -1837,6 +1865,13 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "lembretesMinutosAntes" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
           "melhorStreak" : {
             "format" : "int32",
             "type" : "integer"
@@ -1888,7 +1923,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletada", "deletedAt", "descricao", "diasSemana", "duracaoMinutos", "horarioPreferencial", "id", "melhorStreak", "metaDiaria", "objetivos", "ordem", "status", "streakAtual", "tagMatchScore", "tags", "tipo", "titulo", "unidade", "updatedAt" ],
+        "required" : [ "createdAt", "deletada", "deletedAt", "descricao", "diasSemana", "duracaoMinutos", "horarioPreferencial", "id", "lembretesMinutosAntes", "melhorStreak", "metaDiaria", "objetivos", "ordem", "status", "streakAtual", "tagMatchScore", "tags", "tipo", "titulo", "unidade", "updatedAt" ],
         "type" : "object"
       },
       "HabitoResumoResponse" : {

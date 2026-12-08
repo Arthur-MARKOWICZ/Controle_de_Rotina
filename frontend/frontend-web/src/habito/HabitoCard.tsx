@@ -1,4 +1,11 @@
-import { CheckIcon, PauseIcon, PencilSimpleIcon, PlayIcon } from '@phosphor-icons/react'
+import {
+  CheckIcon,
+  DotsThreeIcon,
+  PauseIcon,
+  PencilSimpleIcon,
+  PlayIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -6,6 +13,7 @@ import { ConclusaoEfeitos } from '../conclusao/ConclusaoEfeitos'
 import { classesConclusao, useConclusaoAnimada } from '../conclusao/useConclusaoAnimada'
 import { abortarExecucao, concluirExecucao } from '../execucao/api/execucaoApi'
 import { useSessaoAtiva } from '../execucao/SessaoAtivaContext'
+import { Popover } from '../feedback/Popover'
 import { useToast } from '../feedback/ToastProvider'
 import { diaSemanaDeDataIso } from '../home/explicacaoReservas'
 import { dataHojeIso, formatarCapacidadeMinutos } from '../planner/data'
@@ -36,6 +44,9 @@ const STATUS_LABEL: Record<StatusHabito, string> = {
 
 type Props = {
   habito: HabitoResponse
+  feitoHoje?: boolean
+  /** Após concluir pelo card: recarrega o selo da lista. */
+  onConcluido?: () => void
   acaoId: string | null
   onPausar: (id: string) => void
   onReativar: (id: string) => void
@@ -56,6 +67,8 @@ export function podeSessaoHabito(habito: HabitoResponse, hojeIso = dataHojeIso()
 
 export function HabitoCard({
   habito,
+  feitoHoje = false,
+  onConcluido,
   acaoId,
   onPausar,
   onReativar,
@@ -75,7 +88,12 @@ export function HabitoCard({
     selo: null,
   })
   // O card continua na lista de hábitos: a animação não recolhe, e o refetch só sincroniza a sessão.
-  const { estado, reduzido, concluir } = useConclusaoAnimada({ onSaiu: refrescarDoDia })
+  const { estado, reduzido, concluir } = useConclusaoAnimada({
+    onSaiu: () => {
+      onConcluido?.()
+      return refrescarDoDia()
+    },
+  })
   const animando = estado !== 'ocioso'
   const dias = rotuloDiasSemana(habito.diasSemana)
   const metrica = habito.tipo === 'METRICA'
@@ -190,6 +208,7 @@ export function HabitoCard({
         habito.status === 'PAUSADO' || habito.deletada
           ? 'habito-card habito-card--pausado'
           : 'habito-card',
+        feitoHoje ? 'habito-card--feito' : '',
         arrastando ? 'lista-arraste__item--arrastando' : '',
         classesConclusao(estado, {
           parcial: efeito.selo?.tipo === 'PARCIAL',
@@ -209,6 +228,7 @@ export function HabitoCard({
           {habito.titulo}
         </Link>
         <div className="habito-card__meta">
+          {feitoHoje ? <span className="habito-card__feito">✓ Feito hoje</span> : null}
           <span
             className={
               habito.deletada
@@ -256,17 +276,17 @@ export function HabitoCard({
             </button>
             <button
               type="button"
-              className="btn btn--secondary btn--sm"
+              className="btn btn--secondary btn--sm btn--icon"
               disabled={pendente}
               onClick={() => void handlePausarSessao()}
               aria-label={`Pausar sessão de ${habito.titulo}`}
+              title={`Pausar sessão de ${habito.titulo}`}
             >
               <PauseIcon aria-hidden />
-              Pausar
             </button>
           </>
         ) : null}
-        {podeSessao && !emAndamento ? (
+        {podeSessao && !emAndamento && !feitoHoje ? (
           <>
             <button
               type="button"
@@ -280,20 +300,23 @@ export function HabitoCard({
             </button>
             <button
               type="button"
-              className="btn btn--secondary btn--sm"
+              className="btn btn--secondary btn--sm btn--icon"
               disabled={pendente}
               onClick={() => void handleAcao('concluir')}
               aria-label={`Concluir ${habito.titulo}`}
+              title={`Concluir ${habito.titulo}`}
             >
               <CheckIcon aria-hidden />
-              Concluir
             </button>
           </>
         ) : null}
-        <Link to={destino} state={DRAWER_STATE} className="btn btn--ghost btn--sm">
-          <PencilSimpleIcon aria-hidden />
-          {habito.deletada ? 'Ver' : 'Editar'}
-        </Link>
+        {/* Editar fica fora do menu só sem ação de sessão; pausado/excluído têm Reativar/Restaurar no lugar. */}
+        {!(podeSessao && !feitoHoje) && !habito.deletada && habito.status !== 'PAUSADO' ? (
+          <Link to={destino} state={DRAWER_STATE} className="btn btn--ghost btn--sm">
+            <PencilSimpleIcon aria-hidden />
+            Editar
+          </Link>
+        ) : null}
         {habito.deletada ? (
           <button
             type="button"
@@ -312,26 +335,44 @@ export function HabitoCard({
           >
             {acaoId === habito.id ? 'Reativando…' : 'Reativar'}
           </button>
-        ) : emAndamento ? null : (
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            disabled={pendente}
-            onClick={() => onPausar(habito.id)}
-          >
-            {acaoId === habito.id ? 'Pausando…' : 'Pausar'}
-          </button>
-        )}
-        {!habito.deletada ? (
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            disabled={pendente}
-            onClick={() => onExcluir(habito.id, habito.titulo)}
-          >
-            Excluir
-          </button>
         ) : null}
+        <Popover
+          label={<DotsThreeIcon aria-hidden />}
+          ariaLabel={`Mais ações de ${habito.titulo}`}
+          triggerClassName="btn btn--ghost btn--sm btn--icon"
+          align="end"
+          fecharAoEscolher
+        >
+          <div className="menu-acoes" role="group" aria-label={`Ações de ${habito.titulo}`}>
+            <Link to={destino} state={DRAWER_STATE} className="menu-acoes__item">
+              <PencilSimpleIcon aria-hidden />
+              {habito.deletada ? 'Ver' : 'Editar'}
+            </Link>
+            {!habito.deletada && habito.status === 'ATIVO' ? (
+              <button
+                type="button"
+                className="menu-acoes__item"
+                disabled={pendente || emAndamento}
+                title={emAndamento ? 'Indisponível com sessão ativa' : undefined}
+                onClick={() => onPausar(habito.id)}
+              >
+                <PauseIcon aria-hidden />
+                {acaoId === habito.id ? 'Pausando…' : 'Pausar'}
+              </button>
+            ) : null}
+            {!habito.deletada ? (
+              <button
+                type="button"
+                className="menu-acoes__item menu-acoes__item--perigo"
+                disabled={pendente}
+                onClick={() => onExcluir(habito.id, habito.titulo)}
+              >
+                <TrashIcon aria-hidden />
+                Excluir
+              </button>
+            ) : null}
+          </div>
+        </Popover>
       </div>
       {minutosDialog}
     </li>

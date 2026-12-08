@@ -103,6 +103,12 @@ fun sugestaoGithub(
     updatedAt = "2026-11-12T10:00:00Z",
 )
 
+fun habitoForm(id: String) = com.controlerotina.mobile.api.Habito(
+    id = id, titulo = "Alongar", tipo = com.controlerotina.mobile.api.TipoHabito.TEMPO,
+    status = com.controlerotina.mobile.api.StatusHabito.ATIVO,
+    diasSemana = listOf(DiaSemana.SEGUNDA, DiaSemana.QUARTA), duracaoMinutos = 30,
+)
+
 fun erroHttp(status: Int, detalhe: String = "Recusado", titulo: String? = null) =
     ApiErro.Http(status, ProblemDetail(status = status, title = titulo, detail = detalhe))
 
@@ -117,6 +123,8 @@ class FakeRotinaApi : RotinaApi {
     var gerado: Plano = plano(StatusPlano.RASCUNHO, bloco("b1", 1))
     var itensExecucao: List<ItemExecucao> = emptyList()
     var habitos: List<HabitoDoDia> = emptyList()
+    /** Lista por data; ausente cai em [habitos]. */
+    var habitosPorData: Map<String, List<HabitoDoDia>> = emptyMap()
     var paginas: List<List<Tarefa>> = emptyList()
     var falhaEm: Map<String, Throwable> = emptyMap()
     var xpConclusao = 0
@@ -241,7 +249,7 @@ class FakeRotinaApi : RotinaApi {
         return execucao("e-$id", StatusExecucao.CONCLUIDO, xp = xpConclusao)
     }
 
-    override suspend fun habitosDoDia(data: String): List<HabitoDoDia> { registrar("habitos:$data"); return habitos }
+    override suspend fun habitosDoDia(data: String): List<HabitoDoDia> { registrar("habitos:$data"); return habitosPorData[data] ?: habitos }
 
     override suspend fun iniciarHabito(id: String, data: String): Execucao {
         registrar("iniciarHabito:$id")
@@ -252,6 +260,45 @@ class FakeRotinaApi : RotinaApi {
         registrar("concluirHabito:$id")
         habitos = habitos.map { if (it.id == id) it.copy(cumprido = true, streakAtual = it.streakAtual + 1) else it }
         return execucao("eh-$id", StatusExecucao.CONCLUIDO, xp = xpConclusao)
+    }
+
+    // ---- Formulário de hábito (H-06) ----
+    var habitoPorId: (String) -> com.controlerotina.mobile.api.Habito = { habitoForm(it) }
+    var tagsDisponiveis: List<com.controlerotina.mobile.api.Tag> = emptyList()
+    var objetivosDisponiveis: List<com.controlerotina.mobile.api.Objetivo> = emptyList()
+    val habitosCriados = mutableListOf<com.controlerotina.mobile.api.CriarHabitoRequest>()
+    val habitosAtualizados = mutableListOf<Pair<String, JsonObject>>()
+    val habitosExcluidos = mutableListOf<String>()
+    /** Roda dentro de criar/atualizar/excluir hábito (segura a chamada para testar duplo toque). */
+    var gateHabito: (suspend () -> Unit)? = null
+
+    override suspend fun habito(id: String): com.controlerotina.mobile.api.Habito { registrar("habito:$id"); return habitoPorId(id) }
+
+    override suspend fun criarHabito(pedido: com.controlerotina.mobile.api.CriarHabitoRequest): com.controlerotina.mobile.api.Habito {
+        registrar("criarHabito")
+        gateHabito?.invoke()
+        habitosCriados += pedido
+        return habitoForm("novo").copy(titulo = pedido.titulo)
+    }
+
+    override suspend fun atualizarHabito(id: String, campos: JsonObject): com.controlerotina.mobile.api.Habito {
+        registrar("patchHabito:$id")
+        gateHabito?.invoke()
+        habitosAtualizados += id to campos
+        return habitoPorId(id)
+    }
+
+    override suspend fun excluirHabito(id: String) {
+        registrar("excluirHabito:$id")
+        gateHabito?.invoke()
+        habitosExcluidos += id
+    }
+
+    override suspend fun listarTags(): List<com.controlerotina.mobile.api.Tag> { registrar("tags"); return tagsDisponiveis }
+
+    override suspend fun listarObjetivosAtivos(): List<com.controlerotina.mobile.api.Objetivo> {
+        registrar("objetivos")
+        return objetivosDisponiveis
     }
 
     // ---- Métrica ----

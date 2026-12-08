@@ -44,6 +44,12 @@ public record AtualizarHabitoRequest(
         boolean horarioPreferencialPresente,
 
         @Nullable
+        List<Integer> lembretesMinutosAntes,
+
+        @Schema(hidden = true)
+        boolean lembretesMinutosAntesPresente,
+
+        @Nullable
         List<UUID> tagIds,
 
         @Schema(hidden = true)
@@ -90,6 +96,11 @@ public record AtualizarHabitoRequest(
             if (horarioPreferencialPresente && !node.get("horarioPreferencial").isNull()) {
                 horarioPreferencial = LocalTime.parse(node.get("horarioPreferencial").asString());
             }
+            boolean lembretesPresente = node.has("lembretesMinutosAntes");
+            List<Integer> lembretes = null;
+            if (lembretesPresente) {
+                lembretes = inteiros(node.get("lembretesMinutosAntes"));
+            }
             boolean tagIdsPresente = node.has("tagIds");
             List<UUID> tagIds = null;
             if (tagIdsPresente) {
@@ -107,6 +118,8 @@ public record AtualizarHabitoRequest(
                     diasSemanaOuNulo(node),
                     horarioPreferencial,
                     horarioPreferencialPresente,
+                    lembretes,
+                    lembretesPresente,
                     tagIds,
                     tagIdsPresente,
                     objetivoIds,
@@ -115,6 +128,18 @@ public record AtualizarHabitoRequest(
                     texto(node, "unidade"),
                     inteiroOuNulo(node, "metaDiaria")
             );
+        }
+
+        private static List<Integer> inteiros(JsonNode valor) {
+            List<Integer> itens = new ArrayList<>();
+            if (valor != null && !valor.isNull()) {
+                for (JsonNode item : valor) {
+                    if (item != null && !item.isNull()) {
+                        itens.add(item.asInt());
+                    }
+                }
+            }
+            return itens;
         }
 
         private static List<UUID> uuids(JsonNode valor) {

@@ -170,7 +170,9 @@ describe('HabitoCard', () => {
     const user = userEvent.setup()
     renderCard()
 
-    await user.click(await screen.findByRole('button', { name: /^pausar$/i }))
+    await user.click(await screen.findByRole('button', { name: 'Mais ações de Correr' }))
+    await user.click(screen.getByRole('button', { name: /^pausar$/i }))
+    await user.click(screen.getByRole('button', { name: 'Mais ações de Correr' }))
     await user.click(screen.getByRole('button', { name: /^excluir$/i }))
 
     expect(callbacks.onPausar).toHaveBeenCalledWith('h-1')

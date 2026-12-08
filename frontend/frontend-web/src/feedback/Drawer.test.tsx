@@ -7,10 +7,11 @@ import { Drawer } from './Drawer'
 
 type HarnessProps = {
   headerStart?: ReactNode
+  headerEnd?: ReactNode
   onClose?: () => void
 }
 
-function Harness({ headerStart, onClose }: HarnessProps = {}) {
+function Harness({ headerStart, headerEnd, onClose }: HarnessProps = {}) {
   const [montado, setMontado] = useState(false)
   const [aberto, setAberto] = useState(false)
   return (
@@ -29,6 +30,7 @@ function Harness({ headerStart, onClose }: HarnessProps = {}) {
           open={aberto}
           title="Editar"
           headerStart={headerStart}
+          headerEnd={headerEnd}
           onClose={() => {
             onClose?.()
             setAberto(false)
@@ -152,5 +154,34 @@ describe('Drawer', () => {
     render(<BusyHarness />)
     await user.click(screen.getByRole('button', { name: 'Abrir drawer' }))
     expect(screen.getByRole('dialog', { name: 'Editar' })).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('renderiza headerEnd entre o título e o Fechar', async () => {
+    const user = userEvent.setup()
+    render(<Harness headerEnd={<span>Ativo</span>} />)
+    await user.click(screen.getByRole('button', { name: 'Abrir drawer' }))
+
+    const titulo = screen.getByRole('heading', { name: 'Editar' })
+    const badge = screen.getByText('Ativo')
+    const fechar = screen.getByRole('button', { name: 'Fechar' })
+    expect(titulo.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(badge.compareDocumentPosition(fechar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('sem headerEnd o cabeçalho só tem título e Fechar, e o foco inicial segue no campo', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Abrir drawer' }))
+
+    expect(screen.queryByText('Ativo')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Nome')).toHaveFocus()
+  })
+
+  it('headerEnd não altera o nome acessível do diálogo', async () => {
+    const user = userEvent.setup()
+    render(<Harness headerEnd={<span>Pausado</span>} />)
+    await user.click(screen.getByRole('button', { name: 'Abrir drawer' }))
+
+    expect(screen.getByRole('dialog', { name: 'Editar' })).toBeInTheDocument()
   })
 })

@@ -3,6 +3,7 @@ package com.controlerotina.habito.entity;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -53,6 +54,11 @@ public class Habito {
     @Enumerated(EnumType.STRING)
     @Column(name = "dia_semana", nullable = false, length = 20)
     private Set<DiaSemana> diasSemana = new HashSet<>();
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "habito_lembrete", joinColumns = @JoinColumn(name = "habito_id"))
+    @Column(name = "minutos_antes", nullable = false)
+    private Set<Integer> lembretesMinutosAntes = new HashSet<>();
 
     @Column(name = "horario_preferencial")
     private LocalTime horarioPreferencial;
@@ -171,6 +177,15 @@ public class Habito {
 
     public Set<DiaSemana> getDiasSemana() {
         return Set.copyOf(diasSemana);
+    }
+
+    /** Antecedências (0, 5 ou 10 min) do aviso em relação ao horário preferencial, ordenadas. */
+    public List<Integer> getLembretesMinutosAntes() {
+        return lembretesMinutosAntes.stream().sorted().toList();
+    }
+
+    public void definirLembretes(Set<Integer> lembretes) {
+        this.lembretesMinutosAntes = new HashSet<>(lembretes);
     }
 
     public LocalTime getHorarioPreferencial() {

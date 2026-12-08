@@ -47,6 +47,27 @@ class AtualizarHabitoRequestTest {
         assertThat(request.objetivoIds()).containsExactly(OBJETIVO, outro);
     }
 
+    @Test
+    void lembretesAusenteNaoMarcaPresente() {
+        AtualizarHabitoRequest request = ler("{\"titulo\":\"Novo\"}");
+
+        assertThat(request.lembretesMinutosAntesPresente()).isFalse();
+        assertThat(request.lembretesMinutosAntes()).isNull();
+    }
+
+    @Test
+    void lembretesVazioEPreenchidoSaoDistinguiveis() {
+        AtualizarHabitoRequest vazio = ler("{\"lembretesMinutosAntes\":[]}");
+        AtualizarHabitoRequest cheio = ler("{\"lembretesMinutosAntes\":[10,0]}");
+        AtualizarHabitoRequest nulo = ler("{\"lembretesMinutosAntes\":null}");
+
+        assertThat(vazio.lembretesMinutosAntesPresente()).isTrue();
+        assertThat(vazio.lembretesMinutosAntes()).isEmpty();
+        assertThat(cheio.lembretesMinutosAntes()).containsExactly(10, 0);
+        assertThat(nulo.lembretesMinutosAntesPresente()).isTrue();
+        assertThat(nulo.lembretesMinutosAntes()).isEmpty();
+    }
+
     private static AtualizarHabitoRequest ler(String json) {
         return JSON.readValue(json, AtualizarHabitoRequest.class);
     }
