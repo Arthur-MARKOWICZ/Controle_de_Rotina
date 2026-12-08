@@ -55,6 +55,7 @@ Origem: achados **3, 4, 10, 11, 12, 13, 14, 15, 16, 17** de `revisao_modulo_habi
 
 - **H-07 (atendido):** ordem Título → Como medir → Duração/Meta → Dias → Horário e lembretes → Organização (recolhível: Tags, Objetivos, Descrição); foco no Título ao criar; erro de descrição abre a seção. Change `habito-form-titulo-primeiro`, issue [#127](https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/issues/127) (sub-issue de #120).
 - **H-08 (atendido, web):** duração por chips 15/30/45/60/90 + "Outro" (campo numérico) com total legível ("1h 30min"); valor fora da lista abre "Outro". Change `habito-duracao-atalhos`, issue [#128](https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/issues/128) (sub-issue de #120).
+- **H-09 (atendido, web):** criar fecha o drawer com toast "Hábito criado" + ação "Abrir" e volta à lista com o mesmo `search` (filtro de tag, visão, página); "Abrir" vai a `/habitos/<id>` preservando o `search`. "Criar e adicionar outro" ficou fora (follow-up). Change `habito-pos-criacao-fechar`, issue [#129](https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/issues/129) (sub-issue de #120).
 
 ### Exclusão — Desfazer (paridade)
 

@@ -214,9 +214,16 @@ export function HabitoDrawer() {
     try {
       if (modo === 'criar') {
         const criado = await criarHabito(bodyCriar)
-        toast.success('Hábito criado')
+        // Captura o search agora: ao clicar em "Abrir" o drawer já foi desmontado.
+        const search = location.search
+        toast.success('Hábito criado', {
+          action: {
+            label: 'Abrir',
+            onClick: () => navigate({ pathname: `/habitos/${criado.id}`, search }),
+          },
+        })
         aoCriar(criado)
-        navigate(`/habitos/${criado.id}`, { replace: true, state: { daLista: true } })
+        setAberto(false)
         return
       }
       if (!id) {
