@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { DiaSemana } from '../capacidade/api/capacidadeSemanalApi'
 import type { ObjetivoResumo } from '../objetivo/api/objetivoApi'
@@ -53,6 +53,16 @@ export function HabitoCampos({
   onErroLimpo,
 }: Props) {
   const [avisoLimpou, setAvisoLimpou] = useState(false)
+  // Calculado só na montagem: não reabre nem fecha sozinho enquanto o usuário digita.
+  const [organizacaoAberta, setOrganizacaoAberta] = useState(
+    () => tagIds.length > 0 || objetivoIds.length > 0 || values.descricao !== '',
+  )
+  const erroDescricao = erros.descricao
+  useEffect(() => {
+    if (erroDescricao) {
+      setOrganizacaoAberta(true)
+    }
+  }, [erroDescricao])
   const horario = values.horarioPreferencial
   const lembretes = values.lembretesMinutosAntes
   const semHorario = !horario
@@ -108,18 +118,6 @@ export function HabitoCampos({
 
   return (
     <>
-      <TagPicker
-        selectedIds={tagIds}
-        selectedTags={tagsSelecionadas}
-        onChange={onTagsChange}
-        disabled={desabilitado}
-      />
-      <ObjetivoPicker
-        selectedIds={objetivoIds}
-        selectedObjetivos={objetivosSelecionados}
-        onChange={onObjetivosChange}
-        disabled={desabilitado}
-      />
       <div className="field">
         <label htmlFor="habito-titulo">Título</label>
         <input
@@ -131,24 +129,10 @@ export function HabitoCampos({
           disabled={desabilitado}
           onChange={(e) => mudar({ ...values, titulo: e.target.value })}
           required
+          autoFocus={!tipoFixo}
           {...atributosErro('titulo', 'habito-titulo-erro')}
         />
         {mensagemErro('titulo', 'habito-titulo-erro')}
-      </div>
-
-      <div className="field">
-        <label htmlFor="habito-descricao">Descrição (opcional)</label>
-        <textarea
-          id="habito-descricao"
-          name="descricao"
-          maxLength={2000}
-          rows={3}
-          value={values.descricao}
-          disabled={desabilitado}
-          onChange={(e) => mudar({ ...values, descricao: e.target.value })}
-          {...atributosErro('descricao', 'habito-descricao-erro')}
-        />
-        {mensagemErro('descricao', 'habito-descricao-erro')}
       </div>
 
       {tipoFixo ? (
@@ -380,6 +364,40 @@ export function HabitoCampos({
           })
         )}
       </fieldset>
+
+      <details
+        className="habito-organizacao"
+        open={organizacaoAberta}
+        onToggle={(e) => setOrganizacaoAberta(e.currentTarget.open)}
+      >
+        <summary>Organização (opcional)</summary>
+        <TagPicker
+          selectedIds={tagIds}
+          selectedTags={tagsSelecionadas}
+          onChange={onTagsChange}
+          disabled={desabilitado}
+        />
+        <ObjetivoPicker
+          selectedIds={objetivoIds}
+          selectedObjetivos={objetivosSelecionados}
+          onChange={onObjetivosChange}
+          disabled={desabilitado}
+        />
+        <div className="field">
+          <label htmlFor="habito-descricao">Descrição (opcional)</label>
+          <textarea
+            id="habito-descricao"
+            name="descricao"
+            maxLength={2000}
+            rows={3}
+            value={values.descricao}
+            disabled={desabilitado}
+            onChange={(e) => mudar({ ...values, descricao: e.target.value })}
+            {...atributosErro('descricao', 'habito-descricao-erro')}
+          />
+          {mensagemErro('descricao', 'habito-descricao-erro')}
+        </div>
+      </details>
     </>
   )
 }

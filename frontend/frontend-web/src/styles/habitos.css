@@ -728,3 +728,23 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+.habito-organizacao {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.habito-organizacao > summary {
+  padding: 0.6rem 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.habito-organizacao[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.habito-organizacao > :not(summary) {
+  margin: var(--space-3);
+}

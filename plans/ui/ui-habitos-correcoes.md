@@ -53,6 +53,8 @@ Origem: achados **3, 4, 10, 11, 12, 13, 14, 15, 16, 17** de `revisao_modulo_habi
 - Create: `navigate(\`/habitos/${id}${location.search}\`)` (ou `search: location.search`) para preservar filtro da lista.
 - Validação: passar erros por campo a `HabitoCampos`; `aria-invalid` + mensagem local em dias/duração/título; alert pode permanecer como resumo do primeiro erro.
 
+- **H-07 (atendido):** ordem Título → Como medir → Duração/Meta → Dias → Horário e lembretes → Organização (recolhível: Tags, Objetivos, Descrição); foco no Título ao criar; erro de descrição abre a seção. Change `habito-form-titulo-primeiro`, issue [#127](https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/issues/127) (sub-issue de #120).
+
 ### Exclusão — Desfazer (paridade)
 
 - Toast de exclusão na `HabitosPage` com ação **Desfazer** → `restaurarHabito` (mesmo espírito de `TarefasPage`). Restore na visão Excluídos permanece.
