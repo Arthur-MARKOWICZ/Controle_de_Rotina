@@ -173,6 +173,7 @@ export function HabitoCampos({
               </label>
             ))}
           </div>
+          <p className="field-hint">Depois de criado, não dá para trocar entre tempo e quantidade.</p>
         </fieldset>
       )}
 
@@ -213,7 +214,7 @@ export function HabitoCampos({
               {...atributosErro('metaDiaria', 'habito-meta-erro')}
             />
             {mensagemErro('metaDiaria', 'habito-meta-erro')}
-            <p className="field-hint">Quanto fechar o dia: de 1 a 100000.</p>
+            <p className="field-hint">Quanto você quer alcançar por dia (1 a 100.000).</p>
           </div>
         </>
       ) : (
@@ -360,7 +361,7 @@ export function HabitoCampos({
           ) : null}
         </div>
         {mensagemErro('horarioPreferencial', 'habito-horario-erro')}
-        <p className="field-hint">O app do celular avisa nesses momentos.</p>
+        <p className="field-hint">Usado como sugestão no plano e para lembretes no celular.</p>
         {avisoLimpou ? (
           <p className="habito-lembretes__aviso" role="status">
             Ao limpar o horário, os lembretes foram removidos.
