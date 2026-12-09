@@ -2173,6 +2173,7 @@ export interface components {
         LoginRequest: {
             /** Format: email */
             email: string;
+            lembrar?: boolean;
             senha: string;
         };
         MetricaDiaResponse: {

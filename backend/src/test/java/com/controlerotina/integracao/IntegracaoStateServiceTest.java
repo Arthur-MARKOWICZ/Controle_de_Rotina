@@ -33,7 +33,7 @@ class IntegracaoStateServiceTest {
     void setUp() {
         properties = new SecurityProperties(
                 new SecurityProperties.Jwt("controle-rotina-test-secret-key-min-32-chars!",
-                        Duration.ofMinutes(15), Duration.ofDays(5), "controle-rotina", "controle-rotina-api"),
+                        Duration.ofMinutes(15), Duration.ofDays(5), Duration.ofDays(30), "controle-rotina", "controle-rotina-api"),
                 new SecurityProperties.RefreshCookie("refresh_token", "/auth", true, false, "Lax"));
         service = new IntegracaoStateService(properties, relogio, new JwtSecretValidator(properties));
         relogio.agora = AGORA;

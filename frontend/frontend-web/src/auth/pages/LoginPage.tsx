@@ -25,6 +25,7 @@ export function LoginPage() {
   const { isAuthenticated, loginWithToken } = useAuth()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [lembrar, setLembrar] = useState(false)
   const [erros, setErros] = useState<ErrosLogin>({})
   const [erroGeral, setErroGeral] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -64,6 +65,7 @@ export function LoginPage() {
       const response = await login({
         email: email.trim(),
         senha,
+        lembrar,
       })
       loginWithToken(response.accessToken)
       navigate('/tarefas', { replace: true })
@@ -119,6 +121,15 @@ export function LoginPage() {
           erro={erros.senha}
           required
         />
+
+        <label className="auth-lembrar">
+          <input
+            type="checkbox"
+            checked={lembrar}
+            onChange={(event) => setLembrar(event.target.checked)}
+          />
+          Lembrar de mim
+        </label>
 
         {erroGeral ? <InlineAlert>{erroGeral}</InlineAlert> : null}
 

@@ -68,6 +68,7 @@ class JwtSecretValidatorTest {
                         secret,
                         java.time.Duration.ofMinutes(15),
                         java.time.Duration.ofDays(5),
+                        java.time.Duration.ofDays(30),
                         "controle-rotina",
                         "controle-rotina-api"
                 ),

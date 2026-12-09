@@ -32,7 +32,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AccessTokenResponse> login(@Valid @RequestBody LoginRequest request) {
         AuthService.SessaoTokens sessao = authService.login(request);
-        return comCookie(sessao.access(), refreshCookieFactory.criar(sessao.refreshToken()));
+        return comCookie(sessao.access(), refreshCookieFactory.criar(sessao.refreshToken(), sessao.lembrar()));
     }
 
     @PostMapping("/refresh")
@@ -40,7 +40,7 @@ public class AuthController {
             @CookieValue(value = "refresh_token", required = false) String refreshToken
     ) {
         AuthService.SessaoTokens sessao = authService.refresh(refreshToken);
-        return comCookie(sessao.access(), refreshCookieFactory.criar(sessao.refreshToken()));
+        return comCookie(sessao.access(), refreshCookieFactory.criar(sessao.refreshToken(), sessao.lembrar()));
     }
 
     @PostMapping("/logout")

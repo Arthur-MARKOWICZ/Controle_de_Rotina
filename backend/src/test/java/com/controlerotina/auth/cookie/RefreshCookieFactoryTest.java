@@ -15,7 +15,7 @@ class RefreshCookieFactoryTest {
     void deveCriarCookieHttpOnlyComPathAuthEMaxAgeDoTtl() {
         RefreshCookieFactory factory = factory(false, "Lax");
 
-        ResponseCookie cookie = factory.criar("refresh-opaco");
+        ResponseCookie cookie = factory.criar("refresh-opaco", false);
 
         assertThat(cookie.getName()).isEqualTo("refresh_token");
         assertThat(cookie.getValue()).isEqualTo("refresh-opaco");
@@ -30,7 +30,7 @@ class RefreshCookieFactoryTest {
     void deveMarcarSecureQuandoConfigurado() {
         RefreshCookieFactory factory = factory(true, "None");
 
-        ResponseCookie cookie = factory.criar("segredo");
+        ResponseCookie cookie = factory.criar("segredo", false);
 
         assertThat(cookie.isSecure()).isTrue();
         assertThat(cookie.getSameSite()).isEqualTo("None");
@@ -53,7 +53,7 @@ class RefreshCookieFactoryTest {
     void limparNaoDeveManterOValorAnteriorDoRefresh() {
         RefreshCookieFactory factory = factory(false, "Lax");
 
-        ResponseCookie criado = factory.criar("ainda-valido");
+        ResponseCookie criado = factory.criar("ainda-valido", false);
         ResponseCookie limpo = factory.limpar();
 
         assertThat(criado.getValue()).isEqualTo("ainda-valido");
@@ -65,12 +65,22 @@ class RefreshCookieFactoryTest {
     void criarComTokenVazioAindaDeveRespeitarAtributosDeSeguranca() {
         RefreshCookieFactory factory = factory(true, "Strict");
 
-        ResponseCookie cookie = factory.criar("");
+        ResponseCookie cookie = factory.criar("", false);
 
         assertThat(cookie.isHttpOnly()).isTrue();
         assertThat(cookie.isSecure()).isTrue();
         assertThat(cookie.getSameSite()).isEqualTo("Strict");
         assertThat(cookie.getPath()).isEqualTo("/auth");
+    }
+
+    @Test
+    void deveUsarMaxAgeDe30DiasQuandoLembrar() {
+        assertThat(factory(false, "Lax").criar("tok", true).getMaxAge()).isEqualTo(Duration.ofDays(30));
+    }
+
+    @Test
+    void deveUsarMaxAgeDe5DiasQuandoNaoLembrar() {
+        assertThat(factory(false, "Lax").criar("tok", false).getMaxAge()).isEqualTo(Duration.ofDays(5));
     }
 
     @Test
@@ -81,7 +91,7 @@ class RefreshCookieFactoryTest {
         );
         RefreshCookieFactory factory = new RefreshCookieFactory(properties);
 
-        assertThat(factory.criar("x").getName()).isEqualTo("__Secure-refresh_token");
+        assertThat(factory.criar("x", false).getName()).isEqualTo("__Secure-refresh_token");
         assertThat(factory.limpar().getName()).isEqualTo("__Secure-refresh_token");
     }
 
@@ -92,13 +102,14 @@ class RefreshCookieFactoryTest {
                         "controle-rotina-test-secret-key-min-32-chars!",
                         Duration.ofMinutes(15),
                         Duration.ofHours(12),
+                        Duration.ofDays(30),
                         "controle-rotina",
                         "controle-rotina-api"
                 ),
                 new SecurityProperties.RefreshCookie("refresh_token", "/auth", true, false, "Lax")
         );
 
-        ResponseCookie cookie = new RefreshCookieFactory(properties).criar("tok");
+        ResponseCookie cookie = new RefreshCookieFactory(properties).criar("tok", false);
 
         assertThat(cookie.getMaxAge()).isEqualTo(Duration.ofHours(12));
         assertThat(cookie.getMaxAge()).isNotEqualTo(Duration.ofMinutes(15));
@@ -116,6 +127,7 @@ class RefreshCookieFactoryTest {
                 "controle-rotina-test-secret-key-min-32-chars!",
                 Duration.ofMinutes(15),
                 Duration.ofDays(5),
+                Duration.ofDays(30),
                 "controle-rotina",
                 "controle-rotina-api"
         );

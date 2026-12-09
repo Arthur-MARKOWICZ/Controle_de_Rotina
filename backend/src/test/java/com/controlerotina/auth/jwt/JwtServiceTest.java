@@ -38,6 +38,7 @@ class JwtServiceTest {
                         SECRET,
                         Duration.ofMinutes(15),
                         Duration.ofDays(5),
+                        Duration.ofDays(30),
                         ISSUER,
                         AUDIENCE
                 ),

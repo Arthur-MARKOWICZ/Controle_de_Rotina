@@ -1,0 +1,1 @@
+ALTER TABLE refresh_token ADD COLUMN lembrar BOOLEAN NOT NULL DEFAULT false;

@@ -30,15 +30,23 @@ public class RefreshToken {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "lembrar", nullable = false)
+    private boolean lembrar;
+
     protected RefreshToken() {
     }
 
-    public RefreshToken(UUID id, UUID usuarioId, String tokenHash, Instant expiresAt, Instant createdAt) {
+    public RefreshToken(UUID id, UUID usuarioId, String tokenHash, Instant expiresAt, Instant createdAt, boolean lembrar) {
         this.id = id;
         this.usuarioId = usuarioId;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
         this.createdAt = createdAt;
+        this.lembrar = lembrar;
+    }
+
+    public boolean isLembrar() {
+        return lembrar;
     }
 
     public UUID getId() {

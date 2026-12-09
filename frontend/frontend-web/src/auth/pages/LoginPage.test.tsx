@@ -146,6 +146,84 @@ describe('LoginPage', () => {
     expect(screen.queryByText('Home autenticada')).not.toBeInTheDocument()
   })
 
+  describe('lembrar de mim', () => {
+    async function preencher(user: ReturnType<typeof userEvent.setup>) {
+      await user.type(screen.getByLabelText(/^email$/i), 'ana@email.com')
+      await user.type(screen.getByLabelText(/^senha$/i), 'Senha@123')
+    }
+
+    it('vem desmarcado por padrão', () => {
+      renderLogin()
+      expect(screen.getByRole('checkbox', { name: 'Lembrar de mim' })).not.toBeChecked()
+    })
+
+    it('envia lembrar=true quando marcado', async () => {
+      vi.mocked(authApi.login).mockResolvedValue({ accessToken: 'jwt-ok' })
+      const user = userEvent.setup()
+      renderLogin()
+
+      await preencher(user)
+      await user.click(screen.getByRole('checkbox', { name: 'Lembrar de mim' }))
+      await user.click(screen.getByRole('button', { name: /entrar/i }))
+
+      await waitFor(() =>
+        expect(vi.mocked(authApi.login).mock.calls[0][0]).toEqual({
+          email: 'ana@email.com',
+          senha: 'Senha@123',
+          lembrar: true,
+        }),
+      )
+    })
+
+    it('envia lembrar=false quando não marcado', async () => {
+      vi.mocked(authApi.login).mockResolvedValue({ accessToken: 'jwt-ok' })
+      const user = userEvent.setup()
+      renderLogin()
+
+      await preencher(user)
+      await user.click(screen.getByRole('button', { name: /entrar/i }))
+
+      await waitFor(() =>
+        expect(vi.mocked(authApi.login).mock.calls[0][0]).toMatchObject({ lembrar: false }),
+      )
+    })
+
+    it('clicar no rótulo alterna o checkbox', async () => {
+      const user = userEvent.setup()
+      renderLogin()
+
+      await user.click(screen.getByText('Lembrar de mim'))
+      expect(screen.getByRole('checkbox', { name: 'Lembrar de mim' })).toBeChecked()
+      await user.click(screen.getByText('Lembrar de mim'))
+      expect(screen.getByRole('checkbox', { name: 'Lembrar de mim' })).not.toBeChecked()
+    })
+
+    it('401 mantém o checkbox marcado e exibe o erro', async () => {
+      vi.mocked(authApi.login).mockRejectedValue(new authApi.ApiError(401, 'Credenciais inválidas.'))
+      const user = userEvent.setup()
+      renderLogin()
+
+      await preencher(user)
+      await user.click(screen.getByRole('checkbox', { name: 'Lembrar de mim' }))
+      await user.click(screen.getByRole('button', { name: /entrar/i }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/credenciais inválidas/i)
+      expect(screen.getByRole('checkbox', { name: 'Lembrar de mim' })).toBeChecked()
+    })
+
+    it('validação local não faz requisição e mantém o checkbox marcado', async () => {
+      const user = userEvent.setup()
+      renderLogin()
+
+      await user.click(screen.getByRole('checkbox', { name: 'Lembrar de mim' }))
+      await user.click(screen.getByRole('button', { name: /entrar/i }))
+
+      expect(authApi.login).not.toHaveBeenCalled()
+      expect(screen.getByLabelText(/^email$/i)).toHaveAccessibleDescription('Informe um email válido.')
+      expect(screen.getByRole('checkbox', { name: 'Lembrar de mim' })).toBeChecked()
+    })
+  })
+
   describe('aviso de conta excluída', () => {
     beforeEach(() => {
       limparAvisoContaExcluida()

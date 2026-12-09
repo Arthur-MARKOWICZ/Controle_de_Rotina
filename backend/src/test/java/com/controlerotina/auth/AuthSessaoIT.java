@@ -442,7 +442,143 @@ class AuthSessaoIT {
         assertThat(ativos).isZero();
     }
 
-    private static HttpEntity<Map<String, String>> json(Map<String, String> body) {
+    private static final String USUARIO_DO_EMAIL = "usuario_id = (select id from usuario where email = ?)";
+    private static final int CINCO_DIAS = 5 * 24 * 60 * 60;
+    private static final int TRINTA_DIAS = 30 * 24 * 60 * 60;
+
+    private ResponseEntity<Map> loginCom(Object lembrar) {
+        return restTemplate.postForEntity(
+                "/auth/login",
+                json(Map.of("email", email, "senha", SENHA, "lembrar", lembrar)),
+                Map.class);
+    }
+
+    private ResponseEntity<Map> refreshCom(String cookie) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.COOKIE, "refresh_token=" + cookie);
+        return restTemplate.exchange("/auth/refresh", HttpMethod.POST, new HttpEntity<>(null, headers), Map.class);
+    }
+
+    @Test
+    void deveEmitirCookieDe30DiasQuandoLembrarVerdadeiro() {
+        ResponseEntity<Map> response = loginCom(true);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(maxAgeSeconds(refreshSetCookie(response))).isEqualTo(TRINTA_DIAS);
+        Long dias = jdbcTemplate.queryForObject(
+                "select extract(day from expires_at - created_at)::bigint from refresh_token where lembrar and %s".formatted(USUARIO_DO_EMAIL),
+                Long.class, email);
+        assertThat(dias).isEqualTo(30);
+    }
+
+    @Test
+    void deveEmitirCookieDe5DiasQuandoLembrarFalso() {
+        ResponseEntity<Map> response = loginCom(false);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(maxAgeSeconds(refreshSetCookie(response))).isEqualTo(CINCO_DIAS);
+        Integer lembrados = jdbcTemplate.queryForObject(
+                "select count(*) from refresh_token where lembrar and %s".formatted(USUARIO_DO_EMAIL),
+                Integer.class, email);
+        assertThat(lembrados).isZero();
+    }
+
+    @Test
+    void renovacaoDeSessaoLembradaDeveManterCookieDe30DiasPorVariasRotacoes() {
+        String cookie = refreshCookieValue(loginCom(true));
+
+        ResponseEntity<Map> primeira = refreshCom(cookie);
+        ResponseEntity<Map> segunda = refreshCom(refreshCookieValue(primeira));
+
+        assertThat(primeira.getStatusCode()).isEqualTo(OK);
+        assertThat(segunda.getStatusCode()).isEqualTo(OK);
+        assertThat(maxAgeSeconds(refreshSetCookie(primeira))).isEqualTo(TRINTA_DIAS);
+        assertThat(maxAgeSeconds(refreshSetCookie(segunda))).isEqualTo(TRINTA_DIAS);
+        Integer ativosLembrados = jdbcTemplate.queryForObject(
+                "select count(*) from refresh_token where lembrar and revoked_at is null and %s".formatted(USUARIO_DO_EMAIL),
+                Integer.class, email);
+        assertThat(ativosLembrados).isEqualTo(1);
+    }
+
+    @Test
+    void renovacaoDeSessaoNaoLembradaDeveManterCookieDe5Dias() {
+        ResponseEntity<Map> refresh = refreshCom(refreshCookieValue(loginCom(false)));
+
+        assertThat(refresh.getStatusCode()).isEqualTo(OK);
+        assertThat(maxAgeSeconds(refreshSetCookie(refresh))).isEqualTo(CINCO_DIAS);
+    }
+
+    @Test
+    void deveRetornar400SemCookieNemTokenQuandoLembrarNaoForBooleano() {
+        ResponseEntity<Map> response = loginCom("sim");
+
+        assertThat(response.getStatusCode()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().get("title")).isNotNull();
+        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE)).isNullOrEmpty();
+        Integer tokens = jdbcTemplate.queryForObject(
+                "select count(*) from refresh_token where " + USUARIO_DO_EMAIL, Integer.class, email);
+        assertThat(tokens).isZero();
+    }
+
+    @Test
+    void deveRetornar401SemCookieNemTokenQuandoSenhaErradaComLembrar() {
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+                "/auth/login",
+                json(Map.of("email", email, "senha", "Senha@999", "lembrar", true)),
+                Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(UNAUTHORIZED);
+        assertThat(response.getBody().get("title")).isEqualTo("Não autorizado");
+        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE)).isNullOrEmpty();
+        Integer tokens = jdbcTemplate.queryForObject(
+                "select count(*) from refresh_token where " + USUARIO_DO_EMAIL, Integer.class, email);
+        assertThat(tokens).isZero();
+    }
+
+    @Test
+    void limpezaNaoDeveRemoverTokenLembradoDe20DiasAindaAtivo() {
+        String cookie = refreshCookieValue(loginCom(false));
+        UUID usuarioId = jdbcTemplate.queryForObject(
+                "select id from usuario where email = ?", UUID.class, email);
+        Instant agora = Instant.now();
+        jdbcTemplate.update(
+                """
+                insert into refresh_token (id, usuario_id, token_hash, expires_at, revoked_at, created_at, lembrar)
+                values (?, ?, ?, ?, null, ?, true)
+                """,
+                UUID.randomUUID(), usuarioId, "c".repeat(64),
+                Timestamp.from(agora.plus(10, ChronoUnit.DAYS)),
+                Timestamp.from(agora.minus(20, ChronoUnit.DAYS)));
+
+        assertThat(refreshCom(cookie).getStatusCode()).isEqualTo(OK);
+
+        Integer restante = jdbcTemplate.queryForObject(
+                "select count(*) from refresh_token where token_hash = ?", Integer.class, "c".repeat(64));
+        assertThat(restante).isEqualTo(1);
+    }
+
+    @Test
+    void tokenAnteriorAMigracaoDeveSerRenovadoPor5Dias() {
+        UUID usuarioId = jdbcTemplate.queryForObject(
+                "select id from usuario where email = ?", UUID.class, email);
+        String bruto = "token-legado";
+        Instant agora = Instant.now();
+        jdbcTemplate.update(
+                """
+                insert into refresh_token (id, usuario_id, token_hash, expires_at, created_at)
+                values (?, ?, encode(sha256(convert_to(?, 'UTF8')), 'hex'), ?, ?)
+                """,
+                UUID.randomUUID(), usuarioId, bruto,
+                Timestamp.from(agora.plus(1, ChronoUnit.DAYS)), Timestamp.from(agora));
+
+        ResponseEntity<Map> refresh = refreshCom(bruto);
+
+        assertThat(refresh.getStatusCode()).isEqualTo(OK);
+        assertThat(maxAgeSeconds(refreshSetCookie(refresh))).isEqualTo(CINCO_DIAS);
+    }
+
+    private static HttpEntity<Map<String, ?>> json(Map<String, ?> body) {
         var headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         return new HttpEntity<>(body, headers);

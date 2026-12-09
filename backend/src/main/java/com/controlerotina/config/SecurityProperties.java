@@ -13,9 +13,13 @@ public record SecurityProperties(
             String secret,
             Duration accessTokenTtl,
             Duration refreshTokenTtl,
+            Duration refreshTokenTtlLembrar,
             String issuer,
             String audience
     ) {
+        public Duration ttlRefresh(boolean lembrar) {
+            return lembrar ? refreshTokenTtlLembrar : refreshTokenTtl;
+        }
     }
 
     public record RefreshCookie(

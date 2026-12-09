@@ -3,6 +3,7 @@ package com.controlerotina.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -57,13 +58,13 @@ class AuthServiceLoginTest {
         when(usuarioRepository.findByEmail("ana@email.com")).thenReturn(Optional.of(usuario));
         when(passwordEncoder.matches("Senha@123", "hash")).thenReturn(true);
         when(jwtService.emitirAccessToken(USUARIO_ID)).thenReturn("access-jwt");
-        when(refreshTokenService.emitir(USUARIO_ID)).thenReturn("refresh-opaco");
+        when(refreshTokenService.emitir(USUARIO_ID, false)).thenReturn("refresh-opaco");
 
-        AuthService.SessaoTokens sessao = authService.login(new LoginRequest("ana@email.com", "Senha@123"));
+        AuthService.SessaoTokens sessao = authService.login(new LoginRequest("ana@email.com", "Senha@123", null));
 
         assertThat(sessao.access().accessToken()).isEqualTo("access-jwt");
         assertThat(sessao.refreshToken()).isEqualTo("refresh-opaco");
-        verify(refreshTokenService).emitir(USUARIO_ID);
+        verify(refreshTokenService).emitir(USUARIO_ID, false);
     }
 
     @Test
@@ -72,9 +73,9 @@ class AuthServiceLoginTest {
         when(usuarioRepository.findByEmail("ana@email.com")).thenReturn(Optional.of(usuario));
         when(passwordEncoder.matches("Senha@123", "hash")).thenReturn(true);
         when(jwtService.emitirAccessToken(USUARIO_ID)).thenReturn("access-jwt");
-        when(refreshTokenService.emitir(USUARIO_ID)).thenReturn("refresh-opaco");
+        when(refreshTokenService.emitir(USUARIO_ID, false)).thenReturn("refresh-opaco");
 
-        authService.login(new LoginRequest("  Ana@Email.com  ", "Senha@123"));
+        authService.login(new LoginRequest("  Ana@Email.com  ", "Senha@123", null));
 
         verify(usuarioRepository).findByEmail("ana@email.com");
     }
@@ -84,7 +85,7 @@ class AuthServiceLoginTest {
         when(usuarioRepository.findByEmail("ausente@email.com")).thenReturn(Optional.empty());
         when(passwordEncoder.matches(eq("Senha@123"), anyString())).thenReturn(false);
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("ausente@email.com", "Senha@123")))
+        assertThatThrownBy(() -> authService.login(new LoginRequest("ausente@email.com", "Senha@123", null)))
                 .isInstanceOf(CredenciaisInvalidasException.class)
                 .satisfies(ex -> {
                     CredenciaisInvalidasException erro = (CredenciaisInvalidasException) ex;
@@ -96,7 +97,7 @@ class AuthServiceLoginTest {
         verify(passwordEncoder).matches(eq("Senha@123"), hashCaptor.capture());
         assertThat(hashCaptor.getValue()).startsWith("$2");
         assertThat(hashCaptor.getValue()).hasSizeGreaterThan(50);
-        verify(refreshTokenService, never()).emitir(any());
+        verify(refreshTokenService, never()).emitir(any(), anyBoolean());
         verify(jwtService, never()).emitirAccessToken(any());
     }
 
@@ -105,11 +106,44 @@ class AuthServiceLoginTest {
         when(usuarioRepository.findByEmail("ana@email.com")).thenReturn(Optional.of(usuario()));
         when(passwordEncoder.matches("errada", "hash")).thenReturn(false);
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("ana@email.com", "errada")))
+        assertThatThrownBy(() -> authService.login(new LoginRequest("ana@email.com", "errada", null)))
                 .isInstanceOf(CredenciaisInvalidasException.class);
 
-        verify(refreshTokenService, never()).emitir(any());
+        verify(refreshTokenService, never()).emitir(any(), anyBoolean());
         verify(jwtService, never()).emitirAccessToken(any());
+    }
+
+    @Test
+    void deveEmitirRefreshLembradoQuandoLembrarVerdadeiro() {
+        when(usuarioRepository.findByEmail("ana@email.com")).thenReturn(Optional.of(usuario()));
+        when(passwordEncoder.matches("Senha@123", "hash")).thenReturn(true);
+        when(jwtService.emitirAccessToken(USUARIO_ID)).thenReturn("access-jwt");
+        when(refreshTokenService.emitir(USUARIO_ID, true)).thenReturn("refresh-longo");
+
+        AuthService.SessaoTokens sessao = authService.login(new LoginRequest("ana@email.com", "Senha@123", true));
+
+        assertThat(sessao.lembrar()).isTrue();
+        assertThat(sessao.refreshToken()).isEqualTo("refresh-longo");
+    }
+
+    @Test
+    void deveRepassarLembrarDaRotacaoNaRenovacao() {
+        when(refreshTokenService.rotacionar("refresh-atual"))
+                .thenReturn(new RefreshTokenService.Rotacao(USUARIO_ID, "refresh-novo", true));
+        when(jwtService.emitirAccessToken(USUARIO_ID)).thenReturn("access-novo");
+
+        assertThat(authService.refresh("refresh-atual").lembrar()).isTrue();
+    }
+
+    @Test
+    void naoDeveEmitirRefreshQuandoSenhaErradaComLembrar() {
+        when(usuarioRepository.findByEmail("ana@email.com")).thenReturn(Optional.of(usuario()));
+        when(passwordEncoder.matches("errada", "hash")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("ana@email.com", "errada", true)))
+                .isInstanceOf(CredenciaisInvalidasException.class);
+
+        verify(refreshTokenService, never()).emitir(any(), anyBoolean());
     }
 
     @Test
@@ -125,7 +159,7 @@ class AuthServiceLoginTest {
     @Test
     void deveRotacionarRefreshEEmitirNovoAccess() {
         when(refreshTokenService.rotacionar("refresh-atual"))
-                .thenReturn(new RefreshTokenService.Rotacao(USUARIO_ID, "refresh-novo"));
+                .thenReturn(new RefreshTokenService.Rotacao(USUARIO_ID, "refresh-novo", false));
         when(jwtService.emitirAccessToken(USUARIO_ID)).thenReturn("access-novo");
 
         AuthService.SessaoTokens sessao = authService.refresh("refresh-atual");

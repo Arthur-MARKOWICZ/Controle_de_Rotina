@@ -52,16 +52,17 @@ public class AuthService {
             throw new CredenciaisInvalidasException();
         }
 
+        boolean lembrar = Boolean.TRUE.equals(request.lembrar());
         String accessToken = jwtService.emitirAccessToken(usuario.getId());
-        String refreshToken = refreshTokenService.emitir(usuario.getId());
-        return new SessaoTokens(new AccessTokenResponse(accessToken), refreshToken);
+        String refreshToken = refreshTokenService.emitir(usuario.getId(), lembrar);
+        return new SessaoTokens(new AccessTokenResponse(accessToken), refreshToken, lembrar);
     }
 
     @Transactional(noRollbackFor = CredenciaisInvalidasException.class)
     public SessaoTokens refresh(String refreshTokenBruto) {
         RefreshTokenService.Rotacao rotacao = refreshTokenService.rotacionar(refreshTokenBruto);
         String accessToken = jwtService.emitirAccessToken(rotacao.usuarioId());
-        return new SessaoTokens(new AccessTokenResponse(accessToken), rotacao.novoToken());
+        return new SessaoTokens(new AccessTokenResponse(accessToken), rotacao.novoToken(), rotacao.lembrar());
     }
 
     @Transactional
@@ -80,6 +81,6 @@ public class AuthService {
         );
     }
 
-    public record SessaoTokens(AccessTokenResponse access, String refreshToken) {
+    public record SessaoTokens(AccessTokenResponse access, String refreshToken, boolean lembrar) {
     }
 }

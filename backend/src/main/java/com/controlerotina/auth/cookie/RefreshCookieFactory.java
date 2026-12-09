@@ -14,10 +14,10 @@ public class RefreshCookieFactory {
         this.securityProperties = securityProperties;
     }
 
-    public ResponseCookie criar(String refreshToken) {
+    public ResponseCookie criar(String refreshToken, boolean lembrar) {
         var cookie = securityProperties.refreshCookie();
         return base(cookie.name(), refreshToken)
-                .maxAge(securityProperties.jwt().refreshTokenTtl())
+                .maxAge(securityProperties.jwt().ttlRefresh(lembrar))
                 .build();
     }
 
