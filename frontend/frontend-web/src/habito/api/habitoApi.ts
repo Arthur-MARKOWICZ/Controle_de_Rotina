@@ -317,6 +317,30 @@ export async function buscarHistoricoHabito(
   return readApiJson<HabitoHistoricoDia[]>(response)
 }
 
+export type ClassificacaoHabito = 'PARADO' | 'ATENCAO' | 'EM_DIA'
+
+/** Um hábito ativo no panorama; a lista já vem ordenada por risco (parado, atenção, em dia). */
+export type HabitoPanorama = {
+  id: string
+  titulo: string
+  tipo: TipoHabito
+  /** Nulo quando a janela não tem dias previstos. */
+  aderencia14d: number | null
+  aderenciaAnterior14d: number | null
+  streakAtual: number
+  melhorStreak: number
+  diasSemCumprimento: number
+  classificacao: ClassificacaoHabito
+}
+
+export async function buscarPanoramaHabitos(): Promise<HabitoPanorama[]> {
+  const response = await apiFetch('/habitos/panorama')
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível carregar o histórico dos hábitos.')
+  }
+  return readApiJson<HabitoPanorama[]>(response)
+}
+
 export type ProgressoXp = {
   xpTotal: number
   nivel: number

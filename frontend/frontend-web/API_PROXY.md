@@ -87,6 +87,8 @@ No Vite, o proxy usa `bypass` quando `Accept` contém `text/html` (navegação �
 No Nginx, `map $http_accept` + `error_page 418` encaminha só pedidos com `application/json` ao backend.  
 O `apiFetch` já envia `Accept: application/json`.
 
+`/habitos/panorama` (usado pela página `/habitos/historico`) usa o prefixo `/habitos` que já existe: nenhum `location` novo.
+
 Arquivos:
 
 - Dev: `vite.config.ts`

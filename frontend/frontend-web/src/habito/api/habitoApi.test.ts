@@ -5,6 +5,7 @@ import * as apiClient from '../../auth/session/apiClient'
 import {
   atualizarHabito,
   buscarHistoricoHabito,
+  buscarPanoramaHabitos,
   buscarHistoricoMetrica,
   definirValorMetrica,
   lancarMetrica,
@@ -537,5 +538,77 @@ describe('habitoApi — métrica', () => {
     const body = JSON.parse(String(vi.mocked(apiClient.apiFetch).mock.calls[0][1]?.body))
     expect(body).toMatchObject({ tipo: 'METRICA', unidade: 'páginas', metaDiaria: 20 })
     expect(body).not.toHaveProperty('duracaoMinutos')
+  })
+})
+
+describe('habitoApi — panorama', () => {
+  const item = {
+    id: 'h-1',
+    titulo: 'Correr',
+    tipo: 'TEMPO',
+    aderencia14d: 33,
+    aderenciaAnterior14d: null,
+    streakAtual: 0,
+    melhorStreak: 4,
+    diasSemCumprimento: 9,
+    classificacao: 'PARADO',
+  }
+
+  beforeEach(() => {
+    vi.mocked(apiClient.apiFetch).mockReset()
+  })
+
+  it('busca o panorama (2xx) em /habitos/panorama', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes([item]))
+
+    expect(await buscarPanoramaHabitos()).toEqual([item])
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[0][0]).toBe('/habitos/panorama')
+  })
+
+  it('devolve lista vazia quando não há hábitos ativos', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes([]))
+    expect(await buscarPanoramaHabitos()).toEqual([])
+  })
+
+  it.each([
+    [400, 'Requisição inválida'],
+    [401, 'Não autorizado'],
+    [404, 'Não encontrado'],
+    [409, 'Conflito'],
+  ])('propaga o %i do servidor com a mensagem do ProblemDetail', async (status, detalhe) => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(problemRes(status, 'Erro', detalhe))
+
+    await expect(buscarPanoramaHabitos()).rejects.toMatchObject({ status, message: detalhe })
+  })
+
+  it('usa a mensagem padrão no 500 sem corpo útil', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes({}, 500))
+
+    await expect(buscarPanoramaHabitos()).rejects.toMatchObject({
+      status: 500,
+      message: 'Não foi possível carregar o histórico dos hábitos.',
+    })
+  })
+
+  it('propaga falha de rede/timeout', async () => {
+    vi.mocked(apiClient.apiFetch).mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await expect(buscarPanoramaHabitos()).rejects.toThrow('Failed to fetch')
+  })
+
+  it('rejeita HTML do proxy', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    )
+
+    await expect(buscarPanoramaHabitos()).rejects.toMatchObject({ message: expect.stringMatching(/SPA|HTML/i) })
+  })
+
+  it('rejeita JSON inválido', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response('{nao-e-json', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    )
+
+    await expect(buscarPanoramaHabitos()).rejects.toBeInstanceOf(Error)
   })
 })

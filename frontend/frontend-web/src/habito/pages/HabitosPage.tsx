@@ -219,20 +219,7 @@ export function HabitosPage() {
     setRecarregarEm((n) => n + 1)
   }, [])
 
-  const aoAtualizar = useCallback((habito: HabitoResponse) => {
-    setResultado((atual) => {
-      if (!atual) {
-        return atual
-      }
-      return {
-        ...atual,
-        content: atual.content.map((item) => (item.id === habito.id ? habito : item)),
-      }
-    })
-    setRecarregarEm((n) => n + 1)
-  }, [])
-
-  const outletContext: HabitosOutletContext = { aoCriar, aoAtualizar }
+  const outletContext: HabitosOutletContext = { aoCriar }
 
   async function handlePausar(id: string) {
     setErro(null)
@@ -310,9 +297,14 @@ export function HabitosPage() {
         title="Hábitos"
         description="Recorrências do dia a dia que disputam capacidade com as tarefas."
         actions={
-          <Link to={novoHabito} state={DRAWER_STATE} className="btn btn--primary">
-            Novo hábito
-          </Link>
+          <>
+            <Link to="/habitos/historico" className="btn btn--secondary">
+              Histórico
+            </Link>
+            <Link to={novoHabito} state={DRAWER_STATE} className="btn btn--primary">
+              Novo hábito
+            </Link>
+          </>
         }
       />
 

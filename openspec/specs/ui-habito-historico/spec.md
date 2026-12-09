@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Mostrar ao usuário, no detalhe de cada hábito, os dias em que ele foi feito, quanto tempo foi dedicado e se a meta foi atingida, e permitir informar os minutos ao concluir um hábito direto.
+Mostrar ao usuário, na página de cada hábito, os dias em que ele foi feito, quanto tempo foi dedicado e se a meta foi atingida, e permitir informar os minutos ao concluir um hábito direto.
 
 ## Requirements
 
 ### Requirement: Seção Histórico no detalhe do hábito
-No drawer de edição do hábito (`/habitos/:id`), o sistema MUST exibir uma seção "Histórico" com os cumprimentos dos últimos 84 dias, do mais recente para o mais antigo. A seção MUST NOT aparecer no modo de criação.
+Na página do hábito (`/habitos/:id`), o sistema MUST exibir uma seção "Histórico" com os cumprimentos dos últimos 84 dias, do mais recente para o mais antigo. A seção MUST NOT aparecer no drawer de criação.
 
 #### Scenario: Hábito com cumprimentos
 - **GIVEN** um hábito com cumprimentos no período
@@ -42,13 +42,13 @@ Cada linha do histórico MUST indicar por texto, e não só por cor, se o tempo 
 - **THEN** aparece "Tempo não registrado" no lugar de minutos e de "Faltaram"
 
 ### Requirement: Erro ao carregar o histórico
-Se a consulta do histórico falhar, a seção MUST exibir mensagem de erro com opção de tentar de novo, sem afetar o formulário de edição do hábito.
+Se a consulta do histórico falhar, a seção MUST exibir mensagem de erro com opção de tentar de novo, sem afetar as demais seções da página do hábito.
 
 #### Scenario: Falha do servidor
 - **GIVEN** a consulta do histórico responde 500
 - **WHEN** o usuário abre `/habitos/:id`
 - **THEN** a seção mostra "Não foi possível carregar o histórico." e o botão "Tentar de novo"
-- **AND** o formulário de edição continua utilizável
+- **AND** as demais seções continuam utilizáveis
 
 #### Scenario: Hábito não encontrado
 - **GIVEN** a consulta do histórico responde 404

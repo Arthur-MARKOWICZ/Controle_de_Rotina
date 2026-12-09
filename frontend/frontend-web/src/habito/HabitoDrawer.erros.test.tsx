@@ -64,7 +64,6 @@ function renderDrawer(path = '/habitos/nova') {
         <Routes>
           <Route path="/habitos" element={<ListaFake />}>
             <Route path="nova" element={<HabitoDrawer />} />
-            <Route path=":id" element={<HabitoDrawer />} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -212,14 +211,5 @@ describe('HabitoDrawer: validação por campo', () => {
     expect(await screen.findByText(msg)).toBeInTheDocument()
     expect(document.querySelector('[aria-invalid]')).toBeNull()
     expect(screen.queryByText(/precisa(m)? de atenção/)).not.toBeInTheDocument()
-  })
-
-  it('hábito excluído abre sem erros e sem resumo', async () => {
-    vi.mocked(habitoApi.buscarHabito).mockResolvedValue({ ...habito, deletada: true })
-    renderDrawer('/habitos/h-1')
-
-    expect(await screen.findByLabelText('Título')).toBeDisabled()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(document.querySelector('[aria-invalid]')).toBeNull()
   })
 })

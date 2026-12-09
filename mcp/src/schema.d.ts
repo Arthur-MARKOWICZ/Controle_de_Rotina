@@ -356,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/habitos/panorama": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["panorama"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/habitos/{id}": {
         parameters: {
             query?: never;
@@ -2031,6 +2047,25 @@ export interface components {
             /** Format: int32 */
             xp: number;
         };
+        HabitoPanoramaResponse: {
+            /** Format: int32 */
+            aderencia14d: number | null;
+            /** Format: int32 */
+            aderenciaAnterior14d: number | null;
+            /** @enum {string} */
+            classificacao: "ATENCAO" | "EM_DIA" | "PARADO";
+            /** Format: int32 */
+            diasSemCumprimento: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            melhorStreak: number;
+            /** Format: int32 */
+            streakAtual: number;
+            /** @enum {string} */
+            tipo: "METRICA" | "TEMPO";
+            titulo: string;
+        };
         HabitoResponse: {
             /** Format: date-time */
             createdAt: string;
@@ -3466,6 +3501,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    panorama: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HabitoPanoramaResponse"][];
+                };
             };
         };
     };

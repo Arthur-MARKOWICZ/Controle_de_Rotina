@@ -34,6 +34,7 @@ import com.controlerotina.habito.dto.HabitoDoDiaResponse;
 import com.controlerotina.habito.dto.HabitoHistoricoDiaResponse;
 import com.controlerotina.habito.dto.DefinirValorMetricaRequest;
 import com.controlerotina.habito.dto.HabitoMetricaHistoricoDiaResponse;
+import com.controlerotina.habito.dto.HabitoPanoramaResponse;
 import com.controlerotina.habito.dto.HabitoResponse;
 import com.controlerotina.habito.dto.LancarMetricaRequest;
 import com.controlerotina.habito.dto.MetricaDiaResponse;
@@ -42,6 +43,7 @@ import com.controlerotina.habito.service.HabitoDoDiaService;
 import com.controlerotina.habito.service.HabitoExecucaoAvulsaService;
 import com.controlerotina.habito.service.HabitoHistoricoService;
 import com.controlerotina.habito.service.HabitoMetricaService;
+import com.controlerotina.habito.service.HabitoPanoramaService;
 import com.controlerotina.habito.service.HabitoService;
 import com.controlerotina.xp.dto.XpConclusaoResponse;
 
@@ -59,19 +61,22 @@ public class HabitoController {
     private final HabitoExecucaoAvulsaService habitoExecucaoAvulsaService;
     private final HabitoHistoricoService habitoHistoricoService;
     private final HabitoMetricaService habitoMetricaService;
+    private final HabitoPanoramaService habitoPanoramaService;
 
     public HabitoController(
             HabitoService habitoService,
             HabitoDoDiaService habitoDoDiaService,
             HabitoExecucaoAvulsaService habitoExecucaoAvulsaService,
             HabitoHistoricoService habitoHistoricoService,
-            HabitoMetricaService habitoMetricaService
+            HabitoMetricaService habitoMetricaService,
+            HabitoPanoramaService habitoPanoramaService
     ) {
         this.habitoService = habitoService;
         this.habitoDoDiaService = habitoDoDiaService;
         this.habitoExecucaoAvulsaService = habitoExecucaoAvulsaService;
         this.habitoHistoricoService = habitoHistoricoService;
         this.habitoMetricaService = habitoMetricaService;
+        this.habitoPanoramaService = habitoPanoramaService;
     }
 
     @PostMapping
@@ -108,6 +113,11 @@ public class HabitoController {
             @RequestParam(required = false) LocalDate data
     ) {
         return habitoDoDiaService.listarDoDia(usuarioId, data);
+    }
+
+    @GetMapping("/panorama")
+    public List<HabitoPanoramaResponse> panorama(@AuthenticationPrincipal UUID usuarioId) {
+        return habitoPanoramaService.listar(usuarioId);
     }
 
     @PostMapping("/{id}/iniciar")

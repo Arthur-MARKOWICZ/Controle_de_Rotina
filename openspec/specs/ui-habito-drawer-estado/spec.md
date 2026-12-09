@@ -2,47 +2,47 @@
 
 ## Purpose
 
-Define como o drawer de edição de hábito exibe o status e a sequência do hábito, permite pausar e reativar sem fechar, e isola a exclusão numa zona de risco.
+Define como a página de edição de hábito exibe o status e a sequência do hábito, permite pausar e reativar sem fechar, e isola a exclusão numa zona de risco.
 
 ## Requirements
 
 ### Requirement: Badge de status no cabeçalho
-Em modo editar, o drawer MUST exibir no cabeçalho um badge com o status do hábito ("Ativo" ou "Pausado"). Hábito excluído MUST exibir "Excluído" e modo criar MUST NOT exibir badge.
+A página do hábito (`/habitos/:id`) MUST exibir no cabeçalho um badge com o status do hábito ("Ativo" ou "Pausado"). Hábito excluído MUST exibir "Excluído" e o drawer de criação MUST NOT exibir badge.
 
 #### Scenario: Hábito ativo
 - **GIVEN** um hábito com status ATIVO
-- **WHEN** o usuário abre o drawer de edição
+- **WHEN** o usuário abre a página do hábito
 - **THEN** o cabeçalho mostra o badge "Ativo"
 
 #### Scenario: Modo criar
 - **WHEN** o usuário abre o drawer de novo hábito
-- **THEN** não há badge, bloco Estado nem Zona de risco
+- **THEN** não há badge, sequência nem Zona de risco
 
 ### Requirement: Bloco Estado com sequência
-Ao fim do formulário, antes do histórico, o drawer MUST exibir o bloco "Estado" com a sequência atual e a melhor sequência do hábito.
+A página do hábito MUST exibir, no cabeçalho, a sequência atual e a melhor sequência do hábito.
 
 #### Scenario: Sequência exibida
 - **GIVEN** um hábito com sequência atual 5 e melhor 12
-- **WHEN** o drawer abre
-- **THEN** o bloco Estado mostra 5 e 12 e a linha antiga "Sequência atual" no meio do formulário não existe mais
+- **WHEN** a página abre
+- **THEN** o cabeçalho mostra "Sequência 5 · Melhor 12"
 
 ### Requirement: Pausar e reativar pelo drawer
-O bloco Estado MUST oferecer Pausar quando o status é ATIVO e Reativar quando é PAUSADO. A ação MUST ocorrer sem confirmação, atualizar badge e lista sem fechar o drawer, mostrar um toast de sucesso e não alterar nem descartar valores digitados no formulário.
+O cabeçalho da página MUST oferecer Pausar quando o status é ATIVO e Reativar quando é PAUSADO. A ação MUST ocorrer sem confirmação, atualizar o badge sem recarregar a página, mostrar um toast de sucesso e não alterar nem descartar valores digitados na seção em edição.
 
 #### Scenario: Pausar hábito ativo
-- **GIVEN** um hábito ATIVO aberto no drawer
+- **GIVEN** um hábito ATIVO aberto na página
 - **WHEN** o usuário aciona Pausar
-- **THEN** o badge passa a "Pausado", o botão vira Reativar, a lista reflete o novo status e um toast confirma
+- **THEN** o badge passa a "Pausado", o botão vira Reativar e um toast confirma
 
 #### Scenario: Pausar com alterações não salvas
-- **GIVEN** o usuário alterou o título e não salvou
+- **GIVEN** o usuário alterou um campo de uma seção em edição e não salvou
 - **WHEN** aciona Pausar
-- **THEN** o título digitado continua no campo e o aviso "Alterações não salvas" permanece
+- **THEN** o valor digitado continua no campo
 
 #### Scenario: Pausar hábito já pausado (409)
-- **GIVEN** o hábito já foi pausado em outro lugar e o drawer ainda mostra Pausar
+- **GIVEN** o hábito já foi pausado em outro lugar e a página ainda mostra Pausar
 - **WHEN** o usuário aciona Pausar e o servidor responde 409
-- **THEN** a mensagem do servidor aparece no alerta do drawer e o status exibido não muda
+- **THEN** a mensagem do servidor aparece no alerta da página e o status exibido não muda
 
 #### Scenario: Falha de rede ao pausar
 - **WHEN** a chamada falha por rede ou timeout
@@ -60,16 +60,16 @@ Quando a sessão ativa do usuário pertence ao hábito aberto, o botão Pausar M
 - **THEN** Pausar está habilitado
 
 ### Requirement: Excluir na zona de risco
-Excluir MUST aparecer apenas numa "Zona de risco" ao fim do formulário, separada do bloco Estado, em estilo de perigo, e MUST continuar exigindo a confirmação atual. Hábito excluído MUST NOT mostrar Pausar, Reativar nem Excluir.
+Excluir MUST aparecer apenas numa "Zona de risco" ao fim da página, em estilo de perigo, e MUST exigir confirmação. Hábito excluído MUST NOT mostrar Pausar, Reativar nem Excluir.
 
 #### Scenario: Excluir com confirmação
 - **WHEN** o usuário aciona Excluir na zona de risco e confirma
-- **THEN** o hábito é excluído e o drawer fecha
+- **THEN** o hábito é excluído e o usuário volta para `/habitos`
 
 #### Scenario: Excluir cancelado
 - **WHEN** o usuário aciona Excluir e cancela o diálogo
-- **THEN** nenhuma exclusão é feita
+- **THEN** nenhuma exclusão é feita e a página permanece
 
 #### Scenario: Hábito excluído
-- **GIVEN** um hábito excluído aberto no drawer
-- **THEN** não há Pausar, Reativar nem Excluir; Restaurar permanece no rodapé
+- **GIVEN** um hábito excluído aberto na página
+- **THEN** não há Pausar, Reativar nem Excluir; Restaurar fica no cabeçalho

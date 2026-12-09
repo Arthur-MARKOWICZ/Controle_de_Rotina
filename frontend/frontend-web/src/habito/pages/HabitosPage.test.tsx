@@ -156,6 +156,12 @@ describe('HabitosPage', () => {
     })
   })
 
+  it('tem o link "Histórico" para /habitos/historico', async () => {
+    renderLista()
+
+    expect(await screen.findByRole('link', { name: 'Histórico' })).toHaveAttribute('href', '/habitos/historico')
+  })
+
   it('T5: streak aparece na lista quando a API envia streakAtual', async () => {
     renderLista()
 

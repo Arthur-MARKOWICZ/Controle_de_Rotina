@@ -15,6 +15,8 @@ import { CapacidadePage } from './capacidade/pages/CapacidadePage'
 import { DecidirDrawer } from './decidir/DecidirDrawer'
 import { DecidirPage } from './decidir/pages/DecidirPage'
 import { HabitoDrawer } from './habito/HabitoDrawer'
+import { HabitoPaginaPage } from './habito/pages/HabitoPaginaPage'
+import { HabitosHistoricoPage } from './habito/pages/HabitosHistoricoPage'
 import { HabitosPage } from './habito/pages/HabitosPage'
 import { HistoricoPage } from './historico/pages/HistoricoPage'
 import { GithubRetornoPage } from './integracao/GithubRetornoPage'
@@ -90,8 +92,9 @@ export default function App() {
               </Route>
               <Route path="/habitos" element={<HabitosPage />}>
                 <Route path="nova" element={<HabitoDrawer />} />
-                <Route path=":id" element={<HabitoDrawer />} />
               </Route>
+              <Route path="/habitos/historico" element={<HabitosHistoricoPage />} />
+              <Route path="/habitos/:id" element={<HabitoPaginaPage />} />
               <Route path="/calendario" element={<CalendarioPage />} />
               <Route path="/capacidade" element={<CapacidadePage />} />
               <Route path="/historico" element={<HistoricoPage />} />
