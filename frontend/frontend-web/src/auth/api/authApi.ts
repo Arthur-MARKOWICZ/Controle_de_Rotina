@@ -1,13 +1,12 @@
+import type { components } from '../../api/schema'
+
 export type CadastroRequest = {
   nome: string
   email: string
   senha: string
 }
 
-export type LoginRequest = {
-  email: string
-  senha: string
-}
+export type LoginRequest = components['schemas']['LoginRequest']
 
 export type AccessTokenResponse = {
   accessToken: string

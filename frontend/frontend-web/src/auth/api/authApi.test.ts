@@ -23,6 +23,25 @@ describe('authApi', () => {
     expect(fetchMock).toHaveBeenCalledWith('/auth/login', expect.objectContaining({ method: 'POST' }))
   })
 
+  it.each([true, false])('login envia lembrar=%s no corpo', async (lembrar) => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ accessToken: 'jwt-ok' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await login({ email: 'ana@email.com', senha: 'Senha@123', lembrar })
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit
+    expect(JSON.parse(init.body as string)).toEqual({
+      email: 'ana@email.com',
+      senha: 'Senha@123',
+      lembrar,
+    })
+  })
+
   it('cadastro 2xx devolve o usuário', async () => {
     const usuario = {
       id: 'u-1',

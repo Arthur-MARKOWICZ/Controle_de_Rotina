@@ -2150,6 +2150,9 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "lembrar" : {
+            "type" : "boolean"
+          },
           "senha" : {
             "minLength" : 1,
             "type" : "string"

@@ -11,7 +11,9 @@ public record LoginRequest(
         String email,
 
         @NotBlank
-        String senha
+        String senha,
+
+        Boolean lembrar
 ) {
     public LoginRequest {
         if (email != null) {

@@ -40,15 +40,16 @@ public class RefreshTokenService {
     }
 
     @Transactional
-    public String emitir(UUID usuarioId) {
+    public String emitir(UUID usuarioId, boolean lembrar) {
         Instant agora = clock.instant();
         String token = gerarTokenOpaco();
         RefreshToken refreshToken = new RefreshToken(
                 UUID.randomUUID(),
                 usuarioId,
                 hash(token),
-                agora.plus(securityProperties.jwt().refreshTokenTtl()),
-                agora
+                agora.plus(securityProperties.jwt().ttlRefresh(lembrar)),
+                agora,
+                lembrar
         );
         refreshTokenRepository.save(refreshToken);
         return token;
@@ -101,9 +102,9 @@ public class RefreshTokenService {
         }
 
         atual.revogar(agora);
-        String novoToken = emitir(atual.getUsuarioId());
+        String novoToken = emitir(atual.getUsuarioId(), atual.isLembrar());
         limparTokensAntigos();
-        return new Rotacao(atual.getUsuarioId(), novoToken);
+        return new Rotacao(atual.getUsuarioId(), novoToken, atual.isLembrar());
     }
 
     @Transactional
@@ -118,7 +119,7 @@ public class RefreshTokenService {
         }
     }
 
-    public record Rotacao(UUID usuarioId, String novoToken) {
+    public record Rotacao(UUID usuarioId, String novoToken, boolean lembrar) {
     }
 
     private static String gerarTokenOpaco() {
