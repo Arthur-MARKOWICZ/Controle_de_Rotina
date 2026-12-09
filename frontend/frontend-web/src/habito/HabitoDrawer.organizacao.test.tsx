@@ -62,7 +62,6 @@ function renderDrawer(path = '/habitos/nova') {
             element={<Outlet context={{ aoCriar: vi.fn(), aoAtualizar: vi.fn() }} />}
           >
             <Route path="nova" element={<HabitoDrawer />} />
-            <Route path=":id" element={<HabitoDrawer />} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -117,23 +116,6 @@ describe('HabitoDrawer: Organização e foco inicial', () => {
 
     await waitFor(() => expect(habitoApi.criarHabito).toHaveBeenCalledTimes(1))
     expect(vi.mocked(habitoApi.criarHabito).mock.calls[0][0]).toMatchObject({ descricao: 'Nota' })
-  })
-
-  it('editar: não força foco no Título e mantém Organização recolhida sem valores', async () => {
-    vi.mocked(habitoApi.buscarHabito).mockResolvedValue(habito)
-    renderDrawer('/habitos/h-1')
-
-    await screen.findByDisplayValue('Correr')
-    expect(screen.getByLabelText('Título')).not.toHaveFocus()
-    expect(organizacao()).not.toHaveAttribute('open')
-  })
-
-  it('editar com descrição abre a seção com o valor', async () => {
-    vi.mocked(habitoApi.buscarHabito).mockResolvedValue({ ...habito, descricao: 'Treino leve' })
-    renderDrawer('/habitos/h-1')
-
-    expect(await screen.findByDisplayValue('Treino leve')).toBeInTheDocument()
-    expect(organizacao()).toHaveAttribute('open')
   })
 
   it('descrição inválida com a seção recolhida: abre, mostra a mensagem, foca e não envia', async () => {

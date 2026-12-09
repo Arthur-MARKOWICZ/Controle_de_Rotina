@@ -1,42 +1,42 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError } from '../auth/api/authApi'
-import { ToastProvider } from '../feedback/ToastProvider'
-import * as habitoApi from './api/habitoApi'
-import type { HabitoResponse } from './api/habitoApi'
-import { HabitoDrawer } from './HabitoDrawer'
+import { ApiError } from '../../auth/api/authApi'
+import { ToastProvider } from '../../feedback/ToastProvider'
+import * as habitoApi from '../api/habitoApi'
+import type { HabitoResponse } from '../api/habitoApi'
+import { HabitoPaginaPage } from './HabitoPaginaPage'
 
 const sessaoMock = vi.hoisted(() => ({ atual: null as { habitoId: string } | null }))
 
-vi.mock('../execucao/SessaoAtivaContext', () => ({
+vi.mock('../../execucao/SessaoAtivaContext', () => ({
   useSessaoAtiva: () => ({ sessao: sessaoMock.atual }),
 }))
 
-vi.mock('../objetivo/api/objetivoApi', () => ({
+vi.mock('../../objetivo/api/objetivoApi', () => ({
   listarObjetivos: vi.fn().mockResolvedValue({
     content: [],
     page: { size: 100, number: 0, totalElements: 0, totalPages: 0 },
   }),
 }))
 
-vi.mock('../tag/api/tagApi', () => ({
+vi.mock('../../tag/api/tagApi', () => ({
   listarTags: vi.fn().mockResolvedValue([]),
   criarTag: vi.fn(),
   TAG_COR_PADRAO: '#6B7280',
 }))
 
-vi.mock('./api/habitoApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./api/habitoApi')>()
+vi.mock('../api/habitoApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/habitoApi')>()
   return {
     ...actual,
     buscarHabito: vi.fn(),
     pausarHabito: vi.fn(),
     reativarHabito: vi.fn(),
     excluirHabito: vi.fn(),
-    buscarHistoricoHabito: vi.fn().mockResolvedValue([]),
+    buscarHistoricoHabito: vi.fn(),
   }
 })
 
@@ -56,84 +56,51 @@ const habito: HabitoResponse = {
   deletada: false,
 }
 
-const aoAtualizar = vi.fn()
-
-function ListaFake() {
-  return <Outlet context={{ aoCriar: vi.fn(), aoAtualizar }} />
-}
-
-function renderDrawer(path = '/habitos/h-1') {
-  return render(
-    <ToastProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/habitos" element={<ListaFake />}>
-            <Route path="nova" element={<HabitoDrawer />} />
-            <Route path=":id" element={<HabitoDrawer />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </ToastProvider>,
-  )
+function Url() {
+  const l = useLocation()
+  return <p data-testid="url">{l.pathname + l.search}</p>
 }
 
 async function abrir(h: HabitoResponse = habito) {
   vi.mocked(habitoApi.buscarHabito).mockResolvedValue(h)
-  renderDrawer()
-  await screen.findByLabelText('Título')
+  render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/habitos/h-1']}>
+        <Routes>
+          <Route path="/habitos" element={<Url />} />
+          <Route path="/habitos/:id" element={<HabitoPaginaPage />} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>,
+  )
+  await screen.findByRole('heading', { level: 1, name: h.titulo })
 }
 
-describe('HabitoDrawer: estado, pausar/reativar e zona de risco', () => {
+const badge = () => screen.getByTestId('habito-status-badge')
+
+describe('HabitoPaginaPage: estado, pausar/reativar, histórico e zona de risco', () => {
   beforeEach(() => {
     sessaoMock.atual = null
-    aoAtualizar.mockReset()
     vi.mocked(habitoApi.buscarHabito).mockReset()
     vi.mocked(habitoApi.pausarHabito).mockReset()
     vi.mocked(habitoApi.reativarHabito).mockReset()
     vi.mocked(habitoApi.excluirHabito).mockReset()
-  })
-
-  it('hábito ativo mostra badge Ativo, sequência 5/12 e sem a linha antiga', async () => {
-    await abrir()
-
-    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Ativo')
-    const bloco = screen.getByRole('region', { name: 'Estado' })
-    expect(bloco).toHaveTextContent('Sequência 5 · Melhor 12')
-    expect(screen.queryByText(/Sequência atual:/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Pausar' })).toBeEnabled()
+    vi.mocked(habitoApi.buscarHistoricoHabito).mockReset().mockResolvedValue([])
   })
 
   it('sequência 0 é exibida como 0', async () => {
     await abrir({ ...habito, streakAtual: 0, melhorStreak: 0 })
-    expect(screen.getByRole('region', { name: 'Estado' })).toHaveTextContent('Sequência 0 · Melhor 0')
+    expect(screen.getByText(/Sequência/)).toHaveTextContent('Sequência 0 · Melhor 0')
   })
 
-  it('hábito pausado mostra badge Pausado e Reativar', async () => {
+  it('hábito pausado mostra badge Pausado e Reativar, sem Pausar', async () => {
     await abrir({ ...habito, status: 'PAUSADO' })
-    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Pausado')
+    expect(badge()).toHaveTextContent('Pausado')
     expect(screen.getByRole('button', { name: 'Reativar' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Pausar' })).not.toBeInTheDocument()
   })
 
-  it('hábito excluído mostra badge Excluído, sem Pausar, Reativar, Excluir nem zona de risco', async () => {
-    await abrir({ ...habito, deletada: true, deletedAt: '2026-02-01T10:00:00Z' })
-    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Excluído')
-    expect(screen.queryByRole('button', { name: 'Pausar' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Reativar' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Excluir hábito' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Zona de risco' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Restaurar' })).toBeInTheDocument()
-  })
-
-  it('modo criar não tem badge, Estado nem Zona de risco', async () => {
-    renderDrawer('/habitos/nova')
-    await screen.findByLabelText('Título')
-    expect(screen.queryByTestId('habito-status-badge')).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Estado' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Zona de risco' })).not.toBeInTheDocument()
-  })
-
-  it('pausar muda para PAUSADO, vira Reativar, avisa a lista e mostra toast', async () => {
+  it('pausar muda o badge para Pausado, vira Reativar e mostra toast', async () => {
     const user = userEvent.setup()
     await abrir()
     vi.mocked(habitoApi.pausarHabito).mockResolvedValue({ ...habito, status: 'PAUSADO' })
@@ -141,24 +108,23 @@ describe('HabitoDrawer: estado, pausar/reativar e zona de risco', () => {
     await user.click(screen.getByRole('button', { name: 'Pausar' }))
 
     expect(await screen.findByRole('button', { name: 'Reativar' })).toBeInTheDocument()
-    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Pausado')
-    expect(aoAtualizar).toHaveBeenCalledWith(expect.objectContaining({ status: 'PAUSADO' }))
+    expect(badge()).toHaveTextContent('Pausado')
     expect(screen.getByText('Hábito pausado')).toBeInTheDocument()
   })
 
-  it('reativar volta para ATIVO', async () => {
+  it('reativar volta para Ativo', async () => {
     const user = userEvent.setup()
     await abrir({ ...habito, status: 'PAUSADO' })
-    vi.mocked(habitoApi.reativarHabito).mockResolvedValue({ ...habito, status: 'ATIVO' })
+    vi.mocked(habitoApi.reativarHabito).mockResolvedValue(habito)
 
     await user.click(screen.getByRole('button', { name: 'Reativar' }))
 
     expect(await screen.findByRole('button', { name: 'Pausar' })).toBeInTheDocument()
-    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Ativo')
+    expect(badge()).toHaveTextContent('Ativo')
     expect(screen.getByText('Hábito reativado')).toBeInTheDocument()
   })
 
-  it('409 mostra a mensagem do servidor e mantém o status', async () => {
+  it('409 ao pausar mostra a mensagem do servidor e mantém o badge', async () => {
     const user = userEvent.setup()
     await abrir()
     vi.mocked(habitoApi.pausarHabito).mockRejectedValue(new ApiError(409, 'Hábito já está pausado'))
@@ -166,11 +132,10 @@ describe('HabitoDrawer: estado, pausar/reativar e zona de risco', () => {
     await user.click(screen.getByRole('button', { name: 'Pausar' }))
 
     expect(await screen.findByText('Hábito já está pausado')).toBeInTheDocument()
-    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Ativo')
-    expect(aoAtualizar).not.toHaveBeenCalled()
+    expect(badge()).toHaveTextContent('Ativo')
   })
 
-  it('falha de rede mostra "Não foi possível pausar o hábito." e mantém o status', async () => {
+  it('falha de rede ao pausar mostra a mensagem padrão e mantém o badge', async () => {
     const user = userEvent.setup()
     await abrir()
     vi.mocked(habitoApi.pausarHabito).mockRejectedValue(new TypeError('Failed to fetch'))
@@ -178,20 +143,21 @@ describe('HabitoDrawer: estado, pausar/reativar e zona de risco', () => {
     await user.click(screen.getByRole('button', { name: 'Pausar' }))
 
     expect(await screen.findByText('Não foi possível pausar o hábito.')).toBeInTheDocument()
-    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Ativo')
+    expect(badge()).toHaveTextContent('Ativo')
   })
 
-  it('pausar preserva o título digitado e o aviso de alterações não salvas', async () => {
+  it('pausar com seção em edição preserva o que foi digitado', async () => {
     const user = userEvent.setup()
     await abrir()
     vi.mocked(habitoApi.pausarHabito).mockResolvedValue({ ...habito, status: 'PAUSADO' })
+    await user.click(screen.getByRole('button', { name: 'Editar como medir' }))
     await user.type(screen.getByLabelText('Título'), ' longa')
 
     await user.click(screen.getByRole('button', { name: 'Pausar' }))
 
     await screen.findByRole('button', { name: 'Reativar' })
+    expect(badge()).toHaveTextContent('Pausado')
     expect(screen.getByLabelText('Título')).toHaveValue('Correr longa')
-    expect(screen.getByText(/Alterações não salvas/)).toBeInTheDocument()
   })
 
   it('duplo clique em Pausar chama a API uma vez', async () => {
@@ -199,15 +165,14 @@ describe('HabitoDrawer: estado, pausar/reativar e zona de risco', () => {
     await abrir()
     vi.mocked(habitoApi.pausarHabito).mockReturnValue(new Promise(() => {}))
 
-    const botao = screen.getByRole('button', { name: 'Pausar' })
-    await user.click(botao)
-    await user.click(botao)
+    await user.click(screen.getByRole('button', { name: 'Pausar' }))
+    await user.click(screen.getByRole('button', { name: 'Pausando…' }))
 
     expect(habitoApi.pausarHabito).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Pausando…' })).toHaveAttribute('aria-busy', 'true')
   })
 
-  it('sessão do mesmo hábito desabilita Pausar com dica ligada por aria-describedby', async () => {
+  it('sessão do mesmo hábito desabilita Pausar com a dica ligada por aria-describedby', async () => {
     const user = userEvent.setup()
     sessaoMock.atual = { habitoId: 'h-1' }
     await abrir()
@@ -239,22 +204,31 @@ describe('HabitoDrawer: estado, pausar/reativar e zona de risco', () => {
     expect(zona).toContainElement(screen.getByRole('button', { name: 'Excluir hábito' }))
   })
 
-  it('confirmar a exclusão exclui e avisa a lista; cancelar não exclui', async () => {
+  it('cancelar a exclusão não exclui e a página permanece', async () => {
     const user = userEvent.setup()
     await abrir()
 
     await user.click(screen.getByRole('button', { name: 'Excluir hábito' }))
     await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
-    expect(habitoApi.excluirHabito).not.toHaveBeenCalled()
 
-    vi.mocked(habitoApi.excluirHabito).mockResolvedValue(undefined)
-    await user.click(screen.getByRole('button', { name: 'Excluir hábito' }))
-    await user.click(await screen.findByRole('button', { name: 'Excluir' }))
-    await waitFor(() => expect(habitoApi.excluirHabito).toHaveBeenCalledWith('h-1'))
-    expect(aoAtualizar).toHaveBeenCalledWith(expect.objectContaining({ deletada: true }))
+    expect(habitoApi.excluirHabito).not.toHaveBeenCalled()
+    expect(badge()).toHaveTextContent('Ativo')
+    expect(screen.queryByTestId('url')).not.toBeInTheDocument()
   })
 
-  it('erro ao excluir mostra o alerta', async () => {
+  it('confirmar a exclusão exclui e volta para /habitos', async () => {
+    const user = userEvent.setup()
+    await abrir()
+    vi.mocked(habitoApi.excluirHabito).mockResolvedValue(undefined)
+
+    await user.click(screen.getByRole('button', { name: 'Excluir hábito' }))
+    await user.click(await screen.findByRole('button', { name: 'Excluir' }))
+
+    await waitFor(() => expect(habitoApi.excluirHabito).toHaveBeenCalledWith('h-1'))
+    expect(await screen.findByTestId('url')).toHaveTextContent('/habitos')
+  })
+
+  it('erro ao excluir mostra o alerta e permanece na página', async () => {
     const user = userEvent.setup()
     await abrir()
     vi.mocked(habitoApi.excluirHabito).mockRejectedValue(new ApiError(500, 'Falha ao excluir'))
@@ -263,6 +237,32 @@ describe('HabitoDrawer: estado, pausar/reativar e zona de risco', () => {
     await user.click(await screen.findByRole('button', { name: 'Excluir' }))
 
     expect(await screen.findByText('Falha ao excluir')).toBeInTheDocument()
-    expect(aoAtualizar).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('url')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Excluir hábito' })).toBeEnabled()
+  })
+
+  it('mostra o histórico do hábito e consulta com o id', async () => {
+    vi.mocked(habitoApi.buscarHistoricoHabito).mockResolvedValue([
+      { data: '2026-11-10', minutosDedicados: 30, metaMinutos: 30, suficiente: true, origem: 'INFORMADO' },
+    ])
+    await abrir()
+
+    expect(await screen.findByText('Meta atingida')).toBeInTheDocument()
+    expect(habitoApi.buscarHistoricoHabito).toHaveBeenCalledWith('h-1')
+  })
+
+  it('erro no histórico mostra "Tentar de novo" sem derrubar as demais seções', async () => {
+    const user = userEvent.setup()
+    vi.mocked(habitoApi.buscarHistoricoHabito).mockRejectedValueOnce(new ApiError(500, 'Erro interno'))
+    await abrir()
+
+    expect(await screen.findByText(/não foi possível carregar o histórico/i)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Agenda' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Editar agenda' }))
+    fireEvent.change(screen.getByLabelText(/horário preferencial/i), { target: { value: '06:00' } })
+    expect(screen.getByRole('button', { name: 'Salvar agenda' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(habitoApi.buscarHistoricoHabito).toHaveBeenCalledTimes(2))
   })
 })

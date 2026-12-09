@@ -33,7 +33,11 @@ type Props = {
   erros?: HabitoFormErros
   /** Chamado com o campo editado; o pai remove só esse erro. */
   onErroLimpo?: (campo: keyof HabitoFormErros) => void
+  /** Mostra só os campos de uma seção (página do hábito); sem isso, o formulário inteiro. */
+  secao?: SecaoHabito
 }
+
+export type SecaoHabito = 'medir' | 'agenda' | 'lembretes' | 'descricao'
 
 const DURACOES_ATALHO = [15, 30, 45, 60, 90]
 
@@ -54,7 +58,9 @@ export function HabitoCampos({
   tipoFixo = false,
   erros = {},
   onErroLimpo,
+  secao,
 }: Props) {
+  const ver = (s: SecaoHabito) => !secao || secao === s
   const [avisoLimpou, setAvisoLimpou] = useState(false)
   // Valor inicial fora dos atalhos (ex.: 75 ao editar) abre "Outro" já preenchido.
   const [outroAberto, setOutroAberto] = useState(
@@ -130,6 +136,8 @@ export function HabitoCampos({
 
   return (
     <>
+      {ver('medir') ? (
+        <>
       <div className="field">
         <label htmlFor="habito-titulo">Título</label>
         <input
@@ -277,7 +285,11 @@ export function HabitoCampos({
       </div>
         </>
       )}
+        </>
+      ) : null}
 
+      {ver('agenda') ? (
+        <>
       <fieldset
         className="field habito-dias"
         disabled={desabilitado}
@@ -368,7 +380,10 @@ export function HabitoCampos({
           </p>
         ) : null}
       </div>
+        </>
+      ) : null}
 
+      {ver('lembretes') ? (
       <fieldset
         className={semHorario ? 'habito-lembretes habito-lembretes--off' : 'habito-lembretes'}
         disabled={desabilitado || semHorario}
@@ -410,13 +425,15 @@ export function HabitoCampos({
           })
         )}
       </fieldset>
+      ) : null}
 
+      {ver('descricao') ? (
       <details
         className="habito-organizacao"
-        open={organizacaoAberta}
+        open={secao ? true : organizacaoAberta}
         onToggle={(e) => setOrganizacaoAberta(e.currentTarget.open)}
       >
-        <summary>Organização (opcional)</summary>
+        {secao ? null : <summary>Organização (opcional)</summary>}
         <TagPicker
           selectedIds={tagIds}
           selectedTags={tagsSelecionadas}
@@ -444,6 +461,7 @@ export function HabitoCampos({
           {mensagemErro('descricao', 'habito-descricao-erro')}
         </div>
       </details>
+      ) : null}
     </>
   )
 }

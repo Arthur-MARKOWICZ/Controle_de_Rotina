@@ -79,8 +79,8 @@ function renderDrawer(path: string) {
         <Routes>
           <Route path="/habitos" element={<ListaFake />}>
             <Route path="nova" element={<HabitoDrawer />} />
-            <Route path=":id" element={<HabitoDrawer />} />
           </Route>
+          <Route path="/habitos/:id" element={<Url />} />
         </Routes>
       </MemoryRouter>
     </ToastProvider>,
@@ -140,7 +140,7 @@ describe('HabitoDrawer: pós-criação', () => {
     await waitFor(() => expect(url()).toBe('/habitos?tags=saude'))
   })
 
-  it('"Abrir" leva a /habitos/<id>?tags= em modo edição', async () => {
+  it('"Abrir" leva a /habitos/<id>?tags= (página do hábito)', async () => {
     vi.mocked(habitoApi.criarHabito).mockResolvedValue(habito)
     const user = userEvent.setup()
     renderDrawer('/habitos/nova?tags=saude')
@@ -149,7 +149,6 @@ describe('HabitoDrawer: pós-criação', () => {
     await user.click(await screen.findByRole('button', { name: 'Abrir' }))
 
     await waitFor(() => expect(url()).toBe('/habitos/h-9?tags=saude'))
-    expect(await screen.findByText('Editar hábito')).toBeInTheDocument()
   })
 
   it('duplo clique envia um único POST', async () => {

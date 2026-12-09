@@ -67,7 +67,6 @@ function renderDrawer(path: string) {
         <Routes>
           <Route path="/habitos" element={<Outlet context={{ aoCriar, aoAtualizar }} />}>
             <Route path="nova" element={<HabitoDrawer />} />
-            <Route path=":id" element={<HabitoDrawer />} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -169,49 +168,5 @@ describe('HabitoDrawer — hábito por quantidade', () => {
 
     expect(await screen.findByText(/informe a unidade/i)).toBeInTheDocument()
     expect(habitoApi.criarHabito).not.toHaveBeenCalled()
-  })
-
-  it('editar mostra o tipo fixo, unidade e meta editáveis, e salva sem duração', async () => {
-    vi.mocked(habitoApi.buscarHabito).mockResolvedValue(metrica)
-    vi.mocked(habitoApi.atualizarHabito).mockResolvedValue({ ...metrica, metaDiaria: 30 })
-    const user = userEvent.setup()
-    renderDrawer('/habitos/h-m')
-
-    expect(await screen.findByText(/por quantidade \(não pode ser alterado\)/i)).toBeInTheDocument()
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Unidade')).toHaveValue('páginas')
-    const meta = screen.getByLabelText('Meta diária')
-    await user.clear(meta)
-    await user.type(meta, '30')
-    await user.click(screen.getByRole('button', { name: /^salvar$/i }))
-
-    await waitFor(() => expect(habitoApi.atualizarHabito).toHaveBeenCalled())
-    const [, body] = vi.mocked(habitoApi.atualizarHabito).mock.calls[0]
-    expect(body).toMatchObject({ unidade: 'páginas', metaDiaria: 30 })
-    expect(body).not.toHaveProperty('duracaoMinutos')
-    expect(body).not.toHaveProperty('tipo')
-  })
-
-  it('o detalhe de métrica usa o histórico de métrica; o de tempo não', async () => {
-    vi.mocked(habitoApi.buscarHabito).mockResolvedValue(metrica)
-    renderDrawer('/habitos/h-m')
-
-    expect(await screen.findByText('Nenhum registro ainda.')).toBeInTheDocument()
-    expect(habitoApi.buscarHistoricoMetrica).toHaveBeenCalledWith('h-m')
-  })
-
-  it('o detalhe de hábito TEMPO não consulta o histórico de métrica', async () => {
-    vi.mocked(habitoApi.buscarHistoricoMetrica).mockClear()
-    vi.mocked(habitoApi.buscarHabito).mockResolvedValue({
-      ...metrica,
-      tipo: 'TEMPO',
-      duracaoMinutos: 30,
-      unidade: null,
-      metaDiaria: null,
-    })
-    renderDrawer('/habitos/h-m')
-
-    await screen.findByText(/por tempo \(não pode ser alterado\)/i)
-    expect(habitoApi.buscarHistoricoMetrica).not.toHaveBeenCalled()
   })
 })

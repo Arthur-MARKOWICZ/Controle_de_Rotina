@@ -16,7 +16,7 @@ Ao criar um hábito com sucesso, o drawer MUST mostrar o toast "Hábito criado" 
 - **AND** o hábito criado aparece na lista
 
 ### Requirement: Preservar a URL da lista
-Depois de criar, a lista MUST voltar com o mesmo `search` (filtro de tag, visão, página) de antes de abrir o drawer. A ação "Abrir" do toast MUST abrir `/habitos/<id>` mantendo esse `search`.
+Depois de criar, a lista MUST voltar com o mesmo `search` (filtro de tag, visão, página) de antes de abrir o drawer. A ação "Abrir" do toast MUST abrir a página do hábito em `/habitos/<id>` mantendo esse `search`.
 
 #### Scenario: Filtro de tag mantido
 - **GIVEN** a lista em `/habitos?tags=saude`
@@ -25,7 +25,7 @@ Depois de criar, a lista MUST voltar com o mesmo `search` (filtro de tag, visão
 
 #### Scenario: Abrir mantém o filtro
 - **WHEN** o usuário clica em "Abrir" no toast
-- **THEN** a URL é `/habitos/<id>?tags=saude` e o drawer abre em modo edição
+- **THEN** a URL é `/habitos/<id>?tags=saude` e a página do hábito abre
 
 ### Requirement: Falha ao criar mantém o formulário
 Se o `POST` falhar (409, 500 ou rede), o drawer MUST permanecer aberto em modo criar, com os valores digitados e a mensagem de erro, e MUST NOT mostrar o toast de sucesso. Enquanto o envio está em andamento, "Criar hábito" MUST ficar desabilitado, de modo que um duplo clique envie um único `POST`.

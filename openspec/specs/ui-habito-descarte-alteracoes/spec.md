@@ -2,56 +2,41 @@
 
 ## Purpose
 
-Definir quando o formulário web de hábito conta como alterado, como o drawer sinaliza isso e como pede confirmação antes de descartar.
+Definir quando o formulário web de hábito conta como alterado e como a página de edição e o drawer de criação sinalizam isso e pedem confirmação antes de descartar.
 
 ## Requirements
 
 ### Requirement: Alteração independe da ordem
-O formulário MUST considerar-se alterado somente quando o conjunto de valores difere do último estado carregado ou salvo. Dias da semana, tags, objetivos e antecedências de lembrete MUST ser comparados como conjuntos, sem depender da ordem de seleção.
+Uma seção em edição na página do hábito, e o formulário do drawer de criação, MUST considerar-se alterados somente quando o conjunto de valores difere do último estado carregado ou salvo (no drawer de criação, do formulário vazio). Dias da semana, tags, objetivos e antecedências de lembrete MUST ser comparados como conjuntos, sem depender da ordem de seleção.
 
 #### Scenario: Desmarcar e remarcar o mesmo dia
-- **GIVEN** um hábito aberto para edição, sem alterações
+- **GIVEN** a seção Agenda em edição, sem alterações
 - **WHEN** o usuário desmarca Seg e marca Seg de novo
-- **THEN** o formulário não está alterado
+- **THEN** a seção não está alterada
 
 #### Scenario: Tags na ordem inversa
 - **WHEN** a seleção de tags fica com os mesmos ids em outra ordem
-- **THEN** o formulário não está alterado
+- **THEN** a seção não está alterada
 
 #### Scenario: Adicionar e remover a mesma tag
 - **WHEN** o usuário adiciona uma tag e a remove em seguida
-- **THEN** o formulário não está alterado
+- **THEN** a seção não está alterada
 
 #### Scenario: Alteração real
 - **WHEN** o usuário muda o título
-- **THEN** o formulário está alterado
-
-### Requirement: Indicador e Salvar condicionado
-Ao editar um hábito, o rodapé do drawer MUST mostrar "Alterações não salvas" enquanto o formulário estiver alterado e MUST manter **Salvar** desabilitado enquanto não estiver. Ao criar, **Criar hábito** MUST continuar habilitado.
-
-#### Scenario: Sem alteração
-- **GIVEN** um hábito aberto para edição, sem alterações
-- **THEN** o indicador não aparece e Salvar está desabilitado
-
-#### Scenario: Com alteração
-- **WHEN** o usuário muda o título
-- **THEN** o indicador aparece e Salvar está habilitado
-
-#### Scenario: Após salvar
-- **WHEN** o usuário salva com sucesso
-- **THEN** o indicador some e Salvar volta a ficar desabilitado
+- **THEN** a seção está alterada
 
 ### Requirement: Confirmação de descarte no rodapé
-Fechar o drawer (botão Fechar/Cancelar, X, Esc ou clique fora) com o formulário alterado MUST trocar as ações do rodapé por "Descartar?" com **Descartar** e **Continuar editando**, sem diálogo modal. Sem alteração, o drawer MUST fechar direto.
+Fechar o drawer de criação (botão Cancelar, X, Esc ou clique fora) com o formulário alterado MUST trocar as ações do rodapé por "Descartar?" com **Descartar** e **Continuar editando**, sem diálogo modal. Sem alteração, o drawer MUST fechar direto.
 
 #### Scenario: Fechar sem alteração depois de desmarcar e remarcar
-- **GIVEN** Seg desmarcado e marcado de novo
+- **GIVEN** Seg marcado e desmarcado de novo no drawer de criação
 - **WHEN** o usuário fecha o drawer
 - **THEN** o drawer fecha sem pedir confirmação
 
 #### Scenario: Fechar com alteração
-- **GIVEN** o título alterado
-- **WHEN** o usuário clica em Fechar
+- **GIVEN** o título preenchido
+- **WHEN** o usuário clica em Cancelar
 - **THEN** o rodapé mostra Descartar e Continuar editando e o drawer segue aberto
 
 #### Scenario: Continuar editando
@@ -62,22 +47,28 @@ Fechar o drawer (botão Fechar/Cancelar, X, Esc ou clique fora) com o formulári
 #### Scenario: Descartar
 - **GIVEN** a confirmação no rodapé aberta
 - **WHEN** o usuário clica em Descartar
-- **THEN** o drawer fecha sem salvar
+- **THEN** o drawer fecha sem criar o hábito
 
 #### Scenario: Fechar duas vezes seguidas
 - **GIVEN** a confirmação no rodapé aberta
 - **WHEN** o usuário aciona fechar de novo (X ou Esc)
 - **THEN** continua uma única confirmação
 
-### Requirement: Sem confirmação em hábito excluído ou salvando
-Em hábito excluído o drawer MUST fechar direto, sem indicador nem confirmação. Enquanto salva, a confirmação MUST NOT abrir.
-
-#### Scenario: Hábito excluído
-- **GIVEN** um hábito excluído aberto
-- **WHEN** o usuário fecha o drawer
-- **THEN** fecha sem confirmação e sem indicador
+### Requirement: Sem confirmação enquanto salva
+Enquanto o drawer de criação envia o formulário, a confirmação de descarte MUST NOT abrir.
 
 #### Scenario: Fechar enquanto salva
-- **GIVEN** um salvamento em andamento
+- **GIVEN** uma criação em andamento
 - **WHEN** o usuário aciona fechar
 - **THEN** nenhuma confirmação adicional aparece
+
+### Requirement: Indicador no drawer de criação
+No drawer de criação, o rodapé MUST mostrar "Alterações não salvas" enquanto o formulário diferir do vazio, e **Criar hábito** MUST permanecer habilitado.
+
+#### Scenario: Criar sem alteração
+- **GIVEN** o drawer "Novo hábito" recém-aberto
+- **THEN** o indicador não aparece e Criar hábito está habilitado
+
+#### Scenario: Criar com alteração
+- **WHEN** o usuário muda o título
+- **THEN** o indicador aparece e Criar hábito segue habilitado

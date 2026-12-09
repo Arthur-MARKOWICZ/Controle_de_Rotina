@@ -1829,6 +1829,47 @@
         "required" : [ "data", "estado", "metaDia", "superou", "valor", "xp" ],
         "type" : "object"
       },
+      "HabitoPanoramaResponse" : {
+        "properties" : {
+          "aderencia14d" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "aderenciaAnterior14d" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "classificacao" : {
+            "enum" : [ "ATENCAO", "EM_DIA", "PARADO" ],
+            "type" : "string"
+          },
+          "diasSemCumprimento" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "melhorStreak" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "streakAtual" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tipo" : {
+            "enum" : [ "METRICA", "TEMPO" ],
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "aderencia14d", "aderenciaAnterior14d", "classificacao", "diasSemCumprimento", "id", "melhorStreak", "streakAtual", "tipo", "titulo" ],
+        "type" : "object"
+      },
       "HabitoResponse" : {
         "properties" : {
           "createdAt" : {
@@ -4545,6 +4586,27 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "habito-controller" ]
+      }
+    },
+    "/habitos/panorama" : {
+      "get" : {
+        "operationId" : "panorama",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HabitoPanoramaResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "habito-controller" ]
