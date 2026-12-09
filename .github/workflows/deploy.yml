@@ -320,7 +320,7 @@ jobs:
                 sleep 2
               done
             }
-            wait_for_http http://127.0.0.1:8081/actuator/health/readiness backend
+            wait_for_http http://127.0.0.1:8082/actuator/health/readiness backend
             wait_for_http http://127.0.0.1:9080/ frontend
           REMOTE_SCRIPT
           } | "${SSH[@]}" 'bash -se'
