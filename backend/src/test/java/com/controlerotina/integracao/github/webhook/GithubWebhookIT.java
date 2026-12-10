@@ -37,6 +37,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.controlerotina.integracao.github.ChavesGithubTeste;
+import com.controlerotina.tarefa.service.TarefaExecucaoAvulsaService;
 import com.controlerotina.usuario.DadosUsuarioSeeder;
 
 /**
@@ -102,6 +103,9 @@ class GithubWebhookIT {
 
     @Autowired
     Relogio relogio;
+
+    @Autowired
+    TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService;
 
     private DadosUsuarioSeeder seeder;
     private UUID usuario;
@@ -394,6 +398,218 @@ class GithubWebhookIT {
         assertThat(contarTarefas(usuario)).isEqualTo(1);
         assertThat(contarSugestoes(usuario)).isZero();
         assertThat(contarDeliveries(delivery)).isEqualTo(1);
+    }
+
+    @Test
+    void issuesClosedDeveCreditarEstimativaInteiraEXpUmaVezEmDoisEnvios() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 61, 6100L, "PENDENTE");
+        String body = issuesClosed(6100L, 61, "dono/app", 10L);
+
+        assertThat(postar("d-" + UUID.randomUUID(), "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        long xpAposPrimeiro = xpEventos(usuario);
+        assertThat(postar("d-" + UUID.randomUUID(), "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        assertThat(minutosConcluidos(tarefaId)).isEqualTo(60);
+        assertThat(xpAposPrimeiro).isPositive();
+        assertThat(xpEventos(usuario)).isEqualTo(xpAposPrimeiro);
+        assertThat(contarExecucoes(tarefaId)).isEqualTo(1);
+    }
+
+    @Test
+    void issuesClosedComTempoParcialDeveCreditarSoORestante() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 62, 6200L, "EM_PROGRESSO");
+        execucaoConcluida(usuario, tarefaId, 25);
+
+        assertThat(postar("d-" + UUID.randomUUID(), "issues", issuesClosed(6200L, 62, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        assertThat(minutosConcluidos(tarefaId)).isEqualTo(60);
+    }
+
+    @Test
+    void issuesClosedDeveLancarNoDiaBrtMesmoComUtcJaVirado() {
+        relogio.agora = Instant.parse("2026-12-10T01:30:00Z");
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 63, 6300L, "PENDENTE");
+
+        assertThat(postar("d-" + UUID.randomUUID(), "issues", issuesClosed(6300L, 63, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(jdbc.queryForObject("""
+                SELECT p.data::text FROM bloco_plano b JOIN plano p ON p.id = b.plano_id
+                 WHERE b.tarefa_id = ?
+                """, String.class, tarefaId)).isEqualTo("2026-12-09");
+    }
+
+    @Test
+    void issuesClosedEmTarefaPaiDeveFinalizarSemCreditarTempo() {
+        UUID paiId = tarefaVinculada(usuario, projetoId, "dono/app", 64, 6400L, "PENDENTE");
+        UUID filhoId = tarefaSemVinculo(usuario, projetoId, "PENDENTE");
+        jdbc.update("UPDATE tarefa SET parent_id = ? WHERE id = ?", paiId, filhoId);
+        String delivery = "d-" + UUID.randomUUID();
+
+        assertThat(postar(delivery, "issues", issuesClosed(6400L, 64, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+        assertThat(statusTarefa(paiId)).isEqualTo("FINALIZADA");
+        assertThat(contarExecucoes(paiId)).isZero();
+        assertThat(xpEventos(usuario)).isZero();
+    }
+
+    @Test
+    void issuesClosedSemRestanteDeveFinalizarSemNovoTempo() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 65, 6500L, "EM_PROGRESSO");
+        execucaoConcluida(usuario, tarefaId, 60);
+
+        assertThat(postar("d-" + UUID.randomUUID(), "issues", issuesClosed(6500L, 65, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        assertThat(contarExecucoes(tarefaId)).isEqualTo(1);
+        assertThat(minutosConcluidos(tarefaId)).isEqualTo(60);
+    }
+
+    @Test
+    void issuesClosedDeSubtarefaDeveCreditarTempoEFinalizarOPai() {
+        UUID paiId = tarefaSemVinculo(usuario, projetoId, "PENDENTE");
+        UUID filhaId = tarefaVinculada(usuario, projetoId, "dono/app", 66, 6600L, "PENDENTE");
+        jdbc.update("UPDATE tarefa SET parent_id = ? WHERE id = ?", paiId, filhaId);
+
+        assertThat(postar("d-" + UUID.randomUUID(), "issues", issuesClosed(6600L, 66, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(statusTarefa(filhaId)).isEqualTo("FINALIZADA");
+        assertThat(minutosConcluidos(filhaId)).isEqualTo(60);
+        assertThat(statusTarefa(paiId)).isEqualTo("FINALIZADA");
+        assertThat(contarExecucoes(paiId)).isZero();
+    }
+
+    @Test
+    void issuesClosedAposConclusaoManualNaoDeveDuplicarTempoNemXp() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 67, 6700L, "PENDENTE");
+        tarefaExecucaoAvulsaService.concluirDireto(usuario, tarefaId, 60, null, null);
+        long xpAntes = xpEventos(usuario);
+        assertThat(xpAntes).isEqualTo(2); // execução + tarefa finalizada
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        String delivery = "d-" + UUID.randomUUID();
+
+        assertThat(postar(delivery, "issues", issuesClosed(6700L, 67, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        assertThat(contarExecucoes(tarefaId)).isEqualTo(1);
+        assertThat(minutosConcluidos(tarefaId)).isEqualTo(60);
+        assertThat(xpEventos(usuario)).isEqualTo(xpAntes);
+    }
+
+    @Test
+    void issuesClosedComTempoJaCompletoMasTarefaAbertaDeveFinalizarSemNovoTempoNemXp() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 71, 7100L, "PENDENTE");
+        tarefaExecucaoAvulsaService.concluirDireto(usuario, tarefaId, 60, null, null);
+        // tarefa reaberta: 60 min creditados, mas ainda não FINALIZADA quando o webhook chega
+        jdbc.update("UPDATE tarefa SET status = 'EM_PROGRESSO' WHERE id = ?", tarefaId);
+        long xpAntes = xpEventos(usuario);
+        assertThat(xpAntes).isEqualTo(2); // execução + tarefa finalizada
+        String delivery = "d-" + UUID.randomUUID();
+
+        assertThat(postar(delivery, "issues", issuesClosed(7100L, 71, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+        assertThat(statusTarefa(tarefaId)).isEqualTo("FINALIZADA");
+        assertThat(contarExecucoes(tarefaId)).isEqualTo(1);
+        assertThat(minutosConcluidos(tarefaId)).isEqualTo(60);
+        assertThat(xpEventos(usuario)).isEqualTo(xpAntes);
+    }
+
+    @Test
+    void issuesClosedDeTarefaBloqueadaPorEsperaDeveGravarDeliverySemMudarEstado() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 68, 6800L, "PENDENTE");
+        UUID alvoId = tarefaSemVinculo(usuario, projetoId, "PENDENTE");
+        jdbc.update("""
+                INSERT INTO espera (id, usuario_id, origem_tipo, origem_id, alvo_tipo, alvo_id, created_at)
+                VALUES (?, ?, 'TAREFA', ?, 'TAREFA', ?, ?)
+                """, UUID.randomUUID(), usuario, tarefaId, alvoId, Timestamp.from(CRIADO));
+        String delivery = "d-" + UUID.randomUUID();
+
+        assertThat(postar(delivery, "issues", issuesClosed(6800L, 68, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+        assertThat(statusTarefa(tarefaId)).isEqualTo("PENDENTE");
+        assertThat(contarExecucoes(tarefaId)).isZero();
+        assertThat(xpEventos(usuario)).isZero();
+    }
+
+    @Test
+    void issuesClosedDeTarefaCanceladaNaoDeveReabrirNemCreditarTempo() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 69, 6900L, "CANCELADA");
+        String delivery = "d-" + UUID.randomUUID();
+
+        assertThat(postar(delivery, "issues", issuesClosed(6900L, 69, "dono/app", 10L))
+                .getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+        assertThat(statusTarefa(tarefaId)).isEqualTo("CANCELADA");
+        assertThat(contarExecucoes(tarefaId)).isZero();
+        assertThat(xpEventos(usuario)).isZero();
+    }
+
+    @Test
+    void issuesClosedComMesmoDeliveryNaoDeveCreditarTempoNemXpDeNovo() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 70, 7000L, "PENDENTE");
+        String delivery = "d-" + UUID.randomUUID();
+        String body = issuesClosed(7000L, 70, "dono/app", 10L);
+
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        long xp = xpEventos(usuario);
+        assertThat(postar(delivery, "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(contarDeliveries(delivery)).isEqualTo(1);
+        assertThat(minutosConcluidos(tarefaId)).isEqualTo(60);
+        assertThat(contarExecucoes(tarefaId)).isEqualTo(1);
+        assertThat(xp).isPositive();
+        assertThat(xpEventos(usuario)).isEqualTo(xp);
+    }
+
+    private void execucaoConcluida(UUID usuarioId, UUID tarefaId, int minutos) {
+        Timestamp ts = Timestamp.from(CRIADO);
+        UUID planoId = UUID.randomUUID();
+        UUID blocoId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO plano (id, usuario_id, data, versao, status, tem_conflito, gerado_em, created_at, updated_at)
+                VALUES (?, ?, DATE '2026-11-30', 1, 'TAREFA_AVULSA', false, ?, ?, ?)
+                """, planoId, usuarioId, ts, ts, ts);
+        jdbc.update("""
+                INSERT INTO bloco_plano (id, plano_id, tarefa_id, duracao_minutos, ordem, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 1, ?, ?)
+                """, blocoId, planoId, tarefaId, minutos, ts, ts);
+        jdbc.update("""
+                INSERT INTO execucao (id, usuario_id, bloco_plano_id, status, concluido_em, created_at, updated_at)
+                VALUES (?, ?, ?, 'CONCLUIDO', ?, ?, ?)
+                """, UUID.randomUUID(), usuarioId, blocoId, ts, ts, ts);
+    }
+
+    private long minutosConcluidos(UUID tarefaId) {
+        return jdbc.queryForObject("""
+                SELECT COALESCE(SUM(b.duracao_minutos), 0) FROM execucao e
+                  JOIN bloco_plano b ON b.id = e.bloco_plano_id
+                 WHERE b.tarefa_id = ? AND e.status = 'CONCLUIDO'
+                """, Long.class, tarefaId);
+    }
+
+    private long contarExecucoes(UUID tarefaId) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM execucao e JOIN bloco_plano b ON b.id = e.bloco_plano_id
+                 WHERE b.tarefa_id = ?
+                """, Long.class, tarefaId);
+    }
+
+    private long xpEventos(UUID usuarioId) {
+        return jdbc.queryForObject("SELECT count(*) FROM xp_evento WHERE usuario_id = ?", Long.class, usuarioId);
     }
 
     private ResponseEntity<Void> postar(String delivery, String evento, String body) {
