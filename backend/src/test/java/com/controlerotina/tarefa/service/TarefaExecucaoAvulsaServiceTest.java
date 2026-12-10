@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -254,6 +255,149 @@ class TarefaExecucaoAvulsaServiceTest {
         ResultadoConclusao resultado = service.concluirDireto(USUARIO, TAREFA_ID, 25, TERCA, null);
 
         assertThat(resultado).isSameAs(esperado);
+    }
+
+    private ResultadoConclusao resultado(BlocoPlano bloco) {
+        return new ResultadoConclusao(
+                Execucao.concluirDiretoNova(UUID.randomUUID(), USUARIO, bloco.getId(), AGORA),
+                new XpConcessaoService.ResultadoConcessao(5, List.of(), 5, null));
+    }
+
+    private BlocoPlano blocoAvulso(int minutos) {
+        return new BlocoPlano(UUID.randomUUID(), UUID.randomUUID(), TAREFA_ID, minutos, 1, AGORA, AGORA);
+    }
+
+    private ResultadoConclusao stubSlot(Tarefa tarefa, LocalDate dia, int minutos) {
+        BlocoPlano bloco = blocoAvulso(minutos);
+        ResultadoConclusao esperado = resultado(bloco);
+        when(slotAvulsoService.materializar(USUARIO, TAREFA_ID, dia, minutos))
+                .thenReturn(new TarefaSlotAvulsoService.SlotAvulso(
+                        tarefa, plano(StatusPlano.TAREFA_AVULSA), bloco, null));
+        when(execucaoService.concluirTarefaDiretoNoBloco(USUARIO, bloco, tarefa)).thenReturn(esperado);
+        return esperado;
+    }
+
+    @Test
+    void concluirRestanteDeveCreditarEstimativaInteiraQuandoSemTempoPrevio() {
+        Tarefa tarefa = tarefa(60);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+        when(slotAvulsoService.restanteMinutos(USUARIO, tarefa)).thenReturn(60);
+        ResultadoConclusao esperado = stubSlot(tarefa, TERCA, 60);
+
+        Optional<ResultadoConclusao> r = service.concluirRestante(USUARIO, TAREFA_ID);
+
+        assertThat(r).containsSame(esperado);
+    }
+
+    @Test
+    void concluirRestanteDeveCreditarSomenteORestanteComTempoParcial() {
+        Tarefa tarefa = tarefa(60);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+        when(slotAvulsoService.restanteMinutos(USUARIO, tarefa)).thenReturn(35);
+        ResultadoConclusao esperado = stubSlot(tarefa, TERCA, 35);
+
+        assertThat(service.concluirRestante(USUARIO, TAREFA_ID)).containsSame(esperado);
+        verify(slotAvulsoService, never()).materializar(any(), any(), any(), eq(60));
+    }
+
+    @Test
+    void concluirRestanteNaoDeveConsultarBlocoDoPlanoAprovadoDoDia() {
+        Tarefa tarefa = tarefa(60);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+        when(slotAvulsoService.restanteMinutos(USUARIO, tarefa)).thenReturn(60);
+        stubSlot(tarefa, TERCA, 60);
+
+        service.concluirRestante(USUARIO, TAREFA_ID);
+
+        verifyNoInteractions(planoRepository, blocoPlanoRepository);
+    }
+
+    @Test
+    void concluirRestanteDeveUsarDiaBrtQuandoUtcJaVirou() {
+        Instant utcViradoBrtNao = Instant.parse("2026-12-10T01:30:00Z");
+        TarefaExecucaoAvulsaService svc = new TarefaExecucaoAvulsaService(
+                slotAvulsoService, execucaoService, planoRepository, blocoPlanoRepository,
+                tarefaRepository, execucaoRepository, esperaService,
+                Clock.fixed(utcViradoBrtNao, ZoneOffset.UTC));
+        Tarefa tarefa = tarefa(60);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+        when(slotAvulsoService.restanteMinutos(USUARIO, tarefa)).thenReturn(60);
+        ResultadoConclusao esperado = stubSlot(tarefa, LocalDate.of(2026, 12, 9), 60);
+
+        assertThat(svc.concluirRestante(USUARIO, TAREFA_ID)).containsSame(esperado);
+    }
+
+    @Test
+    void concluirRestanteDeveRetornarVazioParaTarefaPaiSemMaterializar() {
+        Tarefa tarefa = tarefa(60);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+        when(tarefaRepository.existsByParentIdAndDeletedAtIsNull(TAREFA_ID)).thenReturn(true);
+
+        assertThat(service.concluirRestante(USUARIO, TAREFA_ID)).isEmpty();
+        verifyNoInteractions(execucaoService);
+        verify(slotAvulsoService, never()).materializar(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    void concluirRestanteDeveRetornarVazioParaTarefaBloqueadaPorEspera() {
+        Tarefa tarefa = tarefa(60);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+        when(esperaService.tarefaBloqueada(USUARIO, tarefa)).thenReturn(true);
+
+        assertThat(service.concluirRestante(USUARIO, TAREFA_ID)).isEmpty();
+        verifyNoInteractions(execucaoService);
+    }
+
+    @Test
+    void concluirRestanteDeveRetornarVazioQuandoNaoHaRestante() {
+        Tarefa tarefa = tarefa(60);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+        when(slotAvulsoService.restanteMinutos(USUARIO, tarefa)).thenReturn(0);
+
+        assertThat(service.concluirRestante(USUARIO, TAREFA_ID)).isEmpty();
+        verify(slotAvulsoService, never()).materializar(any(), any(), any(), anyInt());
+        verifyNoInteractions(execucaoService);
+    }
+
+    @Test
+    void concluirRestanteDeveRetornarVazioParaTarefaDeOutroUsuario() {
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.empty());
+
+        assertThat(service.concluirRestante(USUARIO, TAREFA_ID)).isEmpty();
+        verifyNoInteractions(execucaoService, slotAvulsoService);
+    }
+
+    @Test
+    void concluirRestanteDeveRetornarVazioParaTarefaSoftDeleted() {
+        Tarefa tarefa = tarefa(60);
+        tarefa.softDelete(AGORA);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+
+        assertThat(service.concluirRestante(USUARIO, TAREFA_ID)).isEmpty();
+        verifyNoInteractions(execucaoService, slotAvulsoService);
+    }
+
+    @Test
+    void concluirRestanteDeveRetornarVazioParaTarefaJaFinalizada() {
+        Tarefa tarefa = new Tarefa(
+                TAREFA_ID, USUARIO, "Estudar", "desc", Prioridade.MEDIA,
+                AGORA, StatusTarefa.FINALIZADA, 60, AGORA, AGORA);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+
+        assertThat(service.concluirRestante(USUARIO, TAREFA_ID)).isEmpty();
+        verifyNoInteractions(execucaoService, slotAvulsoService);
+    }
+
+    @Test
+    void concluirRestanteDeveRetornarVazioParaTarefaCanceladaSemMaterializar() {
+        Tarefa tarefa = new Tarefa(
+                TAREFA_ID, USUARIO, "Estudar", "desc", Prioridade.MEDIA,
+                AGORA, StatusTarefa.CANCELADA, 60, AGORA, AGORA);
+        when(tarefaRepository.findByIdAndUsuarioId(TAREFA_ID, USUARIO)).thenReturn(Optional.of(tarefa));
+
+        assertThat(service.concluirRestante(USUARIO, TAREFA_ID)).isEmpty();
+        assertThat(tarefa.getStatus()).isEqualTo(StatusTarefa.CANCELADA);
+        verifyNoInteractions(execucaoService, slotAvulsoService);
     }
 
     private Tarefa tarefa(int duracao) {

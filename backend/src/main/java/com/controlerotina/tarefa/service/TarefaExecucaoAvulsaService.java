@@ -26,6 +26,7 @@ import com.controlerotina.shared.exception.BlocoPlanoNaoEncontradoException;
 import com.controlerotina.shared.exception.DuracaoSessaoInvalidaException;
 import com.controlerotina.shared.exception.TarefaNaoElegivelException;
 import com.controlerotina.shared.exception.TarefaNaoEncontradaException;
+import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
 
@@ -81,6 +82,12 @@ public class TarefaExecucaoAvulsaService {
         return execucaoService.iniciar(usuarioId, slot.bloco().getId());
     }
 
+    /**
+     * Conclusão manual: pode usar o bloco aberto do plano do dia (creditando a duração do bloco, não a pedida)
+     * e lança exceção para tarefa com filhos, bloqueada ou sem restante. Por isso o webhook do GitHub não a
+     * usa: precisa creditar exatamente o restante e não pode estourar exceção dentro da sua transação única.
+     * Ver {@link #concluirRestante(UUID, UUID)}.
+     */
     @Transactional
     public ResultadoConclusao concluirDireto(
             UUID usuarioId,
@@ -109,6 +116,33 @@ public class TarefaExecucaoAvulsaService {
                 slot.bloco(),
                 slot.tarefa()
         );
+    }
+
+    /**
+     * Conclui creditando exatamente o restante da estimativa num slot avulso de hoje (BRT),
+     * sem reusar bloco do plano. Vazio (sem exceção, para não marcar a transação do chamador
+     * como rollback-only) quando a tarefa não existe, está encerrada, tem filhos, está
+     * bloqueada por espera ou não tem restante.
+     */
+    @Transactional
+    public Optional<ResultadoConclusao> concluirRestante(UUID usuarioId, UUID tarefaId) {
+        Optional<Tarefa> encontrada = tarefaRepository.findByIdAndUsuarioId(tarefaId, usuarioId)
+                .filter(t -> t.getDeletedAt() == null
+                        && t.getStatus() != StatusTarefa.FINALIZADA
+                        && t.getStatus() != StatusTarefa.CANCELADA);
+        if (encontrada.isEmpty()
+                || tarefaRepository.existsByParentIdAndDeletedAtIsNull(tarefaId)
+                || esperaService.tarefaBloqueada(usuarioId, encontrada.get())) {
+            return Optional.empty();
+        }
+        int restante = slotAvulsoService.restanteMinutos(usuarioId, encontrada.get());
+        if (restante <= 0) {
+            return Optional.empty();
+        }
+        LocalDate hoje = LocalDate.now(clock.withZone(PeriodoBRT.ZONE));
+        TarefaSlotAvulsoService.SlotAvulso slot =
+                slotAvulsoService.materializar(usuarioId, tarefaId, hoje, restante);
+        return Optional.of(execucaoService.concluirTarefaDiretoNoBloco(usuarioId, slot.bloco(), slot.tarefa()));
     }
 
     /**

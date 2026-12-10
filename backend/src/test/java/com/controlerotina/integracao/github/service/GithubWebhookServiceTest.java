@@ -43,7 +43,11 @@ import com.controlerotina.tarefa.entity.Prioridade;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
+import com.controlerotina.tarefa.service.TarefaExecucaoAvulsaService;
 import com.controlerotina.tarefa.service.TarefaService;
+import com.controlerotina.execucao.dto.ResultadoConclusao;
+import com.controlerotina.execucao.entity.Execucao;
+import com.controlerotina.xp.service.XpConcessaoService;
 
 class GithubWebhookServiceTest {
 
@@ -61,6 +65,7 @@ class GithubWebhookServiceTest {
     private TarefaRepository tarefaRepository;
     private GithubSugestaoRepository sugestaoRepository;
     private TarefaService tarefaService;
+    private TarefaExecucaoAvulsaService avulsoService;
     private GithubWebhookService service;
     private GithubInstalacao instalacao;
     private Projeto projeto;
@@ -73,6 +78,7 @@ class GithubWebhookServiceTest {
         tarefaRepository = Mockito.mock(TarefaRepository.class);
         sugestaoRepository = Mockito.mock(GithubSugestaoRepository.class);
         tarefaService = Mockito.mock(TarefaService.class);
+        avulsoService = Mockito.mock(TarefaExecucaoAvulsaService.class);
         GithubAppProperties properties = new GithubAppProperties(APP_ID, "slug", "chave", SECRET, null);
         service = new GithubWebhookService(
                 properties,
@@ -82,6 +88,7 @@ class GithubWebhookServiceTest {
                 tarefaRepository,
                 sugestaoRepository,
                 tarefaService,
+                avulsoService,
                 Clock.fixed(AGORA, ZoneOffset.UTC)
         );
         instalacao = new GithubInstalacao(UUID.randomUUID(), USUARIO, INSTALLATION, "dono", AGORA);
@@ -418,6 +425,107 @@ class GithubWebhookServiceTest {
     }
 
     @Test
+    void closedComRestanteDeveCreditarTempoSemAtualizarStatusManualmente() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.PENDENTE);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+        when(avulsoService.concluirRestante(USUARIO, tarefa.getId()))
+                .thenReturn(Optional.of(resultadoConclusao()));
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(avulsoService).concluirRestante(USUARIO, tarefa.getId());
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+    }
+
+    @Test
+    void closedSemRestanteDeveCairNoFallbackDeStatus() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.EM_PROGRESSO);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+        when(avulsoService.concluirRestante(USUARIO, tarefa.getId())).thenReturn(Optional.empty());
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verify(tarefaService).atualizar(eq(USUARIO), eq(tarefa.getId()), any());
+    }
+
+    @Test
+    void closedComTarefaJaFinalizadaNaoDeveCreditarTempo() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.FINALIZADA);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verifyNoInteractions(avulsoService);
+    }
+
+    @Test
+    void redeliveryDeClosedNaoDeveCreditarTempoDeNovo() {
+        when(deliveryRepository.registrarSeNovo(any(), any())).thenReturn(0);
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verifyNoInteractions(avulsoService);
+    }
+
+    @Test
+    void closedEmPullRequestOuInstalacaoDesconhecidaNaoDeveCreditarTempo() {
+        receberIssuesClosed(payloadIssueClosed(true));
+        when(instalacaoRepository.findByInstallationId(INSTALLATION)).thenReturn(Optional.empty());
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verifyNoInteractions(avulsoService);
+    }
+
+    @Test
+    void closedComTarefaApagadaOuDeOutroUsuarioNaoDeveCreditarTempo() {
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.empty());
+        when(tarefaRepository.findByUsuarioIdAndGithubRepoAndGithubIssueNumeroAndDeletedAtIsNull(
+                USUARIO, "dono/app", 42)).thenReturn(Optional.empty());
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verifyNoInteractions(avulsoService);
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+    }
+
+    @Test
+    void closedComTarefaBloqueadaNaoDeveCreditarTempoESeguirFallback() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.PENDENTE);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+        when(avulsoService.concluirRestante(USUARIO, tarefa.getId())).thenReturn(Optional.empty());
+        doThrow(new TarefaBloqueadaException(tarefa.getId()))
+                .when(tarefaService).atualizar(eq(USUARIO), eq(tarefa.getId()), any());
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        assertThat(tarefa.getStatus()).isEqualTo(StatusTarefa.PENDENTE);
+    }
+
+    @Test
+    void closedComTarefaCanceladaDeveSerNoOpSemFinalizar() {
+        Tarefa tarefa = tarefaVinculada(StatusTarefa.CANCELADA);
+        when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
+                .thenReturn(Optional.of(tarefa));
+
+        receberIssuesClosed(payloadIssueClosed(null));
+
+        verifyNoInteractions(avulsoService);
+        verify(tarefaService, never()).atualizar(any(), any(), any());
+        assertThat(tarefa.getStatus()).isEqualTo(StatusTarefa.CANCELADA);
+    }
+
+    private static ResultadoConclusao resultadoConclusao() {
+        return new ResultadoConclusao(
+                Execucao.concluirDiretoNova(UUID.randomUUID(), USUARIO, UUID.randomUUID(), AGORA),
+                new XpConcessaoService.ResultadoConcessao(10, List.of(), 10, null));
+    }
+
+    @Test
     void closedComPayloadIncompletoDeveSerNoOp() {
         receberIssuesClosed("""
                 {
@@ -491,6 +599,7 @@ class GithubWebhookServiceTest {
                 tarefaRepository,
                 sugestaoRepository,
                 tarefaServiceReal,
+                avulsoService,
                 Clock.fixed(AGORA, ZoneOffset.UTC)
         );
         when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
@@ -741,6 +850,7 @@ class GithubWebhookServiceTest {
                 tarefaRepository,
                 sugestaoRepository,
                 tarefaService,
+                avulsoService,
                 Clock.fixed(AGORA, ZoneOffset.UTC)
         );
     }

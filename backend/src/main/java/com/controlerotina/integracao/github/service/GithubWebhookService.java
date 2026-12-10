@@ -29,6 +29,7 @@ import com.controlerotina.tarefa.dto.AtualizarTarefaRequest;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
+import com.controlerotina.tarefa.service.TarefaExecucaoAvulsaService;
 import com.controlerotina.tarefa.service.TarefaService;
 
 import tools.jackson.core.JacksonException;
@@ -53,6 +54,7 @@ public class GithubWebhookService {
     private final TarefaRepository tarefaRepository;
     private final GithubSugestaoRepository sugestaoRepository;
     private final TarefaService tarefaService;
+    private final TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService;
     private final Clock clock;
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -64,6 +66,7 @@ public class GithubWebhookService {
             TarefaRepository tarefaRepository,
             GithubSugestaoRepository sugestaoRepository,
             TarefaService tarefaService,
+            TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService,
             Clock clock
     ) {
         this.properties = properties;
@@ -73,6 +76,7 @@ public class GithubWebhookService {
         this.tarefaRepository = tarefaRepository;
         this.sugestaoRepository = sugestaoRepository;
         this.tarefaService = tarefaService;
+        this.tarefaExecucaoAvulsaService = tarefaExecucaoAvulsaService;
         this.clock = clock;
     }
 
@@ -256,10 +260,14 @@ public class GithubWebhookService {
         }
 
         Tarefa tarefa = encontrada.get();
-        if (tarefa.getStatus() == StatusTarefa.FINALIZADA) {
+        // CANCELADA: fechar a issue não desfaz o cancelamento do usuário
+        if (tarefa.getStatus() == StatusTarefa.FINALIZADA || tarefa.getStatus() == StatusTarefa.CANCELADA) {
             return;
         }
 
+        if (tarefaExecucaoAvulsaService.concluirRestante(usuarioId, tarefa.getId()).isPresent()) {
+            return;
+        }
         try {
             tarefaService.atualizar(usuarioId, tarefa.getId(), requestSomenteFinalizada());
         } catch (TarefaBloqueadaException ex) {
