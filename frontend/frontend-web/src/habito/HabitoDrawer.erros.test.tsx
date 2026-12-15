@@ -196,6 +196,22 @@ describe('HabitoDrawer: validação por campo', () => {
     expect(document.querySelector('[aria-invalid]')).toBeNull()
   })
 
+  it('409 de título duplicado na criação mostra a mensagem e mantém o título digitado', async () => {
+    vi.mocked(habitoApi.criarHabito).mockRejectedValue(
+      new ApiError(409, 'Já existe um hábito com este título.', 'Hábito já existe', { titulo: 'Ler' }),
+    )
+    const user = userEvent.setup()
+    renderDrawer()
+
+    await user.type(screen.getByLabelText('Título'), 'Ler')
+    await user.click(screen.getByRole('button', { name: /dias úteis/i }))
+    await salvar(user)
+
+    expect(await screen.findByText('Já existe um hábito com este título.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Título')).toHaveValue('Ler')
+    expect(screen.getByRole('button', { name: /criar hábito/i })).toBeEnabled()
+  })
+
   it.each([
     [409, 'Título duplicado'],
     [500, 'Erro interno'],
