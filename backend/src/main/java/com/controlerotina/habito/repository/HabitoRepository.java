@@ -47,6 +47,11 @@ public interface HabitoRepository extends JpaRepository<Habito, UUID>, JpaSpecif
 
     List<Habito> findByUsuarioIdAndDeletedAtIsNotNullOrderByOrdemAscCreatedAtAsc(UUID usuarioId);
 
+    boolean existsByUsuarioIdAndTituloIgnoreCaseAndDeletedAtIsNull(UUID usuarioId, String titulo);
+
+    boolean existsByUsuarioIdAndTituloIgnoreCaseAndIdNotAndDeletedAtIsNull(
+            UUID usuarioId, String titulo, UUID id);
+
     @Query("""
             SELECT COALESCE(MAX(h.ordem), -1)
               FROM Habito h

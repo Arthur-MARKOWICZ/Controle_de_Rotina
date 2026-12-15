@@ -71,6 +71,132 @@ class HabitoIT {
                 email);
     }
 
+    private ResponseEntity<Map> patchTitulo(UUID id, String titulo) {
+        return restTemplate.exchange("/habitos/" + id, HttpMethod.PATCH,
+                autenticadoJson(Map.of("titulo", titulo)), Map.class);
+    }
+
+    private ResponseEntity<Map> postHabitoTitulo(String titulo) {
+        Map<String, Object> body = bodyValido();
+        body.put("titulo", titulo);
+        return restTemplate.exchange("/habitos", HttpMethod.POST, autenticadoJson(body), Map.class);
+    }
+
+    private String tituloAtual(UUID id) {
+        return restTemplate.exchange("/habitos/" + id, HttpMethod.GET, autenticado(), Map.class)
+                .getBody().get("titulo").toString();
+    }
+
+    private UUID criarMetrica(String titulo) {
+        ResponseEntity<Map> r = restTemplate.exchange("/habitos", HttpMethod.POST,
+                autenticadoJson(Map.of("titulo", titulo, "tipo", "METRICA", "unidade", "copos",
+                        "metaDiaria", 8, "diasSemana", List.of("SEGUNDA"))), Map.class);
+        assertThat(r.getStatusCode()).isEqualTo(CREATED);
+        return UUID.fromString(r.getBody().get("id").toString());
+    }
+
+    @Test
+    void deveRenomearHabitoDeTempoELivreMantendoDados() {
+        UUID id = criarHabito("Ler", List.of("SEGUNDA"), 30);
+
+        ResponseEntity<Map> r = patchTitulo(id, "Ler 20 páginas");
+
+        assertThat(r.getStatusCode()).isEqualTo(OK);
+        assertThat(r.getBody().get("titulo")).isEqualTo("Ler 20 páginas");
+        assertThat(r.getBody().get("duracaoMinutos")).isEqualTo(30);
+        assertThat(r.getBody().get("diasSemana")).isEqualTo(List.of("SEGUNDA"));
+    }
+
+    @Test
+    void deveRenomearHabitoDeQuantidadeMantendoMeta() {
+        UUID id = criarMetrica("Água");
+
+        ResponseEntity<Map> r = patchTitulo(id, "Beber água");
+
+        assertThat(r.getStatusCode()).isEqualTo(OK);
+        assertThat(r.getBody().get("titulo")).isEqualTo("Beber água");
+        assertThat(r.getBody().get("metaDiaria")).isEqualTo(8);
+        assertThat(r.getBody().get("unidade")).isEqualTo("copos");
+    }
+
+    @Test
+    void devePermitirReenviarProprioTituloComOutraCaixaEEspacos() {
+        UUID id = criarHabito("Ler", List.of("SEGUNDA"), 30);
+
+        assertThat(patchTitulo(id, "  ler ").getStatusCode()).isEqualTo(OK);
+        assertThat(tituloAtual(id)).isEqualTo("ler");
+    }
+
+    @Test
+    void deveRetornar409ComTituloAoRenomearParaTituloDeOutroHabito() {
+        criarHabito("Ler", List.of("SEGUNDA"), 30);
+        UUID correr = criarHabito("Correr", List.of("SEGUNDA"), 30);
+
+        ResponseEntity<Map> r = patchTitulo(correr, "ler");
+
+        assertThat(r.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(r.getBody().get("title")).isEqualTo("Hábito já existe");
+        assertThat(r.getBody().get("titulo")).isEqualTo("ler");
+        assertThat(tituloAtual(correr)).isEqualTo("Correr");
+    }
+
+    @Test
+    void deveRetornar409AoCriarComTituloJaUsadoESemCriarOutro() {
+        criarHabito("Ler", List.of("SEGUNDA"), 30);
+
+        ResponseEntity<Map> r = postHabitoTitulo("LER");
+
+        assertThat(r.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(r.getBody().get("title")).isEqualTo("Hábito já existe");
+        assertThat(r.getBody().get("titulo")).isEqualTo("LER");
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from habito where usuario_id = ?", Integer.class, usuarioId)).isEqualTo(1);
+    }
+
+    @Test
+    void deveContarHabitoPausadoNaDuplicidade() {
+        UUID ler = criarHabito("Ler", List.of("SEGUNDA"), 30);
+        UUID correr = criarHabito("Correr", List.of("SEGUNDA"), 30);
+        restTemplate.exchange("/habitos/" + ler + "/pausar", HttpMethod.POST, autenticado(), Map.class);
+
+        assertThat(patchTitulo(correr, "Ler").getStatusCode()).isEqualTo(CONFLICT);
+    }
+
+    @Test
+    void naoDeveContarHabitoExcluidoNaDuplicidade() {
+        UUID ler = criarHabito("Ler", List.of("SEGUNDA"), 30);
+        restTemplate.exchange("/habitos/" + ler, HttpMethod.DELETE, autenticado(), Void.class);
+        UUID correr = criarHabito("Correr", List.of("SEGUNDA"), 30);
+
+        assertThat(patchTitulo(correr, "Ler").getStatusCode()).isEqualTo(OK);
+        restTemplate.exchange("/habitos/" + correr, HttpMethod.DELETE, autenticado(), Void.class);
+        assertThat(postHabitoTitulo("Ler").getStatusCode()).isEqualTo(CREATED);
+    }
+
+    @Test
+    void naoDeveContarTituloDeOutroUsuario() {
+        criarHabito("Ler", List.of("SEGUNDA"), 30);
+        String outro = "outro-" + UUID.randomUUID() + "@email.com";
+        restTemplate.postForEntity("/usuarios",
+                json(Map.of("nome", "Outro", "email", outro, "senha", SENHA)), Map.class);
+        jdbcTemplate.update("update habito set usuario_id = (select id from usuario where email = ?) "
+                + "where usuario_id = ?", outro, usuarioId);
+        // o hábito "Ler" agora pertence a outro usuário
+        assertThat(postHabitoTitulo("Ler").getStatusCode()).isEqualTo(CREATED);
+    }
+
+    @Test
+    void deveAceitarAtualizacaoSemTituloMesmoComTituloRepetidoAntigo() {
+        UUID a = criarHabito("Ler", List.of("SEGUNDA"), 30);
+        UUID b = criarHabito("Correr", List.of("SEGUNDA"), 30);
+        jdbcTemplate.update("update habito set titulo = 'Ler' where id = ?", b);
+
+        ResponseEntity<Map> r = restTemplate.exchange("/habitos/" + a, HttpMethod.PATCH,
+                autenticadoJson(Map.of("descricao", "nova")), Map.class);
+
+        assertThat(r.getStatusCode()).isEqualTo(OK);
+    }
+
     @Test
     void t7_deveRetornar401AoCriarSemToken() {
         ResponseEntity<Map> response = restTemplate.postForEntity(

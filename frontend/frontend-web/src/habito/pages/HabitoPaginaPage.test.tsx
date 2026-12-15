@@ -393,6 +393,25 @@ describe('HabitoPaginaPage: edição por seção', () => {
     expect(screen.getByLabelText('Título')).toHaveValue('Correr!')
   })
 
+  it('409 de título duplicado em Como medir mostra a mensagem, mantém o texto digitado e o h1 antigo', async () => {
+    const user = userEvent.setup()
+    await abrir()
+    vi.mocked(habitoApi.atualizarHabito).mockRejectedValue(
+      new ApiError(409, 'Já existe um hábito com este título.', 'Hábito já existe', { titulo: 'Ler' }),
+    )
+
+    await editar(user, 'como medir')
+    const titulo = screen.getByLabelText('Título')
+    await user.clear(titulo)
+    await user.type(titulo, 'Ler')
+    await user.click(screen.getByRole('button', { name: 'Salvar como medir' }))
+
+    expect(await screen.findByText('Já existe um hábito com este título.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Título')).toHaveValue('Ler')
+    expect(screen.getByRole('button', { name: 'Salvar como medir' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Correr' })).toBeInTheDocument()
+  })
+
   it('409 mostra a mensagem do servidor e mantém a seção aberta', async () => {
     const user = userEvent.setup()
     await abrir()

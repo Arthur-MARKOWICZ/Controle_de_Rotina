@@ -33,6 +33,7 @@ import com.controlerotina.shared.exception.AntecedenciaLembreteInvalidaException
 import com.controlerotina.shared.exception.CamposIncompativeisHabitoException;
 import com.controlerotina.shared.exception.LembreteSemHorarioException;
 import com.controlerotina.shared.exception.HabitoJaAtivoException;
+import com.controlerotina.shared.exception.HabitoTituloDuplicadoException;
 import com.controlerotina.shared.exception.MetaDiariaInvalidaException;
 import com.controlerotina.shared.exception.TipoHabitoImutavelException;
 import com.controlerotina.shared.exception.UnidadeHabitoInvalidaException;
@@ -71,6 +72,9 @@ public class HabitoService {
 
     @Transactional
     public HabitoResponse criar(UUID usuarioId, CriarHabitoRequest request) {
+        if (habitoRepository.existsByUsuarioIdAndTituloIgnoreCaseAndDeletedAtIsNull(usuarioId, request.titulo())) {
+            throw new HabitoTituloDuplicadoException(request.titulo());
+        }
         Instant agora = clock.instant();
         TipoHabito tipo = request.tipo() == null ? TipoHabito.TEMPO : request.tipo();
         Habito habito;
@@ -204,6 +208,10 @@ public class HabitoService {
     public HabitoResponse atualizar(UUID usuarioId, UUID id, AtualizarHabitoRequest request) {
         Habito habito = buscarDoUsuario(usuarioId, id);
         validarAtualizacaoPorTipo(habito, request);
+        if (request.titulo() != null && habitoRepository
+                .existsByUsuarioIdAndTituloIgnoreCaseAndIdNotAndDeletedAtIsNull(usuarioId, request.titulo(), id)) {
+            throw new HabitoTituloDuplicadoException(request.titulo());
+        }
         LocalTime horarioResultante = request.horarioPreferencial() != null
                 ? request.horarioPreferencial()
                 : request.horarioPreferencialPresente() ? null : habito.getHorarioPreferencial();
