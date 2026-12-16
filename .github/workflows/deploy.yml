@@ -3,14 +3,17 @@ name: Validar e implantar aplicação
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-controle-rotina-production
-  cancel-in-progress: false
+  # PRs têm grupo próprio por ref: não entram na fila do deploy nem cancelam um deploy em curso.
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}', github.ref) || 'deploy-controle-rotina-production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -96,6 +99,7 @@ jobs:
   deploy:
     name: Construir e publicar em produção
     needs: validate
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: production
