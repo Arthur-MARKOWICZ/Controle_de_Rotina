@@ -73,6 +73,13 @@ jobs:
             exit 1
           fi
 
+      # Scripts de deploy/backup: docker, curl e rclone são simulados por stubs; sem rede.
+      - name: Testar scripts de deploy e backup
+        run: |
+          set -Eeuo pipefail
+          bash infra/deploy/test.sh
+          bash infra/backup/test.sh
+
       - name: Publicar relatórios de cobertura
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -118,9 +125,12 @@ jobs:
           printf '%s' "$APP_DOMAIN" \
             | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$' \
             || { echo "PUBLIC_APP_URL deve conter um domínio completo válido" >&2; exit 1; }
-          docker build --pull --tag controle-rotina-backend:latest backend &
+          # Versão = SHA curto do commit; os steps seguintes leem APP_VERSION de $GITHUB_ENV.
+          APP_VERSION="${GITHUB_SHA:0:12}"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          docker build --pull --tag controle-rotina-backend:latest --tag "controle-rotina-backend:$APP_VERSION" backend &
           backend_pid=$!
-          docker build --pull --tag controle-rotina-frontend:latest frontend/frontend-web &
+          docker build --pull --tag controle-rotina-frontend:latest --tag "controle-rotina-frontend:$APP_VERSION" frontend/frontend-web &
           frontend_pid=$!
           wait "$backend_pid"
           wait "$frontend_pid"
@@ -194,6 +204,26 @@ jobs:
             trap - EXIT
           '
 
+      # Fatal (ao contrário do backup): sem estes scripts na VPS não há rollback.
+      - name: Entregar scripts de rollback
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -Eeuo pipefail
+          readonly SSH=(ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
+          tar -C infra/deploy -cf - rollback.sh registrar-versao.sh \
+            | "${SSH[@]}" '
+              set -eu
+              d=/srv/controle-rotina
+              tar -xf - -C "$d" --transform "s|\$|.new|"
+              chmod 0750 "$d/rollback.sh.new" "$d/registrar-versao.sh.new"
+              for f in rollback.sh registrar-versao.sh; do
+                mv -f "$d/$f.new" "$d/$f"
+              done
+            '
+
       - name: Enviar imagens e atualizar containers
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -249,9 +279,9 @@ jobs:
           done
           readonly SSH=(ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
           echo ">>> Enviando imagem backend..."
-          docker image save controle-rotina-backend:latest | gzip -1 | "${SSH[@]}" 'docker image load --quiet'
+          docker image save "controle-rotina-backend:$APP_VERSION" | gzip -1 | "${SSH[@]}" 'docker image load --quiet'
           echo ">>> Enviando imagem frontend..."
-          docker image save controle-rotina-frontend:latest | gzip -1 | "${SSH[@]}" 'docker image load --quiet'
+          docker image save "controle-rotina-frontend:$APP_VERSION" | gzip -1 | "${SSH[@]}" 'docker image load --quiet'
           echo ">>> Atualizando containers..."
 
           {
@@ -271,6 +301,7 @@ jobs:
             printf 'export RESEND_API_KEY=%q\n' "$RESEND_API_KEY"
             printf 'export MAIL_FROM=%q\n' "$MAIL_FROM"
             printf 'export APP_BASE_URL=%q\n' "$PUBLIC_APP_URL"
+            printf 'export APP_VERSION=%q\n' "$APP_VERSION"
             cat <<'REMOTE_SCRIPT'
             set -Eeuo pipefail
             set +x
@@ -282,8 +313,20 @@ jobs:
             export SPRING_PROFILES_ACTIVE=prod
 
             set -eu
-            docker image inspect controle-rotina-backend:latest >/dev/null
-            docker image inspect controle-rotina-frontend:latest >/dev/null
+            docker image inspect "controle-rotina-backend:$APP_VERSION" >/dev/null
+            docker image inspect "controle-rotina-frontend:$APP_VERSION" >/dev/null
+            # Ambiente para o rollback.sh recriar o backend sem o GitHub Actions: 0600, escrita atômica.
+            # APP_VERSION fica de fora: o rollback define a sua.
+            (
+              umask 077
+              for v in PUBLIC_APP_URL POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD APP_SECURITY_JWT_SECRET \
+                  APP_GITHUB_APP_ID APP_GITHUB_APP_SLUG APP_GITHUB_PRIVATE_KEY APP_GITHUB_WEBHOOK_SECRET \
+                  APP_GOOGLE_CLIENT_ID APP_GOOGLE_CLIENT_SECRET APP_GOOGLE_REDIRECT_URI APP_GOOGLE_TOKEN_ENCRYPTION_KEY \
+                  RESEND_API_KEY MAIL_FROM APP_BASE_URL; do
+                printf 'export %s=%q\n' "$v" "${!v}"
+              done > runtime.env.new
+              mv -f runtime.env.new runtime.env
+            )
             docker image inspect postgres:16-alpine >/dev/null 2>&1 || docker pull postgres:16-alpine
             docker compose --project-name controle-rotina -f compose.yaml config --quiet
             docker compose --project-name controle-rotina -f compose.yaml up \
@@ -329,6 +372,8 @@ jobs:
             }
             wait_for_http http://127.0.0.1:8082/actuator/health/readiness backend
             wait_for_http http://127.0.0.1:9080/ frontend
+            # Só depois dos health checks: deploy que falhou não vira "versão atual".
+            bash /srv/controle-rotina/registrar-versao.sh "$APP_VERSION"
           REMOTE_SCRIPT
           } | "${SSH[@]}" 'bash -se'
 

@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
 
   backend:
-    image: controle-rotina-backend:latest
+    image: controle-rotina-backend:${APP_VERSION:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -59,7 +59,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: controle-rotina-frontend:latest
+    image: controle-rotina-frontend:${APP_VERSION:-latest}
     build:
       context: ./frontend/frontend-web
       dockerfile: Dockerfile

@@ -80,6 +80,8 @@ curl --fail http://127.0.0.1:8081/actuator/health/readiness
 curl --fail http://127.0.0.1:9080/
 ```
 
+As imagens são versionadas pelo SHA do commit. Para voltar à versão anterior, veja [rollback.md](rollback.md).
+
 ## 4. Nginx + Let's Encrypt (uma vez)
 
 Copie `infra/nginx/` para a VPS e execute:
