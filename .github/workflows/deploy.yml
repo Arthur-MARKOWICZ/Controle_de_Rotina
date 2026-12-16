@@ -324,3 +324,35 @@ jobs:
             wait_for_http http://127.0.0.1:9080/ frontend
           REMOTE_SCRIPT
           } | "${SSH[@]}" 'bash -se'
+
+      # Entrega os scripts e units do backup diário (infra/backup). Idempotente e sem tocar
+      # em /srv/backups/.rclone.conf (token do Drive, criado à mão). Não ativa o timer:
+      # ver docs/deploy/backup-restore.md. Falha de systemd de usuário só avisa.
+      # continue-on-error: o app já está no ar; falha de backup vira aviso, não deploy vermelho.
+      - name: Instalar backup diário do Postgres
+        continue-on-error: true
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -Eeuo pipefail
+          trap 'echo "::warning::Falha ao instalar o backup diário do Postgres; o deploy do app não foi afetado."' ERR
+          readonly SSH=(ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
+          tar -C infra/backup -cf - backup.sh restore.sh controle-rotina-backup.service controle-rotina-backup.timer \
+            | "${SSH[@]}" '
+              set -eu
+              install -d -m 0750 /srv/controle-rotina/backup
+              d=/srv/controle-rotina/backup
+              tar -xf - -C "$d" --transform "s|\$|.new|"
+              chmod 0750 "$d/backup.sh.new" "$d/restore.sh.new"
+              for f in backup.sh restore.sh controle-rotina-backup.service controle-rotina-backup.timer; do
+                mv -f "$d/$f.new" "$d/$f"
+              done
+              install -d -m 0755 "$HOME/.config/systemd/user"
+              install -m 0644 /srv/controle-rotina/backup/controle-rotina-backup.service \
+                /srv/controle-rotina/backup/controle-rotina-backup.timer "$HOME/.config/systemd/user/"
+              export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+              systemctl --user daemon-reload \
+                || echo "AVISO: systemd de usuário indisponível; rode loginctl enable-linger deploy (ver docs/deploy/backup-restore.md)" >&2
+            '
