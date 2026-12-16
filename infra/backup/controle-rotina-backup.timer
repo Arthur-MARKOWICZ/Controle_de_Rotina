@@ -1,0 +1,9 @@
+[Unit]
+Description=Agenda o backup diário do Postgres do controle-rotina às 03:00 BRT
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 America/Sao_Paulo
+Persistent=true
+
+[Install]
+WantedBy=timers.target

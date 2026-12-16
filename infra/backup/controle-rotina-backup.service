@@ -1,0 +1,6 @@
+[Unit]
+Description=Backup diário do Postgres do controle-rotina (dump local + Google Drive)
+
+[Service]
+Type=oneshot
+ExecStart=/srv/controle-rotina/backup/backup.sh
