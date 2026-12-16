@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- Tomcat 11.0.24 (BOM do Boot 4.1.1) tem CVEs críticas; remover quando o Boot trouxer >= 11.0.25. -->
+        <tomcat.version>11.0.25</tomcat.version>
         <!-- Catraca (ver AGENTS.md — Testes): só sobe, nunca desce. Alvo: 0.70 / 0.60. -->
         <jacoco.minimo.linhas>0.94</jacoco.minimo.linhas>
         <jacoco.minimo.branches>0.80</jacoco.minimo.branches>

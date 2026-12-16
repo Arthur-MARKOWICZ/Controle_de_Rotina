@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    target-branch: main
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /frontend/frontend-web
+    target-branch: main
+    schedule: { interval: weekly }
+  - package-ecosystem: npm # cobre pnpm-lock.yaml
+    directory: /mcp
+    target-branch: main
+    schedule: { interval: weekly }
+  - package-ecosystem: gradle
+    directory: /mobile
+    target-branch: main
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /backend
+    target-branch: main
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /frontend/frontend-web
+    target-branch: main
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule: { interval: weekly }
