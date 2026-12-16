@@ -100,6 +100,9 @@ class AuthRateLimitIT {
                 Map.class
         );
         assertThat(bloqueado.getStatusCode()).isEqualTo(TOO_MANY_REQUESTS);
+        assertThat(bloqueado.getBody()).isNotNull();
+        assertThat(bloqueado.getBody().get("status")).isEqualTo(429);
+        assertThat(bloqueado.getBody().get("title")).isEqualTo("Muitas tentativas");
     }
 
     @Test
