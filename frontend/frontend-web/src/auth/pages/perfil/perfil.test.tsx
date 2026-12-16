@@ -150,6 +150,7 @@ describe('PerfilContaPage', () => {
       expect(meApi.atualizarMe).toHaveBeenCalledWith({ senhaAtual: 'Senha@123', nome: 'Ana Atualizada', email: 'ana@email.com' }),
     )
     expect(await screen.findByRole('status')).toHaveTextContent(/atualizado/i)
+    expect(screen.getByRole('status')).not.toHaveTextContent(/sessões/i)
     expect(screen.getByLabelText(/^senha atual$/i)).toHaveValue('')
   })
 
@@ -225,6 +226,7 @@ describe('PerfilSegurancaPage', () => {
       }),
     )
     expect(await screen.findByRole('status')).toHaveTextContent(/atualizado/i)
+    expect(screen.getByRole('status')).toHaveTextContent(/outras sessões foram encerradas.*até 15 minutos.*entrar de novo/i)
     expect(screen.getByLabelText(/^nova senha$/i)).toHaveValue('')
   })
 
@@ -233,6 +235,7 @@ describe('PerfilSegurancaPage', () => {
     renderizar(<PerfilSegurancaPage />)
     await preencher('Errada@123', 'NovaSenha@456', 'NovaSenha@456')
     expect(await screen.findByRole('alert')).toHaveTextContent('Senha atual incorreta.')
+    expect(screen.queryByText(/sessões foram encerradas/i)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/^nova senha$/i)).toHaveValue('NovaSenha@456')
   })
 

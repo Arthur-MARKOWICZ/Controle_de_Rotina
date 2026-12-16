@@ -191,6 +191,61 @@ class AuthRateLimitFilterTest {
         assertThat(chainCalls.get()).isEqualTo(5);
     }
 
+    @Test
+    void deveRetornar429NaRequisicaoDoLimiteEmEsqueciSenhaERedefinir() throws Exception {
+        for (String path : new String[] {"/auth/senha/esqueci", "/auth/senha/redefinir"}) {
+            AuthRateLimitFilter prod = new AuthRateLimitFilter(new RateLimitProperties(true, 20), CLOCK);
+            for (int i = 0; i < 20; i++) {
+                MockHttpServletResponse ok = new MockHttpServletResponse();
+                prod.doFilter(post(path, "10.0.0.9"), ok, countingChain);
+                assertThat(ok.getStatus()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+            }
+            MockHttpServletResponse blocked = new MockHttpServletResponse();
+            prod.doFilter(post(path, "10.0.0.9"), blocked, countingChain);
+
+            assertThat(blocked.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+            assertThat(JSON.readTree(blocked.getContentAsByteArray()).get("title").asString())
+                    .isEqualTo("Muitas tentativas");
+        }
+    }
+
+    @Test
+    void naoDeveAfetarOutroIpEmEsqueciSenha() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            filter.doFilter(post("/auth/senha/esqueci", "10.0.0.1"), new MockHttpServletResponse(), countingChain);
+        }
+        MockHttpServletResponse other = new MockHttpServletResponse();
+        filter.doFilter(post("/auth/senha/esqueci", "10.0.0.2"), other, countingChain);
+
+        assertThat(other.getStatus()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        assertThat(chainCalls.get()).isEqualTo(6);
+    }
+
+    @Test
+    void naoDeveLimitarRefreshAposEsgotarEsqueciSenha() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            filter.doFilter(post("/auth/senha/esqueci", "10.0.0.1"), new MockHttpServletResponse(), countingChain);
+        }
+        MockHttpServletResponse refresh = new MockHttpServletResponse();
+        filter.doFilter(post("/auth/refresh", "10.0.0.1"), refresh, countingChain);
+
+        assertThat(refresh.getStatus()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        assertThat(chainCalls.get()).isEqualTo(6);
+    }
+
+    @Test
+    void naoDeveLimitarGetEmEsqueciSenha() throws Exception {
+        for (int i = 0; i < 8; i++) {
+            MockHttpServletRequest get = new MockHttpServletRequest("GET", "/auth/senha/esqueci");
+            get.setServletPath("/auth/senha/esqueci");
+            get.setRemoteAddr("10.0.0.1");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            filter.doFilter(get, response, countingChain);
+            assertThat(response.getStatus()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        }
+        assertThat(chainCalls.get()).isEqualTo(8);
+    }
+
     private static MockHttpServletRequest loginRequest(String ip) {
         return post("/auth/login", ip);
     }

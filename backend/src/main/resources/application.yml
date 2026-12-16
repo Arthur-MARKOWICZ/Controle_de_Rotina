@@ -82,8 +82,15 @@ app:
     token-url: https://oauth2.googleapis.com/token
     revoke-url: https://oauth2.googleapis.com/revoke
     calendar-api-url: https://www.googleapis.com/calendar/v3
+  mail:
+    # Recuperação de senha. Sem RESEND_API_KEY o link só é logado (local/CI). Com a chave, MAIL_FROM e
+    # APP_BASE_URL (origem web, ex.: https://app.exemplo.com) são obrigatórios. O Resend só entrega a terceiros
+    # com domínio verificado (SPF/DKIM): sem isso o primeiro deploy fica em modo de teste.
+    resend-api-key: ${RESEND_API_KEY:}
+    from: ${MAIL_FROM:}
+    app-base-url: ${APP_BASE_URL:}
   rate-limit:
-    # Proteção de abuso em POST /usuarios e POST /auth/login (por IP, janela de 1 min).
+    # Proteção de abuso em POST /usuarios, POST /auth/login e POST /auth/senha/esqueci|redefinir (por IP, janela de 1 min).
     # 20 > 16 (11 de rajada + 5 de reposição no Nginx, frontend/frontend-web/nginx.conf): o backend não dá 429 antes.
     enabled: true
     requests-per-minute: 20

@@ -214,6 +214,9 @@ jobs:
           APP_GOOGLE_CLIENT_SECRET: ${{ secrets.APP_GOOGLE_CLIENT_SECRET }}
           APP_GOOGLE_REDIRECT_URI: ${{ secrets.APP_GOOGLE_REDIRECT_URI }}
           APP_GOOGLE_TOKEN_ENCRYPTION_KEY: ${{ secrets.APP_GOOGLE_TOKEN_ENCRYPTION_KEY }}
+          # Recuperação de senha (opcional): sem RESEND_API_KEY o backend não envia e-mail e só loga o link em perfil local/test. APP_BASE_URL cai em PUBLIC_APP_URL.
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: |
           set -Eeuo pipefail
           set +x
@@ -238,7 +241,8 @@ jobs:
           esac
           for VALUE in "$PUBLIC_APP_URL" "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$APP_SECURITY_JWT_SECRET" \
               "$APP_GITHUB_APP_ID" "$APP_GITHUB_APP_SLUG" "$APP_GITHUB_PRIVATE_KEY" "$APP_GITHUB_WEBHOOK_SECRET" \
-              "$APP_GOOGLE_CLIENT_ID" "$APP_GOOGLE_CLIENT_SECRET" "$APP_GOOGLE_REDIRECT_URI" "$APP_GOOGLE_TOKEN_ENCRYPTION_KEY"; do
+              "$APP_GOOGLE_CLIENT_ID" "$APP_GOOGLE_CLIENT_SECRET" "$APP_GOOGLE_REDIRECT_URI" "$APP_GOOGLE_TOKEN_ENCRYPTION_KEY" \
+              "$RESEND_API_KEY" "$MAIL_FROM"; do
             case "$VALUE" in
               *$'\n'*) echo "Variáveis de produção não podem conter quebra de linha" >&2; exit 1 ;;
             esac
@@ -264,6 +268,9 @@ jobs:
             printf 'export APP_GOOGLE_CLIENT_SECRET=%q\n' "$APP_GOOGLE_CLIENT_SECRET"
             printf 'export APP_GOOGLE_REDIRECT_URI=%q\n' "$APP_GOOGLE_REDIRECT_URI"
             printf 'export APP_GOOGLE_TOKEN_ENCRYPTION_KEY=%q\n' "$APP_GOOGLE_TOKEN_ENCRYPTION_KEY"
+            printf 'export RESEND_API_KEY=%q\n' "$RESEND_API_KEY"
+            printf 'export MAIL_FROM=%q\n' "$MAIL_FROM"
+            printf 'export APP_BASE_URL=%q\n' "$PUBLIC_APP_URL"
             cat <<'REMOTE_SCRIPT'
             set -Eeuo pipefail
             set +x

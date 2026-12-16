@@ -39,6 +39,10 @@ services:
       APP_GOOGLE_CLIENT_SECRET: ${APP_GOOGLE_CLIENT_SECRET:-}
       APP_GOOGLE_REDIRECT_URI: ${APP_GOOGLE_REDIRECT_URI:-}
       APP_GOOGLE_TOKEN_ENCRYPTION_KEY: ${APP_GOOGLE_TOKEN_ENCRYPTION_KEY:-}
+      # Recuperação de senha: sem RESEND_API_KEY o backend não envia e-mail e só loga o link em perfil local/test. Exige domínio verificado no Resend (SPF/DKIM).
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      APP_BASE_URL: ${APP_BASE_URL:-${PUBLIC_APP_URL:-}}
     ports:
       - "${BACKEND_BIND_ADDRESS:-127.0.0.1}:8081:8080"
       - "127.0.0.1:8082:8081" # management (health + prometheus)

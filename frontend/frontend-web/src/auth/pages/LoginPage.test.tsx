@@ -254,4 +254,49 @@ describe('LoginPage', () => {
       expect(screen.queryByText('Sua conta foi excluída.')).not.toBeInTheDocument()
     })
   })
+
+  it('mostra o link "Esqueci a senha" acessível pelo teclado e leva a /esqueci-senha', async () => {
+    const user = userEvent.setup()
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/login']}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/esqueci-senha" element={<p>Tela esqueci</p>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    )
+
+    const link = screen.getByRole('link', { name: /esqueci a senha/i })
+    expect(link).toHaveAttribute('href', '/esqueci-senha')
+    await user.click(screen.getByLabelText(/^senha$/i))
+    await user.tab() // botão de mostrar senha
+    await user.tab()
+    expect(link).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('Tela esqueci')).toBeInTheDocument()
+  })
+
+  it('mostra a mensagem de senha redefinida só quando vem do state da navegação', () => {
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={[{ pathname: '/login', state: { senhaRedefinida: true } }]}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('Senha redefinida. Entre com a nova senha.')
+  })
+
+  it('sem state não mostra a mensagem de senha redefinida e o formulário segue igual', () => {
+    renderLogin()
+
+    expect(screen.queryByText(/senha redefinida/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /entrar/i })).toBeInTheDocument()
+    expect(screen.getByLabelText(/lembrar de mim/i)).toBeInTheDocument()
+  })
 })

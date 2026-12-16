@@ -70,7 +70,7 @@ class RefreshTokenServiceTest {
         verify(refreshTokenRepository).save(captor.capture());
         RefreshToken salvo = captor.getValue();
         assertThat(salvo.getUsuarioId()).isEqualTo(USUARIO_A);
-        assertThat(salvo.getTokenHash()).isEqualTo(RefreshTokenService.hash(token));
+        assertThat(salvo.getTokenHash()).isEqualTo(TokenOpaco.hash(token));
         assertThat(salvo.getExpiresAt()).isEqualTo(AGORA.plus(Duration.ofDays(5)));
         assertThat(salvo.getRevokedAt()).isNull();
     }
@@ -92,13 +92,13 @@ class RefreshTokenServiceTest {
         when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
         when(refreshTokenRepository.deleteExpiradosOuRevogadosAntesDe(any())).thenReturn(0);
         RefreshToken atual = token(USUARIO_A, "t0", AGORA.plus(Duration.ofDays(3)), null, true);
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("t0"))).thenReturn(Optional.of(atual));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("t0"))).thenReturn(Optional.of(atual));
 
         RefreshTokenService.Rotacao r1 = service.rotacionar("t0");
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(captor.capture());
         RefreshToken novo = captor.getValue();
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash(r1.novoToken()))).thenReturn(Optional.of(novo));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash(r1.novoToken()))).thenReturn(Optional.of(novo));
         RefreshTokenService.Rotacao r2 = service.rotacionar(r1.novoToken());
 
         assertThat(r1.lembrar()).isTrue();
@@ -112,7 +112,7 @@ class RefreshTokenServiceTest {
     void rotacaoDeTokenNaoLembradoDeveManter5Dias() {
         when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
         when(refreshTokenRepository.deleteExpiradosOuRevogadosAntesDe(any())).thenReturn(0);
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("t0")))
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("t0")))
                 .thenReturn(Optional.of(token(USUARIO_A, "t0", AGORA.plus(Duration.ofDays(3)), null)));
 
         RefreshTokenService.Rotacao rotacao = service.rotacionar("t0");
@@ -127,7 +127,7 @@ class RefreshTokenServiceTest {
     void reusoDeTokenLembradoRevogadoDeveRevogarFamiliaSemEmitirNovo() {
         RefreshToken revogado = token(USUARIO_A, "r", AGORA.plus(Duration.ofDays(20)), AGORA.minusSeconds(5), true);
         RefreshToken irmao = token(USUARIO_A, "i", AGORA.plus(Duration.ofDays(20)), null, true);
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("r"))).thenReturn(Optional.of(revogado));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("r"))).thenReturn(Optional.of(revogado));
         when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A)).thenReturn(List.of(irmao));
 
         assertThatThrownBy(() -> service.rotacionar("r")).isInstanceOf(CredenciaisInvalidasException.class);
@@ -139,7 +139,7 @@ class RefreshTokenServiceTest {
     @Test
     void deveRejeitarTokenLembradoExpirado() {
         RefreshToken expirado = token(USUARIO_A, "e", AGORA.minusSeconds(1), null, true);
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("e"))).thenReturn(Optional.of(expirado));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("e"))).thenReturn(Optional.of(expirado));
 
         assertThatThrownBy(() -> service.rotacionar("e")).isInstanceOf(CredenciaisInvalidasException.class);
 
@@ -158,7 +158,7 @@ class RefreshTokenServiceTest {
 
     @Test
     void deveRejeitarRefreshDesconhecido() {
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("sumido")))
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("sumido")))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.exigirAtivo("sumido"))
@@ -168,7 +168,7 @@ class RefreshTokenServiceTest {
     @Test
     void deveRejeitarRefreshExpiradoSemRotacionar() {
         RefreshToken expirado = token(USUARIO_A, "velho", AGORA.minusSeconds(1), null);
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("velho")))
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("velho")))
                 .thenReturn(Optional.of(expirado));
 
         assertThatThrownBy(() -> service.rotacionar("velho"))
@@ -181,7 +181,7 @@ class RefreshTokenServiceTest {
     void reusoDeRefreshRevogadoDeveRevogarFamiliaDoUsuario() {
         RefreshToken revogado = token(USUARIO_A, "reusado", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(10));
         RefreshToken irmaoAtivo = token(USUARIO_A, "irmao", AGORA.plus(Duration.ofDays(1)), null);
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("reusado")))
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("reusado")))
                 .thenReturn(Optional.of(revogado));
         when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A))
                 .thenReturn(List.of(irmaoAtivo));
@@ -196,7 +196,7 @@ class RefreshTokenServiceTest {
     @Test
     void rotacionarTokenDeOutroUsuarioNaoDeveAlterarFamiliaDoUsuarioA() {
         RefreshToken tokenB = token(USUARIO_B, "do-b", AGORA.plus(Duration.ofDays(1)), null);
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("do-b")))
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("do-b")))
                 .thenReturn(Optional.of(tokenB));
         when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
         when(refreshTokenRepository.deleteExpiradosOuRevogadosAntesDe(any())).thenReturn(0);
@@ -240,7 +240,7 @@ class RefreshTokenServiceTest {
         RefreshToken token = new RefreshToken(
                 UUID.randomUUID(),
                 usuarioId,
-                RefreshTokenService.hash(bruto),
+                TokenOpaco.hash(bruto),
                 expiresAt,
                 AGORA.minus(Duration.ofDays(1)),
                 lembrar
@@ -249,5 +249,27 @@ class RefreshTokenServiceTest {
             token.revogar(revokedAt);
         }
         return token;
+    }
+
+    @Test
+    void revogarTodosDeveRevogarSoOsAtivosDoUsuario() {
+        RefreshToken a = new RefreshToken(UUID.randomUUID(), USUARIO_A, "ha", AGORA.plusSeconds(60), AGORA, false);
+        RefreshToken b = new RefreshToken(UUID.randomUUID(), USUARIO_A, "hb", AGORA.plusSeconds(60), AGORA, true);
+        when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A)).thenReturn(List.of(a, b));
+
+        service.revogarTodos(USUARIO_A);
+
+        assertThat(a.getRevokedAt()).isEqualTo(AGORA);
+        assertThat(b.getRevokedAt()).isEqualTo(AGORA);
+        verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(USUARIO_B);
+    }
+
+    @Test
+    void revogarTodosSemTokensAtivosNaoDeveFalhar() {
+        when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A)).thenReturn(List.of());
+
+        service.revogarTodos(USUARIO_A);
+
+        verify(refreshTokenRepository).findByUsuarioIdAndRevokedAtIsNull(USUARIO_A);
     }
 }

@@ -39,6 +39,8 @@ const ROTULOS: [RegExp, string][] = [
   [/^\/termos$/, 'Termos de uso'],
   [/^\/login$/, 'Login'],
   [/^\/cadastro$/, 'Cadastro'],
+  [/^\/esqueci-senha$/, 'Esqueci a senha'],
+  [/^\/redefinir-senha$/, 'Redefinir senha'],
 ]
 
 /** Nome curto da página por pathname (ex.: "Tarefas"); `null` se a rota não é conhecida. */

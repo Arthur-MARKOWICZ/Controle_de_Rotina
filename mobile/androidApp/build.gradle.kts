@@ -33,6 +33,17 @@ val apiBaseUrl = (
         ?: "http://10.0.2.2:8080"
     ).trim()
 
+// Origem do site, só para o link "Esqueci a senha". Opcional: sem ela o app usa a origem da API.
+val webBaseUrl = (
+    providers.gradleProperty("WEB_BASE_URL").orNull
+        ?: dotEnv.getProperty(if (apiEnv == "prod") "WEB_BASE_URL_PROD" else "WEB_BASE_URL_LOCAL")
+        ?: ""
+    ).trim()
+
+require(webBaseUrl.isEmpty() || webBaseUrl.matches(Regex("https?://[^\\s\"\\\\]+"))) {
+    "WEB_BASE_URL deve ser uma URL HTTP(S) válida, mas era '$webBaseUrl'"
+}
+
 require(apiBaseUrl.matches(Regex("https?://[^\\s\"\\\\]+"))) {
     "API_BASE_URL deve ser uma URL HTTP(S) válida, mas era '$apiBaseUrl'"
 }
@@ -77,6 +88,7 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "WEB_BASE_URL", "\"$webBaseUrl\"")
     }
 
     buildFeatures {

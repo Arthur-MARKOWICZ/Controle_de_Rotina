@@ -33,7 +33,7 @@ export function useMe() {
   return { me, setMe, carregando, erro }
 }
 
-/** Envio de `PATCH /me` com o mapeamento de erros que Conta e Segurança compartilham. */
+/** Envio de `PUT /me` com o mapeamento de erros que Conta e Segurança compartilham. */
 export function useEnvioPerfil(aoSalvar: (atualizado: UsuarioResponse) => void) {
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)

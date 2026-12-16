@@ -44,7 +44,12 @@ export function PerfilSegurancaPage() {
           <CampoSenha id="novaSenha" label="Nova senha" value={novaSenha} onChange={setNovaSenha} autoComplete="new-password" mostrarChecklist={novaSenha.length > 0} />
           <CampoSenha id="confirmacao" label="Confirmar nova senha" value={confirmacao} onChange={setConfirmacao} autoComplete="new-password" />
           {envio.erro ? <InlineAlert>{envio.erro}</InlineAlert> : null}
-          {envio.sucesso ? <p className="auth-success" role="status">{envio.sucesso}</p> : null}
+          {envio.sucesso ? (
+            <p className="auth-success" role="status">
+              {envio.sucesso} As outras sessões foram encerradas; neste aparelho você continua conectado por até 15 minutos e depois
+              precisará entrar de novo.
+            </p>
+          ) : null}
           <button type="submit" className="btn btn--primary" disabled={envio.enviando} aria-busy={envio.enviando}>
             {envio.enviando ? 'Salvando…' : 'Salvar'}
           </button>

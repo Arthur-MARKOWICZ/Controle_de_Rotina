@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Set;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
+    private static final Set<String> LIMITADOS = Set.of(
+            "/auth/login", "/usuarios", "/auth/senha/esqueci", "/auth/senha/redefinir");
     private static final JsonMapper PROBLEM_JSON = JsonMapper.builder().build();
 
     private final RateLimitProperties properties;
@@ -44,7 +47,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             return true;
         }
         String path = request.getServletPath();
-        return !"/auth/login".equals(path) && !"/usuarios".equals(path);
+        return !LIMITADOS.contains(path);
     }
 
     @Override

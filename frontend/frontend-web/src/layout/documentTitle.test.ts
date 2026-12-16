@@ -34,6 +34,8 @@ describe('tituloPorRota (T4)', () => {
     expect(tituloPorRota('/perfil/integracoes')).toBe('Integrações · Controle de Rotina')
     expect(tituloPorRota('/login')).toBe('Login · Controle de Rotina')
     expect(tituloPorRota('/cadastro')).toBe('Cadastro · Controle de Rotina')
+    expect(tituloPorRota('/esqueci-senha')).toBe('Esqueci a senha · Controle de Rotina')
+    expect(tituloPorRota('/redefinir-senha')).toBe('Redefinir senha · Controle de Rotina')
   })
 
   it('rota desconhecida usa só o sufixo e não tem rótulo', () => {
