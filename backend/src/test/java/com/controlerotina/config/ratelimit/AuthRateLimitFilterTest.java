@@ -121,6 +121,76 @@ class AuthRateLimitFilterTest {
         assertThat(chainCalls.get()).isEqualTo(6);
     }
 
+    @Test
+    void deveAceitar20EBloquearA21ComLimiteDeProducao() throws Exception {
+        AuthRateLimitFilter prod = new AuthRateLimitFilter(new RateLimitProperties(true, 20), CLOCK);
+        for (int i = 0; i < 20; i++) {
+            MockHttpServletResponse ok = new MockHttpServletResponse();
+            prod.doFilter(loginRequest("10.0.0.1"), ok, countingChain);
+            assertThat(ok.getStatus()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        }
+
+        MockHttpServletResponse blocked = new MockHttpServletResponse();
+        prod.doFilter(loginRequest("10.0.0.1"), blocked, countingChain);
+
+        assertThat(blocked.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        JsonNode body = JSON.readTree(blocked.getContentAsByteArray());
+        assertThat(body.get("status").asInt()).isEqualTo(429);
+        assertThat(body.get("title").asString()).isEqualTo("Muitas tentativas");
+        assertThat(chainCalls.get()).isEqualTo(20);
+    }
+
+    @Test
+    void deveUsarPrimeiroIpDoXffIgnorandoGatewayAoFinal() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            MockHttpServletRequest r = loginRequest("172.18.0.1");
+            r.addHeader("X-Forwarded-For", "203.0.113.7, 172.18.0.1");
+            filter.doFilter(r, new MockHttpServletResponse(), countingChain);
+        }
+        MockHttpServletRequest sameClient = loginRequest("172.18.0.1");
+        sameClient.addHeader("X-Forwarded-For", "203.0.113.7, 172.18.0.1");
+        MockHttpServletResponse blocked = new MockHttpServletResponse();
+        filter.doFilter(sameClient, blocked, countingChain);
+        assertThat(blocked.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+
+        MockHttpServletRequest otherClient = loginRequest("172.18.0.1");
+        otherClient.addHeader("X-Forwarded-For", "203.0.113.8, 172.18.0.1");
+        MockHttpServletResponse other = new MockHttpServletResponse();
+        filter.doFilter(otherClient, other, countingChain);
+        assertThat(other.getStatus()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        assertThat(chainCalls.get()).isEqualTo(6);
+    }
+
+    @Test
+    void deveUsarXRealIpQuandoXffAusenteOuEmBranco() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            MockHttpServletRequest r = loginRequest("172.18.0.1");
+            r.addHeader("X-Forwarded-For", "  ");
+            r.addHeader("X-Real-IP", "198.51.100.5");
+            filter.doFilter(r, new MockHttpServletResponse(), countingChain);
+        }
+        MockHttpServletRequest r = loginRequest("172.18.0.1");
+        r.addHeader("X-Real-IP", "198.51.100.5");
+        MockHttpServletResponse blocked = new MockHttpServletResponse();
+        filter.doFilter(r, blocked, countingChain);
+
+        assertThat(blocked.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        assertThat(chainCalls.get()).isEqualTo(5);
+    }
+
+    @Test
+    void naoDeveAvancarContadorEmRequisicaoBloqueada() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            filter.doFilter(loginRequest("10.0.0.1"), new MockHttpServletResponse(), countingChain);
+        }
+        for (int i = 0; i < 3; i++) {
+            MockHttpServletResponse blocked = new MockHttpServletResponse();
+            filter.doFilter(loginRequest("10.0.0.1"), blocked, countingChain);
+            assertThat(blocked.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        }
+        assertThat(chainCalls.get()).isEqualTo(5);
+    }
+
     private static MockHttpServletRequest loginRequest(String ip) {
         return post("/auth/login", ip);
     }
