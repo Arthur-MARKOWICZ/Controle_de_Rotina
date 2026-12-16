@@ -29,7 +29,7 @@
     "@types/node": "^24.0.0",
     "@vitest/coverage-v8": "4.1.12",
     "openapi-typescript": "7.13.0",
-    "tsx": "^4.20.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.0",
     "vitest": "^4.1.11"
   },
