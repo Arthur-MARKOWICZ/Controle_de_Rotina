@@ -6,6 +6,8 @@ app:
       secret: controle-rotina-dev-secret-key-min-32-chars!!
     refresh-cookie:
       secure: false
+  mail:
+    app-base-url: ${APP_BASE_URL:http://localhost:5173}
 
 springdoc:
   api-docs:

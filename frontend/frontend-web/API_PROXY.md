@@ -39,14 +39,14 @@ curl -s "http://localhost:8080/actuator/health"
 docker compose ps backend
 ```
 
-## Rate limiting (cadastro e login)
+## Rate limiting (cadastro, login e recuperação de senha)
 
-Proteção contra abuso em **`POST /usuarios`** e **`POST /auth/login`** (5 req/min por IP).  
+Proteção contra abuso em **`POST /usuarios`**, **`POST /auth/login`**, **`POST /auth/senha/esqueci`** e **`POST /auth/senha/redefinir`** (5 req/min por IP, burst 10, mesma zona `auth_abuse`).  
 `POST /auth/refresh` **não** é limitado.
 
 | Camada | Onde | Como |
 |--------|------|------|
-| Nginx (edge) | `nginx.conf` | `limit_req_zone` `auth_abuse` + `limit_req` em `/usuarios` e `= /auth/login`; status `429` |
+| Nginx (edge) | `nginx.conf` | `limit_req_zone` `auth_abuse` + `limit_req` em `/usuarios`, `= /auth/login`, `= /auth/senha/esqueci` e `= /auth/senha/redefinir`; status `429` |
 | Spring (API) | `app.rate-limit` em `application.yml` | Filtro por IP; cobre acesso direto à porta `8080` |
 
 Propriedades do backend:
@@ -67,7 +67,7 @@ Após alterar `nginx.conf`: `docker compose up -d --build frontend`.
 | Prefixo         | Controllers / uso                          |
 |-----------------|--------------------------------------------|
 | `/usuarios`     | cadastro                                   |
-| `/auth`         | login, refresh, logout                     |
+| `/auth`         | login, refresh, logout, `senha/esqueci`, `senha/redefinir` |
 | `/me`           | perfil                                     |
 | `/tarefas`      | CRUD tarefas (SPA e API no mesmo path; ver nota abaixo) |
 | `/capacidades`  | semanal, overrides, resolvida              |

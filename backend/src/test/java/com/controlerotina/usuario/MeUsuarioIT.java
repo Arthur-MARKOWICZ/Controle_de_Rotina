@@ -254,6 +254,51 @@ class MeUsuarioIT {
                 Map.class).getStatusCode()).isEqualTo(OK);
     }
 
+    @Test
+    void trocarASenhaDeveDerrubarOsRefreshTokensAnteriores() {
+        String refresh = novoRefresh();
+
+        ResponseEntity<Map> put = restTemplate.exchange("/me", HttpMethod.PUT,
+                autenticadoJson(Map.of("senhaAtual", SENHA, "novaSenha", "Nova@12345")), Map.class);
+
+        assertThat(put.getStatusCode()).isEqualTo(OK);
+        assertThat(refreshar(refresh).getStatusCode()).isEqualTo(UNAUTHORIZED);
+    }
+
+    @Test
+    void trocarSoONomeNaoDeveDerrubarOsRefreshTokens() {
+        String refresh = novoRefresh();
+
+        restTemplate.exchange("/me", HttpMethod.PUT,
+                autenticadoJson(Map.of("senhaAtual", SENHA, "nome", "Outro Nome")), Map.class);
+
+        assertThat(refreshar(refresh).getStatusCode()).isEqualTo(OK);
+    }
+
+    @Test
+    void senhaAtualErradaNaoDeveDerrubarOsRefreshTokens() {
+        String refresh = novoRefresh();
+
+        ResponseEntity<Map> put = restTemplate.exchange("/me", HttpMethod.PUT,
+                autenticadoJson(Map.of("senhaAtual", "Errada@999", "novaSenha", "Nova@12345")), Map.class);
+
+        assertThat(put.getStatusCode()).isEqualTo(UNAUTHORIZED);
+        assertThat(refreshar(refresh).getStatusCode()).isEqualTo(OK);
+    }
+
+    private String novoRefresh() {
+        ResponseEntity<Map> login = restTemplate.postForEntity(
+                "/auth/login", json(Map.of("email", email, "senha", SENHA)), Map.class);
+        String cookie = login.getHeaders().getFirst(HttpHeaders.SET_COOKIE);
+        return cookie.substring("refresh_token=".length(), cookie.indexOf(';'));
+    }
+
+    private ResponseEntity<Map> refreshar(String refresh) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.COOKIE, "refresh_token=" + refresh);
+        return restTemplate.exchange("/auth/refresh", HttpMethod.POST, new HttpEntity<>(headers), Map.class);
+    }
+
     private HttpEntity<Void> autenticado() {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(accessToken);

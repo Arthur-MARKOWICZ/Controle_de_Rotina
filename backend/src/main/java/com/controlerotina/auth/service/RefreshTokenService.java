@@ -1,14 +1,8 @@
 package com.controlerotina.auth.service;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -22,7 +16,6 @@ import com.controlerotina.shared.exception.CredenciaisInvalidasException;
 @Service
 public class RefreshTokenService {
 
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     static final Duration JANELA_RETENCAO = Duration.ofDays(7);
 
     private final RefreshTokenRepository refreshTokenRepository;
@@ -42,11 +35,11 @@ public class RefreshTokenService {
     @Transactional
     public String emitir(UUID usuarioId, boolean lembrar) {
         Instant agora = clock.instant();
-        String token = gerarTokenOpaco();
+        String token = TokenOpaco.gerar();
         RefreshToken refreshToken = new RefreshToken(
                 UUID.randomUUID(),
                 usuarioId,
-                hash(token),
+                TokenOpaco.hash(token),
                 agora.plus(securityProperties.jwt().ttlRefresh(lembrar)),
                 agora,
                 lembrar
@@ -61,7 +54,7 @@ public class RefreshTokenService {
             throw new CredenciaisInvalidasException();
         }
 
-        RefreshToken token = refreshTokenRepository.findByTokenHash(hash(tokenBruto))
+        RefreshToken token = refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
                 .orElseThrow(CredenciaisInvalidasException::new);
 
         if (!token.isAtivo(clock.instant())) {
@@ -75,7 +68,7 @@ public class RefreshTokenService {
         if (tokenBruto == null || tokenBruto.isBlank()) {
             return;
         }
-        refreshTokenRepository.findByTokenHash(hash(tokenBruto))
+        refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
                 .ifPresent(token -> {
                     if (token.getRevokedAt() == null) {
                         token.revogar(clock.instant());
@@ -89,7 +82,7 @@ public class RefreshTokenService {
             throw new CredenciaisInvalidasException();
         }
 
-        RefreshToken atual = refreshTokenRepository.findByTokenHash(hash(tokenBruto))
+        RefreshToken atual = refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
                 .orElseThrow(CredenciaisInvalidasException::new);
 
         Instant agora = clock.instant();
@@ -113,6 +106,12 @@ public class RefreshTokenService {
         return refreshTokenRepository.deleteExpiradosOuRevogadosAntesDe(limite);
     }
 
+    /** Revoga todos os refresh tokens ativos do usuário (redefinição e troca de senha). */
+    @Transactional
+    public void revogarTodos(UUID usuarioId) {
+        revogarFamilia(usuarioId, clock.instant());
+    }
+
     private void revogarFamilia(UUID usuarioId, Instant agora) {
         for (RefreshToken token : refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(usuarioId)) {
             token.revogar(agora);
@@ -120,21 +119,5 @@ public class RefreshTokenService {
     }
 
     public record Rotacao(UUID usuarioId, String novoToken, boolean lembrar) {
-    }
-
-    private static String gerarTokenOpaco() {
-        byte[] bytes = new byte[32];
-        SECURE_RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    static String hash(String token) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hashed = digest.digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hashed);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 indisponível", e);
-        }
     }
 }

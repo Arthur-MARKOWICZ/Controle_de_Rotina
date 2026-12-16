@@ -16,12 +16,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -33,7 +35,8 @@ import com.controlerotina.mobile.estado.SessaoViewModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginTela(vm: SessaoViewModel, aviso: String?) {
+fun LoginTela(vm: SessaoViewModel, aviso: String?, urlEsqueciSenha: String) {
+    val uriHandler = LocalUriHandler.current
     val form by vm.form.collectAsState()
     val entrar = { vm.escopo.launch { vm.entrar() } }
 
@@ -80,8 +83,11 @@ fun LoginTela(vm: SessaoViewModel, aviso: String?) {
             if (form.enviando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             else Text(if (form.erro == com.controlerotina.mobile.estado.MSG_SEM_CONEXAO) "Tentar de novo" else "Entrar")
         }
+        TextButton(onClick = { uriHandler.openUri(urlEsqueciSenha) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Esqueci a senha")
+        }
         Text(
-            "Cadastro e recuperação de senha estão na versão web.",
+            "O cadastro está na versão web.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
         )

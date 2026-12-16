@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { InlineAlert } from '../../feedback/InlineAlert'
 import { ApiError, login } from '../api/authApi'
@@ -22,6 +22,7 @@ function validarLogin(email: string, senha: string): ErrosLogin {
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const senhaRedefinida = (useLocation().state as { senhaRedefinida?: boolean } | null)?.senhaRedefinida === true
   const { isAuthenticated, loginWithToken } = useAuth()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -91,6 +92,9 @@ export function LoginPage() {
       }
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        {senhaRedefinida ? (
+          <InlineAlert tone="success">Senha redefinida. Entre com a nova senha.</InlineAlert>
+        ) : null}
         {contaExcluida ? <InlineAlert tone="info">Sua conta foi excluída.</InlineAlert> : null}
 
         <CampoTexto
@@ -121,6 +125,10 @@ export function LoginPage() {
           erro={erros.senha}
           required
         />
+
+        <Link className="auth-esqueci" to="/esqueci-senha">
+          Esqueci a senha
+        </Link>
 
         <label className="auth-lembrar">
           <input

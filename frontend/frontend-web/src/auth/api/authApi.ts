@@ -80,3 +80,39 @@ export async function logout(accessToken: string | null): Promise<void> {
     headers,
   })
 }
+
+/** 2xx sem corpo (202/204). Corpo HTML (proxy sem o prefixo) ou JSON inválido vira ApiError, não sucesso. */
+async function exigirSucessoSemCorpo(response: Response): Promise<void> {
+  const { readApiJson } = await import('../session/apiClient')
+  if ((await response.clone().text()).trim()) {
+    await readApiJson<unknown>(response)
+  }
+}
+
+/** Pede o link de redefinição. A API responde 202 exista a conta ou não. */
+export async function esqueciSenha(email: string): Promise<void> {
+  const response = await fetch('/auth/senha/esqueci', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ email }),
+  })
+  if (!response.ok) {
+    const { lerErroApi } = await import('./lerErroApi')
+    throw await lerErroApi(response, 'Não foi possível enviar o pedido.')
+  }
+  await exigirSucessoSemCorpo(response)
+}
+
+/** Troca a senha com o token do link. Token inválido, expirado ou usado: 400. */
+export async function redefinirSenha(token: string, novaSenha: string): Promise<void> {
+  const response = await fetch('/auth/senha/redefinir', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ token, novaSenha }),
+  })
+  if (!response.ok) {
+    const { lerErroApi } = await import('./lerErroApi')
+    throw await lerErroApi(response, 'Não foi possível redefinir a senha.')
+  }
+  await exigirSucessoSemCorpo(response)
+}

@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { ProtectedRoute } from './auth/components/ProtectedRoute'
 import { CadastroPage } from './auth/pages/CadastroPage'
+import { EsqueciSenhaPage } from './auth/pages/EsqueciSenhaPage'
 import { LoginPage } from './auth/pages/LoginPage'
 import { PerfilPage } from './auth/pages/PerfilPage'
 import { PerfilAparenciaPage } from './auth/pages/perfil/PerfilAparenciaPage'
@@ -9,6 +10,7 @@ import { PerfilContaPage } from './auth/pages/perfil/PerfilContaPage'
 import { PerfilDadosPage } from './auth/pages/perfil/PerfilDadosPage'
 import { PerfilSegurancaPage } from './auth/pages/perfil/PerfilSegurancaPage'
 import { PerfilXpPage } from './auth/pages/perfil/PerfilXpPage'
+import { RedefinirSenhaPage } from './auth/pages/RedefinirSenhaPage'
 import { AuthProvider } from './auth/session/AuthContext'
 import { CalendarioPage } from './calendario/pages/CalendarioPage'
 import { CapacidadePage } from './capacidade/pages/CapacidadePage'
@@ -49,6 +51,8 @@ export default function App() {
           <Routes>
             <Route path="/cadastro" element={<CadastroPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
+            <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
             <Route path="/privacidade" element={<PrivacidadePage />} />
             <Route path="/termos" element={<TermosPage />} />
             <Route

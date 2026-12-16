@@ -1205,6 +1205,18 @@
         "required" : [ "alvoId", "alvoTipo", "alvoTitulo", "id", "resolvida" ],
         "type" : "object"
       },
+      "EsqueciSenhaRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
       "ExcluirContaRequest" : {
         "properties" : {
           "senhaAtual" : {
@@ -2987,6 +2999,21 @@
         "required" : [ "amostras", "cor", "desvioMedioMinutos", "nome", "razao", "suficiente", "tagId" ],
         "type" : "object"
       },
+      "RedefinirSenhaRequest" : {
+        "properties" : {
+          "novaSenha" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "token" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "novaSenha", "token" ],
+        "type" : "object"
+      },
       "ReordenarRequest" : {
         "properties" : {
           "ids" : {
@@ -3703,6 +3730,48 @@
           }
         },
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/auth/senha/esqueci" : {
+      "post" : {
+        "operationId" : "esqueci",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EsqueciSenhaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "senha-redefinicao-controller" ]
+      }
+    },
+    "/auth/senha/redefinir" : {
+      "post" : {
+        "operationId" : "redefinir",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RedefinirSenhaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "senha-redefinicao-controller" ]
       }
     },
     "/calendario" : {

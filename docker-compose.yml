@@ -31,6 +31,10 @@ services:
       APP_GITHUB_APP_SLUG: ${APP_GITHUB_APP_SLUG:-}
       APP_GITHUB_PRIVATE_KEY: ${APP_GITHUB_PRIVATE_KEY:-}
       APP_GITHUB_WEBHOOK_SECRET: ${APP_GITHUB_WEBHOOK_SECRET:-}
+      # Recuperação de senha: sem RESEND_API_KEY o backend não envia e-mail e só loga o link em perfil local/test (docker compose logs backend).
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      APP_BASE_URL: ${APP_BASE_URL:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.controlerotina.auth.service.RefreshTokenService;
 import com.controlerotina.capacidade.service.CapacidadeSemanalService;
 import com.controlerotina.shared.exception.CredenciaisInvalidasException;
 import com.controlerotina.shared.exception.EmailJaCadastradoException;
@@ -28,14 +29,17 @@ public class UsuarioService {
     private final CapacidadeSemanalService capacidadeSemanalService;
     private final Clock clock;
     private final ApplicationEventPublisher eventos;
+    private final RefreshTokenService refreshTokenService;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
             CapacidadeSemanalService capacidadeSemanalService,
             Clock clock,
-            ApplicationEventPublisher eventos
+            ApplicationEventPublisher eventos,
+            RefreshTokenService refreshTokenService
     ) {
+        this.refreshTokenService = refreshTokenService;
         this.eventos = eventos;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
@@ -108,6 +112,9 @@ public class UsuarioService {
                 throw new EmailJaCadastradoException(novoEmail != null ? novoEmail : usuario.getEmail());
             }
             throw ex;
+        }
+        if (novaSenhaHash != null) {
+            refreshTokenService.revogarTodos(usuarioId);
         }
         return UsuarioResponse.from(usuario);
     }

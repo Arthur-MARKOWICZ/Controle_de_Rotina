@@ -52,6 +52,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/senha/esqueci": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["esqueci"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/senha/redefinir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redefinir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendario": {
         parameters: {
             query?: never;
@@ -1822,6 +1854,10 @@ export interface components {
             id: string;
             resolvida: boolean;
         };
+        EsqueciSenhaRequest: {
+            /** Format: email */
+            email: string;
+        };
         ExcluirContaRequest: {
             senhaAtual: string;
         };
@@ -2498,6 +2534,10 @@ export interface components {
             /** Format: uuid */
             tagId: string;
         };
+        RedefinirSenhaRequest: {
+            novaSenha: string;
+            token: string;
+        };
         ReordenarRequest: {
             ids: string[];
         };
@@ -2834,6 +2874,50 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AccessTokenResponse"];
                 };
+            };
+        };
+    };
+    esqueci: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EsqueciSenhaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    redefinir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedefinirSenhaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

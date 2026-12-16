@@ -16,6 +16,7 @@ class RotinaApplication : Application() {
         AppDependencias(
             engine = OkHttp.create(),
             baseUrl = BuildConfig.API_BASE_URL,
+            webBaseUrl = BuildConfig.WEB_BASE_URL,
             tokenStore = KeystoreTokenStore(this),
             preferencias = DataStorePreferencias(this),
             notificador = NotificadorAndroid(this),

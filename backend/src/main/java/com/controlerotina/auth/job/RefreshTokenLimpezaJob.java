@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.controlerotina.auth.service.RefreshTokenService;
+import com.controlerotina.auth.service.SenhaRedefinicaoService;
 
 @Component
 public class RefreshTokenLimpezaJob {
@@ -14,8 +15,14 @@ public class RefreshTokenLimpezaJob {
 
     private final RefreshTokenService refreshTokenService;
 
-    public RefreshTokenLimpezaJob(RefreshTokenService refreshTokenService) {
+    private final SenhaRedefinicaoService senhaRedefinicaoService;
+
+    public RefreshTokenLimpezaJob(
+            RefreshTokenService refreshTokenService,
+            SenhaRedefinicaoService senhaRedefinicaoService
+    ) {
         this.refreshTokenService = refreshTokenService;
+        this.senhaRedefinicaoService = senhaRedefinicaoService;
     }
 
     @Scheduled(cron = "0 30 3 * * *", zone = "America/Sao_Paulo")
@@ -23,6 +30,10 @@ public class RefreshTokenLimpezaJob {
         int removidos = refreshTokenService.limparTokensAntigos();
         if (removidos > 0) {
             log.info("Removidos {} refresh tokens expirados/revogados antigos", removidos);
+        }
+        int redefinicoes = senhaRedefinicaoService.limparAntigos();
+        if (redefinicoes > 0) {
+            log.info("Removidos {} tokens de redefinição de senha vencidos/usados antigos", redefinicoes);
         }
     }
 }

@@ -24,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.controlerotina.auth.service.RefreshTokenService;
 import com.controlerotina.capacidade.service.CapacidadeSemanalService;
 import com.controlerotina.shared.exception.CredenciaisInvalidasException;
 import com.controlerotina.shared.exception.EmailJaCadastradoException;
@@ -47,6 +48,9 @@ class UsuarioServiceTest {
     @Mock
     CapacidadeSemanalService capacidadeSemanalService;
 
+    @Mock
+    RefreshTokenService refreshTokenService;
+
     private UsuarioService usuarioService;
     private final List<Object> eventos = new ArrayList<>();
 
@@ -57,7 +61,8 @@ class UsuarioServiceTest {
                 passwordEncoder,
                 capacidadeSemanalService,
                 Clock.fixed(AGORA, ZoneOffset.UTC),
-                eventos::add
+                eventos::add,
+                refreshTokenService
         );
     }
 
@@ -258,5 +263,46 @@ class UsuarioServiceTest {
 
         assertThatThrownBy(() -> usuarioService.excluirConta(ID_EXCLUSAO, new ExcluirContaRequest("Senha@123")))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void atualizarMeDeveRevogarSessoesAoTrocarASenha() {
+        UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", AGORA, AGORA);
+        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(passwordEncoder.matches("Senha@123", "hash-atual")).thenReturn(true);
+        when(passwordEncoder.encode("Nova@1234")).thenReturn("hash-novo");
+
+        usuarioService.atualizarMe(id, new AtualizarMeRequest("Senha@123", null, null, "Nova@1234"));
+
+        assertThat(existente.getSenhaHash()).isEqualTo("hash-novo");
+        verify(refreshTokenService).revogarTodos(id);
+    }
+
+    @Test
+    void atualizarMeNaoDeveRevogarSessoesAoTrocarSoONome() {
+        UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", AGORA, AGORA);
+        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(passwordEncoder.matches("Senha@123", "hash-atual")).thenReturn(true);
+
+        usuarioService.atualizarMe(id, new AtualizarMeRequest("Senha@123", "Ana Silva", null, null));
+
+        verify(refreshTokenService, never()).revogarTodos(any());
+    }
+
+    @Test
+    void atualizarMeNaoDeveRevogarSessoesComSenhaAtualErrada() {
+        UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", AGORA, AGORA);
+        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(passwordEncoder.matches("errada", "hash-atual")).thenReturn(false);
+
+        assertThatThrownBy(() -> usuarioService.atualizarMe(
+                id, new AtualizarMeRequest("errada", null, null, "Nova@1234")))
+                .isInstanceOf(CredenciaisInvalidasException.class);
+
+        verify(refreshTokenService, never()).revogarTodos(any());
+        assertThat(existente.getSenhaHash()).isEqualTo("hash-atual");
     }
 }
