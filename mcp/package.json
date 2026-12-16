@@ -26,7 +26,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "4.1.12",
     "openapi-typescript": "7.13.0",
     "tsx": "^4.23.16",
