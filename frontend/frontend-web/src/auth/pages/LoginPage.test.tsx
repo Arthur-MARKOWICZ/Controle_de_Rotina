@@ -45,6 +45,14 @@ describe('LoginPage', () => {
     vi.mocked(authApi.login).mockReset()
   })
 
+  it('mostra o link "Baixar app Android" apontando para o APK do último release', () => {
+    renderLogin()
+    expect(screen.getByRole('link', { name: 'Baixar app Android' })).toHaveAttribute(
+      'href',
+      'https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/releases/latest/download/rotina.apk',
+    )
+  })
+
   it('exibe marca e proposta de valor na tela pública', () => {
     renderLogin()
     expect(screen.getByText('Rotina')).toBeInTheDocument()

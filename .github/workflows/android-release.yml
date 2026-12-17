@@ -1,0 +1,102 @@
+name: Android — release do APK
+
+# Publica o APK assinado no GitHub Releases. Setup da chave e dos secrets: docs/deploy/android-release.md
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão sem o v (ex.: 0.2.0). A tag v<versão> é criada no release."
+        required: true
+
+permissions:
+  contents: write # só aqui: criar o release
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Testes, APK assinado e GitHub Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSAO_ENTRADA: ${{ inputs.versao }}
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Definir versão e garantir que o release ainda não existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then v="${GITHUB_REF_NAME#v}"; else v="${VERSAO_ENTRADA#v}"; fi
+          [[ "$v" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::Versão inválida: '$v' (use 1.2.3)"; exit 1; }
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::O release v$v já existe. Use uma versão nova (o APK publicado nunca é sobrescrito)."; exit 1
+          fi
+          echo "VERSION_NAME=$v" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      - name: Conferir secrets de assinatura
+        env:
+          API_BASE_URL_PROD: ${{ vars.API_BASE_URL_PROD || secrets.API_BASE_URL_PROD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for n in ANDROID_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD API_BASE_URL_PROD; do
+            [ -n "${!n}" ] || { echo "::error::Secret/variável ausente: $n (veja docs/deploy/android-release.md)"; exit 1; }
+          done
+
+      - name: Configurar Java 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Decodificar keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Testes e APK release
+        working-directory: mobile
+        # O Gradle lê tudo isto de variáveis de ambiente (VERSION_*, RELEASE_STORE_FILE vêm do GITHUB_ENV).
+        env:
+          API_ENV: prod
+          API_BASE_URL_PROD: ${{ vars.API_BASE_URL_PROD || secrets.API_BASE_URL_PROD }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: ./gradlew :shared:jvmTest :androidApp:assembleRelease --no-configuration-cache
+
+      - name: Verificar assinatura e versionCode
+        run: |
+          set -euo pipefail
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          apk="$(ls mobile/androidApp/build/outputs/apk/release/*.apk | head -1)"
+          "$bt/apksigner" verify --verbose "$apk"
+          badging="$("$bt/aapt2" dump badging "$apk")"
+          echo "$badging" | grep -q "versionCode='${VERSION_CODE}'" || { echo "::error::versionCode do APK difere de ${VERSION_CODE}"; exit 1; }
+          echo "$badging" | grep -q "versionName='${VERSION_NAME}'" || { echo "::error::versionName do APK difere de ${VERSION_NAME}"; exit 1; }
+          cp "$apk" "$RUNNER_TEMP/rotina.apk"
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${VERSION_NAME}" "$RUNNER_TEMP/rotina.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v${VERSION_NAME}" --generate-notes

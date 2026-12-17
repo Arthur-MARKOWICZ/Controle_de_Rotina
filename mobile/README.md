@@ -39,9 +39,15 @@ cp .env.example .env
 | `API_BASE_URL_LOCAL` | padrão `http://10.0.2.2:8080` (o host visto pelo emulador) |
 | `API_BASE_URL_PROD` | só a origem HTTPS, sem porta nem caminho |
 
-Precedência: `-PAPI_BASE_URL=…` → `API_ENV`/`.env` → `http://10.0.2.2:8080`.
+Precedência (todas as chaves): `-P`, variável de ambiente, `.env`; vazio conta como ausente. Para a URL: `API_BASE_URL` → `API_BASE_URL_PROD`/`_LOCAL` (do ambiente escolhido por `API_ENV`) → `http://10.0.2.2:8080`.
 O build **release** falha se a URL não for HTTPS. HTTP só é aceito no **debug**, e só para os
 hosts de `androidApp/src/debug/res/xml/network_security_config.xml`.
+
+### Release (APK assinado)
+
+`assembleRelease` exige `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` e `RELEASE_KEY_PASSWORD`
+e aceita `VERSION_CODE`/`VERSION_NAME` e `SENTRY_DSN`; todas as chaves seguem a mesma precedência: `-P`, variável de ambiente, `.env` (vazio conta como ausente). O workflow
+`android-release.yml` publica no GitHub Releases. Passo a passo e backup da chave: [`docs/deploy/android-release.md`](../docs/deploy/android-release.md).
 
 ### Aparelho físico contra a API da sua máquina
 
@@ -59,12 +65,6 @@ hosts de `androidApp/src/debug/res/xml/network_security_config.xml`.
 ```
 
 Regra mínima de cenários (1 feliz + 3 anomalias + 3 erros) e catraca de cobertura: `AGENTS.md` → Testes.
-
-Release (APK sem assinatura; assine localmente, sem Play Store neste corte):
-
-```bash
-./gradlew :androidApp:assembleRelease -PAPI_ENV=prod
-```
 
 ## Sessão e segurança
 

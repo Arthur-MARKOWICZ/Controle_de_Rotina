@@ -31,6 +31,14 @@ describe('páginas legais públicas', () => {
     )
   })
 
+  it('deveCitarSentryENvioDeRelatoriosDeFalhaDoAppAndroid', () => {
+    renderEm('/privacidade')
+    expect(screen.getByRole('heading', { level: 2, name: 'Relatórios de falha do app Android' })).toBeInTheDocument()
+    expect(screen.getByText(/Sentry/)).toBeInTheDocument()
+    expect(screen.getByText(/api\.github\.com/)).toBeInTheDocument()
+    expect(screen.queryByText(/sem dados pessoais/)).not.toBeInTheDocument()
+  })
+
   it('deveExibirTermosDeUso', () => {
     renderEm('/termos')
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument()

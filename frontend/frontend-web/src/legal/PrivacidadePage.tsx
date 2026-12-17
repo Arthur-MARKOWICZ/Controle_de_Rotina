@@ -65,6 +65,16 @@ export function PrivacidadePage() {
         e recebe avisos (webhooks) de issues abertas ou fechadas para sugerir ou concluir tarefas.
       </p>
 
+      <h2>Relatórios de falha do app Android</h2>
+      <p>
+        O app Android envia relatórios de falha ao Sentry (Functional Software, Inc.) quando fecha
+        inesperadamente. Os relatórios contêm dados técnicos do aparelho e da falha (modelo, versão
+        do Android e do app, pilha de execução), sem o conteúdo das suas tarefas ou hábitos
+        e sem tokens de sessão. Além disso, o app consulta a API pública do GitHub (api.github.com),
+        no máximo uma vez por dia, para saber se há versão nova; o GitHub recebe o endereço IP e a
+        versão instalada do app.
+      </p>
+
       <h2>Retenção e exclusão</h2>
       <ul>
         <li>

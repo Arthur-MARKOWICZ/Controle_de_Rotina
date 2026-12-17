@@ -5,6 +5,7 @@ import com.controlerotina.mobile.api.KtorRotinaApi
 import com.controlerotina.mobile.api.RotinaApi
 import com.controlerotina.mobile.arquivo.SalvadorArquivo
 import com.controlerotina.mobile.arquivo.SemSalvadorArquivo
+import com.controlerotina.mobile.atualizacao.VerificadorAtualizacao
 import com.controlerotina.mobile.dominio.hojeIso
 import com.controlerotina.mobile.estado.DecidirDetalheViewModel
 import com.controlerotina.mobile.estado.DecidirViewModel
@@ -12,12 +13,12 @@ import com.controlerotina.mobile.estado.EditarTarefaViewModel
 import com.controlerotina.mobile.estado.EstadoApp
 import com.controlerotina.mobile.estado.HabitoFormViewModel
 import com.controlerotina.mobile.estado.HabitosViewModel
+import com.controlerotina.mobile.estado.HojeViewModel
 import com.controlerotina.mobile.estado.Navegacao
 import com.controlerotina.mobile.estado.OpcoesProjeto
 import com.controlerotina.mobile.estado.PerfilViewModel
 import com.controlerotina.mobile.estado.ProjetoDetalheViewModel
 import com.controlerotina.mobile.estado.ProjetosViewModel
-import com.controlerotina.mobile.estado.HojeViewModel
 import com.controlerotina.mobile.estado.SessaoAtivaStore
 import com.controlerotina.mobile.estado.SessaoViewModel
 import com.controlerotina.mobile.estado.SugestoesGithubViewModel
@@ -25,21 +26,22 @@ import com.controlerotina.mobile.estado.TarefasViewModel
 import com.controlerotina.mobile.lembrete.AgendaHabitos
 import com.controlerotina.mobile.lembrete.AgendadorHabitos
 import com.controlerotina.mobile.lembrete.AgendadorHabitosFaltam
+import com.controlerotina.mobile.lembrete.AgendadorLembretes
 import com.controlerotina.mobile.lembrete.AgendarHabitos
 import com.controlerotina.mobile.lembrete.ExecutorAvisoHabito
-import com.controlerotina.mobile.lembrete.AgendadorLembretes
 import com.controlerotina.mobile.lembrete.ExecutorHabitosFaltam
-import com.controlerotina.mobile.lembrete.PreferenciasHabitosFaltam
 import com.controlerotina.mobile.lembrete.ExecutorLembrete
 import com.controlerotina.mobile.lembrete.LembretesViewModel
 import com.controlerotina.mobile.lembrete.Notificador
 import com.controlerotina.mobile.lembrete.PermissaoNotificacao
+import com.controlerotina.mobile.lembrete.PreferenciasHabitosFaltam
 import com.controlerotina.mobile.lembrete.PreferenciasLembretes
 import com.controlerotina.mobile.lembrete.SemNotificacao
 import com.controlerotina.mobile.sessao.PreferenciasLocais
 import com.controlerotina.mobile.sessao.SecureTokenStore
 import com.controlerotina.mobile.ui.urlEsqueciSenha
 import io.ktor.client.engine.HttpClientEngine
+import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,7 +50,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import kotlin.time.Clock
 
 /**
  * DI manual (design D5): um grafo criado no Application e vivo enquanto o processo vive,
@@ -73,11 +74,27 @@ class AppDependencias(
     val escopo: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     /** Origem do site (WEB_BASE_URL), quando diferente da API. Só alimenta o link "Esqueci a senha". */
     webBaseUrl: String = "",
+    /** `versionName` instalado; vazio desliga o aviso de atualização (debug e testes). */
+    versaoInstalada: String = "",
 ) {
     private val http = ApiHttp(engine, baseUrl, tokenStore)
     val urlEsqueciSenha: String = urlEsqueciSenha(baseUrl, webBaseUrl)
     val api: RotinaApi = KtorRotinaApi(http)
     private val hoje: () -> String = { hojeIso() }
+
+    val verificadorAtualizacao = VerificadorAtualizacao(engine, preferencias, clock, versaoInstalada)
+    private var atualizacaoVerificada = false
+
+    fun dispensarAtualizacao() {
+        escopo.launch { verificadorAtualizacao.dispensar() }
+    }
+
+    /** Dispara a checagem de nova versão uma vez por processo; falhas são silenciosas. */
+    fun verificarAtualizacaoUmaVez() {
+        if (atualizacaoVerificada) return
+        atualizacaoVerificada = true
+        escopo.launch { verificadorAtualizacao.verificar() }
+    }
 
     val sessaoAtiva = SessaoAtivaStore(api, preferencias, hoje)
     val hojeVm = HojeViewModel(api, sessaoAtiva, hoje, escopo)

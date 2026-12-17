@@ -584,7 +584,8 @@
   outline-offset: 2px;
 }
 
-.auth-esqueci {
+.auth-esqueci,
+.auth-baixar-app {
   width: fit-content;
   font-size: 0.95rem;
 }

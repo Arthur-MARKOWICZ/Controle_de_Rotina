@@ -149,6 +149,13 @@ export function LoginPage() {
         >
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
+
+        <a
+          className="auth-baixar-app"
+          href="https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/releases/latest/download/rotina.apk"
+        >
+          Baixar app Android
+        </a>
       </form>
     </AuthLayout>
   )

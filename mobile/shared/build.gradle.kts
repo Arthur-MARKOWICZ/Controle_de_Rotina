@@ -15,7 +15,10 @@ kotlin {
 
     android {
         namespace = "com.controlerotina.mobile.shared"
-        compileSdk = 37
+        // 37.1: o Compose 1.13 exige (checkAndroidMainAarMetadata no release).
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
 
         compilerOptions {
@@ -77,7 +80,7 @@ kover {
                 }
                 bound {
                     coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.BRANCH
-                    minValue = 33
+                    minValue = 34
                 }
             }
         }

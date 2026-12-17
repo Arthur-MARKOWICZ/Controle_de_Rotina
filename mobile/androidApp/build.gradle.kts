@@ -14,8 +14,14 @@ fun propertiesOf(file: File): Properties = Properties().apply {
 val localProperties = propertiesOf(rootProject.file("local.properties"))
 val dotEnv = propertiesOf(rootProject.file(".env"))
 
-// Ambiente da API: -PAPI_ENV vence o .env; sem nenhum dos dois, desenvolvimento local.
-val apiEnv = (providers.gradleProperty("API_ENV").orNull ?: dotEnv.getProperty("API_ENV") ?: "local")
+// Configuração do build: -P, depois variável de ambiente (CI), depois .env. Valor vazio conta como ausente.
+fun config(nome: String): String? =
+    providers.gradleProperty(nome).orNull?.takeIf { it.isNotBlank() }
+        ?: System.getenv(nome)?.takeIf { it.isNotBlank() }
+        ?: dotEnv.getProperty(nome)?.takeIf { it.isNotBlank() }
+
+// Ambiente da API; sem nada definido, desenvolvimento local.
+val apiEnv = (config("API_ENV") ?: "local")
     .trim()
     .lowercase()
     .also { require(it == "local" || it == "prod") { "API_ENV deve ser 'local' ou 'prod', mas era '$it'" } }
@@ -26,17 +32,17 @@ require(localProperties.getProperty("API_BASE_URL") == null) {
         "em mobile/.env (copie mobile/.env.example)."
 }
 
-// Precedência: -PAPI_BASE_URL, .env do ambiente escolhido, emulador.
+// Precedência: -PAPI_BASE_URL, API_BASE_URL_PROD/_LOCAL (-P, env ou .env), emulador.
 val apiBaseUrl = (
-    providers.gradleProperty("API_BASE_URL").orNull
-        ?: dotEnv.getProperty(if (apiEnv == "prod") "API_BASE_URL_PROD" else "API_BASE_URL_LOCAL")
+    config("API_BASE_URL")
+        ?: config(if (apiEnv == "prod") "API_BASE_URL_PROD" else "API_BASE_URL_LOCAL")
         ?: "http://10.0.2.2:8080"
     ).trim()
 
 // Origem do site, só para o link "Esqueci a senha". Opcional: sem ela o app usa a origem da API.
 val webBaseUrl = (
-    providers.gradleProperty("WEB_BASE_URL").orNull
-        ?: dotEnv.getProperty(if (apiEnv == "prod") "WEB_BASE_URL_PROD" else "WEB_BASE_URL_LOCAL")
+    config("WEB_BASE_URL")
+        ?: config(if (apiEnv == "prod") "WEB_BASE_URL_PROD" else "WEB_BASE_URL_LOCAL")
         ?: ""
     ).trim()
 
@@ -74,21 +80,71 @@ val verifyReleaseApiBaseUrl = tasks.register("verifyReleaseApiBaseUrl") {
 tasks.matching { it.name.startsWith("assembleRelease") || it.name.startsWith("bundleRelease") || it.name == "preReleaseBuild" }
     .configureEach { dependsOn(verifyReleaseApiBaseUrl) }
 
+// Versão injetada pelo workflow de release (VERSION_CODE/VERSION_NAME, env ou -P); local usa 1 / 0.1.0.
+val versionCodeApp = (config("VERSION_CODE") ?: "1").trim().let {
+    requireNotNull(it.toIntOrNull()?.takeIf { n -> n > 0 }) { "VERSION_CODE deve ser um inteiro maior que 0, mas era '$it'" }
+}
+val versionNameApp = (config("VERSION_NAME") ?: "0.1.0").trim().also {
+    require(it.matches(Regex("\\d+(\\.\\d+)*"))) { "VERSION_NAME deve casar com 1.2.3 (só números e pontos), mas era '$it'" }
+}
+
+// DSN do Sentry: vazio desliga o envio de crashes. Público por natureza, mas fora do repo.
+val sentryDsn = (config("SENTRY_DSN") ?: "").trim()
+require(sentryDsn.isEmpty() || sentryDsn.matches(Regex("https://[^\\s\"\\\\/@]+@[^\\s\"\\\\/@]+/\\d+"))) {
+    "SENTRY_DSN deve ter o formato https://<chave>@<host>/<id>, mas era '$sentryDsn'"
+}
+
+// Assinatura de release: mesma precedência de config() (-P, env, .env). Nada disso entra no repositório.
+val variaveisAssinatura = listOf("RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD")
+fun assinatura(nome: String): String? = config(nome)
+val assinaturaConfigurada = variaveisAssinatura.all { assinatura(it) != null }
+// Mesma resolução do signingConfig (caminho relativo é relativo a este módulo).
+val arquivoKeystore = assinatura("RELEASE_STORE_FILE")?.let { file(it) }
+
+// Sem isto o AGP geraria um APK não assinado (e instalável só como "corrompido") em silêncio.
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    val ausentes = variaveisAssinatura.filter { assinatura(it) == null }
+    val arquivo = arquivoKeystore
+    doLast {
+        check(ausentes.isEmpty()) {
+            "Assinatura de release incompleta. Defina (-P, env ou .env): ${ausentes.joinToString()}. " +
+                "Veja docs/deploy/android-release.md."
+        }
+        check(arquivo!!.isFile) { "RELEASE_STORE_FILE não existe: '$arquivo'" }
+    }
+}
+tasks.matching { it.name.startsWith("assembleRelease") || it.name.startsWith("bundleRelease") || it.name == "preReleaseBuild" }
+    .configureEach { dependsOn(verifyReleaseSigning) }
+
 android {
     namespace = "com.controlerotina.mobile.android"
     compileSdk {
-        version = release(37)
+        // 37.1: o Compose 1.13 exige (checkReleaseAarMetadata); o debug não checa.
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
         applicationId = "com.controlerotina.mobile"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionCodeApp
+        versionName = versionNameApp
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("String", "WEB_BASE_URL", "\"$webBaseUrl\"")
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
+        buildConfigField("String", "API_ENV", "\"$apiEnv\"")
+    }
+
+    signingConfigs {
+        if (assinaturaConfigurada) {
+            create("release") {
+                storeFile = arquivoKeystore
+                storePassword = assinatura("RELEASE_STORE_PASSWORD")
+                keyAlias = assinatura("RELEASE_KEY_ALIAS")
+                keyPassword = assinatura("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildFeatures {
@@ -97,6 +153,7 @@ android {
 
     buildTypes {
         release {
+            if (assinaturaConfigurada) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -121,6 +178,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    releaseImplementation(libs.sentry.android)
     debugImplementation(libs.compose.ui.tooling)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
