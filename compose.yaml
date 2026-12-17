@@ -2,6 +2,12 @@
 # Isolado do controle-gastos: project-name, volume, portas e pasta /srv distintos.
 name: controle-rotina
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -18,6 +24,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    logging: *logging
     restart: unless-stopped
 
   backend:
@@ -56,6 +63,7 @@ services:
       timeout: 5s
       retries: 12
       start_period: 60s
+    logging: *logging
     restart: unless-stopped
 
   frontend:
@@ -68,6 +76,7 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    logging: *logging
     restart: unless-stopped
 
 networks:
