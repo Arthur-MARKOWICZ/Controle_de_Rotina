@@ -114,13 +114,12 @@ jobs:
         with:
           node-version: "24"
 
-      # shortcut: só critical; o zod 3 do MCP tem advisory high que só some migrando para zod 4. Subir para high após a migração.
       - name: Auditar dependências de produção do MCP
         working-directory: mcp
         run: |
           set -Eeuo pipefail
           corepack enable
-          pnpm audit --prod --audit-level=critical
+          pnpm audit --prod --audit-level=high
 
       - name: Construir imagens
         run: |
