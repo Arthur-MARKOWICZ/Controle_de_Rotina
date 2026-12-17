@@ -43,3 +43,7 @@ reports/
 
 # Comparativos de UI gerados pelo openspec-explore (descartáveis)
 .ui-opcoes/
+
+# Keystores de assinatura (nunca versionar)
+*.jks
+*.keystore

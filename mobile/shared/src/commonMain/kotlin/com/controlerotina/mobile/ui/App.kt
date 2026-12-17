@@ -27,6 +27,7 @@ fun App(deps: AppDependencias) {
     TemaRotina {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val estado by deps.sessao.estado.collectAsState()
+            LaunchedEffect(Unit) { deps.verificarAtualizacaoUmaVez() }
             LaunchedEffect(Unit) {
                 if (deps.sessao.estado.value == EstadoApp.Verificando) deps.sessao.iniciar()
             }

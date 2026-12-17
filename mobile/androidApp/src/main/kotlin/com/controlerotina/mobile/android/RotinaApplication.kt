@@ -5,6 +5,11 @@ import com.controlerotina.mobile.AppDependencias
 import io.ktor.client.engine.okhttp.OkHttp
 
 class RotinaApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        iniciarSentry(this)
+    }
+
     /** Preenchida pela [MainActivity] enquanto ela existe (diálogo de permissão). */
     val permissaoNotificacao: PermissaoAndroid by lazy { PermissaoAndroid(this) }
 
@@ -17,6 +22,7 @@ class RotinaApplication : Application() {
             engine = OkHttp.create(),
             baseUrl = BuildConfig.API_BASE_URL,
             webBaseUrl = BuildConfig.WEB_BASE_URL,
+            versaoInstalada = if (BuildConfig.DEBUG) "" else BuildConfig.VERSION_NAME,
             tokenStore = KeystoreTokenStore(this),
             preferencias = DataStorePreferencias(this),
             notificador = NotificadorAndroid(this),

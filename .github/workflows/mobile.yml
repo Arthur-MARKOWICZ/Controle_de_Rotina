@@ -48,6 +48,31 @@ jobs:
         working-directory: mobile
         run: ./gradlew :shared:jvmTest :shared:koverHtmlReportJvm :shared:koverXmlReportJvm :shared:koverVerifyJvm :androidApp:lint :androidApp:assembleDebug --no-configuration-cache
 
+      # Prova os guard-rails do release sem precisar de keystore: o build TEM que falhar e dizer por quê.
+      - name: Release sem assinatura falha citando RELEASE_STORE_FILE
+        working-directory: mobile
+        env:
+          RELEASE_STORE_FILE: ""
+          API_ENV: prod
+          API_BASE_URL_PROD: https://rotina.exemplo.com
+        run: |
+          if ./gradlew :androidApp:assembleRelease --no-configuration-cache > release.log 2>&1; then
+            echo "assembleRelease deveria falhar sem assinatura"; exit 1
+          fi
+          grep -q RELEASE_STORE_FILE release.log || { cat release.log; echo "saída não cita RELEASE_STORE_FILE"; exit 1; }
+
+      - name: VERSION_CODE inválido falha citando VERSION_CODE
+        working-directory: mobile
+        env:
+          VERSION_CODE: abc
+          API_ENV: prod
+          API_BASE_URL_PROD: https://rotina.exemplo.com
+        run: |
+          if ./gradlew :androidApp:assembleRelease --no-configuration-cache > versao.log 2>&1; then
+            echo "VERSION_CODE=abc deveria falhar"; exit 1
+          fi
+          grep -q VERSION_CODE versao.log || { cat versao.log; echo "saída não cita VERSION_CODE"; exit 1; }
+
       - name: Publicar relatórios
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
