@@ -11,6 +11,8 @@ x-logging: &logging
 services:
   postgres:
     image: postgres:16-alpine
+    mem_limit: 384m
+    memswap_limit: 384m
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-controle_rotina}
       POSTGRES_USER: ${POSTGRES_USER:-controle}
@@ -32,7 +34,11 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    mem_limit: 1g
+    memswap_limit: 1g
     environment:
+      # Heap = 65% do mem_limit; o resto fica para metaspace/threads/off-heap. Mantenha os dois juntos.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-controle_rotina}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-controle}
@@ -71,6 +77,8 @@ services:
     build:
       context: ./frontend/frontend-web
       dockerfile: Dockerfile
+    mem_limit: 64m
+    memswap_limit: 64m
     ports:
       - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:9080:80"
     depends_on:
