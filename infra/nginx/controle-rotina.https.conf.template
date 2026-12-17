@@ -1,3 +1,6 @@
+# $uri (sem query string): tokens e e-mails em ?param não vão para o log. Rotação: /etc/logrotate.d/nginx (*.log).
+log_format controle_rotina '$remote_addr [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent "$http_user_agent" $request_time';
+
 server {
     listen 80;
     listen [::]:80;
@@ -19,7 +22,7 @@ server {
     ssl_session_tickets off;
 
     server_tokens off;
-    access_log off;
+    access_log /var/log/nginx/controle-rotina-access.log controle_rotina;
     error_log /var/log/nginx/controle-rotina-error.log error;
     client_max_body_size 1m;
 
