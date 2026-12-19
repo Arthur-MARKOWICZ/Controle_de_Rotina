@@ -1,15 +1,24 @@
 package com.controlerotina.config.ratelimit;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -25,12 +34,26 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final Set<String> LIMITADOS = Set.of(
             "/auth/login", "/usuarios", "/auth/senha/esqueci", "/auth/senha/redefinir");
     private static final JsonMapper PROBLEM_JSON = JsonMapper.builder().build();
+    private static final Logger log = LoggerFactory.getLogger(AuthRateLimitFilter.class);
+    private static final long INTERVALO_AVISO_MILLIS = 60_000;
+    // IPv4 curto ("172.16") e aceito por InetAddress.ofLiteral; aqui exige 4 octetos
+    private static final Pattern IPV4 = Pattern.compile("[0-9]{1,3}(\\.[0-9]{1,3}){3}");
+    private static final Pattern PREFIXO = Pattern.compile("[0-9]{1,3}");
 
     private final RateLimitProperties properties;
     private final IpRateLimiter limiter;
+    private final List<IpAddressMatcher> proxiesConfiaveis;
+    private final Clock clock;
+    private final AtomicLong ultimoAviso;
 
     public AuthRateLimitFilter(RateLimitProperties properties, Clock clock) {
         this.properties = properties;
+        this.clock = clock;
+        this.ultimoAviso = new AtomicLong(clock.millis() - INTERVALO_AVISO_MILLIS);
+        // valor invalido em trusted-proxies derruba a inicializacao (IllegalArgumentException), so com o limite habilitado
+        this.proxiesConfiaveis = properties.enabled()
+                ? properties.trustedProxies().stream().map(AuthRateLimitFilter::cidr).toList()
+                : List.of();
         this.limiter = new IpRateLimiter(
                 Math.max(properties.requestsPerMinute(), 1),
                 Duration.ofMinutes(1),
@@ -63,16 +86,68 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
+    /** X-Real-IP so vale se a conexao vem de loopback ou de trusted-proxies (Nginx do projeto) e for IP literal; X-Forwarded-For e forjavel e nao e usado. */
+    private String clientIp(HttpServletRequest request) {
+        String remoteAddr = request.getRemoteAddr();
+        InetAddress remote = literal(remoteAddr);
         String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
+        if (remote != null && realIp != null) {
+            InetAddress real = literal(realIp.trim());
+            if (real != null) {
+                if (proxyLocal(remote)) {
+                    return chave(real);
+                }
+                avisarXRealIpDePeerNaoConfiavel(remote);
+            }
         }
-        return request.getRemoteAddr();
+        return remote != null ? chave(remote) : (remoteAddr != null ? remoteAddr : "desconhecido");
+    }
+
+    /** No maximo 1 WARN por minuto; loga so o peer canonico, nunca o valor do cabecalho. */
+    private void avisarXRealIpDePeerNaoConfiavel(InetAddress remote) {
+        long ultimo = ultimoAviso.get();
+        long now = clock.millis();
+        if ((now < ultimo || now - ultimo >= INTERVALO_AVISO_MILLIS) && ultimoAviso.compareAndSet(ultimo, now)) {
+            log.warn("X-Real-IP ignorado: conexao de peer fora de app.rate-limit.trusted-proxies ({})", chave(remote));
+        }
+    }
+
+    private static InetAddress literal(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return null;
+        }
+        try {
+            return InetAddress.ofLiteral(texto);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Chave canonica: sem zona IPv6 e IPv6 reduzido ao /64. */
+    private static String chave(InetAddress addr) {
+        byte[] b = addr.getAddress();
+        // IPv4-mapeado vira Inet4Address no JDK; aqui so IPv6 puro: os 64 bits iniciais
+        return b.length == 16 ? HexFormat.of().formatHex(b, 0, 8) + "/64" : addr.getHostAddress();
+    }
+
+    private boolean proxyLocal(InetAddress addr) {
+        return addr.isLoopbackAddress() || proxiesConfiaveis.stream().anyMatch(c -> c.matches(addr.getHostAddress().replaceFirst("%.*$", "")));
+    }
+
+    /** Pre-valida o CIDR (4 octetos no IPv4, prefixo 1..max, sem /0) e delega o casamento ao Spring Security. */
+    private static IpAddressMatcher cidr(String texto) {
+        String[] partes = texto.trim().split("/", -1);
+        boolean ipv6 = partes.length == 2 && partes[0].contains(":");
+        InetAddress addr = partes.length == 2 && (ipv6 || IPV4.matcher(partes[0]).matches()) ? literal(partes[0]) : null;
+        if (addr == null || !PREFIXO.matcher(partes[1]).matches()) {
+            throw new IllegalArgumentException("app.rate-limit.trusted-proxies invalido (esperado CIDR): " + texto);
+        }
+        int max = addr.getAddress().length * 8;
+        int prefixo = Integer.parseInt(partes[1]);
+        if (prefixo < 1 || prefixo > max) {
+            throw new IllegalArgumentException("app.rate-limit.trusted-proxies invalido (prefixo 1.." + max + "): " + texto);
+        }
+        return new IpAddressMatcher(texto.trim());
     }
 
     private static void writeTooManyRequests(HttpServletResponse response) throws IOException {

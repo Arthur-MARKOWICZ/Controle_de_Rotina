@@ -51,7 +51,7 @@ e aceita `VERSION_CODE`/`VERSION_NAME` e `SENTRY_DSN`; todas as chaves seguem a 
 
 ### Aparelho físico contra a API da sua máquina
 
-1. `API_BASE_URL_LOCAL=http://<IP-da-máquina>:8080` no `.env`.
+1. `API_BASE_URL_LOCAL=http://<IP-da-máquina>:8080` no `.env`, e suba o backend com `BACKEND_BIND_ADDRESS=0.0.0.0 docker compose up` (por padrão só a 8080 escuta em `127.0.0.1`; `BACKEND_BIND_ADDRESS` afeta apenas ela). Atenção: o compose já publica o Postgres (5432) e o frontend (5173) em todas as interfaces, e o `0.0.0.0` expõe também a API com o JWT secret de dev; use só em rede confiável e volte ao padrão depois.
 2. Acrescente esse IP como `<domain>` em `androidApp/src/debug/res/xml/network_security_config.xml`.
 
 ## Rodar

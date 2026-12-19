@@ -55,7 +55,9 @@ Propriedades do backend:
 app:
   rate-limit:
     enabled: true
-    requests-per-minute: 5
+    requests-per-minute: 20      # limite real em application.yml (> 16 do Nginx: 11 de rajada + 5 de reposição)
+    trusted-proxies:             # CIDRs cujo X-Real-IP é aceito; manter igual ao set_real_ip_from do nginx.conf
+      - 172.16.0.0/12            # (vazio/ausente = esse padrão; loopback é sempre confiável; X-Forwarded-For é ignorado)
 ```
 
 Em testes automatizados o filtro fica `enabled: false` (`src/test/resources/application.yml`) para não quebrar ITs que compartilham `localhost`.
