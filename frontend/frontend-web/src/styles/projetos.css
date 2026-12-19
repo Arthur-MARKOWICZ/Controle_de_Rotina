@@ -196,6 +196,39 @@
   gap: var(--space-3);
 }
 
+.repo-github-secao__opcoes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.repo-github-secao__opcoes legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.repo-github-secao__opcao-bloco {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.repo-github-secao__opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.repo-github-secao__dica {
+  margin: 0 0 0 calc(1rem + var(--space-2));
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 .repo-github-secao__erro {
   display: grid;
   gap: var(--space-2);

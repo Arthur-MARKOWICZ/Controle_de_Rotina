@@ -169,6 +169,7 @@ public class TarefaService {
                 request.objetivoIds()
         );
         propostaGeracaoService.gerarSeTarefaNaJanelaAprovada(usuarioId, salva.getPrazo());
+        eventos.publishEvent(new TarefaCriadaEvent(usuarioId, salva.getId()));
         EsperasDeOrigem esperas = esperaService.enriquecerTarefas(usuarioId, List.of(salva));
         return TarefaResponse.from(
                 salva,

@@ -26,7 +26,9 @@ public record ProjetoResponse(
         boolean bloqueada,
         List<ObjetivoResumoResponse> objetivos,
         @Nullable Long githubRepoId,
-        @Nullable String githubRepo
+        @Nullable String githubRepo,
+        boolean githubCriarTarefaAuto,
+        boolean githubCriarIssueAuto
 ) {
     public static ProjetoResponse from(Projeto projeto) {
         return from(projeto, List.of(), null);
@@ -75,7 +77,9 @@ public record ProjetoResponse(
                 bloqueada,
                 objetivosSafe,
                 projeto.getGithubRepoId(),
-                projeto.getGithubRepo()
+                projeto.getGithubRepo(),
+                projeto.isGithubCriarTarefaAuto(),
+                projeto.isGithubCriarIssueAuto()
         );
     }
 }

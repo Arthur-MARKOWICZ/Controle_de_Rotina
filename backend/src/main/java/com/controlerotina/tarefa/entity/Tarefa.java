@@ -74,6 +74,10 @@ public class Tarefa {
     @Column(name = "github_issue_id")
     private Long githubIssueId;
 
+    /** Código da última falha da criação automática de issue; nulo sem falha (ou depois de vincular). */
+    @Column(name = "github_issue_auto_erro", length = 30)
+    private String githubIssueAutoErro;
+
     protected Tarefa() {
     }
 
@@ -180,6 +184,10 @@ public class Tarefa {
         return githubIssueId;
     }
 
+    public String getGithubIssueAutoErro() {
+        return githubIssueAutoErro;
+    }
+
     /**
      * Liga a tarefa a uma issue do GitHub. Único ponto de escrita do vínculo; não há como trocá-lo.
      * A unicidade por usuário (inclusive com tarefa apagada) é garantida pelo banco.
@@ -196,6 +204,7 @@ public class Tarefa {
         this.githubIssueNumero = vinculo.numero();
         this.githubIssueUrl = vinculo.url();
         this.githubIssueId = vinculo.issueId();
+        this.githubIssueAutoErro = null;
         this.updatedAt = updatedAt;
     }
 

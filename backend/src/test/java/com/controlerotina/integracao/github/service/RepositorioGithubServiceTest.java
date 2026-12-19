@@ -107,4 +107,64 @@ class RepositorioGithubServiceTest {
 
         assertThatThrownBy(() -> service.resolver(USUARIO, 10)).isInstanceOf(GithubIndisponivelException.class);
     }
+
+    // ---------- exigirEscritaEmIssues ----------
+
+    private static com.controlerotina.integracao.github.client.InstalacaoGithub instalacao(boolean issuesEscrita) {
+        return new com.controlerotina.integracao.github.client.InstalacaoGithub(123, "fulano", issuesEscrita);
+    }
+
+    @Test
+    void exigirEscritaDeveAceitarInstalacaoComPermissao() {
+        conectado(123);
+        when(client.buscarInstalacao(123)).thenReturn(Optional.of(instalacao(true)));
+
+        service.exigirEscritaEmIssues(USUARIO);
+
+        verify(client).buscarInstalacao(123);
+    }
+
+    @Test
+    void exigirEscritaSemPermissaoDeveLancar422() {
+        conectado(123);
+        when(client.buscarInstalacao(123)).thenReturn(Optional.of(instalacao(false)));
+
+        assertThatThrownBy(() -> service.exigirEscritaEmIssues(USUARIO))
+                .isInstanceOf(com.controlerotina.shared.exception.PermissaoGithubAusenteException.class)
+                .satisfies(e -> assertThat(((org.springframework.web.ErrorResponseException) e).getStatusCode().value())
+                        .isEqualTo(422));
+    }
+
+    @Test
+    void exigirEscritaSemVinculoNaoDeveConsultarOGithub() {
+        when(instalacoes.findByUsuarioId(USUARIO)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.exigirEscritaEmIssues(USUARIO)).isInstanceOf(GithubNaoConectadoException.class);
+        verify(client, never()).buscarInstalacao(anyLong());
+    }
+
+    @Test
+    void exigirEscritaComInstalacaoRemovidaNoGithubDeveLancarNaoConectado() {
+        conectado(123);
+        when(client.buscarInstalacao(123)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.exigirEscritaEmIssues(USUARIO)).isInstanceOf(GithubNaoConectadoException.class);
+    }
+
+    @Test
+    void exigirEscritaComIntegracaoIndisponivelDeveLancarSemLerVinculo() {
+        when(client.disponivel()).thenReturn(false);
+
+        assertThatThrownBy(() -> service.exigirEscritaEmIssues(USUARIO))
+                .isInstanceOf(IntegracaoGithubIndisponivelException.class);
+        verify(instalacoes, never()).findByUsuarioId(USUARIO);
+    }
+
+    @Test
+    void exigirEscritaComGithubForaDoArDevePropagar() {
+        conectado(123);
+        when(client.buscarInstalacao(123)).thenThrow(new GithubIndisponivelException());
+
+        assertThatThrownBy(() -> service.exigirEscritaEmIssues(USUARIO)).isInstanceOf(GithubIndisponivelException.class);
+    }
 }

@@ -1,6 +1,7 @@
 package com.controlerotina.integracao.github.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -21,6 +22,9 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
@@ -89,7 +93,8 @@ class GithubWebhookServiceTest {
                 sugestaoRepository,
                 tarefaService,
                 avulsoService,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class)
         );
         instalacao = new GithubInstalacao(UUID.randomUUID(), USUARIO, INSTALLATION, "dono", AGORA);
         projeto = new Projeto(PROJETO_ID, USUARIO, "App", null, StatusProjeto.ATIVO, AGORA, AGORA);
@@ -600,7 +605,8 @@ class GithubWebhookServiceTest {
                 sugestaoRepository,
                 tarefaServiceReal,
                 avulsoService,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class)
         );
         when(tarefaRepository.findByUsuarioIdAndGithubIssueIdAndDeletedAtIsNull(USUARIO, 999L))
                 .thenReturn(Optional.of(pai));
@@ -851,7 +857,8 @@ class GithubWebhookServiceTest {
                 sugestaoRepository,
                 tarefaService,
                 avulsoService,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                Mockito.mock(org.springframework.transaction.PlatformTransactionManager.class)
         );
     }
 
@@ -907,8 +914,18 @@ class GithubWebhookServiceTest {
     private static String payloadIssueAction(
             String action, String fullName, String titulo, String corpo, Boolean pullRequest, Long viaAppId
     ) {
+        return payloadIssueAction(action, fullName, titulo, corpo, pullRequest, viaAppId, "OWNER");
+    }
+
+    private static String payloadIssueAction(
+            String action, String fullName, String titulo, String corpo, Boolean pullRequest, Long viaAppId,
+            String authorAssociation
+    ) {
         String pr = Boolean.TRUE.equals(pullRequest) ? ",\"pull_request\":{\"url\":\"https://api.github.com/pr/1\"}" : "";
         String via = viaAppId == null ? "" : ",\"performed_via_github_app\":{\"id\":%d}".formatted(viaAppId);
+        String assoc = authorAssociation == null
+                ? ""
+                : ",\"author_association\":" + jsonString(authorAssociation);
         return """
                 {
                   "action":"%s",
@@ -919,7 +936,7 @@ class GithubWebhookServiceTest {
                     "number":42,
                     "title":%s,
                     "body":%s,
-                    "html_url":"https://github.com/%s/issues/42"%s%s
+                    "html_url":"https://github.com/%s/issues/42"%s%s%s
                   }
                 }
                 """.formatted(
@@ -931,11 +948,144 @@ class GithubWebhookServiceTest {
                 jsonString(corpo),
                 fullName,
                 pr,
-                via
+                via,
+                assoc
         );
     }
 
     private static String jsonString(String valor) {
         return "\"" + valor.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    // ---------- criação direta da tarefa (githubCriarTarefaAuto) ----------
+
+    @Test
+    void comOpcaoLigadaDeveCriarTarefaVinculadaESemSugestao() {
+        projeto.definirSyncGithub(true, false, AGORA);
+        when(tarefaRepository.findMaxOrdemIrmaos(USUARIO, null)).thenReturn(4);
+
+        receberIssuesOpened(payloadIssue("Corrigir", "detalhe", null, null));
+
+        ArgumentCaptor<Tarefa> captor = ArgumentCaptor.forClass(Tarefa.class);
+        verify(tarefaRepository).saveAndFlush(captor.capture());
+        Tarefa tarefa = captor.getValue();
+        assertThat(tarefa.getUsuarioId()).isEqualTo(USUARIO);
+        assertThat(tarefa.getProjetoId()).isEqualTo(PROJETO_ID);
+        assertThat(tarefa.getTitulo()).isEqualTo("Corrigir");
+        assertThat(tarefa.getDescricao()).isEqualTo("detalhe");
+        assertThat(tarefa.getStatus()).isEqualTo(StatusTarefa.PENDENTE);
+        assertThat(tarefa.getPrioridade()).isEqualTo(Prioridade.MEDIA);
+        assertThat(tarefa.getDuracaoMinutos()).isEqualTo(30);
+        assertThat(tarefa.getOrdem()).isEqualTo(5);
+        assertThat(tarefa.getGithubRepo()).isEqualTo("dono/app");
+        assertThat(tarefa.getGithubIssueNumero()).isEqualTo(42);
+        assertThat(tarefa.getGithubIssueId()).isEqualTo(999L);
+        verify(sugestaoRepository, never()).save(any());
+    }
+
+    @Test
+    void comOpcaoLigadaNaoDevePassarPeloTarefaServiceParaNaoDispararAIssueDeVolta() {
+        projeto.definirSyncGithub(true, true, AGORA);
+
+        receberIssuesOpened(payloadIssue("Corrigir", "detalhe", null, null));
+
+        verify(tarefaRepository).saveAndFlush(any(Tarefa.class));
+        verifyNoInteractions(tarefaService);
+    }
+
+    @Test
+    void comOpcaoLigadaECorpoVazioDeveUsarOCorpoPadrao() {
+        projeto.definirSyncGithub(true, false, AGORA);
+
+        receberIssuesOpened(payloadIssue("Sem corpo", "", null, null));
+
+        ArgumentCaptor<Tarefa> captor = ArgumentCaptor.forClass(Tarefa.class);
+        verify(tarefaRepository).saveAndFlush(captor.capture());
+        assertThat(captor.getValue().getDescricao()).isEqualTo("(sem descrição)");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "MEMBER", "COLLABORATOR"})
+    void comOpcaoLigadaEAutorConfiavelDeveCriarTarefaSemSugestao(String associacao) {
+        projeto.definirSyncGithub(true, false, AGORA);
+        when(tarefaRepository.findMaxOrdemIrmaos(USUARIO, null)).thenReturn(0);
+
+        receberIssuesOpened(payloadIssueAction("opened", "dono/app", "Corrigir", "detalhe", null, null, associacao));
+
+        verify(tarefaRepository).saveAndFlush(any(Tarefa.class));
+        verify(sugestaoRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NONE", "CONTRIBUTOR", "FIRST_TIMER", "owner", "FIRST_TIME_CONTRIBUTOR"})
+    @NullAndEmptySource
+    void comOpcaoLigadaEAutorNaoConfiavelDeveCriarSugestaoSemTarefa(String associacao) {
+        projeto.definirSyncGithub(true, false, AGORA);
+
+        receberIssuesOpened(payloadIssueAction("opened", "dono/app", "Corrigir", "detalhe", null, null, associacao));
+
+        verify(sugestaoRepository).save(any(GithubSugestao.class));
+        verify(tarefaRepository, never()).saveAndFlush(any(Tarefa.class));
+    }
+
+    @Test
+    void comOpcaoDesligadaDeveCriarSugestaoENaoTarefa() {
+        receberIssuesOpened(payloadIssue("Corrigir", "detalhe", null, null));
+
+        verify(sugestaoRepository).save(any(GithubSugestao.class));
+        verify(tarefaRepository, never()).saveAndFlush(any(Tarefa.class));
+    }
+
+    @Test
+    void comProjetoArquivadoDeveCriarSugestaoENaoTarefa() {
+        projeto.definirSyncGithub(true, false, AGORA);
+        projeto.arquivar(AGORA);
+
+        receberIssuesOpened(payloadIssue("Corrigir", "detalhe", null, null));
+
+        verify(sugestaoRepository).save(any(GithubSugestao.class));
+        verify(tarefaRepository, never()).saveAndFlush(any(Tarefa.class));
+    }
+
+    @Test
+    void redeliveryComIssueJaLigadaNaoDeveCriarSegundaTarefa() {
+        projeto.definirSyncGithub(true, false, AGORA);
+        when(tarefaRepository.existsByUsuarioIdAndGithubIssueId(USUARIO, 999L)).thenReturn(true);
+
+        receberIssuesOpened(payloadIssue("Corrigir", "detalhe", null, null));
+
+        verify(tarefaRepository, never()).saveAndFlush(any(Tarefa.class));
+        verify(sugestaoRepository, never()).save(any());
+    }
+
+    @Test
+    void comOpcaoLigadaIssueDoAppNaoDeveCriarTarefaNemSugestao() {
+        projeto.definirSyncGithub(true, true, AGORA);
+
+        receberIssuesOpened(payloadIssue("Bot", "x", null, Long.parseLong(APP_ID)));
+
+        verify(tarefaRepository, never()).saveAndFlush(any(Tarefa.class));
+        verify(sugestaoRepository, never()).save(any());
+    }
+
+    @Test
+    void comOpcaoLigadaPullRequestNaoDeveCriarTarefa() {
+        projeto.definirSyncGithub(true, false, AGORA);
+
+        receberIssuesOpened(payloadIssue("PR", "x", true, null));
+
+        verify(tarefaRepository, never()).saveAndFlush(any(Tarefa.class));
+        verify(sugestaoRepository, never()).save(any());
+    }
+
+    @Test
+    void corridaNaUnicidadeDoVinculoDeveTratarComoJaExisteSemSugestaoNemErro() {
+        projeto.definirSyncGithub(true, false, AGORA);
+        when(tarefaRepository.saveAndFlush(any(Tarefa.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_tarefa_github_issue"));
+
+        assertThatCode(() -> receberIssuesOpened(payloadIssue("Corrigir", "x", null, null)))
+                .doesNotThrowAnyException();
+        verify(sugestaoRepository, never()).save(any());
     }
 }

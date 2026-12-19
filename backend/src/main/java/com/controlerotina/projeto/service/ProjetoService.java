@@ -33,9 +33,11 @@ import com.controlerotina.projeto.repository.ProjetoRepository;
 import com.controlerotina.projeto.repository.ProjetoSpecs;
 import com.controlerotina.objetivo.dto.ObjetivoResumoResponse;
 import com.controlerotina.objetivo.service.ObjetivoVinculoService;
+import com.controlerotina.shared.exception.ConfirmacaoRepositorioPublicoAusenteException;
 import com.controlerotina.shared.exception.ProjetoJaArquivadoException;
 import com.controlerotina.shared.exception.ProjetoJaAtivoException;
 import com.controlerotina.shared.exception.ProjetoNaoEncontradoException;
+import com.controlerotina.shared.exception.ProjetoSemRepoGithubException;
 import com.controlerotina.shared.exception.RepositorioJaLigadoException;
 import com.controlerotina.shared.ordem.Reordenacao;
 import com.controlerotina.tag.dto.TagResumoResponse;
@@ -176,14 +178,49 @@ public class ProjetoService {
     public ProjetoResponse atualizar(UUID usuarioId, UUID id, AtualizarProjetoRequest request) {
         RepoGithub repoResolvido = null;
         Long repoPedido = request.githubRepoIdPresente() ? request.githubRepoId() : null;
-        if (repoPedido != null) {
-            Long repoAtual = leitura.execute(status -> buscarDoUsuario(usuarioId, id).getGithubRepoId());
-            if (!repoPedido.equals(repoAtual)) {
+        boolean ligaTarefa = Boolean.TRUE.equals(request.githubCriarTarefaAuto());
+        boolean ligaIssue = Boolean.TRUE.equals(request.githubCriarIssueAuto());
+        if (repoPedido != null || ligaTarefa || ligaIssue) {
+            EstadoGithub atual = leitura.execute(status -> {
+                Projeto p = buscarDoUsuario(usuarioId, id);
+                return new EstadoGithub(p.getGithubRepoId(), p.isGithubCriarIssueAuto());
+            });
+            if (repoPedido != null && !repoPedido.equals(atual.repoId())) {
                 repoResolvido = repositorioGithubService.resolver(usuarioId, repoPedido);
+            }
+            Long repoEfetivo = request.githubRepoIdPresente() ? request.githubRepoId() : atual.repoId();
+            if ((ligaTarefa || ligaIssue) && repoEfetivo == null) {
+                throw new ProjetoSemRepoGithubException();
+            }
+            // Já ligada e reenviada ligada: não depende do GitHub. Só consulta quando de fato vai ligar.
+            boolean issueEstavaLigadaNoMesmoRepo = atual.issueAuto() && repoResolvido == null;
+            if (ligaIssue && !issueEstavaLigadaNoMesmoRepo) {
+                repositorioGithubService.exigirEscritaEmIssues(usuarioId);
+                exigirAckSeRepoPublico(usuarioId, request, repoResolvido, repoEfetivo);
             }
         }
         RepoGithub resolvido = repoResolvido;
         return escrita.execute(status -> gravarAtualizacao(usuarioId, id, request, resolvido));
+    }
+
+    private record EstadoGithub(Long repoId, boolean issueAuto) {
+    }
+
+    /**
+     * Repo privado liga sem ack. Público ou com {@code private} ausente no GitHub (tratado como público)
+     * exige {@code githubCriarIssueAutoAckPublico=true}. Ack extra em privado é ignorado.
+     */
+    private void exigirAckSeRepoPublico(
+            UUID usuarioId, AtualizarProjetoRequest request, RepoGithub jaResolvido, Long repoEfetivo) {
+        RepoGithub repo = jaResolvido != null
+                ? jaResolvido
+                : repositorioGithubService.resolver(usuarioId, repoEfetivo);
+        if (repo.privado()) {
+            return;
+        }
+        if (!Boolean.TRUE.equals(request.githubCriarIssueAutoAckPublico())) {
+            throw new ConfirmacaoRepositorioPublicoAusenteException();
+        }
     }
 
     private ProjetoResponse gravarAtualizacao(
@@ -201,9 +238,21 @@ public class ProjetoService {
                         .ifPresent(outro -> {
                             throw new RepositorioJaLigadoException(outro.getId());
                         });
+                // outro repo, outro risco de exposição: as opções só valem se o mesmo pedido as reenviar
+                projeto.definirSyncGithub(false, false, agora);
                 projeto.ligarRepoGithub(repoResolvido.id(), repoResolvido.nome(), agora);
                 projetoRepository.saveAndFlush(projeto);
             }
+        }
+        if (request.githubCriarTarefaAuto() != null || request.githubCriarIssueAuto() != null) {
+            boolean tarefaAuto = request.githubCriarTarefaAuto() != null
+                    ? request.githubCriarTarefaAuto() : projeto.isGithubCriarTarefaAuto();
+            boolean issueAuto = request.githubCriarIssueAuto() != null
+                    ? request.githubCriarIssueAuto() : projeto.isGithubCriarIssueAuto();
+            if ((tarefaAuto || issueAuto) && projeto.getGithubRepoId() == null) {
+                throw new ProjetoSemRepoGithubException();
+            }
+            projeto.definirSyncGithub(tarefaAuto, issueAuto, agora);
         }
         projeto.atualizar(request.nome(), request.descricao(), agora);
         List<TagResumoResponse> tags = request.tagIdsPresente()

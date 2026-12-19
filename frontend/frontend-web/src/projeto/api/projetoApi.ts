@@ -28,6 +28,10 @@ export type ProjetoResponse = {
   githubRepoId?: number | null
   /** `dono/repo` em minúsculas; vem junto com `githubRepoId`. */
   githubRepo?: string | null
+  /** `issues.opened` cria a tarefa já vinculada. Ausente em payloads antigos. */
+  githubCriarTarefaAuto?: boolean
+  /** Toda tarefa nova do projeto gera a issue no repo ligado. Ausente em payloads antigos. */
+  githubCriarIssueAuto?: boolean
 }
 
 export type PageProjeto = Pagina<ProjetoResponse>
@@ -53,6 +57,12 @@ export type AtualizarProjetoRequest = {
   objetivoIds?: string[]
   /** Ausente não mexe; `null` desliga; número liga (id vindo da listagem de repos). */
   githubRepoId?: number | null
+  /** Ausente não mexe. Ligar exige repo ligado (422 sem ele). */
+  githubCriarTarefaAuto?: boolean
+  /** Ausente não mexe. Ligar exige repo ligado e permissão Issues do App (422 sem ela). */
+  githubCriarIssueAuto?: boolean
+  /** Confirmação de repo público ao ligar `githubCriarIssueAuto`. Só no pedido. */
+  githubCriarIssueAutoAckPublico?: boolean
 }
 
 function appendAll(params: URLSearchParams, key: string, values?: string[]) {

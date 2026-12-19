@@ -44,8 +44,53 @@ public record AtualizarProjetoRequest(
         Long githubRepoId,
 
         @Schema(hidden = true)
-        boolean githubRepoIdPresente
+        boolean githubRepoIdPresente,
+
+        /** Criar tarefa ao abrir issue: ausente (ou {@code null}) não mexe. Exige repo ligado. */
+        @Nullable
+        Boolean githubCriarTarefaAuto,
+
+        /** Criar issue ao criar tarefa: ausente (ou {@code null}) não mexe. Exige repo ligado e permissão. */
+        @Nullable
+        Boolean githubCriarIssueAuto,
+
+        /**
+         * Confirmação de exposição em repo público ao ligar {@code githubCriarIssueAuto}.
+         * Só no pedido; não é persistido nem volta na resposta.
+         */
+        @Nullable
+        Boolean githubCriarIssueAutoAckPublico
 ) {
+    public AtualizarProjetoRequest(
+            String nome,
+            String descricao,
+            @Nullable List<UUID> tagIds,
+            boolean tagIdsPresente,
+            @Nullable List<UUID> objetivoIds,
+            boolean objetivoIdsPresente,
+            @Nullable Long githubRepoId,
+            boolean githubRepoIdPresente,
+            @Nullable Boolean githubCriarTarefaAuto,
+            @Nullable Boolean githubCriarIssueAuto
+    ) {
+        this(nome, descricao, tagIds, tagIdsPresente, objetivoIds, objetivoIdsPresente,
+                githubRepoId, githubRepoIdPresente, githubCriarTarefaAuto, githubCriarIssueAuto, null);
+    }
+
+    public AtualizarProjetoRequest(
+            String nome,
+            String descricao,
+            @Nullable List<UUID> tagIds,
+            boolean tagIdsPresente,
+            @Nullable List<UUID> objetivoIds,
+            boolean objetivoIdsPresente,
+            @Nullable Long githubRepoId,
+            boolean githubRepoIdPresente
+    ) {
+        this(nome, descricao, tagIds, tagIdsPresente, objetivoIds, objetivoIdsPresente,
+                githubRepoId, githubRepoIdPresente, null, null, null);
+    }
+
     public AtualizarProjetoRequest(
             String nome,
             String descricao,
@@ -54,7 +99,7 @@ public record AtualizarProjetoRequest(
             @Nullable List<UUID> objetivoIds,
             boolean objetivoIdsPresente
     ) {
-        this(nome, descricao, tagIds, tagIdsPresente, objetivoIds, objetivoIdsPresente, null, false);
+        this(nome, descricao, tagIds, tagIdsPresente, objetivoIds, objetivoIdsPresente, null, false, null, null);
     }
 
     public AtualizarProjetoRequest {
@@ -91,8 +136,22 @@ public record AtualizarProjetoRequest(
                     objetivoIds,
                     objetivoIdsPresente,
                     githubRepoIdPresente ? repoId(node.get("githubRepoId"), ctxt) : null,
-                    githubRepoIdPresente
+                    githubRepoIdPresente,
+                    booleano(node, "githubCriarTarefaAuto", ctxt),
+                    booleano(node, "githubCriarIssueAuto", ctxt),
+                    booleano(node, "githubCriarIssueAutoAckPublico", ctxt)
             );
+        }
+
+        private static Boolean booleano(JsonNode node, String campo, DeserializationContext ctxt) {
+            JsonNode valor = node.get(campo);
+            if (valor == null || valor.isNull()) {
+                return null;
+            }
+            if (!valor.isBoolean()) {
+                throw MismatchedInputException.from(ctxt.getParser(), Boolean.class, campo + " deve ser true ou false");
+            }
+            return valor.booleanValue();
         }
 
         private static Long repoId(JsonNode valor, DeserializationContext ctxt) {

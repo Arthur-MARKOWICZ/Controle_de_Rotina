@@ -164,4 +164,52 @@ class ProjetoRepositoryGithubIT {
     private Map<String, Object> linha(UUID projeto) {
         return jdbc.queryForMap("SELECT github_repo_id, github_repo, updated_at FROM projeto WHERE id = ?", projeto);
     }
+
+    // ---------- opções de sincronização automática zeradas junto do repo ----------
+
+    private UUID projetoComSync(UUID usuario, long repoId, String repo) {
+        UUID id = projeto(usuario, "ATIVO", repoId, repo);
+        jdbc.update("UPDATE projeto SET github_criar_tarefa_auto = TRUE, github_criar_issue_auto = TRUE WHERE id = ?", id);
+        return id;
+    }
+
+    private Map<String, Object> sync(UUID projeto) {
+        return jdbc.queryForMap(
+                "SELECT github_criar_tarefa_auto, github_criar_issue_auto FROM projeto WHERE id = ?", projeto);
+    }
+
+    @Test
+    void desligarTodosOsReposDeveZerarAsOpcoesSemViolarACheck() {
+        UUID usuario = novoUsuario();
+        UUID a = projetoComSync(usuario, 10L, "dono/app");
+
+        Integer alterados = tx.execute(s -> repository.desligarReposGithub(usuario, AGORA));
+
+        assertThat(alterados).isEqualTo(1);
+        assertThat(sync(a)).containsEntry("github_criar_tarefa_auto", false).containsEntry("github_criar_issue_auto", false);
+    }
+
+    @Test
+    void desligarPorIdsDeveZerarSoAsOpcoesDosReposIndicados() {
+        UUID usuario = novoUsuario();
+        UUID a = projetoComSync(usuario, 10L, "dono/app");
+        UUID b = projetoComSync(usuario, 11L, "dono/site");
+
+        Integer alterados = tx.execute(s -> repository.desligarReposGithubPorIds(usuario, java.util.List.of(10L), AGORA));
+
+        assertThat(alterados).isEqualTo(1);
+        assertThat(sync(a)).containsEntry("github_criar_tarefa_auto", false).containsEntry("github_criar_issue_auto", false);
+        assertThat(sync(b)).containsEntry("github_criar_tarefa_auto", true).containsEntry("github_criar_issue_auto", true);
+    }
+
+    @Test
+    void desligarReposDeOutroUsuarioNaoDeveZerarAsOpcoes() {
+        UUID usuario = novoUsuario();
+        UUID doOutro = projetoComSync(novoUsuario(), 10L, "dono/app");
+
+        tx.execute(s -> repository.desligarReposGithub(usuario, AGORA));
+        tx.execute(s -> repository.desligarReposGithubPorIds(usuario, java.util.List.of(10L), AGORA));
+
+        assertThat(sync(doOutro)).containsEntry("github_criar_tarefa_auto", true).containsEntry("github_criar_issue_auto", true);
+    }
 }

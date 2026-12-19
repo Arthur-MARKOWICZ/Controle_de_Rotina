@@ -40,7 +40,8 @@ public record TarefaResponse(
         @Nullable String githubRepo,
         @Nullable Integer githubIssueNumero,
         @Nullable String githubIssueUrl,
-        @Nullable Long githubIssueId
+        @Nullable Long githubIssueId,
+        @Nullable String githubIssueAutoErro
 ) {
     public static TarefaResponse from(Tarefa tarefa) {
         return from(tarefa, null, tarefa.getDuracaoMinutos(), List.of(), null);
@@ -153,7 +154,8 @@ public record TarefaResponse(
                 tarefa.getGithubRepo(),
                 tarefa.getGithubIssueNumero(),
                 tarefa.getGithubIssueUrl(),
-                tarefa.getGithubIssueId()
+                tarefa.getGithubIssueId(),
+                tarefa.getGithubIssueAutoErro()
         );
     }
 }

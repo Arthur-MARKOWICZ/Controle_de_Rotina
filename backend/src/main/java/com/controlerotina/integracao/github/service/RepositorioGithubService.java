@@ -11,6 +11,7 @@ import com.controlerotina.integracao.github.entity.GithubInstalacao;
 import com.controlerotina.integracao.github.repository.GithubInstalacaoRepository;
 import com.controlerotina.shared.exception.GithubNaoConectadoException;
 import com.controlerotina.shared.exception.IntegracaoGithubIndisponivelException;
+import com.controlerotina.shared.exception.PermissaoGithubAusenteException;
 import com.controlerotina.shared.exception.RepositorioForaDaInstalacaoException;
 
 /**
@@ -43,5 +44,20 @@ public class RepositorioGithubService {
                 .filter(repo -> repo.id() == repoId)
                 .findFirst()
                 .orElseThrow(() -> new RepositorioForaDaInstalacaoException(repoId));
+    }
+
+    /** 422 se a instalação do usuário não tem escrita em issues; 502 se o GitHub não responde. */
+    public void exigirEscritaEmIssues(UUID usuarioId) {
+        if (!client.disponivel()) {
+            throw new IntegracaoGithubIndisponivelException();
+        }
+        GithubInstalacao instalacao = instalacaoRepository.findByUsuarioId(usuarioId)
+                .orElseThrow(GithubNaoConectadoException::new);
+        boolean escrita = client.buscarInstalacao(instalacao.getInstallationId())
+                .orElseThrow(GithubNaoConectadoException::new)
+                .issuesEscrita();
+        if (!escrita) {
+            throw PermissaoGithubAusenteException.aoLigar();
+        }
     }
 }

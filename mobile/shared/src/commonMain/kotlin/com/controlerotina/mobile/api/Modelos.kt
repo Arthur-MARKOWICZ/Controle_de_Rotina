@@ -169,6 +169,8 @@ data class Tarefa(
     val githubIssueNumero: Int? = null,
     val githubIssueUrl: String? = null,
     val githubIssueId: Long? = null,
+    /** Código da última falha da criação automática de issue (só leitura no app). */
+    val githubIssueAutoErro: String? = null,
 )
 
 /** Prévia da issue a criar a partir da tarefa: repo, visibilidade atual e texto padrão. */
@@ -349,6 +351,8 @@ data class Projeto(
     /** Repo do GitHub ligado ao projeto (só leitura no app). */
     val githubRepoId: Long? = null,
     val githubRepo: String? = null,
+    val githubCriarTarefaAuto: Boolean = false,
+    val githubCriarIssueAuto: Boolean = false,
 )
 
 @Serializable

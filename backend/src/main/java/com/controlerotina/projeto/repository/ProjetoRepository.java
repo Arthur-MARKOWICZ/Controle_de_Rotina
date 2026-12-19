@@ -40,7 +40,8 @@ public interface ProjetoRepository extends JpaRepository<Projeto, UUID>, JpaSpec
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update Projeto p
-               set p.githubRepoId = null, p.githubRepo = null, p.updatedAt = :agora
+               set p.githubRepoId = null, p.githubRepo = null,
+                   p.githubCriarTarefaAuto = false, p.githubCriarIssueAuto = false, p.updatedAt = :agora
              where p.usuarioId = :usuarioId and p.githubRepoId is not null
             """)
     int desligarReposGithub(@Param("usuarioId") UUID usuarioId, @Param("agora") Instant agora);
@@ -49,7 +50,8 @@ public interface ProjetoRepository extends JpaRepository<Projeto, UUID>, JpaSpec
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update Projeto p
-               set p.githubRepoId = null, p.githubRepo = null, p.updatedAt = :agora
+               set p.githubRepoId = null, p.githubRepo = null,
+                   p.githubCriarTarefaAuto = false, p.githubCriarIssueAuto = false, p.updatedAt = :agora
              where p.usuarioId = :usuarioId and p.githubRepoId in :repoIds
             """)
     int desligarReposGithubPorIds(

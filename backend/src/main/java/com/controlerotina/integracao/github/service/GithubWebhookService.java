@@ -6,11 +6,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.controlerotina.integracao.github.GithubAppProperties;
 import com.controlerotina.integracao.github.entity.GithubInstalacao;
@@ -21,6 +26,7 @@ import com.controlerotina.integracao.github.repository.GithubSugestaoRepository;
 import com.controlerotina.integracao.github.repository.GithubWebhookDeliveryRepository;
 import com.controlerotina.integracao.github.webhook.GithubWebhookAssinatura;
 import com.controlerotina.projeto.entity.Projeto;
+import com.controlerotina.projeto.entity.StatusProjeto;
 import com.controlerotina.projeto.repository.ProjetoRepository;
 import com.controlerotina.shared.exception.GithubWebhookAssinaturaInvalidaException;
 import com.controlerotina.shared.exception.GithubWebhookRequestInvalidaException;
@@ -46,6 +52,8 @@ public class GithubWebhookService {
     static final int MAX_TITULO = 120;
     static final int MAX_CORPO = 2000;
     static final String CORPO_VAZIO = "(sem descrição)";
+    /** GitHub {@code issue.author_association}: só estes viram tarefa automática. Case-sensitive. */
+    private static final Set<String> AUTORES_CONFIAVEIS = Set.of("OWNER", "MEMBER", "COLLABORATOR");
 
     private final GithubAppProperties properties;
     private final GithubWebhookDeliveryRepository deliveryRepository;
@@ -56,6 +64,7 @@ public class GithubWebhookService {
     private final TarefaService tarefaService;
     private final TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService;
     private final Clock clock;
+    private final TransactionTemplate insercaoIsolada;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public GithubWebhookService(
@@ -67,7 +76,8 @@ public class GithubWebhookService {
             GithubSugestaoRepository sugestaoRepository,
             TarefaService tarefaService,
             TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService,
-            Clock clock
+            Clock clock,
+            PlatformTransactionManager transactionManager
     ) {
         this.properties = properties;
         this.deliveryRepository = deliveryRepository;
@@ -78,6 +88,8 @@ public class GithubWebhookService {
         this.tarefaService = tarefaService;
         this.tarefaExecucaoAvulsaService = tarefaExecucaoAvulsaService;
         this.clock = clock;
+        this.insercaoIsolada = new TransactionTemplate(transactionManager);
+        this.insercaoIsolada.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Transactional
@@ -196,6 +208,12 @@ public class GithubWebhookService {
         String corpoBruto = textoOuVazio(issue.get("body"));
         String corpo = corpoBruto.isBlank() ? CORPO_VAZIO : truncar(corpoBruto, MAX_CORPO);
 
+        if (projeto.isGithubCriarTarefaAuto() && projeto.getStatus() == StatusProjeto.ATIVO
+                && autorConfiavel(issue)) {
+            criarTarefaDireto(usuarioId, projeto, repoNormalizado, numero, issueId, url, titulo, corpo);
+            return;
+        }
+
         sugestaoRepository.save(new GithubSugestao(
                 UUID.randomUUID(),
                 usuarioId,
@@ -208,6 +226,30 @@ public class GithubWebhookService {
                 truncar(url, 500),
                 clock.instant()
         ));
+    }
+
+    /**
+     * Grava a tarefa vinculada direto no repositório (nunca por {@code TarefaService.criar}, para não publicar
+     * {@code TarefaCriadaEvent} e disparar a issue de volta). O INSERT roda em transação própria
+     * ({@code REQUIRES_NEW}) com flush: numa corrida entre dois deliveries da mesma issue, o índice único de
+     * vínculo (V30) barra o segundo, essa transação interna dá rollback e a exceção é tratada aqui como
+     * "já existe". Sem a fronteira própria, a violação marcaria a transação de {@link #receber} como
+     * rollback-only (perdendo o registro do delivery e devolvendo 500).
+     */
+    private void criarTarefaDireto(
+            UUID usuarioId, Projeto projeto, String repo, int numero, long issueId,
+            String url, String titulo, String corpo
+    ) {
+        try {
+            insercaoIsolada.executeWithoutResult(status -> tarefaRepository.saveAndFlush(
+                    TarefaGithubFactory.vinculada(
+                            usuarioId, projeto.getId(), titulo, corpo,
+                            TarefaGithubFactory.PRIORIDADE_DEFAULT, TarefaGithubFactory.DURACAO_MINUTOS_DEFAULT,
+                            tarefaRepository.findMaxOrdemIrmaos(usuarioId, null) + 1,
+                            repo, numero, truncar(url, 500), issueId, clock.instant())));
+        } catch (DataIntegrityViolationException ex) {
+            // outro delivery da mesma issue venceu a corrida: a tarefa vinculada já existe
+        }
     }
 
     void processarIssueFechada(JsonNode raiz) {
@@ -310,6 +352,11 @@ public class GithubWebhookService {
                     usuarioId, StatusGithubSugestao.PENDENTE, projetoIds);
         }
         projetoRepository.desligarReposGithubPorIds(usuarioId, repoIds, clock.instant());
+    }
+
+    private static boolean autorConfiavel(JsonNode issue) {
+        String associacao = texto(issue.get("author_association"));
+        return associacao != null && AUTORES_CONFIAVEIS.contains(associacao);
     }
 
     private boolean foiCriadaPeloNossoApp(JsonNode issue) {

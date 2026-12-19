@@ -82,4 +82,38 @@ class AtualizarProjetoRequestTest {
     private static AtualizarProjetoRequest ler(String json) {
         return JSON.readValue(json, AtualizarProjetoRequest.class);
     }
+
+    @Test
+    void opcoesDeSyncAusentesDevemFicarNulasParaNaoMexer() {
+        AtualizarProjetoRequest request = ler("{\"nome\":\"Novo\"}");
+
+        assertThat(request.githubCriarTarefaAuto()).isNull();
+        assertThat(request.githubCriarIssueAuto()).isNull();
+        assertThat(request.githubCriarIssueAutoAckPublico()).isNull();
+    }
+
+    @Test
+    void opcoesDeSyncBooleanasDevemSerLidasCadaUmaNoSeuCampo() {
+        AtualizarProjetoRequest request = ler(
+                "{\"githubCriarTarefaAuto\":true,\"githubCriarIssueAuto\":false,\"githubCriarIssueAutoAckPublico\":true}");
+
+        assertThat(request.githubCriarTarefaAuto()).isTrue();
+        assertThat(request.githubCriarIssueAuto()).isFalse();
+        assertThat(request.githubCriarIssueAutoAckPublico()).isTrue();
+    }
+
+    @Test
+    void opcaoDeSyncNulaDeveContarComoAusente() {
+        AtualizarProjetoRequest request = ler("{\"githubCriarIssueAuto\":null}");
+
+        assertThat(request.githubCriarIssueAuto()).isNull();
+    }
+
+    @Test
+    void opcaoDeSyncComTipoInvalidoDeveFalharNaLeitura() {
+        assertThatThrownBy(() -> ler("{\"githubCriarTarefaAuto\":\"sim\"}")).isInstanceOf(JacksonException.class);
+        assertThatThrownBy(() -> ler("{\"githubCriarIssueAuto\":1}")).isInstanceOf(JacksonException.class);
+        assertThatThrownBy(() -> ler("{\"githubCriarIssueAuto\":[true]}")).isInstanceOf(JacksonException.class);
+        assertThatThrownBy(() -> ler("{\"githubCriarIssueAutoAckPublico\":\"ok\"}")).isInstanceOf(JacksonException.class);
+    }
 }
