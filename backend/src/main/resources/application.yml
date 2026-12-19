@@ -94,6 +94,10 @@ app:
     # 20 > 16 (11 de rajada + 5 de reposição no Nginx, frontend/frontend-web/nginx.conf): o backend não dá 429 antes.
     enabled: true
     requests-per-minute: 20
+    # CIDRs (IPv4/IPv6) de proxies cujo X-Real-IP e aceito; loopback e sempre confiavel. Igual ao set_real_ip_from do nginx.conf.
+    # Valor invalido derruba a inicializacao. Rede Docker fora de 172.16/12 (ex.: 10.x): ajuste aqui e no nginx.conf.
+    trusted-proxies:
+      - 172.16.0.0/12
   security:
     jwt:
       # Sem literal versionado. Local/dev: application-local.yml. Demais: APP_SECURITY_JWT_SECRET.
