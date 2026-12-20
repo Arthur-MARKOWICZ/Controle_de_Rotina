@@ -92,8 +92,14 @@ public class GithubAppClient {
                         log.warn("GitHub devolveu instalação sem id ou account.login");
                         throw new GithubIndisponivelException();
                     }
-                    return Optional.of(new InstalacaoGithub(corpo.id(), corpo.account().login()));
+                    return Optional.of(new InstalacaoGithub(
+                            corpo.id(), corpo.account().login(), escritaEmIssues(corpo.permissions())));
                 }));
+    }
+
+    /** {@code permissions} ausente ou fora do formato conta como sem permissão (nunca como erro). */
+    private static boolean escritaEmIssues(@Nullable Object permissions) {
+        return permissions instanceof Map<?, ?> mapa && "write".equals(mapa.get("issues"));
     }
 
     /** {@code DELETE /app/installations/{id}}; devolve {@code false} se o GitHub já não conhece a instalação. */
@@ -316,7 +322,7 @@ public class GithubAppClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespostaInstalacao(@Nullable Long id, @Nullable Conta account) {
+    record RespostaInstalacao(@Nullable Long id, @Nullable Conta account, @Nullable Object permissions) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

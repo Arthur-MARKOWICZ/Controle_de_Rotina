@@ -25,7 +25,7 @@ import { datetimeLocalParaInstant, instantParaDatetimeLocal } from './datetime'
 import { confirmacaoCascataPai } from './cascataConfirmacao'
 import { TarefaForm } from './TarefaForm'
 import { CriarIssueGithubDialog } from './CriarIssueGithubDialog'
-import { IssueGithubLink } from './IssueGithubLink'
+import { AvisoIssueAutoErro, IssueGithubLink } from './IssueGithubLink'
 import { TarefaSubtarefasSection } from './TarefaSubtarefasSection'
 import {
   validarTarefaForm,
@@ -588,6 +588,7 @@ export function TarefaDrawer() {
                   {tarefa ? (
                     <IssueGithubLink tarefa={tarefa} className="tarefa-ficha__issue" />
                   ) : null}
+                  {tarefa && !deletada ? <AvisoIssueAutoErro tarefa={tarefa} /> : null}
                   {podeCriarIssue ? (
                     <button
                       type="button"

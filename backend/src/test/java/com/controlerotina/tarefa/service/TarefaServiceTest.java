@@ -223,6 +223,35 @@ class TarefaServiceTest {
                 });
     }
 
+    private TarefaService serviceCapturando(List<Object> eventos) {
+        return new TarefaService(tarefaRepository, projetoRepository, propostaGeracaoService, execucaoRepository,
+                tagVinculoService, objetivoVinculoService, itemDecidirRepository, esperaService,
+                Clock.fixed(AGORA, ZoneOffset.UTC), eventos::add);
+    }
+
+    @Test
+    void criarDevePublicarTarefaCriadaEventComIdDaTarefaSalva() {
+        when(tarefaRepository.findMaxOrdemIrmaos(USUARIO, null)).thenReturn(0);
+        List<Object> eventos = new java.util.ArrayList<>();
+
+        TarefaResponse response = serviceCapturando(eventos).criar(USUARIO, criarRaiz(List.of()));
+
+        assertThat(eventos).contains(new TarefaCriadaEvent(USUARIO, response.id()));
+    }
+
+    @Test
+    void criarQueFalhaNaoDevePublicarTarefaCriadaEvent() {
+        when(tarefaRepository.findMaxOrdemIrmaos(USUARIO, null)).thenReturn(0);
+        when(objetivoVinculoService.substituirObjetivosTarefa(eq(USUARIO), any(), eq(List.of(OBJETIVO_A))))
+                .thenThrow(new ObjetivoNaoEncontradoException());
+        List<Object> eventos = new java.util.ArrayList<>();
+
+        assertThatThrownBy(() -> serviceCapturando(eventos).criar(USUARIO, criarRaiz(List.of(OBJETIVO_A))))
+                .isInstanceOf(ObjetivoNaoEncontradoException.class);
+
+        assertThat(eventos).noneMatch(e -> e instanceof TarefaCriadaEvent);
+    }
+
     private static CriarTarefaRequest criarRaiz(List<UUID> objetivoIds) {
         return new CriarTarefaRequest(
                 "Raiz", "", null, null, null, null, List.of(), objetivoIds, null);

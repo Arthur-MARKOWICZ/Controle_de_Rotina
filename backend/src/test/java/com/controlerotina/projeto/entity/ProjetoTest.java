@@ -103,4 +103,90 @@ class ProjetoTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(projeto.getGithubRepo()).isNull();
     }
+
+    // ---------- sincronização automática com o GitHub ----------
+
+    @Test
+    void projetoNovoDeveTerAsDuasOpcoesDesligadas() {
+        Projeto projeto = novo();
+
+        assertThat(projeto.isGithubCriarTarefaAuto()).isFalse();
+        assertThat(projeto.isGithubCriarIssueAuto()).isFalse();
+    }
+
+    @Test
+    void deveLigarCadaOpcaoIndependentementeComRepoLigado() {
+        Projeto projeto = novo();
+        projeto.ligarRepoGithub(10L, "dono/app", CRIADO);
+
+        projeto.definirSyncGithub(true, false, DEPOIS);
+
+        assertThat(projeto.isGithubCriarTarefaAuto()).isTrue();
+        assertThat(projeto.isGithubCriarIssueAuto()).isFalse();
+        assertThat(projeto.getUpdatedAt()).isEqualTo(DEPOIS);
+    }
+
+    @Test
+    void desligarORepoDeveZerarAsDuasOpcoes() {
+        Projeto projeto = novo();
+        projeto.ligarRepoGithub(10L, "dono/app", CRIADO);
+        projeto.definirSyncGithub(true, true, CRIADO);
+
+        projeto.desligarRepoGithub(DEPOIS);
+
+        assertThat(projeto.isGithubCriarTarefaAuto()).isFalse();
+        assertThat(projeto.isGithubCriarIssueAuto()).isFalse();
+    }
+
+    @Test
+    void renomearORepoNaoDeveZerarAsOpcoes() {
+        Projeto projeto = novo();
+        projeto.ligarRepoGithub(10L, "dono/app", CRIADO);
+        projeto.definirSyncGithub(true, true, CRIADO);
+
+        projeto.ligarRepoGithub(10L, "dono/novo", DEPOIS);
+
+        assertThat(projeto.isGithubCriarTarefaAuto()).isTrue();
+        assertThat(projeto.isGithubCriarIssueAuto()).isTrue();
+    }
+
+    @Test
+    void desligarAsOpcoesSemRepoDeveSerPermitido() {
+        Projeto projeto = novo();
+
+        projeto.definirSyncGithub(false, false, DEPOIS);
+
+        assertThat(projeto.getUpdatedAt()).isEqualTo(DEPOIS);
+    }
+
+    @Test
+    void ligarTarefaAutoSemRepoDeveLancarIllegalStateENaoMudarNada() {
+        Projeto projeto = novo();
+
+        assertThatThrownBy(() -> projeto.definirSyncGithub(true, false, DEPOIS))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(projeto.isGithubCriarTarefaAuto()).isFalse();
+        assertThat(projeto.getUpdatedAt()).isEqualTo(CRIADO);
+    }
+
+    @Test
+    void ligarIssueAutoSemRepoDeveLancarIllegalStateENaoMudarNada() {
+        Projeto projeto = novo();
+
+        assertThatThrownBy(() -> projeto.definirSyncGithub(false, true, DEPOIS))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(projeto.isGithubCriarIssueAuto()).isFalse();
+    }
+
+    @Test
+    void ligarAposDesligarORepoDeveLancarIllegalState() {
+        Projeto projeto = novo();
+        projeto.ligarRepoGithub(10L, "dono/app", CRIADO);
+        projeto.desligarRepoGithub(CRIADO);
+
+        assertThatThrownBy(() -> projeto.definirSyncGithub(true, true, DEPOIS))
+                .isInstanceOf(IllegalStateException.class);
+    }
 }

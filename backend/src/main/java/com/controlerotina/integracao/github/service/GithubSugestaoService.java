@@ -27,15 +27,14 @@ import com.controlerotina.shared.exception.ProjetoArquivadoException;
 import com.controlerotina.shared.exception.ProjetoNaoEncontradoException;
 import com.controlerotina.tarefa.dto.TarefaResponse;
 import com.controlerotina.tarefa.entity.Prioridade;
-import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
 
 @Service
 public class GithubSugestaoService {
 
-    private static final Prioridade PRIORIDADE_DEFAULT = Prioridade.MEDIA;
-    private static final int DURACAO_MINUTOS_DEFAULT = 30;
+    private static final Prioridade PRIORIDADE_DEFAULT = TarefaGithubFactory.PRIORIDADE_DEFAULT;
+    private static final int DURACAO_MINUTOS_DEFAULT = TarefaGithubFactory.DURACAO_MINUTOS_DEFAULT;
 
     private final GithubSugestaoRepository sugestaoRepository;
     private final ProjetoRepository projetoRepository;
@@ -100,24 +99,14 @@ public class GithubSugestaoService {
                 ? request.duracaoMinutos()
                 : DURACAO_MINUTOS_DEFAULT;
 
-        Tarefa tarefa = new Tarefa(
-                UUID.randomUUID(),
+        Tarefa tarefa = TarefaGithubFactory.vinculada(
                 usuarioId,
+                sugestao.getProjetoId(),
                 sugestao.getTitulo(),
                 sugestao.getCorpo(),
                 prioridade,
-                null,
-                StatusTarefa.PENDENTE,
                 duracaoMinutos,
-                agora,
-                agora
-        );
-        tarefa.definirProjetoId(sugestao.getProjetoId(), agora);
-        tarefa.definirOrdem(
                 tarefaRepository.findMaxOrdemIrmaos(usuarioId, null) + 1,
-                agora
-        );
-        tarefa.vincularIssueGithub(
                 sugestao.getGithubRepo(),
                 sugestao.getGithubIssueNumero(),
                 sugestao.getUrl(),

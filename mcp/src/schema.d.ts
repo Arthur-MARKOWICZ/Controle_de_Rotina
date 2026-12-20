@@ -1500,6 +1500,9 @@ export interface components {
         };
         AtualizarProjetoRequest: {
             descricao?: string;
+            githubCriarIssueAuto?: boolean | null;
+            githubCriarIssueAutoAckPublico?: boolean | null;
+            githubCriarTarefaAuto?: boolean | null;
             /** Format: int64 */
             githubRepoId?: number | null;
             nome?: string;
@@ -2486,6 +2489,8 @@ export interface components {
             createdAt: string;
             descricao: null | string;
             esperas: components["schemas"]["EsperaResumo"][];
+            githubCriarIssueAuto: boolean;
+            githubCriarTarefaAuto: boolean;
             githubRepo: null | string;
             /** Format: int64 */
             githubRepoId: number | null;
@@ -2679,6 +2684,7 @@ export interface components {
             /** Format: int32 */
             duracaoMinutos: number;
             esperas: components["schemas"]["EsperaResumo"][];
+            githubIssueAutoErro: null | string;
             /** Format: int64 */
             githubIssueId: number | null;
             /** Format: int32 */

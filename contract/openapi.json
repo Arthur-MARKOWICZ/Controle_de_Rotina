@@ -212,6 +212,15 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "githubCriarIssueAuto" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "githubCriarIssueAutoAckPublico" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "githubCriarTarefaAuto" : {
+            "type" : [ "boolean", "null" ]
+          },
           "githubRepoId" : {
             "exclusiveMinimum" : 0,
             "format" : "int64",
@@ -2871,6 +2880,12 @@
             },
             "type" : "array"
           },
+          "githubCriarIssueAuto" : {
+            "type" : "boolean"
+          },
+          "githubCriarTarefaAuto" : {
+            "type" : "boolean"
+          },
           "githubRepo" : {
             "type" : [ "null", "string" ]
           },
@@ -2914,7 +2929,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "bloqueada", "createdAt", "descricao", "esperas", "githubRepo", "githubRepoId", "id", "nome", "objetivos", "ordem", "status", "tagMatchScore", "tags", "updatedAt" ],
+        "required" : [ "bloqueada", "createdAt", "descricao", "esperas", "githubCriarIssueAuto", "githubCriarTarefaAuto", "githubRepo", "githubRepoId", "id", "nome", "objetivos", "ordem", "status", "tagMatchScore", "tags", "updatedAt" ],
         "type" : "object"
       },
       "PromoverDecidirRequest" : {
@@ -3350,6 +3365,9 @@
             },
             "type" : "array"
           },
+          "githubIssueAutoErro" : {
+            "type" : [ "null", "string" ]
+          },
           "githubIssueId" : {
             "format" : "int64",
             "type" : [ "integer", "null" ]
@@ -3429,7 +3447,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
+        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "githubIssueAutoErro", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResumoResponse" : {

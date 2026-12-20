@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
@@ -152,6 +153,7 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
                    t.githubIssueNumero = :numero,
                    t.githubIssueUrl = :url,
                    t.githubIssueId = :issueId,
+                   t.githubIssueAutoErro = NULL,
                    t.updatedAt = :agora
              WHERE t.id = :id
                AND t.usuarioId = :usuarioId
@@ -166,5 +168,22 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
             @Param("url") String url,
             @Param("issueId") long issueId,
             @Param("agora") Instant agora
+    );
+
+    /** Registra por que a criação automática de issue falhou; só em tarefa ativa e ainda sem vínculo. */
+    @Transactional
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE Tarefa t
+               SET t.githubIssueAutoErro = :codigo
+             WHERE t.id = :id
+               AND t.usuarioId = :usuarioId
+               AND t.deletedAt IS NULL
+               AND t.githubRepo IS NULL
+            """)
+    int registrarFalhaIssueAuto(
+            @Param("id") UUID id,
+            @Param("usuarioId") UUID usuarioId,
+            @Param("codigo") String codigo
     );
 }

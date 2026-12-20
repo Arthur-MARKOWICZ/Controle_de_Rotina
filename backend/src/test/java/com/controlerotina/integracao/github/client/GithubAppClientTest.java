@@ -60,7 +60,7 @@ class GithubAppClientTest {
                         "{\"id\":123,\"account\":{\"login\":\"fulano\",\"type\":\"User\"},\"app_id\":4242}",
                         MediaType.APPLICATION_JSON));
 
-        assertThat(client.buscarInstalacao(123)).contains(new InstalacaoGithub(123, "fulano"));
+        assertThat(client.buscarInstalacao(123)).contains(new InstalacaoGithub(123, "fulano", false));
 
         SignedJWT jwt = SignedJWT.parse(authorization.get().substring("Bearer ".length()));
         assertThat(jwt.verify(new RSASSAVerifier(ChavesGithubTeste.publica()))).isTrue();
@@ -144,5 +144,45 @@ class GithubAppClientTest {
 
         assertThatThrownBy(() -> new GithubAppClient(quebrada, Clock.systemUTC(), RestClient.builder()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    // ---------- permissions.issues na instalação ----------
+
+    private boolean issuesEscritaPara(String corpo) {
+        servidor.expect(requestTo(API + "/app/installations/123"))
+                .andRespond(withSuccess(corpo, MediaType.APPLICATION_JSON));
+        return client.buscarInstalacao(123).orElseThrow().issuesEscrita();
+    }
+
+    @Test
+    void permissaoIssuesWriteDeveContarComoEscrita() {
+        assertThat(issuesEscritaPara(
+                "{\"id\":123,\"account\":{\"login\":\"fulano\"},\"permissions\":{\"issues\":\"write\",\"metadata\":\"read\"}}"))
+                .isTrue();
+    }
+
+    @Test
+    void permissaoIssuesReadNaoDeveContarComoEscrita() {
+        assertThat(issuesEscritaPara(
+                "{\"id\":123,\"account\":{\"login\":\"fulano\"},\"permissions\":{\"issues\":\"read\"}}"))
+                .isFalse();
+    }
+
+    @Test
+    void permissionsAusenteOuSemIssuesNaoDeveContarComoEscrita() {
+        assertThat(issuesEscritaPara("{\"id\":123,\"account\":{\"login\":\"fulano\"}}")).isFalse();
+        servidor.reset();
+        assertThat(issuesEscritaPara(
+                "{\"id\":123,\"account\":{\"login\":\"fulano\"},\"permissions\":{\"metadata\":\"read\"}}"))
+                .isFalse();
+    }
+
+    @Test
+    void permissionsMalformadoNaoDeveDerrubarABuscaNemContarComoEscrita() {
+        assertThat(issuesEscritaPara("{\"id\":123,\"account\":{\"login\":\"fulano\"},\"permissions\":\"write\"}"))
+                .isFalse();
+        servidor.reset();
+        assertThat(issuesEscritaPara("{\"id\":123,\"account\":{\"login\":\"fulano\"},\"permissions\":null}"))
+                .isFalse();
     }
 }

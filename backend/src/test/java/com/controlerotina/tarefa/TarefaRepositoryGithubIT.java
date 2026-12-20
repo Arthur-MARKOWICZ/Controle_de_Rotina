@@ -225,4 +225,78 @@ class TarefaRepositoryGithubIT {
     private UUID salvar(Tarefa tarefa) {
         return tx.execute(s -> tarefaRepository.saveAndFlush(tarefa).getId());
     }
+
+    // ---------- falha da criação automática de issue ----------
+
+    private String erroAuto(UUID tarefa) {
+        return jdbc.queryForObject("SELECT github_issue_auto_erro FROM tarefa WHERE id = ?", String.class, tarefa);
+    }
+
+    @Test
+    void deveRegistrarOCodigoDaFalhaEmTarefaLivre() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+
+        int linhas = tarefaRepository.registrarFalhaIssueAuto(tarefa, a, "GITHUB_INDISPONIVEL");
+
+        assertThat(linhas).isEqualTo(1);
+        assertThat(erroAuto(tarefa)).isEqualTo("GITHUB_INDISPONIVEL");
+        assertThat(tarefaRepository.findById(tarefa).orElseThrow().getGithubIssueAutoErro()).isEqualTo("GITHUB_INDISPONIVEL");
+    }
+
+    @Test
+    void vincularIssueDeveLimparOCodigoDaFalha() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+        tarefaRepository.registrarFalhaIssueAuto(tarefa, a, "PERMISSAO_AUSENTE");
+
+        assertThat(vincular(tarefa, a, 42)).isEqualTo(1);
+
+        assertThat(erroAuto(tarefa)).isNull();
+    }
+
+    @Test
+    void naoDeveRegistrarFalhaEmTarefaDeOutroUsuario() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+
+        int linhas = tarefaRepository.registrarFalhaIssueAuto(tarefa, novoUsuario(), "PERMISSAO_AUSENTE");
+
+        assertThat(linhas).isZero();
+        assertThat(erroAuto(tarefa)).isNull();
+    }
+
+    @Test
+    void naoDeveRegistrarFalhaEmTarefaJaVinculada() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+        vincular(tarefa, a, 43);
+
+        int linhas = tarefaRepository.registrarFalhaIssueAuto(tarefa, a, "GITHUB_INDISPONIVEL");
+
+        assertThat(linhas).isZero();
+        assertThat(erroAuto(tarefa)).isNull();
+    }
+
+    @Test
+    void naoDeveRegistrarFalhaEmTarefaApagada() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+        jdbc.update("UPDATE tarefa SET deleted_at = now() WHERE id = ?", tarefa);
+
+        int linhas = tarefaRepository.registrarFalhaIssueAuto(tarefa, a, "GITHUB_INDISPONIVEL");
+
+        assertThat(linhas).isZero();
+        assertThat(erroAuto(tarefa)).isNull();
+    }
+
+    @Test
+    void naoDeveRegistrarCodigoMaiorQueACelula() {
+        UUID a = novoUsuario();
+        UUID tarefa = salvar(nova(a));
+
+        assertThatThrownBy(() -> tarefaRepository.registrarFalhaIssueAuto(tarefa, a, "X".repeat(31)))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(erroAuto(tarefa)).isNull();
+    }
 }

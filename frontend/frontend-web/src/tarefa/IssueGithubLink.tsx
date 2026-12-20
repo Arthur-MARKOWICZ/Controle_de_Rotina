@@ -28,3 +28,26 @@ export function IssueGithubLink({ tarefa, className }: Props) {
     </a>
   )
 }
+
+const MOTIVO_FALHA: Record<string, string> = {
+  PERMISSAO_AUSENTE: 'o App do GitHub está sem permissão de escrita em Issues',
+  GITHUB_INDISPONIVEL: 'o GitHub estava indisponível',
+  PROJETO_SEM_REPO: 'o projeto não tem um repositório ligado',
+}
+
+/** Aviso de que a criação automática da issue falhou; o botão manual de criar issue continua disponível. */
+export function AvisoIssueAutoErro({
+  tarefa,
+}: {
+  tarefa: Partial<Pick<TarefaResponse, 'githubRepo' | 'githubIssueAutoErro'>>
+}) {
+  if (!tarefa.githubIssueAutoErro || tarefa.githubRepo) {
+    return null
+  }
+  const motivo = MOTIVO_FALHA[tarefa.githubIssueAutoErro]
+  return (
+    <p className="tarefa-ficha__issue-aviso" role="status">
+      A issue não foi criada automaticamente{motivo ? `: ${motivo}` : ''}. Você pode criá-la manualmente.
+    </p>
+  )
+}

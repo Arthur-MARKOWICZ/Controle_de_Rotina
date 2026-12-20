@@ -50,6 +50,12 @@ public class Projeto {
     @Column(name = "github_repo", length = 140)
     private String githubRepo;
 
+    @Column(name = "github_criar_tarefa_auto", nullable = false)
+    private boolean githubCriarTarefaAuto;
+
+    @Column(name = "github_criar_issue_auto", nullable = false)
+    private boolean githubCriarIssueAuto;
+
     protected Projeto() {
     }
 
@@ -111,6 +117,24 @@ public class Projeto {
         return githubRepo;
     }
 
+    public boolean isGithubCriarTarefaAuto() {
+        return githubCriarTarefaAuto;
+    }
+
+    public boolean isGithubCriarIssueAuto() {
+        return githubCriarIssueAuto;
+    }
+
+    /** Ligar exige repo ligado (o banco também confere, na CHECK da V39); desligar é sempre permitido. */
+    public void definirSyncGithub(boolean criarTarefa, boolean criarIssue, Instant updatedAt) {
+        if ((criarTarefa || criarIssue) && githubRepoId == null) {
+            throw new IllegalStateException("Projeto sem repositório do GitHub ligado");
+        }
+        this.githubCriarTarefaAuto = criarTarefa;
+        this.githubCriarIssueAuto = criarIssue;
+        this.updatedAt = updatedAt;
+    }
+
     /** Liga o projeto ao repo (substitui o anterior). Valida antes do banco; nada muda se for inválido. */
     public void ligarRepoGithub(long repoId, String repo, Instant updatedAt) {
         if (repoId < 1) {
@@ -128,6 +152,8 @@ public class Projeto {
     public void desligarRepoGithub(Instant updatedAt) {
         this.githubRepoId = null;
         this.githubRepo = null;
+        this.githubCriarTarefaAuto = false;
+        this.githubCriarIssueAuto = false;
         this.updatedAt = updatedAt;
     }
 

@@ -1244,6 +1244,22 @@ describe('TarefaDrawer', () => {
         })
       })
 
+      it('falha da criação automática mostra o aviso e mantém o botão manual', async () => {
+        vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({ ...comProjeto, githubIssueAutoErro: 'GITHUB_INDISPONIVEL' })
+        renderApp('/tarefas/t-1')
+
+        expect(await screen.findByRole('button', { name: /criar issue no github/i })).toBeInTheDocument()
+        expect(screen.getByText(/a issue não foi criada automaticamente: o github estava indisponível/i)).toBeInTheDocument()
+      })
+
+      it('sem falha registrada não mostra o aviso, só o botão', async () => {
+        vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue({ ...comProjeto, githubIssueAutoErro: null })
+        renderApp('/tarefas/t-1')
+
+        expect(await screen.findByRole('button', { name: /criar issue no github/i })).toBeInTheDocument()
+        expect(screen.queryByText(/não foi criada automaticamente/i)).not.toBeInTheDocument()
+      })
+
       it('projeto ativo com repo mostra o botão e, ao criar, troca pelo link', async () => {
         const user = userEvent.setup()
         vi.mocked(tarefaApi.buscarTarefa).mockResolvedValue(comProjeto)
