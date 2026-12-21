@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import com.controlerotina.auth.entity.OrigemSessao;
 import com.controlerotina.config.JwtSecretValidator;
 import com.controlerotina.config.SecurityProperties;
 import com.nimbusds.jose.JOSEException;
@@ -23,6 +24,8 @@ import com.nimbusds.jwt.SignedJWT;
 
 @Component
 public class JwtService {
+
+    static final String CLAIM_ORIGEM = "origem";
 
     private final SecurityProperties securityProperties;
     private final Clock clock;
@@ -48,17 +51,25 @@ public class JwtService {
     }
 
     public String emitirAccessToken(UUID usuarioId) {
+        return emitirAccessToken(usuarioId, OrigemSessao.WEB);
+    }
+
+    /** Sessão de agente carrega `origem=MCP` (allowlist no JwtAuthenticationFilter); a web não leva a claim. */
+    public String emitirAccessToken(UUID usuarioId, OrigemSessao origem) {
         Instant agora = clock.instant();
         Instant expira = agora.plus(securityProperties.jwt().accessTokenTtl());
 
-        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+        JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
                 .subject(usuarioId.toString())
                 .issuer(securityProperties.jwt().issuer())
                 .audience(securityProperties.jwt().audience())
                 .jwtID(UUID.randomUUID().toString())
                 .issueTime(Date.from(agora))
-                .expirationTime(Date.from(expira))
-                .build();
+                .expirationTime(Date.from(expira));
+        if (origem == OrigemSessao.MCP) {
+            builder.claim(CLAIM_ORIGEM, OrigemSessao.MCP.name());
+        }
+        JWTClaimsSet claims = builder.build();
 
         SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
         try {
@@ -103,14 +114,19 @@ public class JwtService {
             return Optional.of(new AccessClaims(
                     UUID.fromString(subject),
                     jti,
-                    expiration.toInstant()
+                    expiration.toInstant(),
+                    OrigemSessao.MCP.name().equals(claims.getStringClaim(CLAIM_ORIGEM)) ? OrigemSessao.MCP : OrigemSessao.WEB
             ));
         } catch (Exception e) {
             return Optional.empty();
         }
     }
 
-    public record AccessClaims(UUID usuarioId, String jti, Instant expiresAt) {
+    public record AccessClaims(UUID usuarioId, String jti, Instant expiresAt, OrigemSessao origem) {
+
+        public AccessClaims(UUID usuarioId, String jti, Instant expiresAt) {
+            this(usuarioId, jti, expiresAt, OrigemSessao.WEB);
+        }
     }
 
     private boolean issuerValido(JWTClaimsSet claims) {

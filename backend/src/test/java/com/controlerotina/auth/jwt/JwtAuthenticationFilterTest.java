@@ -16,6 +16,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +26,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.controlerotina.auth.entity.OrigemSessao;
 import com.controlerotina.auth.service.AccessTokenRevogacaoService;
 import com.controlerotina.usuario.repository.UsuarioRepository;
 
@@ -191,6 +194,90 @@ class JwtAuthenticationFilterTest {
 
         verify(usuarioRepository, never()).existsById(any());
         assertThat(request.getAttribute(JwtAuthenticationFilter.ATRIBUTO_CONTA_EXCLUIDA)).isNull();
+    }
+
+    // ---------- allowlist do agente MCP ----------
+
+    private MockHttpServletResponse comoAgente(String metodo, String path) throws Exception {
+        when(jwtService.extrairClaims("jwt-mcp")).thenReturn(Optional.of(claimsMcp()));
+        when(accessTokenRevogacaoService.estaRevogado("jti-mcp")).thenReturn(false);
+        when(usuarioRepository.existsById(USUARIO_ID)).thenReturn(true);
+        MockHttpServletRequest request = comBearer("jwt-mcp");
+        request.setMethod(metodo);
+        request.setServletPath(path);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, countingChain);
+        return response;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GET,/tarefas", "POST,/tarefas", "GET,/tarefas/abc", "PATCH,/tarefas/abc",
+            "GET,/capacidades/resolvida", "POST,/capacidades/overrides",
+            "GET,/planos", "POST,/planos/gerar", "POST,/planos/p1/blocos", "DELETE,/planos/p1/blocos/b1", "POST,/planos/p1/aprovar",
+            "GET,/execucoes", "POST,/execucoes/iniciar", "POST,/execucoes/e1/concluir", "POST,/execucoes/e1/abortar",
+            "GET,/historico/dia", "GET,/historico/semana", "GET,/me", "POST,/auth/refresh", "POST,/auth/logout"})
+    void agenteMcpDeveAcessarRotasDaAllowlist(String metodo, String path) throws Exception {
+        MockHttpServletResponse response = comoAgente(metodo, path);
+
+        assertThat(response.getStatus()).isNotEqualTo(403);
+        assertThat(chainCalls.get()).isEqualTo(1);
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal()).isEqualTo(USUARIO_ID);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"POST,/tarefas/abc/github-issue", "GET,/tarefas/abc/github-issue/previa", "DELETE,/tarefas/abc/github-issue",
+            "DELETE,/tarefas/abc", "POST,/tarefas/abc/iniciar", "POST,/tarefas/abc/restore", "PUT,/tarefas/ordem",
+            "DELETE,/capacidades/overrides", "PATCH,/planos/p1", "DELETE,/execucoes/e1", "POST,/historico/dia",
+            "PUT,/me", "DELETE,/me", "GET,/me/export", "POST,/usuarios", "GET,/projetos", "GET,/integracoes/github",
+            "POST,/auth/dispositivo/autorizacoes/WDJB-MJHT/aprovar", "GET,/auth/dispositivo/agentes",
+            "DELETE,/auth/dispositivo/agentes/abc", "GET,/tarefasx", "POST,/me", "GET,/auth/refresh", "GET,/"})
+    void agenteMcpForaDaAllowlistDeveReceber403SemChamarOControlador(String metodo, String path) throws Exception {
+        MockHttpServletResponse response = comoAgente(metodo, path);
+
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentType()).startsWith("application/problem+json");
+        assertThat(response.getContentAsString()).contains("\"title\":\"Agente sem permissão\"");
+        assertThat(chainCalls.get()).isZero();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"POST,/tarefas/abc/github-issue", "GET,/tarefas/abc/github-issue/previa", "DELETE,/tarefas/abc",
+            "PUT,/me", "DELETE,/me", "GET,/projetos", "GET,/auth/dispositivo/agentes",
+            "POST,/auth/dispositivo/autorizacoes/WDJB-MJHT/aprovar"})
+    void tokenWebNaoDeveSerRestringidoPelaAllowlist(String metodo, String path) throws Exception {
+        when(jwtService.extrairClaims("jwt-ok")).thenReturn(Optional.of(claims()));
+        when(accessTokenRevogacaoService.estaRevogado("jti-1")).thenReturn(false);
+        when(usuarioRepository.existsById(USUARIO_ID)).thenReturn(true);
+        MockHttpServletRequest request = comBearer("jwt-ok");
+        request.setMethod(metodo);
+        request.setServletPath(path);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, countingChain);
+
+        assertThat(response.getStatus()).isNotEqualTo(403);
+        assertThat(chainCalls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void tokenMcpRevogadoDeveContinuarNaoAutenticadoEmVezDe403() throws Exception {
+        when(jwtService.extrairClaims("jwt-mcp")).thenReturn(Optional.of(claimsMcp()));
+        when(accessTokenRevogacaoService.estaRevogado("jti-mcp")).thenReturn(true);
+        MockHttpServletRequest request = comBearer("jwt-mcp");
+        request.setMethod("PUT");
+        request.setServletPath("/me");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, countingChain);
+
+        assertThat(response.getStatus()).isNotEqualTo(403);
+        assertThat(chainCalls.get()).isEqualTo(1);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    private static JwtService.AccessClaims claimsMcp() {
+        return new JwtService.AccessClaims(USUARIO_ID, "jti-mcp", EXPIRA, OrigemSessao.MCP);
     }
 
     private static JwtService.AccessClaims claims() {

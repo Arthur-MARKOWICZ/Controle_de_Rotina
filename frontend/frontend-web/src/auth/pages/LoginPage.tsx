@@ -22,7 +22,13 @@ function validarLogin(email: string, senha: string): ErrosLogin {
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const senhaRedefinida = (useLocation().state as { senhaRedefinida?: boolean } | null)?.senhaRedefinida === true
+  const estado = useLocation().state as { senhaRedefinida?: boolean; from?: unknown } | null
+  const senhaRedefinida = estado?.senhaRedefinida === true
+  // só caminho interno (um "/" inicial, sem "//"): evita redirecionar para outro domínio
+  const destino =
+    typeof estado?.from === 'string' && estado.from.startsWith('/') && !estado.from.startsWith('//')
+      ? estado.from
+      : '/tarefas'
   const { isAuthenticated, loginWithToken } = useAuth()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -39,7 +45,7 @@ export function LoginPage() {
   }, [])
 
   if (isAuthenticated) {
-    return <Navigate to="/tarefas" replace />
+    return <Navigate to={destino} replace />
   }
 
   function mostrarErros(proximos: ErrosLogin) {
@@ -69,7 +75,7 @@ export function LoginPage() {
         lembrar,
       })
       loginWithToken(response.accessToken)
-      navigate('/tarefas', { replace: true })
+      navigate(destino, { replace: true })
     } catch (error) {
       if (error instanceof ApiError) {
         mostrarErros({ senha: 'Credenciais inválidas.' })

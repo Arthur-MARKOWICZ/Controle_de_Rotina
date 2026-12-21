@@ -58,6 +58,7 @@ describe("runLoginCli", () => {
     const lines: string[] = [];
     const result = await runLoginCli({
       env: { CONTROLE_ROTINA_API_BASE_URL: API_URL },
+      args: ["--senha"],
       ask: vi
         .fn()
         .mockResolvedValueOnce("user@example.com")
@@ -84,6 +85,7 @@ describe("runLoginCli", () => {
         CONTROLE_ROTINA_API_BASE_URL: API_URL,
         CONTROLE_ROTINA_SESSION_PATH: sessionPath,
       },
+      args: ["--senha"],
       ask: vi.fn().mockResolvedValueOnce("   "),
       writeLine: () => undefined,
     });
@@ -96,6 +98,7 @@ describe("runLoginCli", () => {
     const client = fakeClient({ login: vi.fn() });
     const result = await runLoginCli({
       env: { CONTROLE_ROTINA_API_BASE_URL: API_URL },
+      args: ["--senha"],
       ask: vi.fn().mockResolvedValueOnce("user@example.com").mockResolvedValueOnce(""),
       writeLine: () => undefined,
       createClient: () => client,
@@ -112,6 +115,7 @@ describe("runLoginCli", () => {
     const lines: string[] = [];
     const result = await runLoginCli({
       env: { CONTROLE_ROTINA_API_BASE_URL: API_URL },
+      args: ["--senha"],
       ask: vi
         .fn()
         .mockResolvedValueOnce("user@example.com")
@@ -131,6 +135,7 @@ describe("runLoginCli", () => {
     });
     const result = await runLoginCli({
       env: { CONTROLE_ROTINA_API_BASE_URL: API_URL },
+      args: ["--senha"],
       ask: vi.fn().mockResolvedValueOnce("user@example.com").mockResolvedValueOnce("pw"),
       writeLine: () => undefined,
       createClient: () => client,

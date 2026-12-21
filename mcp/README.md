@@ -8,14 +8,29 @@ Plano: [`plans/negocio/mcp.md`](../plans/negocio/mcp.md).
 ## Autenticação (estilo mobile)
 
 1. Configure só a URL da API no host MCP.
-2. Prefira o CLI local (senha fica no terminal, não no chat do agente):
+2. Prefira o CLI local, que **não pede senha**: ele mostra um código e uma URL,
+   você aprova no app (já logado) e o CLI recebe a sessão:
 
 ```bash
 cd mcp
 CONTROLE_ROTINA_API_BASE_URL=http://localhost:8080 pnpm auth-login
+# Código: WDJB-MJHT
+# Autorize em: http://localhost:8080/mcp/autorizar?codigo=WDJB-MJHT
 ```
 
-   Use `pnpm auth-login` (não `pnpm login` — esse é o login do npm).
+   Use `pnpm auth-login` (não `pnpm login` — esse é o login do npm). O código vale
+   10 minutos; o CLI consulta a cada 5 s. Se o front estiver em outra origem, abra
+   o app em `/mcp/autorizar` e digite o código. O agente aparece (e pode ser
+   revogado) em `/perfil/integracoes/mcp`.
+   O rótulo do agente vem do sistema operacional e de `CONTROLE_ROTINA_MCP_HOST`
+   (ex.: `Cursor`), por exemplo "Linux, Cursor".
+   O agente conectado por código só alcança tarefas, capacidades, planos, execuções,
+   histórico e a leitura do próprio perfil (`GET /me`); o resto da API (perfil,
+   projetos, integrações, autorizar ou revogar agentes) responde `403` "Agente sem
+   permissão". O intervalo entre consultas nunca é menor que 1 s.
+   Para o fluxo antigo, com e-mail e senha no terminal: `pnpm auth-login --senha`
+   (essa sessão é uma sessão web comum, **sem** a restrição de agente, e não aparece
+   na lista de agentes).
 3. Alternativa: chame a tool `login` no host MCP (a senha passa pelo contexto
    do agente — evite quando possível).
 4. Access + refresh ficam em `~/.config/controle-rotina/mcp-session.json` (ou

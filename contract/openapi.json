@@ -37,6 +37,27 @@
         },
         "type" : "object"
       },
+      "AgenteResponse" : {
+        "properties" : {
+          "criadoEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "rotulo" : {
+            "type" : "string"
+          },
+          "ultimoUsoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "criadoEm", "id", "rotulo", "ultimoUsoEm" ],
+        "type" : "object"
+      },
       "AtualizarCapacidadeOverrideRequest" : {
         "properties" : {
           "data" : {
@@ -322,6 +343,26 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "AutorizacaoDispositivoResponse" : {
+        "properties" : {
+          "criadoEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiraEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "rotulo" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "criadoEm", "expiraEm", "rotulo", "status" ],
         "type" : "object"
       },
       "BlocoExecucaoResponse" : {
@@ -749,6 +790,34 @@
           }
         },
         "required" : [ "ativo", "createdAt", "diaSemana", "horas", "id", "updatedAt" ],
+        "type" : "object"
+      },
+      "CodigoDispositivoRequest" : {
+        "properties" : {
+          "rotulo" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CodigoDispositivoResponse" : {
+        "properties" : {
+          "deviceCode" : {
+            "type" : "string"
+          },
+          "expiraEmSegundos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "intervaloSegundos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "userCode" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "deviceCode", "expiraEmSegundos", "intervaloSegundos", "userCode" ],
         "type" : "object"
       },
       "ConcluirHabitoDiretoRequest" : {
@@ -3495,6 +3564,16 @@
         "required" : [ "bloqueada", "duracaoMinutos", "esperas", "id", "prazo", "prioridade", "projetoId", "projetoNome", "status", "titulo" ],
         "type" : "object"
       },
+      "TokenDispositivoRequest" : {
+        "properties" : {
+          "deviceCode" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "deviceCode" ],
+        "type" : "object"
+      },
       "UrlConsentimentoGoogleResponse" : {
         "properties" : {
           "url" : {
@@ -3679,6 +3758,166 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/auth/dispositivo/agentes" : {
+      "get" : {
+        "operationId" : "agentes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AgenteResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dispositivo-controller" ]
+      }
+    },
+    "/auth/dispositivo/agentes/{id}" : {
+      "delete" : {
+        "operationId" : "revogar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dispositivo-controller" ]
+      }
+    },
+    "/auth/dispositivo/autorizacoes/{userCode}" : {
+      "get" : {
+        "operationId" : "consultar_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutorizacaoDispositivoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dispositivo-controller" ]
+      }
+    },
+    "/auth/dispositivo/autorizacoes/{userCode}/aprovar" : {
+      "post" : {
+        "operationId" : "aprovar_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dispositivo-controller" ]
+      }
+    },
+    "/auth/dispositivo/autorizacoes/{userCode}/negar" : {
+      "post" : {
+        "operationId" : "negar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userCode",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dispositivo-controller" ]
+      }
+    },
+    "/auth/dispositivo/codigo" : {
+      "post" : {
+        "operationId" : "codigo",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CodigoDispositivoRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CodigoDispositivoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dispositivo-controller" ]
+      }
+    },
+    "/auth/dispositivo/token" : {
+      "post" : {
+        "operationId" : "token",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TokenDispositivoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dispositivo-controller" ]
+      }
+    },
     "/auth/login" : {
       "post" : {
         "operationId" : "login",

@@ -3,6 +3,8 @@ import { describe, expect, it, beforeEach, vi } from 'vitest'
 import {
   clearAccessToken,
   getAccessToken,
+  houveSaidaExplicita,
+  marcarSaidaExplicita,
   setAccessToken,
   subscribeAccessToken,
 } from './tokenStore'
@@ -62,5 +64,24 @@ describe('tokenStore', () => {
   it('setAccessToken vazio ainda persiste a string', () => {
     setAccessToken('')
     expect(getAccessToken()).toBe('')
+  })
+
+  it('saída explícita: marcada no logout e desfeita ao entrar de novo', () => {
+    setAccessToken('')
+    expect(houveSaidaExplicita()).toBe(false)
+
+    marcarSaidaExplicita()
+    clearAccessToken()
+    expect(houveSaidaExplicita()).toBe(true)
+
+    setAccessToken('jwt-novo')
+    expect(houveSaidaExplicita()).toBe(false)
+  })
+
+  it('limpar o token sem marcar saída (sessão expirada) não conta como saída explícita', () => {
+    setAccessToken('jwt-abc')
+    clearAccessToken()
+
+    expect(houveSaidaExplicita()).toBe(false)
   })
 })

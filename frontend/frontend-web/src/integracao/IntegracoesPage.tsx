@@ -38,6 +38,19 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) 
       <div className="integracoes-lista">
         {servico !== 'google' ? <GithubIntegracaoCard /> : null}
         {servico !== 'github' ? <GoogleIntegracaoCard /> : null}
+        {servico === undefined ? (
+          <section className="card integracao-card" aria-labelledby="integracao-mcp-titulo">
+            <h2 id="integracao-mcp-titulo" className="integracao-card__titulo">
+              Assistentes de IA (MCP)
+            </h2>
+            <p className="integracao-card__descricao">Deixe o Cursor, o Claude Code ou o Claude Desktop usar sua rotina.</p>
+            <div className="integracao-card__acoes">
+              <Link to="/perfil/integracoes/mcp" className="btn btn--secondary">
+                Assistentes de IA (MCP)
+              </Link>
+            </div>
+          </section>
+        ) : null}
       </div>
     </main>
   )

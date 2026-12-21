@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -33,6 +35,19 @@ public class RefreshToken {
     @Column(name = "lembrar", nullable = false)
     private boolean lembrar;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "origem", nullable = false, length = 8)
+    private OrigemSessao origem = OrigemSessao.WEB;
+
+    @Column(name = "rotulo", length = 60)
+    private String rotulo;
+
+    @Column(name = "agente_id")
+    private UUID agenteId;
+
+    @Column(name = "ultimo_uso_em")
+    private Instant ultimoUsoEm;
+
     protected RefreshToken() {
     }
 
@@ -43,6 +58,36 @@ public class RefreshToken {
         this.expiresAt = expiresAt;
         this.createdAt = createdAt;
         this.lembrar = lembrar;
+    }
+
+    /** Sessão de agente MCP: sempre longa (lembrar), identificada por rótulo e agenteId estável na rotação. */
+    public static RefreshToken paraAgente(UUID id, UUID usuarioId, String tokenHash, Instant expiresAt,
+            Instant createdAt, String rotulo, UUID agenteId) {
+        RefreshToken token = new RefreshToken(id, usuarioId, tokenHash, expiresAt, createdAt, true);
+        token.origem = OrigemSessao.MCP;
+        token.rotulo = rotulo;
+        token.agenteId = agenteId;
+        return token;
+    }
+
+    public OrigemSessao getOrigem() {
+        return origem;
+    }
+
+    public String getRotulo() {
+        return rotulo;
+    }
+
+    public UUID getAgenteId() {
+        return agenteId;
+    }
+
+    public Instant getUltimoUsoEm() {
+        return ultimoUsoEm;
+    }
+
+    public void registrarUso(Instant agora) {
+        this.ultimoUsoEm = agora;
     }
 
     public boolean isLembrar() {

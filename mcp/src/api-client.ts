@@ -22,6 +22,23 @@ export type LoginSuccess = {
   authenticated: true;
 };
 
+export type CodigoDispositivo = Schemas["CodigoDispositivoResponse"];
+
+const RESPOSTA_INVALIDA = "Resposta inválida da API";
+
+/** JSON de objeto ou erro sem corpo (HTML do proxy e afins não vazam na mensagem). */
+function parseJsonObject(text: string): Record<string, unknown> {
+  try {
+    const body: unknown = JSON.parse(text);
+    if (typeof body === "object" && body !== null && !Array.isArray(body)) {
+      return body as Record<string, unknown>;
+    }
+  } catch {
+    // cai no erro genérico abaixo
+  }
+  throw new Error(RESPOSTA_INVALIDA);
+}
+
 export type ApiClientOptions = {
   apiBaseUrl: string;
   sessionStore: SessionStore;
@@ -106,6 +123,52 @@ export class ControleRotinaApiClient {
     const body = text ? (JSON.parse(text) as Record<string, unknown>) : {};
     this.persistSessionFromAuthResponse(response, body);
     return { authenticated: true };
+  }
+
+  /** Pede o código de login por dispositivo. Público: não usa nem exige sessão. */
+  async solicitarCodigoDispositivo(rotulo?: string): Promise<CodigoDispositivo> {
+    const response = await this.rawFetch("/auth/dispositivo/codigo", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ rotulo }),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      throw new ApiError(response.status, text);
+    }
+    const body = parseJsonObject(text);
+    if (
+      typeof body.deviceCode !== "string" ||
+      typeof body.userCode !== "string" ||
+      typeof body.expiraEmSegundos !== "number" ||
+      typeof body.intervaloSegundos !== "number"
+    ) {
+      throw new Error(RESPOSTA_INVALIDA);
+    }
+    return {
+      deviceCode: body.deviceCode,
+      userCode: body.userCode,
+      expiraEmSegundos: body.expiraEmSegundos,
+      intervaloSegundos: body.intervaloSegundos,
+    };
+  }
+
+  /** 202 = ainda pendente; 200 grava a sessão (access + cookie de refresh) e devolve só o status. */
+  async consultarTokenDispositivo(deviceCode: string): Promise<{ status: "pendente" | "aprovado" }> {
+    const response = await this.rawFetch("/auth/dispositivo/token", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceCode }),
+    });
+    const text = await response.text();
+    if (response.status === 202) {
+      return { status: "pendente" };
+    }
+    if (!response.ok) {
+      throw new ApiError(response.status, text);
+    }
+    this.persistSessionFromAuthResponse(response, parseJsonObject(text));
+    return { status: "aprovado" };
   }
 
   async logout(): Promise<void> {

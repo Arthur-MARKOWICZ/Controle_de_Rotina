@@ -64,12 +64,17 @@ Em testes automatizados o filtro fica `enabled: false` (`src/test/resources/appl
 
 Após alterar `nginx.conf`: `docker compose up -d --build frontend`.
 
+## Login do MCP por código (`/auth/dispositivo/*`)
+
+Sem prefixo novo: tudo vive sob `/auth`, que já está no Vite e no Nginx. A tela do app é `/mcp/autorizar` (rota da SPA; `/mcp` **não** é prefixo de API, de propósito, para o Nginx e o Vite não mandarem a navegação à API).  
+Só o Nginx ganhou regras de limite: `= /auth/dispositivo/codigo` usa a zona `auth_abuse` (como o login) e `= /auth/dispositivo/token` usa a zona própria `auth_dispositivo_token` (30 r/m, burst 10), porque o polling de 5 s (12/min; 24/min com dois agentes no mesmo NAT) estouraria os 5 r/m do login. O backend tem três baldes por IP: login e `/codigo` (20/min), `/token` (30/min) e consulta/aprovar/negar (30/min).
+
 ## Prefixos atuais (manter iguais nos dois arquivos)
 
 | Prefixo         | Controllers / uso                          |
 |-----------------|--------------------------------------------|
 | `/usuarios`     | cadastro                                   |
-| `/auth`         | login, refresh, logout, `senha/esqueci`, `senha/redefinir` |
+| `/auth`         | login, refresh, logout, `senha/esqueci`, `senha/redefinir`, `dispositivo/*` (login do MCP por código) |
 | `/me`           | perfil                                     |
 | `/tarefas`      | CRUD tarefas (SPA e API no mesmo path; ver nota abaixo) |
 | `/capacidades`  | semanal, overrides, resolvida              |

@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.controlerotina.auth.service.DispositivoService;
 import com.controlerotina.auth.service.RefreshTokenService;
 import com.controlerotina.auth.service.SenhaRedefinicaoService;
 
@@ -17,10 +18,14 @@ public class RefreshTokenLimpezaJob {
 
     private final SenhaRedefinicaoService senhaRedefinicaoService;
 
+    private final DispositivoService dispositivoService;
+
     public RefreshTokenLimpezaJob(
             RefreshTokenService refreshTokenService,
-            SenhaRedefinicaoService senhaRedefinicaoService
+            SenhaRedefinicaoService senhaRedefinicaoService,
+            DispositivoService dispositivoService
     ) {
+        this.dispositivoService = dispositivoService;
         this.refreshTokenService = refreshTokenService;
         this.senhaRedefinicaoService = senhaRedefinicaoService;
     }
@@ -34,6 +39,10 @@ public class RefreshTokenLimpezaJob {
         int redefinicoes = senhaRedefinicaoService.limparAntigos();
         if (redefinicoes > 0) {
             log.info("Removidos {} tokens de redefinição de senha vencidos/usados antigos", redefinicoes);
+        }
+        int autorizacoes = dispositivoService.limparAntigos();
+        if (autorizacoes > 0) {
+            log.info("Removidas {} autorizações de dispositivo vencidas", autorizacoes);
         }
     }
 }

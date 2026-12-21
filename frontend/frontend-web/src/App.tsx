@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 
+import { McpAutorizarPage } from './mcp/McpAutorizarPage'
+import { McpIntegracaoPage } from './mcp/McpIntegracaoPage'
 import { ProtectedRoute } from './auth/components/ProtectedRoute'
 import { CadastroPage } from './auth/pages/CadastroPage'
 import { EsqueciSenhaPage } from './auth/pages/EsqueciSenhaPage'
@@ -74,6 +76,8 @@ function Rotas() {
           <Route path="/perfil/integracoes/google" element={<IntegracoesPage servico="google" />} />
           <Route path="/perfil/integracoes/github/retorno" element={<GithubRetornoPage />} />
           <Route path="/perfil/integracoes/google/retorno" element={<GoogleRetornoPage />} />
+          <Route path="/perfil/integracoes/mcp" element={<McpIntegracaoPage />} />
+          <Route path="/mcp/autorizar" element={<McpAutorizarPage />} />
           <Route path="/sugestoes" element={<SugestoesPage />} />
           <Route path="/tarefas" element={<TarefasPage />}>
             <Route path="nova" element={<TarefaDrawer />} />

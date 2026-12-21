@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.controlerotina.auth.dto.LoginRequest;
+import com.controlerotina.auth.entity.OrigemSessao;
 import com.controlerotina.auth.jwt.JwtService;
 import com.controlerotina.shared.exception.CredenciaisInvalidasException;
 import com.controlerotina.usuario.entity.Usuario;
@@ -130,7 +131,7 @@ class AuthServiceLoginTest {
     void deveRepassarLembrarDaRotacaoNaRenovacao() {
         when(refreshTokenService.rotacionar("refresh-atual"))
                 .thenReturn(new RefreshTokenService.Rotacao(USUARIO_ID, "refresh-novo", true));
-        when(jwtService.emitirAccessToken(USUARIO_ID)).thenReturn("access-novo");
+        when(jwtService.emitirAccessToken(USUARIO_ID, OrigemSessao.WEB)).thenReturn("access-novo");
 
         assertThat(authService.refresh("refresh-atual").lembrar()).isTrue();
     }
@@ -157,10 +158,30 @@ class AuthServiceLoginTest {
     }
 
     @Test
+    void renovacaoDeAgenteMcpDeveEmitirAccessComOrigemMcp() {
+        when(refreshTokenService.rotacionar("refresh-agente"))
+                .thenReturn(new RefreshTokenService.Rotacao(USUARIO_ID, "refresh-novo", true, OrigemSessao.MCP));
+        when(jwtService.emitirAccessToken(USUARIO_ID, OrigemSessao.MCP)).thenReturn("access-mcp");
+
+        assertThat(authService.refresh("refresh-agente").access().accessToken()).isEqualTo("access-mcp");
+    }
+
+    @Test
+    void renovacaoDeSessaoWebNaoDeveEmitirAccessComOrigemMcp() {
+        when(refreshTokenService.rotacionar("refresh-web"))
+                .thenReturn(new RefreshTokenService.Rotacao(USUARIO_ID, "refresh-novo", false, OrigemSessao.WEB));
+        when(jwtService.emitirAccessToken(USUARIO_ID, OrigemSessao.WEB)).thenReturn("access-web");
+
+        authService.refresh("refresh-web");
+
+        verify(jwtService, never()).emitirAccessToken(USUARIO_ID, OrigemSessao.MCP);
+    }
+
+    @Test
     void deveRotacionarRefreshEEmitirNovoAccess() {
         when(refreshTokenService.rotacionar("refresh-atual"))
                 .thenReturn(new RefreshTokenService.Rotacao(USUARIO_ID, "refresh-novo", false));
-        when(jwtService.emitirAccessToken(USUARIO_ID)).thenReturn("access-novo");
+        when(jwtService.emitirAccessToken(USUARIO_ID, OrigemSessao.WEB)).thenReturn("access-novo");
 
         AuthService.SessaoTokens sessao = authService.refresh("refresh-atual");
 
