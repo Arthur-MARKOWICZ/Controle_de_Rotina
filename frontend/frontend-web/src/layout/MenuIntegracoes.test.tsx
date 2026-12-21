@@ -40,6 +40,7 @@ describe('MenuIntegracoes', () => {
     await userEvent.click(screen.getByRole('button', { name: /integrações/i }))
     expect(screen.getByRole('link', { name: /github/i })).toHaveAttribute('href', '/perfil/integracoes/github')
     expect(screen.getByRole('link', { name: /google calendar/i })).toHaveAttribute('href', '/perfil/integracoes/google')
+    expect(screen.getByRole('link', { name: /^mcp$/i })).toHaveAttribute('href', '/perfil/integracoes/mcp')
   })
 
   it('deveRecolherNoSegundoClique', async () => {
@@ -73,5 +74,23 @@ describe('MenuIntegracoes', () => {
     renderizar('/perfil/integracoes/google')
     expect(screen.getByRole('link', { name: /google calendar/i })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: /github/i })).not.toHaveAttribute('aria-current')
+  })
+
+  it('deveMostrarLinkMcpSemBolinhaDeStatus', async () => {
+    renderizar('/perfil/integracoes')
+    const mcp = await screen.findByRole('link', { name: /^mcp$/i })
+    expect(mcp).toHaveAttribute('href', '/perfil/integracoes/mcp')
+    expect(mcp.querySelector('[role="img"]')).toBeNull()
+  })
+
+  it('deveMarcarLinkMcpAtivoNaRota', () => {
+    renderizar('/perfil/integracoes/mcp')
+    expect(screen.getByRole('link', { name: /^mcp$/i })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: /github/i })).not.toHaveAttribute('aria-current')
+  })
+
+  it('naoDeveMostrarLinkMcpComMenuRecolhido', () => {
+    renderizar()
+    expect(screen.queryByRole('link', { name: /^mcp$/i })).toBeNull()
   })
 })
