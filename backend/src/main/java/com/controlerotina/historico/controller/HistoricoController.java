@@ -1,6 +1,7 @@
 package com.controlerotina.historico.controller;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,6 +38,14 @@ public class HistoricoController {
             @RequestParam(required = false) LocalDate semanaInicio
     ) {
         return historicoService.resumirSemana(usuarioId, semanaInicio);
+    }
+
+    @GetMapping("/semana/dias")
+    public List<HistoricoResumoResponse> semanaPorDia(
+            @AuthenticationPrincipal UUID usuarioId,
+            @RequestParam LocalDate inicio
+    ) {
+        return historicoService.semanaPorDia(usuarioId, inicio);
     }
 
     @GetMapping("/calibracao")

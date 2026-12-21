@@ -47,6 +47,19 @@ export async function consultarHistoricoSemana(
   return readApiJson(response)
 }
 
+export function buildHistoricoSemanaPorDiaUrl(inicio: string): string {
+  return `/historico/semana/dias?inicio=${encodeURIComponent(inicio)}`
+}
+
+/** `GET /historico/semana/dias`: os 7 resumos diários (segunda a domingo) numa só chamada. */
+export async function consultarSemanaPorDia(inicio: string): Promise<HistoricoResumoResponse[]> {
+  const response = await apiFetch(buildHistoricoSemanaPorDiaUrl(inicio))
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível carregar os dias da semana.')
+  }
+  return readApiJson<HistoricoResumoResponse[]>(response)
+}
+
 export type MetricasCalibracao = {
   amostras: number
   suficiente: boolean

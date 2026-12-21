@@ -73,6 +73,14 @@ class IntegracaoGithubIndisponivelIT {
     }
 
     @Test
+    void gerenciarDeveDar503() {
+        ResponseEntity<Map> response = chamar(HttpMethod.GET, "/integracoes/github/gerenciar", null);
+
+        assertThat(response.getStatusCode()).isEqualTo(SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).containsEntry("title", "Integração com GitHub indisponível");
+    }
+
+    @Test
     void confirmarDeveDar503SemGravar() {
         ResponseEntity<Map> response = chamar(HttpMethod.POST, "/integracoes/github/instalacoes",
                 Map.of("installationId", 123, "state", "qualquer"));

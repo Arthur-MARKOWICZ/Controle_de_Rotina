@@ -166,7 +166,7 @@
 .repo-github-secao {
   display: grid;
   gap: var(--space-3);
-  width: min(100%, 32rem);
+  width: 100%;
   margin: 0;
 }
 
@@ -233,4 +233,47 @@
   display: grid;
   gap: var(--space-2);
   justify-items: start;
+}
+
+.repo-github-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.repo-github-linha__nome {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.repo-github-vazio {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+.repo-github-vazio__titulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.projeto-form-acoes__aviso {
+  color: var(--warning);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.projetos-empty {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-4) 0;
 }

@@ -39,3 +39,89 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/* ——— Repositórios liberados (tabela) ——— */
+
+.integracao-repos {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.integracao-repos__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.integracao-repos__titulo {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.integracao-repos__tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.integracao-repos__tabela th,
+.integracao-repos__tabela td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.integracao-repos__tabela th {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.integracao-repos__nome {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.integracao-repos__sem-projeto {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+}
+
+.integracao-repos__ajuda {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 639.98px) {
+  .integracao-repos__tabela thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .integracao-repos__tabela tr,
+  .integracao-repos__tabela td {
+    display: block;
+  }
+
+  .integracao-repos__tabela td {
+    border-bottom: 0;
+    padding: var(--space-1) 0;
+  }
+
+  .integracao-repos__tabela tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

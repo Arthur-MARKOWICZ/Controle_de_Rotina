@@ -93,7 +93,8 @@ public class GithubAppClient {
                         throw new GithubIndisponivelException();
                     }
                     return Optional.of(new InstalacaoGithub(
-                            corpo.id(), corpo.account().login(), escritaEmIssues(corpo.permissions())));
+                            corpo.id(), corpo.account().login(), escritaEmIssues(corpo.permissions()),
+                            corpo.htmlUrl(), corpo.account().type()));
                 }));
     }
 
@@ -322,11 +323,16 @@ public class GithubAppClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RespostaInstalacao(@Nullable Long id, @Nullable Conta account, @Nullable Object permissions) {
+    record RespostaInstalacao(
+            @Nullable Long id,
+            @Nullable Conta account,
+            @Nullable Object permissions,
+            @JsonProperty("html_url") @Nullable String htmlUrl
+    ) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Conta(@Nullable String login) {
+    record Conta(@Nullable String login, @Nullable String type) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

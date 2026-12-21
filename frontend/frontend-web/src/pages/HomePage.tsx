@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { tituloDoItemExecucao } from '../execucao/api/execucaoApi'
@@ -23,6 +23,7 @@ import { EmptyStatePlano } from '../home/EmptyStatePlano'
 import { formatarDataIsoPorExtenso, formatarDiaCurto } from '../home/formatacao'
 import { labelStatusPlano } from '../home/labels'
 import { OnboardingChecklist } from '../home/OnboardingChecklist'
+import { ResumoPlano } from '../home/ResumoPlano'
 import { usePlanoDoDia } from '../home/usePlanoDoDia'
 import { PageHeader } from '../layout/PageHeader'
 import {
@@ -35,9 +36,9 @@ import { formatarCapacidadeMinutos, minutosDisponiveis, minutosUsados } from '..
 
 type VisaoHome = 'plano' | 'habitos'
 
-function rotuloAprovar(totalBlocos: number, usadosMinutos: number): string {
+function resumoBarra(totalBlocos: number, usadosMinutos: number): string {
   const blocos = `${totalBlocos} bloco${totalBlocos === 1 ? '' : 's'}`
-  return `Aprovar ${blocos} · ${formatarCapacidadeMinutos(usadosMinutos)}`
+  return `${blocos} · ${formatarCapacidadeMinutos(usadosMinutos)}`
 }
 
 function descricaoCabecalho(visao: VisaoHome, dataSelecionada: string, dataHoje: string): string {
@@ -51,7 +52,9 @@ export function HomePage() {
   const { pedirMinutos, dialog: minutosDialog } = useMinutosHabito()
   const { refrescarDoDia, registrarInicio } = useSessaoAtiva()
   const home = usePlanoDoDia()
-  const explicacaoNadaParaAprovarId = useId()
+  const adicionarRef = useRef<HTMLDivElement>(null)
+  const [conflitoAberto, setConflitoAberto] = useState(false)
+  const [removidosDispensados, setRemovidosDispensados] = useState<string[]>([])
   const {
     plano,
     capacidade,
@@ -135,8 +138,13 @@ export function HomePage() {
     Boolean(plano?.mensagem) && !(plano?.temConflito && home.conflitoDismissed)
   const conteudoOcupado = home.gerando || home.trocandoDia
   const carregandoDatas = datasProposta === null && Boolean(plano?.propostaId)
-  const rotuloHabitos =
-    habitosDoDia.length > 0 ? `Hábitos (${habitosDoDia.length})` : 'Hábitos'
+  const removidosVisiveis = home.titulosRemovidosDiff.filter((t) => !removidosDispensados.includes(t))
+
+  function irParaAdicionarTarefa() {
+    const bloco = adicionarRef.current
+    bloco?.scrollIntoView?.({ block: 'center' })
+    bloco?.querySelector<HTMLElement>('input, select, button')?.focus()
+  }
 
   const ajustarCapacidade = (
     <AjustarCapacidadeHoje
@@ -186,35 +194,33 @@ export function HomePage() {
         onGerarPlano={podeGerar ? () => void home.handleGerar() : undefined}
       />
 
-      <div className="home-visao" role="group" aria-label="Visão do dia">
-        <div className="segmented">
-          <button
-            type="button"
-            className={
-              visao === 'plano' ? 'segmented__item segmented__item--ativo' : 'segmented__item'
-            }
-            aria-pressed={visao === 'plano'}
-            onClick={() => setVisao('plano')}
-          >
-            Plano
-          </button>
-          <button
-            type="button"
-            className={
-              visao === 'habitos' ? 'segmented__item segmented__item--ativo' : 'segmented__item'
-            }
-            aria-pressed={visao === 'habitos'}
-            onClick={() => setVisao('habitos')}
-          >
-            {rotuloHabitos}
-          </button>
-        </div>
+      <div className="home-visao plano-abas" role="group" aria-label="Visão do dia">
+        <button
+          type="button"
+          className={visao === 'plano' ? 'plano-abas__aba plano-abas__aba--ativa' : 'plano-abas__aba'}
+          aria-pressed={visao === 'plano'}
+          onClick={() => setVisao('plano')}
+        >
+          Plano
+        </button>
+        <button
+          type="button"
+          className={
+            visao === 'habitos'
+              ? 'plano-abas__aba plano-abas__aba--habitos plano-abas__aba--ativa'
+              : 'plano-abas__aba plano-abas__aba--habitos'
+          }
+          aria-pressed={visao === 'habitos'}
+          onClick={() => setVisao('habitos')}
+        >
+          {habitosDoDia.length > 0 ? `Hábitos (${habitosDoDia.length})` : 'Hábitos'}
+        </button>
       </div>
 
       {visao === 'habitos' ? (
         <section className="plano-dia card home-habitos" aria-label="Hábitos do dia">
           {carregandoHabitos ? <Skeleton variant="plano-blocos" /> : null}
-          {erroHabitos ? <InlineAlert>{erroHabitos}</InlineAlert> : null}
+          {!carregandoHabitos && erroHabitos ? <InlineAlert>{erroHabitos}</InlineAlert> : null}
           {!carregandoHabitos ? (
             <HabitoDoDiaLista
               habitos={habitosDoDia}
@@ -226,27 +232,17 @@ export function HomePage() {
         </section>
       ) : (
         <section className="plano-dia card" aria-label="Plano do dia">
-          {home.explicacaoReservas !== null ? (
-            <p className="plano-dia-reservas-hint" role="note">
-              {home.explicacaoReservas}
-            </p>
-          ) : null}
-
           {carregandoDatas ? (
             <div className="proposta-dias proposta-dias--carregando" aria-hidden="true" />
           ) : datasProposta && datasProposta.length > 1 ? (
             <nav className="proposta-dias" aria-label="Dias da proposta">
               <p className="proposta-dias__hint">Proposta multi-dia — escolha o dia para revisar</p>
-              <div className="segmented" role="group" aria-label="Dia da proposta">
+              <div className="dia-chips" role="group" aria-label="Dia da proposta">
                 {datasProposta.map((data) => (
                   <button
                     key={data}
                     type="button"
-                    className={
-                      data === dataSelecionada
-                        ? 'segmented__item segmented__item--ativo'
-                        : 'segmented__item'
-                    }
+                    className={data === dataSelecionada ? 'dia-chip dia-chip--ativo' : 'dia-chip'}
                     aria-current={data === dataSelecionada ? 'date' : undefined}
                     onClick={() => void home.handleSelecionarDiaProposta(data)}
                   >
@@ -283,21 +279,34 @@ export function HomePage() {
             >
               {diaCompleto ? <DiaConcluido xpGanho={home.xpGanhoSessao} /> : null}
 
-              <CapacidadeBar
-                usadosMinutos={usados}
-                disponiveisMinutos={disponiveis}
-                sobrecarga={plano.temConflito}
-                versao={plano.versao}
-                blocos={
-                  ehAprovado
-                    ? { total: itensExecucao.length, concluidos }
-                    : { total: plano.blocos.length }
+              <ResumoPlano
+                barra={
+                  <CapacidadeBar
+                    usadosMinutos={usados}
+                    disponiveisMinutos={disponiveis}
+                    sobrecarga={plano.temConflito}
+                    versao={plano.versao}
+                    blocos={
+                      ehAprovado
+                        ? { total: itensExecucao.length, concluidos }
+                        : { total: plano.blocos.length }
+                    }
+                  />
                 }
+                reservas={home.explicacaoReservas}
+                naoCouberam={plano.itensNaoAlocados?.length ?? 0}
+                conflito={
+                  mostrarBannerConflito && plano.temConflito
+                    ? { aberto: conflitoAberto, onAlternar: () => setConflitoAberto((v) => !v) }
+                    : null
+                }
+                removidos={removidosVisiveis}
+                onDispensarRemovido={(titulo) => setRemovidosDispensados((atual) => [...atual, titulo])}
               />
 
               {ajustarCapacidade}
 
-              {mostrarBannerConflito && plano.mensagem ? (
+              {mostrarBannerConflito && plano.mensagem && (!plano.temConflito || conflitoAberto) ? (
                 <ConflitoBanner
                   mensagem={plano.mensagem}
                   temConflito={plano.temConflito}
@@ -310,7 +319,14 @@ export function HomePage() {
                   onAumentarCapacidade={
                     plano.temConflito ? () => home.setAjustarCapacidadeAberto(true) : undefined
                   }
-                  onManterAssim={plano.temConflito ? home.dispensarConflito : undefined}
+                  onManterAssim={
+                    plano.temConflito
+                      ? () => {
+                          setConflitoAberto(false)
+                          home.dispensarConflito()
+                        }
+                      : undefined
+                  }
                   onAdicionarOmitido={
                     plano.temConflito && ehRascunho
                       ? (item) => void home.handleAdicionarOmitido(item)
@@ -319,76 +335,6 @@ export function HomePage() {
                   adicionandoId={home.tarefaEmAdicao?.id ?? null}
                   removendo={pendentes.size > 0}
                 />
-              ) : null}
-
-              {home.titulosRemovidosDiff.length > 0 ? (
-                <p className="plano-diff-removidos" role="status">
-                  Removidos na nova versão: {home.titulosRemovidosDiff.join(', ')}
-                </p>
-              ) : null}
-
-              {podeGerar || ehRascunho ? (
-                <div className="plano-dia-acoes">
-                  {podeGerar ? (
-                    <button
-                      type="button"
-                      className="btn btn--secondary"
-                      onClick={() => void home.handleGerar()}
-                      disabled={home.gerando || home.aprovando || home.resolvendoProposta}
-                      aria-busy={home.gerando}
-                    >
-                      {home.gerando ? 'Gerando…' : 'Gerar nova versão'}
-                    </button>
-                  ) : null}
-                  {propostaPendente ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn--primary"
-                        onClick={() => void home.handleAceitarProposta()}
-                        disabled={home.resolvendoProposta || home.gerando}
-                        aria-busy={home.resolvendoProposta}
-                      >
-                        {home.resolvendoProposta ? 'Aceitando…' : 'Aceitar proposta'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--secondary"
-                        onClick={() => void home.handleDescartarProposta()}
-                        disabled={home.resolvendoProposta || home.gerando}
-                      >
-                        Descartar
-                      </button>
-                    </>
-                  ) : ehRascunho && plano.blocos.length === 0 ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn--primary"
-                        disabled
-                        aria-describedby={explicacaoNadaParaAprovarId}
-                      >
-                        Nada para aprovar
-                      </button>
-                      <p
-                        id={explicacaoNadaParaAprovarId}
-                        className="plano-dia-acoes__explicacao"
-                      >
-                        Nenhum bloco coube. Ajuste a capacidade ou adicione tarefas.
-                      </p>
-                    </>
-                  ) : ehRascunho ? (
-                    <button
-                      type="button"
-                      className="btn btn--primary"
-                      onClick={() => void home.handleAprovar()}
-                      disabled={home.aprovando || home.gerando}
-                      aria-busy={home.aprovando}
-                    >
-                      {home.aprovando ? 'Aprovando…' : rotuloAprovar(plano.blocos.length, usados)}
-                    </button>
-                  ) : null}
-                </div>
               ) : null}
 
               {home.erroAprovar ? <InlineAlert>{home.erroAprovar}</InlineAlert> : null}
@@ -416,12 +362,29 @@ export function HomePage() {
                   </ol>
                 )
               ) : plano.blocos.length === 0 && !home.tarefaEmAdicao ? (
-                // Rascunho sem proposta já explica o vazio ao lado de "Nada para aprovar".
                 propostaPendente ? (
                   <p className="plano-dia-vazio" role="status">
                     Nenhum bloco neste plano.
                   </p>
-                ) : null
+                ) : (
+                  <div className="plano-dia-vazio-bloco" role="status">
+                    <p className="plano-dia-vazio">
+                      Nenhum bloco coube. Ajuste a capacidade ou adicione tarefas.
+                    </p>
+                    <div className="plano-dia-acoes">
+                      <button
+                        type="button"
+                        className="btn btn--primary"
+                        onClick={() => home.setAjustarCapacidadeAberto(true)}
+                      >
+                        Ajustar capacidade
+                      </button>
+                      <button type="button" className="btn btn--secondary" onClick={irParaAdicionarTarefa}>
+                        Adicionar tarefa
+                      </button>
+                    </div>
+                  </div>
+                )
               ) : (
                 <ol className="plano-blocos">
                   {plano.blocos.map((bloco) => {
@@ -464,6 +427,7 @@ export function HomePage() {
               )}
 
               {ehRascunho ? (
+                <div ref={adicionarRef}>
                 <AdicionarTarefaForm
                   elegiveis={home.elegiveis}
                   tarefaSelecionadaId={home.tarefaSelecionadaId}
@@ -472,6 +436,57 @@ export function HomePage() {
                   onSelecionar={home.setTarefaSelecionadaId}
                   onSubmit={(event) => void home.handleAdicionar(event)}
                 />
+                </div>
+              ) : null}
+
+              {ehRascunho ? (
+                <div className="plano-barra-fixa" role="region" aria-label="Ações do plano">
+                  <p className="plano-barra-fixa__resumo">{resumoBarra(plano.blocos.length, usados)}</p>
+                  <div className="plano-barra-fixa__acoes">
+                    {podeGerar ? (
+                      <button
+                        type="button"
+                        className="btn btn--secondary"
+                        onClick={() => void home.handleGerar()}
+                        disabled={home.gerando || home.aprovando || home.resolvendoProposta}
+                        aria-busy={home.gerando}
+                      >
+                        {home.gerando ? 'Gerando…' : 'Gerar nova versão'}
+                      </button>
+                    ) : null}
+                    {propostaPendente ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn--secondary"
+                          onClick={() => void home.handleDescartarProposta()}
+                          disabled={home.resolvendoProposta || home.gerando}
+                        >
+                          Descartar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn--primary"
+                          onClick={() => void home.handleAceitarProposta()}
+                          disabled={home.resolvendoProposta || home.gerando}
+                          aria-busy={home.resolvendoProposta}
+                        >
+                          {home.resolvendoProposta ? 'Aceitando…' : 'Aceitar proposta'}
+                        </button>
+                      </>
+                    ) : plano.blocos.length > 0 ? (
+                      <button
+                        type="button"
+                        className="btn btn--primary"
+                        onClick={() => void home.handleAprovar()}
+                        disabled={home.aprovando || home.gerando}
+                        aria-busy={home.aprovando}
+                      >
+                        {home.aprovando ? 'Aprovando…' : 'Aprovar plano'}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
               ) : null}
             </div>
           ) : null}

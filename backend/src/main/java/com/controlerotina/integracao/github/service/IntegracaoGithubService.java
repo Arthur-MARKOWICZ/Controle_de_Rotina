@@ -3,6 +3,7 @@ package com.controlerotina.integracao.github.service;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,15 +16,18 @@ import com.controlerotina.integracao.github.GithubAppProperties;
 import com.controlerotina.integracao.github.client.GithubAppClient;
 import com.controlerotina.integracao.github.client.InstalacaoGithub;
 import com.controlerotina.integracao.github.dto.StatusIntegracaoGithubResponse;
+import com.controlerotina.integracao.github.dto.UrlGerenciarGithubResponse;
 import com.controlerotina.integracao.github.dto.UrlInstalacaoGithubResponse;
 import com.controlerotina.integracao.github.entity.GithubInstalacao;
 import com.controlerotina.integracao.github.repository.GithubInstalacaoRepository;
 import com.controlerotina.projeto.repository.ProjetoRepository;
 import com.controlerotina.shared.exception.ContaGithubJaConectadaException;
 import com.controlerotina.shared.exception.ContaGithubNaoConectadaException;
+import com.controlerotina.shared.exception.GithubNaoConectadoException;
 import com.controlerotina.shared.exception.InstalacaoGithubJaConectadaException;
 import com.controlerotina.shared.exception.InstalacaoGithubNaoEncontradaException;
 import com.controlerotina.shared.exception.IntegracaoGithubIndisponivelException;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Conexão do usuário com uma instalação do GitHub App. As chamadas ao GitHub ficam fora de transação
@@ -70,6 +74,30 @@ public class IntegracaoGithubService {
         String state = stateService.emitir(PROVEDOR, usuarioId);
         return new UrlInstalacaoGithubResponse("https://github.com/apps/" + properties.slug()
                 + "/installations/new?state=" + URLEncoder.encode(state, StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Página da instalação no GitHub. Usa o {@code html_url} da resposta quando é do github.com; senão monta
+     * pelo tipo da conta. Instalação removida no GitHub conta como não conectada.
+     */
+    public UrlGerenciarGithubResponse urlGerenciar(UUID usuarioId) {
+        exigirDisponivel();
+        GithubInstalacao vinculo = repository.findByUsuarioId(usuarioId).orElseThrow(GithubNaoConectadoException::new);
+        InstalacaoGithub instalacao = client.buscarInstalacao(vinculo.getInstallationId())
+                .orElseThrow(GithubNaoConectadoException::new);
+        String html = instalacao.htmlUrl();
+        if (html != null && html.startsWith("https://github.com/")) {
+            return new UrlGerenciarGithubResponse(html);
+        }
+        String modelo = "Organization".equals(instalacao.tipoConta())
+                ? "https://github.com/organizations/{login}/settings/installations/{id}"
+                : "https://github.com/settings/installations/{id}";
+        // O login vem da API do GitHub, mas é codificado no segmento do caminho por segurança.
+        String url = UriComponentsBuilder.fromUriString(modelo)
+                .encode()
+                .buildAndExpand(Map.of("login", instalacao.contaLogin(), "id", instalacao.id()))
+                .toUriString();
+        return new UrlGerenciarGithubResponse(url);
     }
 
     public StatusIntegracaoGithubResponse confirmar(UUID usuarioId, long installationId, String state) {

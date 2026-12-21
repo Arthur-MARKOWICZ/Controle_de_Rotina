@@ -155,6 +155,14 @@
   min-height: 8rem;
 }
 
+.skeleton--repositorios .skeleton__item {
+  min-height: 2.5rem;
+}
+
+.skeleton--projeto-hub .skeleton__item {
+  min-height: 7rem;
+}
+
 @media (max-width: 639.98px) {
   .skeleton--calendario-grade {
     grid-template-columns: minmax(0, 1fr);
@@ -605,4 +613,89 @@
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent-hover);
+}
+
+/* ——— Combobox com busca ——— */
+
+.combobox {
+  position: relative;
+  width: 100%;
+}
+
+.combobox__campo {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.combobox__painel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  z-index: 30;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+}
+
+.combobox__lista {
+  max-height: 14rem;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.combobox__opcao {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.combobox__opcao--ativa,
+.combobox__opcao:hover {
+  background: var(--raised);
+}
+
+.combobox__opcao[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.combobox__motivo {
+  font-size: var(--text-xs);
+}
+
+.combobox__vazio {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--muted);
+}
+
+.combobox__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.inline-alert__fechar {
+  margin-left: var(--space-3);
+  min-width: var(--touch-min);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-lg);
+  cursor: pointer;
 }

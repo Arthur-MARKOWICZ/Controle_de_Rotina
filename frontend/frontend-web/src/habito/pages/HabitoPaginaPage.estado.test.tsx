@@ -197,18 +197,25 @@ describe('HabitoPaginaPage: estado, pausar/reativar, histórico e zona de risco'
     expect(screen.getByRole('button', { name: 'Reativar' })).toBeEnabled()
   })
 
-  it('Excluir só existe na zona de risco', async () => {
+  async function excluirPeloMenu(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Mais ações do hábito' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Excluir hábito' }))
+  }
+
+  it('Excluir só existe no menu ⋯, sem botão solto nem zona de risco', async () => {
+    const user = userEvent.setup()
     await abrir()
-    const zona = screen.getByRole('region', { name: 'Zona de risco' })
-    expect(screen.getAllByRole('button', { name: 'Excluir hábito' })).toHaveLength(1)
-    expect(zona).toContainElement(screen.getByRole('button', { name: 'Excluir hábito' }))
+    expect(screen.queryByRole('button', { name: 'Excluir hábito' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Zona de risco' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mais ações do hábito' }))
+    expect(screen.getAllByRole('menuitem', { name: 'Excluir hábito' })).toHaveLength(1)
   })
 
   it('cancelar a exclusão não exclui e a página permanece', async () => {
     const user = userEvent.setup()
     await abrir()
 
-    await user.click(screen.getByRole('button', { name: 'Excluir hábito' }))
+    await excluirPeloMenu(user)
     await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
 
     expect(habitoApi.excluirHabito).not.toHaveBeenCalled()
@@ -221,7 +228,7 @@ describe('HabitoPaginaPage: estado, pausar/reativar, histórico e zona de risco'
     await abrir()
     vi.mocked(habitoApi.excluirHabito).mockResolvedValue(undefined)
 
-    await user.click(screen.getByRole('button', { name: 'Excluir hábito' }))
+    await excluirPeloMenu(user)
     await user.click(await screen.findByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => expect(habitoApi.excluirHabito).toHaveBeenCalledWith('h-1'))
@@ -233,12 +240,13 @@ describe('HabitoPaginaPage: estado, pausar/reativar, histórico e zona de risco'
     await abrir()
     vi.mocked(habitoApi.excluirHabito).mockRejectedValue(new ApiError(500, 'Falha ao excluir'))
 
-    await user.click(screen.getByRole('button', { name: 'Excluir hábito' }))
+    await excluirPeloMenu(user)
     await user.click(await screen.findByRole('button', { name: 'Excluir' }))
 
     expect(await screen.findByText('Falha ao excluir')).toBeInTheDocument()
     expect(screen.queryByTestId('url')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Excluir hábito' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Mais ações do hábito' }))
+    expect(screen.getByRole('menuitem', { name: 'Excluir hábito' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('mostra o histórico do hábito e consulta com o id', async () => {

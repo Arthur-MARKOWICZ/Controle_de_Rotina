@@ -7,6 +7,8 @@ import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
 import { useConfirmDialog } from '../../feedback/useConfirmDialog'
 import { useToast } from '../../feedback/ToastProvider'
+import { MenuAcoes } from '../../layout/MenuAcoes'
+import { PageHeader } from '../../layout/PageHeader'
 import type { ObjetivoResumo } from '../../objetivo/api/objetivoApi'
 import type { TagResumo } from '../../tag/api/tagApi'
 import {
@@ -390,7 +392,6 @@ export function HabitoPaginaPage() {
   return (
     <main className="habito-pagina">
       {confirmDialog}
-      {botaoVoltar}
       {confirmandoSaida ? (
         <div className="habito-pagina__aviso" role="alert">
           <span>Descartar?</span>
@@ -403,56 +404,78 @@ export function HabitoPaginaPage() {
         </div>
       ) : null}
 
-      <header className="habito-pagina__cabecalho">
-        <div>
-          <h1 className="page-header__titulo">{habito.titulo}</h1>
+      <PageHeader
+        title={habito.titulo}
+        voltar={{ onClick: voltar, rotulo: 'Hábitos' }}
+        badges={
           <span className={`badge ${deletada ? 'status-deletada' : ''}`} data-testid="habito-status-badge">
             {rotuloStatus}
           </span>
-          <p className="habito-estado__sequencia">
-            Sequência <b>{habito.streakAtual}</b> · Melhor <b>{habito.melhorStreak}</b>
-          </p>
-        </div>
-        <div className="habito-pagina__acoes">
-          {deletada ? (
-            <button
-              type="button"
-              className="btn btn--primary"
-              disabled={restaurando}
-              aria-busy={restaurando}
-              onClick={() => void restaurar()}
-            >
-              {restaurando ? 'Restaurando…' : 'Restaurar'}
-            </button>
-          ) : pausado ? (
-            <button
-              type="button"
-              className="btn btn--secondary"
-              disabled={acaoEstado !== null}
-              aria-busy={acaoEstado === 'reativando'}
-              onClick={() => void alterarEstado('reativando')}
-            >
-              {acaoEstado === 'reativando' ? 'Reativando…' : 'Reativar'}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn--secondary"
-              disabled={acaoEstado !== null || sessaoDoHabito}
-              aria-busy={acaoEstado === 'pausando'}
-              aria-describedby={sessaoDoHabito ? 'habito-pausar-dica' : undefined}
-              onClick={() => void alterarEstado('pausando')}
-            >
-              {acaoEstado === 'pausando' ? 'Pausando…' : 'Pausar'}
-            </button>
-          )}
-          {sessaoDoHabito && !pausado && !deletada ? (
-            <p id="habito-pausar-dica" className="habito-estado__dica">
-              Finalize a sessão para pausar
+        }
+        destaque={
+          habito.streakAtual != null && habito.melhorStreak != null ? (
+            <p className="habito-estado__sequencia">
+              Sequência <b>{habito.streakAtual}</b> · Melhor <b>{habito.melhorStreak}</b>
             </p>
-          ) : null}
-        </div>
-      </header>
+          ) : undefined
+        }
+        actions={
+          <div className="habito-pagina__acoes">
+            {deletada ? (
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={restaurando}
+                aria-busy={restaurando}
+                onClick={() => void restaurar()}
+              >
+                {restaurando ? 'Restaurando…' : 'Restaurar'}
+              </button>
+            ) : pausado ? (
+              <button
+                type="button"
+                className="btn btn--secondary"
+                disabled={acaoEstado !== null}
+                aria-busy={acaoEstado === 'reativando'}
+                onClick={() => void alterarEstado('reativando')}
+              >
+                {acaoEstado === 'reativando' ? 'Reativando…' : 'Reativar'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--secondary"
+                disabled={acaoEstado !== null || sessaoDoHabito}
+                aria-busy={acaoEstado === 'pausando'}
+                aria-describedby={sessaoDoHabito ? 'habito-pausar-dica' : undefined}
+                onClick={() => void alterarEstado('pausando')}
+              >
+                {acaoEstado === 'pausando' ? 'Pausando…' : 'Pausar'}
+              </button>
+            )}
+            {sessaoDoHabito && !pausado && !deletada ? (
+              <p id="habito-pausar-dica" className="habito-estado__dica">
+                Finalize a sessão para pausar
+              </p>
+            ) : null}
+          </div>
+        }
+        menu={
+          deletada ? undefined : (
+            <MenuAcoes
+              rotulo="Mais ações do hábito"
+              itens={[
+                {
+                  rotulo: excluindo ? 'Excluindo…' : 'Excluir hábito',
+                  perigo: true,
+                  desabilitado: excluindo,
+                  onSelecionar: () => void excluir(),
+                },
+              ]}
+            />
+          )
+        }
+      />
 
       {erroAcao ? <InlineAlert>{erroAcao}</InlineAlert> : null}
 
@@ -548,27 +571,6 @@ export function HabitoPaginaPage() {
         <HabitoHistoricoSecao habitoId={habito.id} />
       )}
 
-      {!deletada ? (
-        <section className="habito-zona-risco" aria-labelledby="habito-zona-risco-titulo">
-          <div className="habito-zona-risco__linha">
-            <div>
-              <h2 id="habito-zona-risco-titulo" className="habito-zona-risco__titulo">
-                Zona de risco
-              </h2>
-              <p className="habito-zona-risco__texto">Excluir tira o hábito do plano.</p>
-            </div>
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm habito-zona-risco__botao"
-              disabled={excluindo}
-              aria-busy={excluindo}
-              onClick={() => void excluir()}
-            >
-              {excluindo ? 'Excluindo…' : 'Excluir hábito'}
-            </button>
-          </div>
-        </section>
-      ) : null}
       <Link to={{ pathname: '/habitos/historico' }} className="btn btn--ghost btn--sm">
         Ver histórico de todos os hábitos
       </Link>

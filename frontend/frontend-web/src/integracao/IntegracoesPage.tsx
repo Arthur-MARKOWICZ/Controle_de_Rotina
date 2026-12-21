@@ -1,4 +1,5 @@
 import { ArrowLeftIcon } from '@phosphor-icons/react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { InlineAlert } from '../feedback/InlineAlert'
@@ -14,6 +15,7 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) 
   const estado = location.state as EstadoNavegacao
   const conectado = estado?.conectado === true
   const googleConectado = estado?.googleConectado === true
+  const [avisoGithubFechado, setAvisoGithubFechado] = useState(false)
 
   return (
     <main className="integracoes-page">
@@ -27,7 +29,11 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) 
           </Link>
         }
       />
-      {conectado ? <InlineAlert tone="success">GitHub conectado.</InlineAlert> : null}
+      {conectado && !avisoGithubFechado ? (
+        <InlineAlert tone="success" onFechar={() => setAvisoGithubFechado(true)}>
+          GitHub conectado.
+        </InlineAlert>
+      ) : null}
       {googleConectado ? <InlineAlert tone="success">Google Calendar conectado.</InlineAlert> : null}
       <div className="integracoes-lista">
         {servico !== 'google' ? <GithubIntegracaoCard /> : null}

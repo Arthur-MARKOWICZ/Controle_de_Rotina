@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.controlerotina.integracao.github.dto.ConfirmarInstalacaoGithubRequest;
 import com.controlerotina.integracao.github.dto.RepositorioGithubResponse;
 import com.controlerotina.integracao.github.dto.StatusIntegracaoGithubResponse;
+import com.controlerotina.integracao.github.dto.UrlGerenciarGithubResponse;
 import com.controlerotina.integracao.github.dto.UrlInstalacaoGithubResponse;
 import com.controlerotina.integracao.github.service.IntegracaoGithubService;
 import com.controlerotina.integracao.github.service.RepositorioGithubService;
@@ -42,6 +43,11 @@ public class IntegracaoGithubController {
     @GetMapping("/instalar")
     public UrlInstalacaoGithubResponse instalar(@AuthenticationPrincipal UUID usuarioId) {
         return service.urlInstalacao(usuarioId);
+    }
+
+    @GetMapping("/gerenciar")
+    public UrlGerenciarGithubResponse gerenciar(@AuthenticationPrincipal UUID usuarioId) {
+        return service.urlGerenciar(usuarioId);
     }
 
     @GetMapping("/repositorios")

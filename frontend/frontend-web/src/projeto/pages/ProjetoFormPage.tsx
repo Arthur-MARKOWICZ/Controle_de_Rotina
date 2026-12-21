@@ -6,6 +6,10 @@ import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
 import { useConfirmDialog } from '../../feedback/useConfirmDialog'
 import { useToast } from '../../feedback/ToastProvider'
+import { MenuAcoes } from '../../layout/MenuAcoes'
+import { PageHeader } from '../../layout/PageHeader'
+import { useAlteracoesNaoSalvas } from '../../layout/useAlteracoesNaoSalvas'
+import { listarTarefas } from '../../tarefa/api/tarefaApi'
 import { EsperaSection } from '../../pendencia/EsperaSection'
 import type { CriarEsperaRequest, EsperaResumo } from '../../pendencia/api/espera'
 import {
@@ -50,6 +54,9 @@ export function ProjetoFormPage() {
   const [enviando, setEnviando] = useState(false)
   const [acaoCiclo, setAcaoCiclo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [erroCarga, setErroCarga] = useState<{ naoEncontrado: boolean; mensagem: string } | null>(null)
+  const [tentativa, setTentativa] = useState(0)
+  const [tarefasAbertas, setTarefasAbertas] = useState<number | null>(null)
 
   useEffect(() => {
     if (!id) {
@@ -62,6 +69,7 @@ export function ProjetoFormPage() {
     async function carregar() {
       setCarregando(true)
       setErro(null)
+      setErroCarga(null)
       try {
         const carregado = await buscarProjeto(projetoId)
         if (!ativo) {
@@ -77,9 +85,12 @@ export function ProjetoFormPage() {
         setObjetivoIds(carregado.objetivos?.map((objetivo) => objetivo.id) ?? [])
         setObjetivosSelecionados(carregado.objetivos ?? [])
         setEsperas(carregado.esperas ?? [])
-      } catch {
+      } catch (error) {
         if (ativo) {
-          setErro('Não foi possível carregar o projeto.')
+          setErroCarga({
+            naoEncontrado: error instanceof ApiError && error.status === 404,
+            mensagem: 'Não foi possível carregar o projeto.',
+          })
           setProjeto(null)
         }
       } finally {
@@ -93,7 +104,38 @@ export function ProjetoFormPage() {
     return () => {
       ativo = false
     }
-  }, [id])
+  }, [id, tentativa])
+
+  // Métrica do cartão de destaque; se falhar, o cartão só omite a contagem.
+  useEffect(() => {
+    if (!id || !projeto) {
+      return
+    }
+    let ativo = true
+    listarTarefas({ projetoId: id, status: ['PENDENTE', 'EM_PROGRESSO', 'ATRASADA'], size: 1 })
+      .then((pagina) => {
+        if (ativo) {
+          setTarefasAbertas(pagina.page.totalElements)
+        }
+      })
+      .catch(() => {
+        if (ativo) {
+          setTarefasAbertas(null)
+        }
+      })
+    return () => {
+      ativo = false
+    }
+  }, [id, projeto?.id])
+
+  const mesmosIds = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join()
+  const alterado =
+    projeto != null &&
+    (values.nome !== projeto.nome ||
+      values.descricao !== (projeto.descricao ?? '') ||
+      !mesmosIds(tagIds, projeto.tags?.map((t) => t.id) ?? []) ||
+      !mesmosIds(objetivoIds, projeto.objetivos?.map((o) => o.id) ?? []))
+  const { dialog: dialogAlteracoes } = useAlteracoesNaoSalvas(alterado)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -219,85 +261,82 @@ export function ProjetoFormPage() {
   if (carregando) {
     return (
       <main className="projetos-page">
-        <Skeleton variant="tarefas-lista" />
+        <Skeleton variant="projeto-hub" />
       </main>
     )
   }
 
+  if (!projeto) {
+    return (
+      <main className="projetos-page">
+        <Link to="/projetos" className="page-header__voltar">
+          ← Voltar aos projetos
+        </Link>
+        {erroCarga?.naoEncontrado ? (
+          <div className="projetos-empty" role="status">
+            <h1>Projeto não encontrado</h1>
+            <p>Ele pode ter sido excluído ou não pertence à sua conta.</p>
+            <Link to="/projetos" className="btn btn--secondary">
+              Ir para a lista de projetos
+            </Link>
+          </div>
+        ) : (
+          <>
+            <InlineAlert>{erroCarga?.mensagem ?? 'Não foi possível carregar o projeto.'}</InlineAlert>
+            <button type="button" className="btn btn--secondary" onClick={() => setTentativa((n) => n + 1)}>
+              Tentar de novo
+            </button>
+          </>
+        )}
+      </main>
+    )
+  }
+
+  const arquivado = projeto.status === 'ARQUIVADO'
+
   return (
     <main className="projetos-page">
       {confirmDialog}
-      <header className="projetos-header">
-        <div>
-          <h1>{projeto?.nome ?? 'Projeto'}</h1>
-          {projeto ? (
-            <div className="projeto-hub__meta">
-              <span className={`badge status-${projeto.status.toLowerCase()}`}>
-                {STATUS_LABEL[projeto.status]}
-              </span>
-            </div>
-          ) : null}
-          {projeto?.descricao ? (
-            <p className="projetos-subtitle">{projeto.descricao}</p>
-          ) : (
-            <p className="projetos-subtitle">
-              Atalhos para tarefas e capacidade; edite nome e descrição abaixo.
-            </p>
-          )}
-        </div>
-        <div className="projetos-header-actions">
-          {id ? (
+      {dialogAlteracoes}
+      <PageHeader
+        title={projeto.nome}
+        voltar={{ to: '/projetos', rotulo: 'Voltar aos projetos' }}
+        badges={<span className={`badge status-${projeto.status.toLowerCase()}`}>{STATUS_LABEL[projeto.status]}</span>}
+        destaque={
+          tarefasAbertas != null ? (
+            <span className="page-header__destaque-metrica">
+              {tarefasAbertas === 1 ? '1 tarefa aberta' : `${tarefasAbertas} tarefas abertas`}
+            </span>
+          ) : undefined
+        }
+        actions={
+          id ? (
             <>
-              <Link
-                to={`/tarefas?projetoId=${id}`}
-                className="btn btn--secondary"
-              >
+              <Link to={`/tarefas?projetoId=${id}`} className="btn btn--secondary">
                 Ver tarefas
               </Link>
               <Link to="/capacidade" className="btn btn--secondary">
                 Reservar tempo
               </Link>
             </>
-          ) : null}
-          {projeto?.status === 'ARQUIVADO' ? (
-            <button
-              type="button"
-              className="btn btn--ghost"
-              disabled={acaoCiclo}
-              onClick={() => void handleReativar()}
-            >
-              {acaoCiclo ? 'Reativando…' : 'Reativar'}
-            </button>
-          ) : projeto ? (
-            <button
-              type="button"
-              className="btn btn--ghost"
-              disabled={acaoCiclo}
-              onClick={() => void handleArquivar()}
-            >
-              {acaoCiclo ? 'Arquivando…' : 'Arquivar'}
-            </button>
-          ) : null}
-        </div>
-      </header>
+          ) : undefined
+        }
+        menu={
+          <MenuAcoes
+            rotulo="Mais ações do projeto"
+            itens={[
+              arquivado
+                ? { rotulo: 'Reativar', onSelecionar: () => void handleReativar(), desabilitado: acaoCiclo }
+                : { rotulo: 'Arquivar', onSelecionar: () => void handleArquivar(), desabilitado: acaoCiclo },
+            ]}
+          />
+        }
+      />
 
       {erro ? <InlineAlert>{erro}</InlineAlert> : null}
 
-      {projeto && id ? (
-        <EsperaSection
-          origemTipo="PROJETO"
-          origemId={id}
-          esperas={esperas}
-          somenteLeitura={projeto.status === 'ARQUIVADO'}
-          onCriar={handleCriarEspera}
-          onRemover={handleRemoverEspera}
-        />
-      ) : null}
-
-      {projeto ? <RepositorioGithubSecao projeto={projeto} onAtualizado={setProjeto} /> : null}
-
       <section className="projeto-form-panel">
-        <h2 className="projeto-hub__form-titulo">Editar</h2>
+        <h2 className="projeto-hub__form-titulo">Dados do projeto</h2>
         <form className="projeto-form" onSubmit={handleSubmit} noValidate>
           <ProjetoCampos
             values={values}
@@ -320,12 +359,27 @@ export function ProjetoFormPage() {
             <button type="submit" className="btn btn--primary" disabled={enviando || acaoCiclo}>
               {enviando ? 'Salvando…' : 'Salvar'}
             </button>
-            <Link to="/projetos" className="btn btn--secondary">
-              Voltar à lista
-            </Link>
+            {alterado ? (
+              <span className="projeto-form-acoes__aviso" role="status">
+                Alterações não salvas
+              </span>
+            ) : null}
           </div>
         </form>
       </section>
+
+      <RepositorioGithubSecao projeto={projeto} onAtualizado={setProjeto} />
+
+      {id ? (
+        <EsperaSection
+          origemTipo="PROJETO"
+          origemId={id}
+          esperas={esperas}
+          somenteLeitura={arquivado}
+          onCriar={handleCriarEspera}
+          onRemover={handleRemoverEspera}
+        />
+      ) : null}
     </main>
   )
 }

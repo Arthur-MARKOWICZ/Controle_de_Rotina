@@ -1,15 +1,16 @@
-import { useCallback, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
 import type { ObjetivoResumo } from '../objetivo/api/objetivoApi'
 import type { TagResumo } from '../tag/api/tagApi'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '../auth/api/authApi'
 import { Drawer } from '../feedback/Drawer'
 import { InlineAlert } from '../feedback/InlineAlert'
 import { useConfirmDialog } from '../feedback/useConfirmDialog'
 import { useToast } from '../feedback/ToastProvider'
-import { criarProjeto } from './api/projetoApi'
+import { listarRepositoriosGithub, type RepositorioGithub } from '../integracao/integracaoGithubApi'
+import { atualizarProjeto, criarProjeto } from './api/projetoApi'
 import { ProjetoCampos } from './ProjetoCampos'
 import {
   PROJETO_FORM_VAZIO,
@@ -31,6 +32,10 @@ export function ProjetoDrawer() {
   const estado = (location.state ?? {}) as ProjetoDrawerState
   const toast = useToast()
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
+  const [params] = useSearchParams()
+  const repoParam = Number(params.get('repo'))
+  const repoId = Number.isInteger(repoParam) && repoParam > 0 ? repoParam : null
+  const [repo, setRepo] = useState<RepositorioGithub | null>(null)
 
   const [values, setValues] = useState<ProjetoFormValues>(PROJETO_FORM_VAZIO)
   const [tagIds, setTagIds] = useState<string[]>([])
@@ -41,6 +46,28 @@ export function ProjetoDrawer() {
   const [erro, setErro] = useState<string | null>(null)
   const [aberto, setAberto] = useState(true)
   const confirmandoRef = useRef(false)
+
+  // `?repo=<id>` (vindo de Integrações): pré-seleciona o repositório; some se o id não está na lista.
+  useEffect(() => {
+    if (repoId === null) {
+      return
+    }
+    let ativo = true
+    listarRepositoriosGithub()
+      .then((lista) => {
+        if (ativo) {
+          setRepo(lista.find((item) => item.id === repoId) ?? null)
+        }
+      })
+      .catch(() => {
+        if (ativo) {
+          setRepo(null)
+        }
+      })
+    return () => {
+      ativo = false
+    }
+  }, [repoId])
 
   const alterado =
     values.nome !== '' || values.descricao !== '' || tagIds.length > 0 || objetivoIds.length > 0
@@ -92,6 +119,15 @@ export function ProjetoDrawer() {
         tagIds,
         objetivoIds,
       })
+      if (repo) {
+        try {
+          await atualizarProjeto(criado.id, { githubRepoId: repo.id })
+        } catch {
+          toast.error('Projeto criado, mas não foi possível ligar o repositório. Ligue-o na página do projeto.')
+          navigate(`/projetos/${criado.id}`, { replace: true })
+          return
+        }
+      }
       toast.success('Projeto criado')
       navigate(`/projetos/${criado.id}`, { replace: true })
     } catch (error) {
@@ -134,6 +170,11 @@ export function ProjetoDrawer() {
         <p className="tarefa-drawer__subtitulo">
           O projeto inicia como ativo. Você pode arquivá-lo depois na lista.
         </p>
+        {repo ? (
+          <p className="tarefa-drawer__subtitulo" data-testid="repo-preselecionado">
+            Será ligado ao repositório <strong>{repo.nome}</strong>.
+          </p>
+        ) : null}
         <form id={FORM_ID} className="projeto-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
           <ProjetoCampos
             values={values}

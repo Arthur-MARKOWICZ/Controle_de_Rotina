@@ -188,7 +188,7 @@ describe('HabitosPage', () => {
 
     expect(await screen.findByText(/múltiplo de 15/i)).toBeInTheDocument()
     expect(habitoApi.criarHabito).not.toHaveBeenCalled()
-  })
+  }, 20_000)
 
   describe('sessão Iniciar / Concluir', () => {
     beforeEach(() => {

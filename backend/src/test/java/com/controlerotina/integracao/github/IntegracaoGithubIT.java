@@ -515,6 +515,125 @@ class IntegracaoGithubIT {
                 .isEqualTo(UNAUTHORIZED);
     }
 
+    // ---------- URL de gerenciamento (#200) ----------
+
+    private ResponseEntity<Map> gerenciar(String token) {
+        return chamar(HttpMethod.GET, "/integracoes/github/gerenciar", token, null);
+    }
+
+    private void esperarInstalacaoCom(long installation, String corpo) {
+        GITHUB.expect(requestTo(API + "/app/installations/" + installation))
+                .andRespond(withSuccess(corpo, MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void deveDevolverUrlDeContaPessoalSemHtmlUrl() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarInstalacaoCom(installation, corpoInstalacao(installation, "fulano"));
+
+        ResponseEntity<Map> response = gerenciar(tokenA);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody()).containsOnlyKeys("url")
+                .containsEntry("url", "https://github.com/settings/installations/" + installation);
+    }
+
+    @Test
+    void deveDevolverUrlDeOrganizacaoPeloTipoDaConta() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarInstalacaoCom(installation,
+                "{\"id\":" + installation + ",\"account\":{\"login\":\"acme\",\"type\":\"Organization\"}}");
+
+        assertThat(gerenciar(tokenA).getBody()).containsEntry("url",
+                "https://github.com/organizations/acme/settings/installations/" + installation);
+    }
+
+    @Test
+    void deveCodificarLoginComCaractereEspecialNaUrlDeOrganizacao() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarInstalacaoCom(installation,
+                "{\"id\":" + installation + ",\"account\":{\"login\":\"a b/c?x#y\",\"type\":\"Organization\"}}");
+
+        assertThat(gerenciar(tokenA).getBody()).containsEntry("url",
+                "https://github.com/organizations/a%20b%2Fc%3Fx%23y/settings/installations/" + installation);
+    }
+
+    @Test
+    void deveUsarHtmlUrlDoGithubQuandoVier() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarInstalacaoCom(installation, "{\"id\":" + installation + ",\"html_url\":\"https://github.com/settings/installations/"
+                + installation + "\",\"account\":{\"login\":\"fulano\",\"type\":\"User\"}}");
+
+        assertThat(gerenciar(tokenA).getBody()).containsEntry("url", "https://github.com/settings/installations/" + installation);
+    }
+
+    @Test
+    void deveIgnorarHtmlUrlForaDoGithub() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        esperarInstalacaoCom(installation, "{\"id\":" + installation + ",\"html_url\":\"https://evil.test/x\","
+                + "\"account\":{\"login\":\"fulano\",\"type\":\"User\"}}");
+
+        assertThat(gerenciar(tokenA).getBody()).containsEntry("url", "https://github.com/settings/installations/" + installation);
+    }
+
+    @Test
+    void gerenciarSemContaConectadaDeveDar409SemChamarOGithub() {
+        ResponseEntity<Map> response = gerenciar(tokenA);
+
+        assertThat(response.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(response.getBody()).containsEntry("title", "GitHub não conectado");
+        GITHUB.verify();
+    }
+
+    @Test
+    void gerenciarComInstalacaoRemovidaNoGithubDeveDar409() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        GITHUB.expect(requestTo(API + "/app/installations/" + installation)).andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        ResponseEntity<Map> response = gerenciar(tokenA);
+
+        assertThat(response.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(response.getBody()).containsEntry("title", "GitHub não conectado");
+        assertThat(vinculos(usuarioA)).isEqualTo(1);
+    }
+
+    @Test
+    void gerenciarComGithubForaDoArDeveDar502SemAlterarOVinculo() {
+        long installation = novaInstalacao();
+        conectarDireto(usuarioA, installation);
+        GITHUB.expect(requestTo(API + "/app/installations/" + installation))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        ResponseEntity<Map> response = gerenciar(tokenA);
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_GATEWAY);
+        assertThat(response.getBody()).containsEntry("title", "GitHub indisponível");
+        assertThat(vinculos(usuarioA)).isEqualTo(1);
+    }
+
+    @Test
+    void gerenciarDeveUsarAInstalacaoDoProprioUsuario() {
+        long instA = novaInstalacao();
+        long instB = novaInstalacao();
+        conectarDireto(usuarioA, instA);
+        conectarDireto(usuarioB, instB);
+        esperarInstalacaoCom(instB, corpoInstalacao(instB, "beltrano"));
+
+        assertThat(gerenciar(tokenB).getBody()).containsEntry("url", "https://github.com/settings/installations/" + instB);
+        GITHUB.verify();
+    }
+
+    @Test
+    void gerenciarSemTokenDeveDar401() {
+        assertThat(gerenciar(null).getStatusCode()).isEqualTo(UNAUTHORIZED);
+    }
+
     // ---------- desconectar desliga os repos dos projetos (#105) ----------
 
     @Test

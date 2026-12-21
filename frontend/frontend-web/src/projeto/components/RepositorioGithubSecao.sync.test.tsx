@@ -85,6 +85,51 @@ describe('RepositorioGithubSecao — sincronização automática', () => {
     expect(screen.getByText(/as demais ficam como sugestão/i)).toBeInTheDocument()
   })
 
+  it('toast confirma ao ligar e ao desligar uma opção', async () => {
+    vi.mocked(projetoApi.atualizarProjeto)
+      .mockResolvedValueOnce({ ...privado, githubCriarTarefaAuto: true })
+      .mockResolvedValueOnce(privado)
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <ToastProvider>
+        <MemoryRouter>
+          <RepositorioGithubSecao projeto={privado} onAtualizado={vi.fn()} />
+        </MemoryRouter>
+      </ToastProvider>,
+    )
+
+    await user.click(await switchTarefa())
+    expect(await screen.findByText('Criar tarefa ao abrir issue: ligado')).toBeInTheDocument()
+    rerender(
+      <ToastProvider>
+        <MemoryRouter>
+          <RepositorioGithubSecao projeto={{ ...privado, githubCriarTarefaAuto: true }} onAtualizado={vi.fn()} />
+        </MemoryRouter>
+      </ToastProvider>,
+    )
+    await user.click(await switchTarefa())
+
+    expect(await screen.findByText('Criar tarefa ao abrir issue: desligado')).toBeInTheDocument()
+  })
+
+  it('a dica de cada switch é a descrição acessível do controle', async () => {
+    renderSecao(privado)
+
+    expect(await switchTarefa()).toHaveAccessibleDescription(/colaboradores viram tarefa/i)
+    expect(await switchIssue()).toHaveAccessibleDescription(/título e a descrição de toda tarefa nova/i)
+  })
+
+  it('erro ao salvar a opção não mostra toast de sucesso', async () => {
+    vi.mocked(projetoApi.atualizarProjeto).mockRejectedValue(new ApiError(502, 'x', 'GitHub indisponível'))
+    const user = userEvent.setup()
+    renderSecao(privado)
+
+    await user.click(await switchTarefa())
+
+    expect(await screen.findByText(/github está indisponível/i)).toBeInTheDocument()
+    expect(screen.queryByText(/: ligado/)).not.toBeInTheDocument()
+  })
+
   // ---------- anomalias ----------
 
   it('mostra os dois switches no estado salvo, independentes', async () => {

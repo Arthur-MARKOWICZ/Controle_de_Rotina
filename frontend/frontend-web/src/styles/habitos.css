@@ -271,8 +271,7 @@
   align-items: center;
 }
 
-.habito-estado,
-.habito-zona-risco {
+.habito-estado {
   display: grid;
   gap: var(--space-2);
   border-top: 1px solid var(--line);
@@ -285,8 +284,7 @@
   font-weight: 600;
 }
 
-.habito-estado__linha,
-.habito-zona-risco__linha {
+.habito-estado__linha {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -308,29 +306,6 @@
   margin: 0;
   color: var(--muted);
   font-size: 0.8rem;
-}
-
-.habito-zona-risco__titulo {
-  margin: 0;
-  color: var(--danger);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.habito-zona-risco__texto {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.habito-zona-risco__botao {
-  border-color: var(--danger-border);
-  background: transparent;
-  color: var(--danger);
-}
-
-.habito-zona-risco__botao:hover:not(:disabled) {
-  background: var(--danger-bg);
 }
 
 .plano-bloco-origem {

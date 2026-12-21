@@ -78,6 +78,18 @@ public class HistoricoService {
         return montarResumo(usuarioId, "SEMANA", intervalo);
     }
 
+    /**
+     * Os 7 resumos diários (segunda a domingo) com a mesma regra de {@link #resumirDia}.
+     * shortcut: 4 consultas por dia (28 no total), trocar por agregação SQL se pesar.
+     */
+    @Transactional(readOnly = true)
+    public List<HistoricoResumoResponse> semanaPorDia(UUID usuarioId, LocalDate inicio) {
+        PeriodoBRT.garantirSegunda(inicio);
+        return inicio.datesUntil(inicio.plusDays(7))
+                .map(dia -> montarResumo(usuarioId, "DIA", PeriodoBRT.intervaloDia(dia)))
+                .toList();
+    }
+
     /** Razão real ÷ planejado dos últimos 90 dias BRT (issue #71, fase 1 — só leitura). */
     @Transactional(readOnly = true)
     public CalibracaoResponse calibrar(UUID usuarioId) {

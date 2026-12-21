@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -34,7 +34,7 @@ describe('IntegracoesPage', () => {
 
     expect(screen.getByRole('heading', { name: 'GitHub' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /voltar ao perfil/i })).toHaveAttribute('href', '/perfil')
-    expect(await screen.findByRole('button', { name: 'Conectar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Conectar GitHub' })).toBeInTheDocument()
     expect(screen.queryByText('GitHub conectado.')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Google Calendar' })).toBeInTheDocument()
   })
@@ -48,7 +48,7 @@ describe('IntegracoesPage', () => {
     )
 
     expect(await screen.findByText('Falhou')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: 'Conectar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Conectar GitHub' })).toBeInTheDocument()
   })
 
   it('avisa quando acabou de conectar o Google', async () => {
@@ -58,8 +58,8 @@ describe('IntegracoesPage', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('status')).toHaveTextContent('Google Calendar conectado.')
-    await screen.findByRole('button', { name: 'Conectar' })
+    await screen.findByRole('button', { name: 'Conectar GitHub' })
+    expect(screen.getByText('Google Calendar conectado.')).toBeInTheDocument()
   })
 
   it('avisa quando acabou de conectar', async () => {
@@ -69,7 +69,20 @@ describe('IntegracoesPage', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('status')).toHaveTextContent('GitHub conectado.')
-    await screen.findByRole('button', { name: 'Conectar' })
+    await screen.findByRole('button', { name: 'Conectar GitHub' })
+    expect(screen.getByText('GitHub conectado.')).toBeInTheDocument()
+  })
+
+  it('o aviso de GitHub conectado pode ser fechado', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/perfil/integracoes', state: { conectado: true } }]}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+    await screen.findByRole('button', { name: 'Conectar GitHub' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }))
+
+    expect(screen.queryByText('GitHub conectado.')).not.toBeInTheDocument()
   })
 })
