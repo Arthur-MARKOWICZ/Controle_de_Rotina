@@ -1,0 +1,76 @@
+name: Sincronizar runtime.env na VPS
+
+# Manual: rode quando um secret/variável de produção mudar. Grava /srv/controle-rotina/runtime.env
+# (0600, escrita atômica, verificada pela linha `# fim`) a partir dos secrets, com as mesmas validações do deploy.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Grupo próprio: dividir o do deploy cancelaria um deploy pendente. A gravação é atômica, então não precisa esperar o deploy.
+  group: sincronizar-env-controle-rotina
+  cancel-in-progress: false
+
+jobs:
+  sincronizar:
+    name: Gravar runtime.env na VPS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    # Só a main grava o env de produção (workflow_dispatch aceita qualquer ref).
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validar e montar runtime.env
+        env:
+          PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          APP_SECURITY_JWT_SECRET: ${{ secrets.APP_SECURITY_JWT_SECRET }}
+          APP_GITHUB_APP_ID: ${{ secrets.APP_GITHUB_APP_ID }}
+          APP_GITHUB_APP_SLUG: ${{ secrets.APP_GITHUB_APP_SLUG }}
+          APP_GITHUB_PRIVATE_KEY: ${{ secrets.APP_GITHUB_PRIVATE_KEY }}
+          APP_GITHUB_WEBHOOK_SECRET: ${{ secrets.APP_GITHUB_WEBHOOK_SECRET }}
+          APP_GOOGLE_CLIENT_ID: ${{ secrets.APP_GOOGLE_CLIENT_ID }}
+          APP_GOOGLE_CLIENT_SECRET: ${{ secrets.APP_GOOGLE_CLIENT_SECRET }}
+          APP_GOOGLE_REDIRECT_URI: ${{ secrets.APP_GOOGLE_REDIRECT_URI }}
+          APP_GOOGLE_TOKEN_ENCRYPTION_KEY: ${{ secrets.APP_GOOGLE_TOKEN_ENCRYPTION_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        run: |
+          set -Eeuo pipefail
+          set +x
+          bash infra/deploy/montar-env.sh gerar "$RUNNER_TEMP/runtime.env"
+
+      - name: Configurar SSH
+        env:
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          test -n "$DEPLOY_SSH_PRIVATE_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          install -d -m 700 "$HOME/.ssh"
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+
+      - name: Enviar runtime.env (escrita atômica, 0600)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          bash infra/deploy/enviar-env.sh "$RUNNER_TEMP/runtime.env"
+
+      - name: Apagar runtime.env do runner
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/runtime.env"

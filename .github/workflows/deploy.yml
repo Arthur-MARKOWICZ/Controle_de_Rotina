@@ -142,10 +142,15 @@ jobs:
   deploy:
     name: Construir e publicar em produção
     needs: validate
-    if: github.event_name != 'pull_request'
+    # Só a main implanta: workflow_dispatch de outra ref não pode abrir SSH nem publicar no GHCR.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: production
+    # packages: write só aqui (publicação no GHCR); validate/varredura ficam só com contents: read.
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Obter código
@@ -182,6 +187,22 @@ jobs:
           frontend_pid=$!
           wait "$backend_pid"
           wait "$frontend_pid"
+
+      # Fase de convivência: o deploy por SSH abaixo segue igual; a publicação no GHCR vem depois dele.
+      - name: Validar pacote de deploy e Compose
+        run: |
+          set -Eeuo pipefail
+          for f in deploy-hook registrar-versao rollback publicar-ghcr enviar-env montar-env; do bash -n "infra/deploy/$f.sh"; done
+          COMPOSE_DISABLE_ENV_FILE=1 \
+          POSTGRES_DB=controle_rotina \
+          POSTGRES_USER=controle \
+          POSTGRES_PASSWORD=validation-only-password \
+          POSTGRES_BIND_ADDRESS=127.0.0.1 \
+          BACKEND_BIND_ADDRESS=127.0.0.1 \
+          FRONTEND_BIND_ADDRESS=127.0.0.1 \
+          SPRING_PROFILES_ACTIVE=prod \
+          APP_SECURITY_JWT_SECRET=validation-only-jwt-secret-at-least-32-bytes \
+            docker compose --project-name controle-rotina -f compose.yaml config --quiet
 
       - name: Configurar SSH
         env:
@@ -304,33 +325,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           set +x
-          test -n "$PUBLIC_APP_URL"
-          test -n "$POSTGRES_DB"
-          test -n "$POSTGRES_USER"
-          test -n "$POSTGRES_PASSWORD"
-          test "${#APP_SECURITY_JWT_SECRET}" -ge 32
-          case "$PUBLIC_APP_URL" in
-            https://*) ;;
-            *) echo "PUBLIC_APP_URL deve iniciar com https://" >&2; exit 1 ;;
-          esac
-          APP_DOMAIN="${PUBLIC_APP_URL#https://}"
-          printf '%s' "$APP_DOMAIN" \
-            | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$' \
-            || { echo "PUBLIC_APP_URL deve conter um domínio completo válido" >&2; exit 1; }
-          case "$POSTGRES_DB" in
-            *[!A-Za-z0-9_]*) echo "POSTGRES_DB aceita apenas letras, números e underscore" >&2; exit 1 ;;
-          esac
-          case "$POSTGRES_USER" in
-            *[!A-Za-z0-9_]*) echo "POSTGRES_USER aceita apenas letras, números e underscore" >&2; exit 1 ;;
-          esac
-          for VALUE in "$PUBLIC_APP_URL" "$POSTGRES_DB" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$APP_SECURITY_JWT_SECRET" \
-              "$APP_GITHUB_APP_ID" "$APP_GITHUB_APP_SLUG" "$APP_GITHUB_PRIVATE_KEY" "$APP_GITHUB_WEBHOOK_SECRET" \
-              "$APP_GOOGLE_CLIENT_ID" "$APP_GOOGLE_CLIENT_SECRET" "$APP_GOOGLE_REDIRECT_URI" "$APP_GOOGLE_TOKEN_ENCRYPTION_KEY" \
-              "$RESEND_API_KEY" "$MAIL_FROM"; do
-            case "$VALUE" in
-              *$'\n'*) echo "Variáveis de produção não podem conter quebra de linha" >&2; exit 1 ;;
-            esac
-          done
+          bash infra/deploy/montar-env.sh validar
           readonly SSH=(ssh -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
           echo ">>> Enviando imagem backend..."
           docker image save "controle-rotina-backend:$APP_VERSION" | gzip -1 | "${SSH[@]}" 'docker image load --quiet'
@@ -360,6 +355,8 @@ jobs:
             set -Eeuo pipefail
             set +x
             cd /srv/controle-rotina
+            # Marcador da convivência: enquanto existir, o puxador recusa agir. A virada (task 2.4) o remove.
+            touch .deploy-ssh-ativo
             export COMPOSE_DISABLE_ENV_FILE=1
             export POSTGRES_BIND_ADDRESS=127.0.0.1
             export BACKEND_BIND_ADDRESS=127.0.0.1
@@ -373,13 +370,19 @@ jobs:
             # APP_VERSION fica de fora: o rollback define a sua.
             (
               umask 077
-              for v in PUBLIC_APP_URL POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD APP_SECURITY_JWT_SECRET \
-                  APP_GITHUB_APP_ID APP_GITHUB_APP_SLUG APP_GITHUB_PRIVATE_KEY APP_GITHUB_WEBHOOK_SECRET \
-                  APP_GOOGLE_CLIENT_ID APP_GOOGLE_CLIENT_SECRET APP_GOOGLE_REDIRECT_URI APP_GOOGLE_TOKEN_ENCRYPTION_KEY \
-                  RESEND_API_KEY MAIL_FROM APP_BASE_URL; do
-                printf 'export %s=%q\n' "$v" "${!v}"
-              done > runtime.env.new
-              mv -f runtime.env.new runtime.env
+              tmp=$(mktemp runtime.env.new.XXXXXX) # nome único: não colide com o sincronizar-env
+              trap 'rm -f "$tmp"' EXIT
+              {
+                for v in PUBLIC_APP_URL POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD APP_SECURITY_JWT_SECRET \
+                    APP_GITHUB_APP_ID APP_GITHUB_APP_SLUG APP_GITHUB_PRIVATE_KEY APP_GITHUB_WEBHOOK_SECRET \
+                    APP_GOOGLE_CLIENT_ID APP_GOOGLE_CLIENT_SECRET APP_GOOGLE_REDIRECT_URI APP_GOOGLE_TOKEN_ENCRYPTION_KEY \
+                    RESEND_API_KEY MAIL_FROM APP_BASE_URL; do
+                  printf 'export %s=%q\n' "$v" "${!v}"
+                done
+                echo '# fim' # sentinela: o puxador recusa um runtime.env sem ela
+              } > "$tmp"
+              [ "$(tail -n 1 "$tmp")" = "# fim" ] || { echo "runtime.env gerado incompleto (sem # fim)" >&2; exit 1; }
+              mv -f "$tmp" runtime.env
             )
             docker image inspect postgres:16-alpine >/dev/null 2>&1 || docker pull postgres:16-alpine
             docker compose --project-name controle-rotina -f compose.yaml config --quiet
@@ -430,6 +433,16 @@ jobs:
             bash /srv/controle-rotina/registrar-versao.sh "$APP_VERSION"
           REMOTE_SCRIPT
           } | "${SSH[@]}" 'bash -se'
+
+      # Fase de convivência: a produção já foi atualizada pelo SSH acima, então a publicação não pode deixar o
+      # deploy vermelho. Vira fatal (remover o continue-on-error) na virada do puxador (task 2.4).
+      - name: Publicar imagens e pacote de deploy no GHCR
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash infra/deploy/publicar-ghcr.sh
 
       # Entrega os scripts e units do backup diário (infra/backup). Idempotente e sem tocar
       # em /srv/backups/.rclone.conf (token do Drive, criado à mão). Não ativa o timer:
