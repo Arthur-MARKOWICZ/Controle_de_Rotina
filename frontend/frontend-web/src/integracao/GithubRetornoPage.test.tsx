@@ -75,6 +75,42 @@ describe('GithubRetornoPage', () => {
     expect(api.confirmarInstalacaoGithub).not.toHaveBeenCalled()
   })
 
+  it('volta do GitHub com setup_action=update e sem state: vai às integrações sem chamar a API', async () => {
+    renderizar('/perfil/integracoes/github/retorno?installation_id=123&setup_action=update')
+
+    expect(await screen.findByText(/integracoes .*"atualizado":true/)).toBeInTheDocument()
+    expect(api.confirmarInstalacaoGithub).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('setup_action=update com installation_id inválido continua mostrando o erro', () => {
+    renderizar('/perfil/integracoes/github/retorno?installation_id=abc&setup_action=update')
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível concluir a conexão com o GitHub.')
+    expect(api.confirmarInstalacaoGithub).not.toHaveBeenCalled()
+  })
+
+  it('sem setup_action=update e sem state continua sendo erro', () => {
+    renderizar('/perfil/integracoes/github/retorno?installation_id=123&setup_action=install')
+
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(api.confirmarInstalacaoGithub).not.toHaveBeenCalled()
+  })
+
+  it('setup_action=update com state ainda confirma a instalação', async () => {
+    vi.mocked(api.confirmarInstalacaoGithub).mockResolvedValue({
+      disponivel: true,
+      conectado: true,
+      conta: 'fulano',
+      conectadoEm: null,
+    })
+
+    renderizar('/perfil/integracoes/github/retorno?installation_id=123&setup_action=update&state=abc')
+
+    expect(await screen.findByText(/integracoes .*"conectado":true/)).toBeInTheDocument()
+    expect(api.confirmarInstalacaoGithub).toHaveBeenCalledWith(123, 'abc')
+  })
+
   it('state expirado mostra link expirado e oferece conectar de novo', async () => {
     vi.mocked(api.confirmarInstalacaoGithub).mockRejectedValue(
       new ApiError(400, 'O link de conexão é inválido ou expirou.', 'State inválido'),

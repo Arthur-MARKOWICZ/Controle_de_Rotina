@@ -7,7 +7,7 @@ import { PageHeader } from '../layout/PageHeader'
 import { GithubIntegracaoCard } from './GithubIntegracaoCard'
 import { GoogleIntegracaoCard } from './GoogleIntegracaoCard'
 
-type EstadoNavegacao = { conectado?: boolean; googleConectado?: boolean } | null
+type EstadoNavegacao = { conectado?: boolean; atualizado?: boolean; googleConectado?: boolean } | null
 
 /** /perfil/integracoes: um card por serviço externo. */
 export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) {
@@ -15,6 +15,7 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) 
   const estado = location.state as EstadoNavegacao
   const conectado = estado?.conectado === true
   const googleConectado = estado?.googleConectado === true
+  const atualizado = estado?.atualizado === true
   const [avisoGithubFechado, setAvisoGithubFechado] = useState(false)
 
   return (
@@ -34,7 +35,12 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) 
           GitHub conectado.
         </InlineAlert>
       ) : null}
-      {googleConectado ? <InlineAlert tone="success">Google Calendar conectado.</InlineAlert> : null}
+      {atualizado && !conectado && !avisoGithubFechado ? (
+        <InlineAlert tone="success" onFechar={() => setAvisoGithubFechado(true)}>
+          Repositórios atualizados.
+        </InlineAlert>
+      ) : null}
+      {googleConectado ?<InlineAlert tone="success">Google Calendar conectado.</InlineAlert> : null}
       <div className="integracoes-lista">
         {servico !== 'google' ? <GithubIntegracaoCard /> : null}
         {servico !== 'github' ? <GoogleIntegracaoCard /> : null}
