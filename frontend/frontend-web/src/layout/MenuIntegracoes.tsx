@@ -1,4 +1,4 @@
-import { CalendarBlankIcon, CaretDownIcon, GithubLogoIcon, PlugsIcon } from '@phosphor-icons/react'
+import { CalendarBlankIcon, CaretDownIcon, GithubLogoIcon, PlugsIcon, RobotIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
@@ -28,6 +28,7 @@ export function MenuIntegracoes() {
   const itens = [
     { to: '/perfil/integracoes/github', label: 'GitHub', Icon: GithubLogoIcon, conectado: github },
     { to: '/perfil/integracoes/google', label: 'Google Calendar', Icon: CalendarBlankIcon, conectado: google },
+    { to: '/perfil/integracoes/mcp', label: 'MCP', Icon: RobotIcon },
   ]
 
   return (
@@ -58,11 +59,13 @@ export function MenuIntegracoes() {
             >
               <Icon aria-hidden />
               <span>{label}</span>
-              <span
-                className={`menu-integracoes__status${conectado ? ' menu-integracoes__status--on' : ''}`}
-                role="img"
-                aria-label={conectado ? 'Conectado' : 'Não conectado'}
-              />
+              {conectado !== undefined ? (
+                <span
+                  className={`menu-integracoes__status${conectado ? ' menu-integracoes__status--on' : ''}`}
+                  role="img"
+                  aria-label={conectado ? 'Conectado' : 'Não conectado'}
+                />
+              ) : null}
             </NavLink>
           ))}
         </div>
