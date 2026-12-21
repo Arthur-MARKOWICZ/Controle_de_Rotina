@@ -106,3 +106,18 @@ O job que usa SSH ou secrets de produção (`deploy.yml`) e o `sincronizar-env.y
 #### Scenario: Sincronização durante um deploy
 - **WHEN** o `sincronizar-env` é acionado com um deploy pendente
 - **THEN** o deploy não é cancelado
+
+### Requirement: Publicação independe do resultado do deploy por SSH
+Na fase de convivência, o passo de publicação MUST rodar mesmo quando um passo anterior do deploy por SSH falhou, desde que o build das imagens e a validação do pacote tenham sucesso e o ref seja `refs/heads/main`. O passo MUST usar apenas as imagens locais construídas e o conteúdo do repositório, e o job MUST continuar vermelho quando o SSH falha.
+
+#### Scenario: SSH falha mas as imagens são publicadas
+- **WHEN** o deploy por SSH falha (por exemplo, timeout de conexão) depois de build e validação bem-sucedidos na `main`
+- **THEN** as imagens e o pacote são publicados no GHCR, o job termina vermelho e o backup diário do Postgres é pulado
+
+#### Scenario: Build falha e nada é publicado
+- **WHEN** o build das imagens ou a validação do pacote falha
+- **THEN** o passo de publicação é pulado e nada é enviado ao GHCR
+
+#### Scenario: Fora da main não publica
+- **WHEN** o workflow roda em um ref diferente de `refs/heads/main`
+- **THEN** o passo de publicação não executa
