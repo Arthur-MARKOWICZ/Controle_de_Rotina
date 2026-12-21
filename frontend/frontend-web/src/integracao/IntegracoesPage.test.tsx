@@ -85,4 +85,40 @@ describe('IntegracoesPage', () => {
 
     expect(screen.queryByText('GitHub conectado.')).not.toBeInTheDocument()
   })
+
+  it('avisa que os repositórios foram atualizados ao voltar do GitHub', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/perfil/integracoes', state: { atualizado: true } }]}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+    await screen.findByRole('button', { name: 'Conectar GitHub' })
+
+    expect(screen.getByText('Repositórios atualizados.')).toBeInTheDocument()
+    expect(screen.queryByText('GitHub conectado.')).not.toBeInTheDocument()
+  })
+
+  it('o aviso de repositórios atualizados pode ser fechado', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/perfil/integracoes', state: { atualizado: true } }]}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+    await screen.findByRole('button', { name: 'Conectar GitHub' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }))
+
+    expect(screen.queryByText('Repositórios atualizados.')).not.toBeInTheDocument()
+  })
+
+  it('sem estado de navegação não mostra aviso de atualização', async () => {
+    render(
+      <MemoryRouter initialEntries={['/perfil/integracoes']}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+    await screen.findByRole('button', { name: 'Conectar GitHub' })
+
+    expect(screen.queryByText('Repositórios atualizados.')).not.toBeInTheDocument()
+  })
 })

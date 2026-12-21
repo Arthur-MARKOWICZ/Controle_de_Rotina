@@ -36,9 +36,17 @@ export function GithubRetornoPage() {
 
   const installationId = Number(params.get('installation_id'))
   const state = params.get('state') ?? ''
-  const parametrosValidos = Number.isSafeInteger(installationId) && installationId > 0 && state.trim() !== ''
+  const idValido = Number.isSafeInteger(installationId) && installationId > 0
+  const parametrosValidos = idValido && state.trim() !== ''
+  // Ao liberar ou retirar repositórios no GitHub, ele volta aqui com setup_action=update e sem state:
+  // a instalação já está ligada à conta, então não há o que confirmar.
+  const ehAtualizacao = idValido && state.trim() === '' && params.get('setup_action') === 'update'
 
   useEffect(() => {
+    if (ehAtualizacao) {
+      navigate('/perfil/integracoes', { replace: true, state: { atualizado: true } })
+      return
+    }
     if (!parametrosValidos || enviadoRef.current) {
       return
     }
@@ -46,7 +54,7 @@ export function GithubRetornoPage() {
     confirmarInstalacaoGithub(installationId, state)
       .then(() => navigate('/perfil/integracoes', { replace: true, state: { conectado: true } }))
       .catch((error: unknown) => setFalha(falhaDe(error)))
-  }, [installationId, state, parametrosValidos, navigate])
+  }, [installationId, state, parametrosValidos, ehAtualizacao, navigate])
 
   async function tentarDeNovo() {
     setReabrindo(true)
@@ -58,7 +66,7 @@ export function GithubRetornoPage() {
     }
   }
 
-  const erro = parametrosValidos
+  const erro = parametrosValidos || ehAtualizacao
     ? falha
     : { mensagem: 'Não foi possível concluir a conexão com o GitHub.', podeTentarDeNovo: true }
 
