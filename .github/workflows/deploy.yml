@@ -159,6 +159,7 @@ jobs:
           persist-credentials: false
 
       - name: Construir imagens
+        id: build-imagens
         env:
           PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
         run: |
@@ -190,6 +191,7 @@ jobs:
 
       # Fase de convivência: o deploy por SSH abaixo segue igual; a publicação no GHCR vem depois dele.
       - name: Validar pacote de deploy e Compose
+        id: validar-pacote
         run: |
           set -Eeuo pipefail
           for f in deploy-hook registrar-versao rollback publicar-ghcr enviar-env montar-env; do bash -n "infra/deploy/$f.sh"; done
@@ -437,6 +439,8 @@ jobs:
       # Fase de convivência: a produção já foi atualizada pelo SSH acima, então a publicação não pode deixar o
       # deploy vermelho. Vira fatal (remover o continue-on-error) na virada do puxador (task 2.4).
       - name: Publicar imagens e pacote de deploy no GHCR
+        # Roda mesmo se o SSH falhou (o puxador precisa das imagens), mas só com build e pacote válidos, na main.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.build-imagens.outcome == 'success' && steps.validar-pacote.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 10
         env:
