@@ -1,15 +1,22 @@
 package com.controlerotina.auth.jwt;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.controlerotina.auth.entity.OrigemSessao;
 import com.controlerotina.auth.service.AccessTokenRevogacaoService;
 import com.controlerotina.usuario.repository.UsuarioRepository;
 
@@ -17,6 +24,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -33,6 +41,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String TITULO_CONTA_EXCLUIDA = "Conta excluída";
 
     public static final String DETALHE_CONTA_EXCLUIDA = "Esta conta foi excluída.";
+
+    /** `title` do 403 de agente MCP fora da allowlist. */
+    public static final String TITULO_AGENTE_SEM_PERMISSAO = "Agente sem permissão";
+
+    /** Método + caminho que {@code mcp/src/api-client.ts} chama (design D10); nada de github-issue nem DELETE de tarefa. */
+    private static final List<String[]> ROTAS_AGENTE = List.of(
+            new String[] {"GET", "/me"},
+            new String[] {"POST", "/auth/refresh"}, new String[] {"POST", "/auth/logout"},
+            new String[] {"GET", "/tarefas"}, new String[] {"POST", "/tarefas"},
+            new String[] {"GET", "/tarefas/{id}"}, new String[] {"PATCH", "/tarefas/{id}"},
+            new String[] {"GET", "/capacidades/resolvida"}, new String[] {"POST", "/capacidades/overrides"},
+            new String[] {"GET", "/planos"}, new String[] {"POST", "/planos/gerar"},
+            new String[] {"POST", "/planos/{id}/blocos"}, new String[] {"DELETE", "/planos/{id}/blocos/{blocoId}"},
+            new String[] {"POST", "/planos/{id}/aprovar"},
+            new String[] {"GET", "/execucoes"}, new String[] {"POST", "/execucoes/iniciar"},
+            new String[] {"POST", "/execucoes/{id}/concluir"}, new String[] {"POST", "/execucoes/{id}/abortar"},
+            new String[] {"GET", "/historico/dia"}, new String[] {"GET", "/historico/semana"});
+    private static final AntPathMatcher MATCHER = new AntPathMatcher();
+    private static final JsonMapper PROBLEM_JSON = JsonMapper.builder().build();
 
     private final JwtService jwtService;
     private final AccessTokenRevogacaoService accessTokenRevogacaoService;
@@ -54,6 +81,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
+        AtomicBoolean negarAgente = new AtomicBoolean();
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
             String header = request.getHeader(HttpHeaders.AUTHORIZATION);
             if (header != null && header.startsWith(BEARER_PREFIX)) {
@@ -67,6 +95,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         request.setAttribute(ATRIBUTO_CONTA_EXCLUIDA, Boolean.TRUE);
                         return;
                     }
+                    if (claims.origem() == OrigemSessao.MCP && !agentePermitido(request)) {
+                        negarAgente.set(true);
+                        return;
+                    }
                     var authentication = new UsernamePasswordAuthenticationToken(
                             claims.usuarioId(),
                             null,
@@ -77,6 +109,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 });
             }
         }
+        if (negarAgente.get()) {
+            ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
+            problem.setTitle(TITULO_AGENTE_SEM_PERMISSAO);
+            problem.setDetail("Sessões de agente MCP não acessam esta rota (sem apagar tarefas, projetos, integrações como GitHub ou a conta).");
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+            PROBLEM_JSON.writeValue(response.getOutputStream(), problem);
+            return;
+        }
         filterChain.doFilter(request, response);
+    }
+
+    /** Allowlist do agente MCP (design D10); tudo fora dela é 403. */
+    static boolean agentePermitido(HttpServletRequest request) {
+        String path = request.getServletPath();
+        String method = request.getMethod();
+        return ROTAS_AGENTE.stream().anyMatch(r -> r[0].equals(method) && MATCHER.match(r[1], path));
     }
 }

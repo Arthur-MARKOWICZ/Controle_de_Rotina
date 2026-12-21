@@ -61,7 +61,7 @@ public class AuthService {
     @Transactional(noRollbackFor = CredenciaisInvalidasException.class)
     public SessaoTokens refresh(String refreshTokenBruto) {
         RefreshTokenService.Rotacao rotacao = refreshTokenService.rotacionar(refreshTokenBruto);
-        String accessToken = jwtService.emitirAccessToken(rotacao.usuarioId());
+        String accessToken = jwtService.emitirAccessToken(rotacao.usuarioId(), rotacao.origem());
         return new SessaoTokens(new AccessTokenResponse(accessToken), rotacao.novoToken(), rotacao.lembrar());
     }
 

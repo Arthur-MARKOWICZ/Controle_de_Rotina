@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.HexFormat;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -19,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.web.util.matcher.IpAddressMatcher;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -32,7 +34,16 @@ import tools.jackson.databind.json.JsonMapper;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> LIMITADOS = Set.of(
-            "/auth/login", "/usuarios", "/auth/senha/esqueci", "/auth/senha/redefinir");
+            "/auth/login", "/usuarios", "/auth/senha/esqueci", "/auth/senha/redefinir",
+            "/auth/dispositivo/codigo");
+    private static final String TOKEN = "/auth/dispositivo/token";
+    private static final String CONSULTA = "/auth/dispositivo/autorizacoes/{userCode}";
+    private static final List<String> DECISOES = List.of(CONSULTA + "/aprovar", CONSULTA + "/negar");
+    private static final AntPathMatcher MATCHER = new AntPathMatcher();
+    /** Piso dos baldes de token e de consulta/decisao: 2 agentes por NAT (24/min) e uso humano cabem. */
+    private static final int LIMITE_DISPOSITIVO = 30;
+
+    private enum Balde { LOGIN, TOKEN, DECISAO }
     private static final JsonMapper PROBLEM_JSON = JsonMapper.builder().build();
     private static final Logger log = LoggerFactory.getLogger(AuthRateLimitFilter.class);
     private static final long INTERVALO_AVISO_MILLIS = 60_000;
@@ -41,7 +52,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final Pattern PREFIXO = Pattern.compile("[0-9]{1,3}");
 
     private final RateLimitProperties properties;
-    private final IpRateLimiter limiter;
+    private final EnumMap<Balde, IpRateLimiter> limiters = new EnumMap<>(Balde.class);
     private final List<IpAddressMatcher> proxiesConfiaveis;
     private final Clock clock;
     private final AtomicLong ultimoAviso;
@@ -54,11 +65,10 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         this.proxiesConfiaveis = properties.enabled()
                 ? properties.trustedProxies().stream().map(AuthRateLimitFilter::cidr).toList()
                 : List.of();
-        this.limiter = new IpRateLimiter(
-                Math.max(properties.requestsPerMinute(), 1),
-                Duration.ofMinutes(1),
-                clock
-        );
+        int login = Math.max(properties.requestsPerMinute(), 1);
+        limiters.put(Balde.LOGIN, new IpRateLimiter(login, Duration.ofMinutes(1), clock));
+        limiters.put(Balde.TOKEN, new IpRateLimiter(Math.max(login, LIMITE_DISPOSITIVO), Duration.ofMinutes(1), clock));
+        limiters.put(Balde.DECISAO, new IpRateLimiter(Math.max(login, LIMITE_DISPOSITIVO), Duration.ofMinutes(1), clock));
     }
 
     @Override
@@ -66,11 +76,24 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         if (!properties.enabled()) {
             return true;
         }
-        if (!HttpMethod.POST.matches(request.getMethod())) {
-            return true;
-        }
+        return balde(request) == null;
+    }
+
+    private static Balde balde(HttpServletRequest request) {
         String path = request.getServletPath();
-        return !LIMITADOS.contains(path);
+        if (HttpMethod.GET.matches(request.getMethod())) {
+            return MATCHER.match(CONSULTA, path) ? Balde.DECISAO : null;
+        }
+        if (!HttpMethod.POST.matches(request.getMethod())) {
+            return null;
+        }
+        if (TOKEN.equals(path)) {
+            return Balde.TOKEN;
+        }
+        if (LIMITADOS.contains(path)) {
+            return Balde.LOGIN;
+        }
+        return DECISOES.stream().anyMatch(p -> MATCHER.match(p, path)) ? Balde.DECISAO : null;
     }
 
     @Override
@@ -79,7 +102,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        if (!limiter.tryAcquire(clientIp(request))) {
+        if (!limiters.get(balde(request)).tryAcquire(clientIp(request))) {
             writeTooManyRequests(response);
             return;
         }

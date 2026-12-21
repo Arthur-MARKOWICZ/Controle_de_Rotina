@@ -3,6 +3,7 @@ package com.controlerotina.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.controlerotina.auth.entity.OrigemSessao;
 import com.controlerotina.auth.entity.RefreshToken;
 import com.controlerotina.auth.repository.RefreshTokenRepository;
 import com.controlerotina.config.SecurityProperties;
@@ -55,8 +57,98 @@ class RefreshTokenServiceTest {
         service = new RefreshTokenService(
                 refreshTokenRepository,
                 properties,
-                Clock.fixed(AGORA, ZoneOffset.UTC)
+                Clock.fixed(AGORA, ZoneOffset.UTC),
+                Duration.ofSeconds(10)
         );
+        // rotação gasta o token com UPDATE condicional; 1 = ainda estava ativo
+        lenient().when(refreshTokenRepository.revogarSeAtivo(any(), any())).thenReturn(1);
+    }
+
+    @Test
+    void rotacaoPerdidaParaOutroPedidoDeveRevogarFamiliaWebENaoEmitirNovo() {
+        RefreshToken atual = token(USUARIO_A, "t", AGORA.plus(Duration.ofDays(1)), null);
+        RefreshToken irmao = token(USUARIO_A, "i", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("t"))).thenReturn(Optional.of(atual));
+        when(refreshTokenRepository.revogarSeAtivo(atual.getId(), AGORA)).thenReturn(0);
+        when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A)).thenReturn(List.of(irmao));
+
+        assertThatThrownBy(() -> service.rotacionar("t")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        assertThat(irmao.getRevokedAt()).isEqualTo(AGORA);
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    private RefreshToken revogadoHa(long segundos, boolean porRotacao) {
+        RefreshToken revogado = token(USUARIO_A, "r", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(segundos));
+        lenient().when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("r"))).thenReturn(Optional.of(revogado));
+        lenient().when(refreshTokenRepository.existeSucessorDeRotacao(USUARIO_A, OrigemSessao.WEB,
+                AGORA.minusSeconds(segundos), revogado.getId())).thenReturn(porRotacao);
+        return revogado;
+    }
+
+    @Test
+    void reusoDentroDaJanelaDeRotacaoDeveDar401SemRevogarAFamilia() {
+        revogadoHa(5, true);
+
+        assertThatThrownBy(() -> service.rotacionar("r")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(any());
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void reusoExatamenteNoLimiteDaJanelaAindaDeveSerTolerado() {
+        revogadoHa(10, true);
+
+        assertThatThrownBy(() -> service.rotacionar("r")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(any());
+    }
+
+    @Test
+    void reusoForaDaJanelaDeveRevogarAFamiliaMesmoComSucessor() {
+        revogadoHa(11, true);
+        RefreshToken irmao = token(USUARIO_A, "i", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A)).thenReturn(List.of(irmao));
+
+        assertThatThrownBy(() -> service.rotacionar("r")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        assertThat(irmao.getRevokedAt()).isEqualTo(AGORA);
+    }
+
+    @Test
+    void reusoDeTokenRevogadoPorLogoutDentroDaJanelaDeveRevogarAFamilia() {
+        revogadoHa(1, false);
+        RefreshToken irmao = token(USUARIO_A, "i", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A)).thenReturn(List.of(irmao));
+
+        assertThatThrownBy(() -> service.rotacionar("r")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        assertThat(irmao.getRevokedAt()).isEqualTo(AGORA);
+    }
+
+    @Test
+    void corridaPerdidaParaRotacaoRecenteDeveDar401SemRevogarAFamilia() {
+        RefreshToken atual = token(USUARIO_A, "t", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("t"))).thenReturn(Optional.of(atual));
+        when(refreshTokenRepository.revogarSeAtivo(atual.getId(), AGORA)).thenReturn(0);
+        when(refreshTokenRepository.revokedAtDe(atual.getId())).thenReturn(AGORA.minusMillis(30));
+        when(refreshTokenRepository.existeSucessorDeRotacao(USUARIO_A, OrigemSessao.WEB, AGORA.minusMillis(30), atual.getId()))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.rotacionar("t")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(any());
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void rotacaoDeSessaoWebDeveDevolverOrigemWeb() {
+        when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("w")))
+                .thenReturn(Optional.of(token(USUARIO_A, "w", AGORA.plus(Duration.ofDays(1)), null)));
+
+        assertThat(service.rotacionar("w").origem()).isEqualTo(com.controlerotina.auth.entity.OrigemSessao.WEB);
     }
 
     @Test
@@ -204,7 +296,7 @@ class RefreshTokenServiceTest {
         RefreshTokenService.Rotacao rotacao = service.rotacionar("do-b");
 
         assertThat(rotacao.usuarioId()).isEqualTo(USUARIO_B);
-        assertThat(tokenB.getRevokedAt()).isEqualTo(AGORA);
+        verify(refreshTokenRepository).revogarSeAtivo(tokenB.getId(), AGORA);
         verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(USUARIO_A);
     }
 

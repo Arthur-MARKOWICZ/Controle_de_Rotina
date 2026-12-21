@@ -215,6 +215,12 @@ class AuthSessaoIT {
                 Map.class);
         assertThat(refreshLegitimo.getStatusCode()).isEqualTo(OK);
         String refreshNovo = refreshCookieValue(refreshLegitimo);
+        // passa a janela de tolerância de renovação simultânea (10 s) para o reuso valer como roubo
+        jdbcTemplate.update("""
+                update refresh_token set created_at = created_at - interval '30 seconds',
+                    revoked_at = revoked_at - interval '30 seconds'
+                where usuario_id = (select id from usuario where email = ?)
+                """, email);
 
         ResponseEntity<Map> reuso = restTemplate.exchange(
                 "/auth/refresh",

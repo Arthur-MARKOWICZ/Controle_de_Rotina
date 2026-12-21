@@ -12,6 +12,7 @@ import { logout as logoutApi } from '../api/authApi'
 import {
   clearAccessToken,
   getAccessToken,
+  marcarSaidaExplicita,
   setAccessToken,
   subscribeAccessToken,
 } from './tokenStore'
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     const current = getAccessToken()
+    marcarSaidaExplicita()
     try {
       await logoutApi(current)
     } catch {

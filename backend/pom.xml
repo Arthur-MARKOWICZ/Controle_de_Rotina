@@ -23,7 +23,7 @@
         <tomcat.version>11.0.25</tomcat.version>
         <!-- Catraca (ver AGENTS.md — Testes): só sobe, nunca desce. Alvo: 0.70 / 0.60. -->
         <jacoco.minimo.linhas>0.94</jacoco.minimo.linhas>
-        <jacoco.minimo.branches>0.81</jacoco.minimo.branches>
+        <jacoco.minimo.branches>0.82</jacoco.minimo.branches>
     </properties>
 
     <dependencies>

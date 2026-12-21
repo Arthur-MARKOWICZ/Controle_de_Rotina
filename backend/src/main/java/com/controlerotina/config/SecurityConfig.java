@@ -61,6 +61,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/usuarios").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/refresh", "/auth/logout",
                                 "/auth/senha/esqueci", "/auth/senha/redefinir").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/dispositivo/codigo", "/auth/dispositivo/token").permitAll()
                         .requestMatchers(HttpMethod.POST, "/integracoes/github/webhook").permitAll()
                         .anyRequest().authenticated()
                 )

@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.controlerotina.auth.entity.OrigemSessao;
 import com.controlerotina.config.JwtSecretValidator;
 import com.controlerotina.config.SecurityProperties;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -74,6 +75,32 @@ class JwtServiceTest {
                     assertThat(c.usuarioId()).isEqualTo(usuarioId);
                     assertThat(c.jti()).isEqualTo(claims.getJWTID());
                 });
+    }
+
+    @Test
+    void tokenDeAgenteDeveCarregarClaimOrigemMcp() throws Exception {
+        String token = jwtService.emitirAccessToken(usuarioId, OrigemSessao.MCP);
+
+        assertThat(SignedJWT.parse(token).getJWTClaimsSet().getStringClaim("origem")).isEqualTo("MCP");
+        assertThat(jwtService.extrairClaims(token)).get().extracting(JwtService.AccessClaims::origem).isEqualTo(OrigemSessao.MCP);
+    }
+
+    @Test
+    void tokenWebNaoDeveCarregarClaimOrigem() throws Exception {
+        String token = jwtService.emitirAccessToken(usuarioId);
+
+        assertThat(SignedJWT.parse(token).getJWTClaimsSet().getClaim("origem")).isNull();
+        assertThat(jwtService.extrairClaims(token)).get().extracting(JwtService.AccessClaims::origem).isEqualTo(OrigemSessao.WEB);
+    }
+
+    @Test
+    void origemDesconhecidaNoTokenNaoDeveVirarMcp() throws Exception {
+        String token = assinar(new JWTClaimsSet.Builder()
+                .subject(usuarioId.toString()).issuer(ISSUER).audience(AUDIENCE).jwtID("j")
+                .claim("origem", "mcp ")
+                .issueTime(Date.from(AGORA)).expirationTime(Date.from(AGORA.plus(Duration.ofMinutes(15)))).build());
+
+        assertThat(jwtService.extrairClaims(token)).get().extracting(JwtService.AccessClaims::origem).isEqualTo(OrigemSessao.WEB);
     }
 
     @Test

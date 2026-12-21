@@ -43,7 +43,16 @@ Referência de estratégia: `controle_gastos` ADR-023 + pacote `mcp/` (inclui
 - Autenticar no estilo sessão local (como o MCP de gastos / mobile):
   - `CONTROLE_ROTINA_API_BASE_URL` no ambiente do processo;
   - **preferir** CLI `pnpm auth-login` (bin `controle-rotina-login`) que persiste
-    a sessão sem passar a senha pelo chat do agente;
+    a sessão sem passar a senha pelo chat do agente. Por padrão usa o **código de
+    dispositivo** (`POST /auth/dispositivo/codigo`, aprovação em `/mcp/autorizar`
+    no app logado, `POST /auth/dispositivo/token` por polling): a senha nem passa
+    pelo terminal. E-mail e senha no terminal ficam em `--senha`. Cada agente vira
+    uma sessão `origem = MCP` com rótulo, listável e revogável no app, e o access
+    token dela leva a claim `origem=MCP`: a API só deixa o agente chamar
+    `/tarefas`, `/capacidades`, `/planos`, `/execucoes`, `/historico`, `GET /me`
+    e `/auth/refresh|logout` (o resto responde `403` "Agente sem permissão").
+    Sessões criadas por `--senha` ou pela tool `login` são sessões web, sem essa
+    restrição;
   - tools `login` / `logout` / `auth_status` (sem MFA — a API atual não tem);
     `login` é fallback quando o CLI não for praticável;
   - persistir access + refresh + nome do cookie em arquivo local
@@ -102,8 +111,10 @@ Referência de estratégia: `controle_gastos` ADR-023 + pacote `mcp/` (inclui
 
 - A API REST permanece a fonte de verdade; o MCP só envelopa.
 - A sessão local é segredo de máquina: permissões restritas e fora do Git.
-- Fluxo recomendado: `pnpm auth-login` no terminal → host MCP usa a sessão já
-  gravada; tool `login` só se necessário e nunca ecoa a senha.
+- Fluxo recomendado: `pnpm auth-login` no terminal, aprovar o código no app →
+  host MCP usa a sessão já gravada (sessão longa de 30 dias, renovada a cada uso);
+  revogar o agente no app derruba a renovação, e o access já emitido vale até
+  15 min; tool `login` só se necessário e nunca ecoa a senha.
 - A API de rotina devolve `{ accessToken }` no login (sem `expiresIn` no body);
   o CLI confirma sucesso sem depender de TTL no JSON (TTL conhecido: ~15 min).
 - Ampliar tools (hábitos, projetos, calendário, soft delete) exige atualizar

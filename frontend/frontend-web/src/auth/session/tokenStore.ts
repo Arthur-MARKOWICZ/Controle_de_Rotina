@@ -22,7 +22,20 @@ export function getAccessToken(): string | null {
   return sessionStorage.getItem(ACCESS_TOKEN_KEY)
 }
 
+// Em memória de propósito: um reload (ou link colado) volta a preservar o destino no login.
+let saidaExplicita = false
+
+/** O usuário clicou em sair: o login não deve devolvê-lo à rota em que estava. */
+export function marcarSaidaExplicita(): void {
+  saidaExplicita = true
+}
+
+export function houveSaidaExplicita(): boolean {
+  return saidaExplicita
+}
+
 export function setAccessToken(token: string): void {
+  saidaExplicita = false
   sessionStorage.setItem(ACCESS_TOKEN_KEY, token)
   notify(token)
 }
