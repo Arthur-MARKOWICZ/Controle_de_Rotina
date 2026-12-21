@@ -677,3 +677,106 @@
 .menu-integracoes__status--on {
   background: var(--success);
 }
+
+/* ——— PageHeader de detalhe: voltar, badges, destaque ——— */
+
+.page-header__voltar {
+  flex: 0 0 100%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.page-header__voltar:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.page-header__titulo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.page-header__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.page-header__destaque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.page-header__destaque-metrica {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* ——— MenuAcoes (⋯) ——— */
+
+.menu-acoes {
+  position: relative;
+}
+
+.menu-acoes__painel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 12rem;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+}
+
+.menu-acoes__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu-acoes__item:hover,
+.menu-acoes__item:focus-visible {
+  background: var(--raised);
+}
+
+.menu-acoes__item--perigo {
+  color: var(--danger);
+}
+
+.menu-acoes__item[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.page-header__voltar--botao {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

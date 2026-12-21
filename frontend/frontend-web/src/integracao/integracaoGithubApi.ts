@@ -40,6 +40,16 @@ export async function pedirUrlInstalacaoGithub(): Promise<string> {
   return body.url
 }
 
+/** `GET /integracoes/github/gerenciar`: URL da página da instalação no GitHub (liberar/retirar repositórios). */
+export async function pedirUrlGerenciarGithub(): Promise<string> {
+  const response = await apiFetch(`${BASE}/gerenciar`)
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível abrir a página do GitHub.')
+  }
+  const body = await readApiJson<Schemas['UrlGerenciarGithubResponse']>(response)
+  return body.url
+}
+
 /** `POST /integracoes/github/instalacoes`: liga a instalação que voltou do GitHub ao usuário. */
 export async function confirmarInstalacaoGithub(
   installationId: number,

@@ -3,27 +3,41 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 
 import { ApiError } from '../../auth/api/authApi'
+import { Combobox, type ItemCombobox } from '../../feedback/Combobox'
 import { InlineAlert } from '../../feedback/InlineAlert'
+import { Skeleton } from '../../feedback/Skeleton'
 import { useConfirmDialog } from '../../feedback/useConfirmDialog'
 import { useToast } from '../../feedback/ToastProvider'
+import { MenuAcoes } from '../../layout/MenuAcoes'
+import { listarTodosProjetos } from '../listarTodosProjetos'
 import {
   buscarStatusGithub,
   listarRepositoriosGithub,
+  pedirUrlGerenciarGithub,
   type RepositorioGithub,
   type StatusIntegracaoGithub,
 } from '../../integracao/integracaoGithubApi'
-import { atualizarProjeto, type AtualizarProjetoRequest, type ProjetoResponse } from '../api/projetoApi'
+import { abrirEmNovaAba } from '../../integracao/navegacaoExterna'
+import {
+  atualizarProjeto,
+  type AtualizarProjetoRequest,
+  type ProjetoResponse,
+} from '../api/projetoApi'
 
 /** Mesmo formato gravado pela API (V30/V32): `dono/repo` em minúsculas. */
 const REPO_GITHUB = /^[a-z0-9._-]+\/[a-z0-9._-]+$/
 const SEM_ESCOLHA = ''
 
-type Status = { tipo: 'carregando' } | { tipo: 'oculto' } | { tipo: 'pronto'; status: StatusIntegracaoGithub }
+type Status =
+  | { tipo: 'carregando' }
+  | { tipo: 'oculto' }
+  | { tipo: 'erro'; mensagem: string }
+  | { tipo: 'pronto'; status: StatusIntegracaoGithub }
 
 type Repos =
   | { tipo: 'carregando' }
   | { tipo: 'erro'; mensagem: string }
-  | { tipo: 'pronto'; repos: RepositorioGithub[] }
+  | { tipo: 'pronto'; repos: RepositorioGithub[]; emUso: Map<number, string> }
 
 type ErroAcao = { texto: string; projetoId?: string; linkIntegracoes?: boolean }
 
@@ -82,7 +96,8 @@ function erroAoSalvarOpcao(error: unknown): ErroAcao {
 
 /**
  * Seção "Repositório do GitHub" do hub do projeto. Salva só `githubRepoId`, sem interferir no
- * formulário principal. Some quando a integração não está disponível (ou o status falhou).
+ * formulário principal. Some só quando a integração não está disponível no servidor; falha ao ler o
+ * status aparece como erro com "Tentar de novo".
  */
 export function RepositorioGithubSecao({
   projeto,
@@ -93,37 +108,77 @@ export function RepositorioGithubSecao({
 }) {
   const toast = useToast()
   const { confirm, dialog } = useConfirmDialog()
-  const selectId = useId()
+  const dicaTarefaId = useId()
+  const dicaIssueId = useId()
   const [status, setStatus] = useState<Status>({ tipo: 'carregando' })
   const [escolhendo, setEscolhendo] = useState(false)
   const [repos, setRepos] = useState<Repos>({ tipo: 'carregando' })
   const [selecionado, setSelecionado] = useState(SEM_ESCOLHA)
+  const [privadoDoLigado, setPrivadoDoLigado] = useState<boolean | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<ErroAcao | null>(null)
   const salvandoRef = useRef(false)
 
+  async function carregarStatus() {
+    setStatus({ tipo: 'carregando' })
+    try {
+      const s = await buscarStatusGithub()
+      setStatus(s.disponivel ? { tipo: 'pronto', status: s } : { tipo: 'oculto' })
+    } catch (error) {
+      setStatus({
+        tipo: 'erro',
+        mensagem:
+          error instanceof Error && error.message
+            ? error.message
+            : 'Não foi possível carregar a integração com o GitHub.',
+      })
+    }
+  }
+
   useEffect(() => {
+    void carregarStatus()
+  }, [])
+
+  const conectado = status.tipo === 'pronto' && status.status.conectado
+  const repoLigadoId = projeto.githubRepoId ?? null
+
+  // Badge de visibilidade do repo ligado; sem ele a linha só omite o badge.
+  useEffect(() => {
+    setPrivadoDoLigado(null)
+    if (!conectado || repoLigadoId == null) {
+      return
+    }
     let ativo = true
-    buscarStatusGithub()
-      .then((s) => {
+    listarRepositoriosGithub()
+      .then((lista) => {
         if (ativo) {
-          setStatus(s.disponivel ? { tipo: 'pronto', status: s } : { tipo: 'oculto' })
+          setPrivadoDoLigado(lista.find((repo) => repo.id === repoLigadoId)?.privado ?? null)
         }
       })
       .catch(() => {
         if (ativo) {
-          setStatus({ tipo: 'oculto' })
+          setPrivadoDoLigado(null)
         }
       })
     return () => {
       ativo = false
     }
-  }, [])
+  }, [conectado, repoLigadoId])
 
   async function carregarRepos() {
     setRepos({ tipo: 'carregando' })
     try {
-      setRepos({ tipo: 'pronto', repos: await listarRepositoriosGithub() })
+      const [lista, projetos] = await Promise.all([
+        listarRepositoriosGithub(),
+        listarTodosProjetos().catch(() => null),
+      ])
+      const emUso = new Map<number, string>()
+      for (const outro of projetos ?? []) {
+        if (outro.id !== projeto.id && outro.githubRepoId != null) {
+          emUso.set(outro.githubRepoId, outro.status === 'ARQUIVADO' ? `${outro.nome} (arquivado)` : outro.nome)
+        }
+      }
+      setRepos({ tipo: 'pronto', repos: lista, emUso })
     } catch (error) {
       setRepos({
         tipo: 'erro',
@@ -140,6 +195,16 @@ export function RepositorioGithubSecao({
     setSelecionado(projeto.githubRepoId != null ? String(projeto.githubRepoId) : SEM_ESCOLHA)
     setEscolhendo(true)
     void carregarRepos()
+  }
+
+  async function liberarNoGithub() {
+    try {
+      await abrirEmNovaAba(pedirUrlGerenciarGithub)
+    } catch (error) {
+      setErro({
+        texto: error instanceof ApiError ? error.message : 'Não foi possível abrir a página do GitHub.',
+      })
+    }
   }
 
   async function salvar(githubRepoId: number | null, sucesso: string): Promise<boolean> {
@@ -182,7 +247,10 @@ export function RepositorioGithubSecao({
     return ok ? 'publico-confirmado' : 'cancelado'
   }
 
-  async function alternarOpcao(campo: keyof Pick<AtualizarProjetoRequest, 'githubCriarTarefaAuto' | 'githubCriarIssueAuto'>, ligar: boolean) {
+  async function alternarOpcao(
+    campo: keyof Pick<AtualizarProjetoRequest, 'githubCriarTarefaAuto' | 'githubCriarIssueAuto'>,
+    ligar: boolean,
+  ) {
     if (salvandoRef.current) {
       return
     }
@@ -201,6 +269,8 @@ export function RepositorioGithubSecao({
     setSalvando(true)
     try {
       onAtualizado(await atualizarProjeto(projeto.id, corpo))
+      const nome = campo === 'githubCriarTarefaAuto' ? 'Criar tarefa ao abrir issue' : 'Criar issue ao criar tarefa'
+      toast.success(`${nome}: ${ligar ? 'ligado' : 'desligado'}`)
     } catch (error) {
       setErro(erroAoSalvarOpcao(error))
     } finally {
@@ -230,12 +300,24 @@ export function RepositorioGithubSecao({
     }
   }
 
-  if (status.tipo !== 'pronto') {
+  if (status.tipo === 'oculto') {
     return null
   }
 
   const href = hrefRepoGithub(projeto.githubRepo)
   const listaVazia = repos.tipo === 'pronto' && repos.repos.length === 0
+  const itensCombobox: ItemCombobox[] =
+    repos.tipo === 'pronto'
+      ? repos.repos.map((repo) => {
+          const outro = repos.emUso.get(repo.id)
+          return {
+            id: String(repo.id),
+            rotulo: repo.privado ? `${repo.nome} (privado)` : repo.nome,
+            desabilitado: outro !== undefined,
+            motivoDesabilitado: outro !== undefined ? `em uso: ${outro}` : undefined,
+          }
+        })
+      : []
 
   return (
     <section className="card repo-github-secao" aria-labelledby="repo-github-titulo">
@@ -243,26 +325,68 @@ export function RepositorioGithubSecao({
         <GithubLogoIcon aria-hidden size={20} /> Repositório do GitHub
       </h2>
 
-      {!status.status.conectado ? (
+      {status.tipo === 'carregando' ? <Skeleton variant="repositorios" /> : null}
+
+      {status.tipo === 'erro' ? (
+        <div className="repo-github-secao__acoes">
+          <InlineAlert>{status.mensagem}</InlineAlert>
+          <button type="button" className="btn btn--secondary" onClick={() => void carregarStatus()}>
+            Tentar de novo
+          </button>
+        </div>
+      ) : null}
+
+      {status.tipo === 'pronto' && !status.status.conectado ? (
         <p className="repo-github-secao__texto">
           Sua conta do GitHub não está conectada.{' '}
           <Link to="/perfil/integracoes">Conectar em Integrações</Link>
         </p>
-      ) : (
+      ) : null}
+
+      {status.tipo === 'pronto' && status.status.conectado ? (
         <>
-          <p className="repo-github-secao__texto">
-            {projeto.githubRepo ? (
-              href ? (
-                <a href={href} target="_blank" rel="noopener noreferrer">
-                  {projeto.githubRepo}
-                </a>
-              ) : (
-                <span>{projeto.githubRepo}</span>
-              )
-            ) : (
-              <span>Nenhum</span>
-            )}
-          </p>
+          {projeto.githubRepo && !escolhendo ? (
+            <div className="repo-github-linha">
+              <GithubLogoIcon aria-hidden size={20} />
+              <span className="repo-github-linha__nome">
+                {href ? (
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    {projeto.githubRepo}
+                  </a>
+                ) : (
+                  <span>{projeto.githubRepo}</span>
+                )}
+              </span>
+              {privadoDoLigado !== null ? (
+                <span className="badge">{privadoDoLigado ? 'Privado' : 'Público'}</span>
+              ) : null}
+              <MenuAcoes
+                rotulo="Ações do repositório"
+                itens={[
+                  { rotulo: 'Trocar repositório', onSelecionar: abrirSeletor, desabilitado: salvando },
+                  ...(href ? [{ rotulo: 'Abrir no GitHub', href, externo: true }] : []),
+                  { rotulo: 'Desligar', perigo: true, onSelecionar: () => void handleDesligar(), desabilitado: salvando },
+                ]}
+              />
+            </div>
+          ) : null}
+
+          {!projeto.githubRepo && !escolhendo ? (
+            <div className="repo-github-vazio">
+              <p className="repo-github-vazio__titulo">Ligue um repositório a este projeto</p>
+              <p className="repo-github-secao__texto">
+                Issues viram tarefas aqui e tarefas podem virar issues. Nada muda no GitHub até você ativar.
+              </p>
+              <div className="repo-github-secao__acoes">
+                <button type="button" className="btn btn--primary" onClick={abrirSeletor} disabled={salvando}>
+                  Escolher repositório
+                </button>
+                <button type="button" className="btn btn--secondary" onClick={() => void liberarNoGithub()}>
+                  Liberar outro no GitHub
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {projeto.githubRepo && !escolhendo ? (
             <fieldset className="repo-github-secao__opcoes" disabled={salvando}>
@@ -272,29 +396,37 @@ export function RepositorioGithubSecao({
                   <input
                     type="checkbox"
                     role="switch"
+                    aria-describedby={dicaTarefaId}
                     checked={projeto.githubCriarTarefaAuto === true}
                     onChange={(e) => void alternarOpcao('githubCriarTarefaAuto', e.target.checked)}
                   />
                   <span>Criar tarefa ao abrir issue</span>
                 </label>
-                <p className="repo-github-secao__dica">
+                <p id={dicaTarefaId} className="repo-github-secao__dica">
                   Issues suas ou de colaboradores viram tarefa; as demais ficam como sugestão.
                 </p>
               </div>
-              <label className="repo-github-secao__opcao">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={projeto.githubCriarIssueAuto === true}
-                  onChange={(e) => void alternarOpcao('githubCriarIssueAuto', e.target.checked)}
-                />
-                <span>Criar issue ao criar tarefa</span>
-              </label>
+              <div className="repo-github-secao__opcao-bloco">
+                <label className="repo-github-secao__opcao">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-describedby={dicaIssueId}
+                    checked={projeto.githubCriarIssueAuto === true}
+                    onChange={(e) => void alternarOpcao('githubCriarIssueAuto', e.target.checked)}
+                  />
+                  <span>Criar issue ao criar tarefa</span>
+                </label>
+                <p id={dicaIssueId} className="repo-github-secao__dica">
+                  O título e a descrição de toda tarefa nova serão publicados como issue no repositório.
+                </p>
+              </div>
             </fieldset>
           ) : null}
 
           {escolhendo ? (
             <form className="repo-github-secao__form" onSubmit={(e) => void handleSalvar(e)} noValidate>
+              {repos.tipo === 'carregando' ? <Skeleton variant="repositorios" /> : null}
               {repos.tipo === 'erro' ? (
                 <div className="repo-github-secao__acoes">
                   <InlineAlert>{repos.mensagem}</InlineAlert>
@@ -302,36 +434,43 @@ export function RepositorioGithubSecao({
                     Tentar de novo
                   </button>
                 </div>
-              ) : listaVazia ? (
+              ) : null}
+              {listaVazia ? (
                 <div className="repo-github-secao__acoes">
                   <InlineAlert tone="info">Nenhum repositório foi liberado para o App.</InlineAlert>
-                  <Link to="/perfil/integracoes">Ver integrações</Link>
+                  <button type="button" className="btn btn--secondary" onClick={() => void liberarNoGithub()}>
+                    Liberar no GitHub
+                  </button>
                 </div>
-              ) : (
+              ) : null}
+              {repos.tipo === 'pronto' && !listaVazia ? (
                 <div className="field">
-                  <label htmlFor={selectId}>Repositório</label>
-                  <select
-                    id={selectId}
-                    value={selecionado}
-                    disabled={repos.tipo === 'carregando' || salvando}
-                    onChange={(e) => {
-                      setSelecionado(e.target.value)
+                  <span className="field__label">Repositório</span>
+                  <Combobox
+                    rotulo="Repositório"
+                    itens={itensCombobox}
+                    valor={selecionado === SEM_ESCOLHA ? null : selecionado}
+                    placeholder="Buscar repositório…"
+                    textoVazio="Nenhum repositório encontrado"
+                    disabled={salvando}
+                    onEscolher={(id) => {
+                      setSelecionado(id)
                       setErro(null)
                     }}
-                  >
-                    <option value={SEM_ESCOLHA}>
-                      {repos.tipo === 'carregando' ? 'Carregando repositórios…' : 'Escolher repositório…'}
-                    </option>
-                    {repos.tipo === 'pronto'
-                      ? repos.repos.map((repo) => (
-                          <option key={repo.id} value={String(repo.id)}>
-                            {repo.privado ? `${repo.nome} (privado)` : repo.nome}
-                          </option>
-                        ))
-                      : null}
-                  </select>
+                    rodape={
+                      <>
+                        <span>Não achou o repositório?</span>
+                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => void liberarNoGithub()}>
+                          Liberar no GitHub
+                        </button>
+                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => void carregarRepos()}>
+                          Atualizar
+                        </button>
+                      </>
+                    }
+                  />
                 </div>
-              )}
+              ) : null}
               <div className="repo-github-secao__acoes">
                 <button
                   type="submit"
@@ -346,25 +485,9 @@ export function RepositorioGithubSecao({
                 </button>
               </div>
             </form>
-          ) : (
-            <div className="repo-github-secao__acoes">
-              <button type="button" className="btn btn--secondary" onClick={abrirSeletor} disabled={salvando}>
-                {projeto.githubRepo ? 'Trocar repositório' : 'Escolher repositório'}
-              </button>
-              {projeto.githubRepo ? (
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--danger"
-                  onClick={() => void handleDesligar()}
-                  disabled={salvando}
-                >
-                  Desligar
-                </button>
-              ) : null}
-            </div>
-          )}
+          ) : null}
         </>
-      )}
+      ) : null}
 
       {erro ? (
         <div className="repo-github-secao__erro">

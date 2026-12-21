@@ -7,6 +7,7 @@ import { ApiError } from '../auth/api/authApi'
 import { ToastProvider } from '../feedback/ToastProvider'
 import * as objetivoApi from '../objetivo/api/objetivoApi'
 import type { ObjetivoResponse } from '../objetivo/api/objetivoApi'
+import * as integracaoApi from '../integracao/integracaoGithubApi'
 import * as projetoApi from './api/projetoApi'
 import { ProjetoDrawer } from './ProjetoDrawer'
 
@@ -22,6 +23,11 @@ vi.mock('../tag/api/tagApi', () => ({
 
 vi.mock('./api/projetoApi', () => ({
   criarProjeto: vi.fn(),
+  atualizarProjeto: vi.fn(),
+}))
+
+vi.mock('../integracao/integracaoGithubApi', () => ({
+  listarRepositoriosGithub: vi.fn(),
 }))
 
 const objetivoAtivo: ObjetivoResponse = {
@@ -44,10 +50,10 @@ function paginaObjetivos(content: ObjetivoResponse[]) {
   }
 }
 
-function renderDrawer() {
+function renderDrawer(url = '/projetos/nova') {
   return render(
     <ToastProvider>
-      <MemoryRouter initialEntries={['/projetos/nova']}>
+      <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route path="/projetos/nova" element={<ProjetoDrawer />} />
           <Route path="/projetos/:id" element={<p>página editar projeto</p>} />
@@ -61,6 +67,11 @@ function renderDrawer() {
 describe('ProjetoDrawer', () => {
   beforeEach(() => {
     vi.mocked(projetoApi.criarProjeto).mockReset()
+    vi.mocked(projetoApi.atualizarProjeto).mockReset()
+    vi.mocked(integracaoApi.listarRepositoriosGithub).mockReset()
+    vi.mocked(integracaoApi.listarRepositoriosGithub).mockResolvedValue([
+      { id: 12, nome: 'dono/estudos', privado: true },
+    ])
     vi.mocked(objetivoApi.listarObjetivos).mockReset()
     vi.mocked(objetivoApi.listarObjetivos).mockResolvedValue(paginaObjetivos([objetivoAtivo]))
   })
@@ -233,6 +244,94 @@ describe('ProjetoDrawer', () => {
 
       expect(await screen.findByText('Só é possível vincular a um objetivo ativo.')).toBeInTheDocument()
       expect(screen.getByLabelText('Nome')).toHaveValue('TCC')
+    })
+  })
+
+  describe('?repo=<id> (Criar projeto a partir de um repositório)', () => {
+    const criado = { id: 'p-9', nome: 'Estudos', descricao: null, status: 'ATIVO' as const, createdAt: '', updatedAt: '' }
+
+    it('pré-seleciona o repositório e liga ao criar o projeto', async () => {
+      vi.mocked(projetoApi.criarProjeto).mockResolvedValue(criado)
+      vi.mocked(projetoApi.atualizarProjeto).mockResolvedValue({ ...criado, githubRepoId: 12 })
+      const user = userEvent.setup()
+      renderDrawer('/projetos/nova?repo=12')
+
+      expect(await screen.findByText('dono/estudos')).toBeInTheDocument()
+      await user.type(screen.getByLabelText('Nome'), 'Estudos')
+      await user.click(screen.getByRole('button', { name: 'Criar projeto' }))
+
+      await waitFor(() => expect(projetoApi.atualizarProjeto).toHaveBeenCalledWith('p-9', { githubRepoId: 12 }))
+      expect(await screen.findByText('página editar projeto')).toBeInTheDocument()
+    })
+
+    it('repo que não está na lista não é pré-selecionado nem ligado', async () => {
+      vi.mocked(projetoApi.criarProjeto).mockResolvedValue(criado)
+      const user = userEvent.setup()
+      renderDrawer('/projetos/nova?repo=999')
+
+      await waitFor(() => expect(integracaoApi.listarRepositoriosGithub).toHaveBeenCalled())
+      expect(screen.queryByTestId('repo-preselecionado')).not.toBeInTheDocument()
+      await user.type(screen.getByLabelText('Nome'), 'Estudos')
+      await user.click(screen.getByRole('button', { name: 'Criar projeto' }))
+
+      await screen.findByText('página editar projeto')
+      expect(projetoApi.atualizarProjeto).not.toHaveBeenCalled()
+    })
+
+    it('param inválido não consulta repositórios', async () => {
+      renderDrawer('/projetos/nova?repo=abc')
+
+      await screen.findByLabelText('Nome')
+      expect(integracaoApi.listarRepositoriosGithub).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('repo-preselecionado')).not.toBeInTheDocument()
+    })
+
+    it('falha ao listar repositórios deixa criar o projeto sem ligar', async () => {
+      vi.mocked(integracaoApi.listarRepositoriosGithub).mockRejectedValue(new ApiError(502, 'x'))
+      vi.mocked(projetoApi.criarProjeto).mockResolvedValue(criado)
+      const user = userEvent.setup()
+      renderDrawer('/projetos/nova?repo=12')
+
+      await waitFor(() => expect(integracaoApi.listarRepositoriosGithub).toHaveBeenCalled())
+      await user.type(screen.getByLabelText('Nome'), 'Estudos')
+      await user.click(screen.getByRole('button', { name: 'Criar projeto' }))
+
+      await screen.findByText('página editar projeto')
+      expect(projetoApi.atualizarProjeto).not.toHaveBeenCalled()
+    })
+
+    it('falha ao ligar o repo avisa e ainda navega para o projeto criado', async () => {
+      vi.mocked(projetoApi.criarProjeto).mockResolvedValue(criado)
+      vi.mocked(projetoApi.atualizarProjeto).mockRejectedValue(new ApiError(409, 'x', 'Repositório já ligado a outro projeto'))
+      const user = userEvent.setup()
+      renderDrawer('/projetos/nova?repo=12')
+
+      await screen.findByText('dono/estudos')
+      await user.type(screen.getByLabelText('Nome'), 'Estudos')
+      await user.click(screen.getByRole('button', { name: 'Criar projeto' }))
+
+      expect(await screen.findByText('página editar projeto')).toBeInTheDocument()
+      expect(screen.getByText(/não foi possível ligar o repositório/i)).toBeInTheDocument()
+    })
+
+    it('sem o param nenhuma consulta de repositório é feita', async () => {
+      renderDrawer()
+
+      await screen.findByLabelText('Nome')
+      expect(integracaoApi.listarRepositoriosGithub).not.toHaveBeenCalled()
+    })
+
+    it('erro ao criar com repo não tenta ligar', async () => {
+      vi.mocked(projetoApi.criarProjeto).mockRejectedValue(new ApiError(400, 'Nome inválido'))
+      const user = userEvent.setup()
+      renderDrawer('/projetos/nova?repo=12')
+
+      await screen.findByText('dono/estudos')
+      await user.type(screen.getByLabelText('Nome'), 'Estudos')
+      await user.click(screen.getByRole('button', { name: 'Criar projeto' }))
+
+      expect(await screen.findByText('Nome inválido')).toBeInTheDocument()
+      expect(projetoApi.atualizarProjeto).not.toHaveBeenCalled()
     })
   })
 })

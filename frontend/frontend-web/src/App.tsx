@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useState } from 'react'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 
 import { ProtectedRoute } from './auth/components/ProtectedRoute'
 import { CadastroPage } from './auth/pages/CadastroPage'
@@ -42,72 +43,81 @@ import { TarefasPage } from './tarefa/pages/TarefasPage'
 import { TarefaDrawer } from './tarefa/TarefaDrawer'
 import { ThemeProvider } from './theme/ThemeProvider'
 
+function Rotas() {
+  return (
+    <>
+      <DocumentTitle />
+      <Routes>
+        <Route path="/cadastro" element={<CadastroPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+        <Route path="/privacidade" element={<PrivacidadePage />} />
+        <Route path="/termos" element={<TermosPage />} />
+        <Route
+          element={
+            <ProtectedRoute>
+              <AppShell />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/" element={<Navigate to="/tarefas" replace />} />
+          <Route path="/plano" element={<HomePage />} />
+          <Route path="/perfil" element={<PerfilPage />} />
+          <Route path="/perfil/conta" element={<PerfilContaPage />} />
+          <Route path="/perfil/seguranca" element={<PerfilSegurancaPage />} />
+          <Route path="/perfil/aparencia" element={<PerfilAparenciaPage />} />
+          <Route path="/perfil/xp" element={<PerfilXpPage />} />
+          <Route path="/perfil/dados" element={<PerfilDadosPage />} />
+          <Route path="/perfil/integracoes" element={<IntegracoesPage />} />
+          <Route path="/perfil/integracoes/github" element={<IntegracoesPage servico="github" />} />
+          <Route path="/perfil/integracoes/google" element={<IntegracoesPage servico="google" />} />
+          <Route path="/perfil/integracoes/github/retorno" element={<GithubRetornoPage />} />
+          <Route path="/perfil/integracoes/google/retorno" element={<GoogleRetornoPage />} />
+          <Route path="/sugestoes" element={<SugestoesPage />} />
+          <Route path="/tarefas" element={<TarefasPage />}>
+            <Route path="nova" element={<TarefaDrawer />} />
+            <Route path=":id" element={<TarefaDrawer />} />
+          </Route>
+          <Route path="/decidir" element={<DecidirPage />}>
+            <Route path="nova" element={<DecidirDrawer />} />
+            <Route path=":id" element={<DecidirDrawer />} />
+          </Route>
+          <Route path="/projetos" element={<ProjetosPage />}>
+            <Route path="nova" element={<ProjetoDrawer />} />
+          </Route>
+          <Route path="/projetos/:id" element={<ProjetoFormPage />} />
+          <Route path="/objetivos" element={<ObjetivosPage />}>
+            <Route path="nova" element={<ObjetivoDrawer />} />
+          </Route>
+          <Route path="/objetivos/:id" element={<ObjetivoDetalhePage />}>
+            <Route path="editar" element={<ObjetivoDrawer />} />
+          </Route>
+          <Route path="/habitos" element={<HabitosPage />}>
+            <Route path="nova" element={<HabitoDrawer />} />
+          </Route>
+          <Route path="/habitos/historico" element={<HabitosHistoricoPage />} />
+          <Route path="/habitos/:id" element={<HabitoPaginaPage />} />
+          <Route path="/calendario" element={<CalendarioPage />} />
+          <Route path="/capacidade" element={<CapacidadePage />} />
+          <Route path="/historico" element={<HistoricoPage />} />
+          <Route path="/revisao" element={<RevisaoPage />} />
+          <Route path="/tags" element={<TagsPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/tarefas" replace />} />
+      </Routes>
+    </>
+  )
+}
+
 export default function App() {
+  // Data router (e não BrowserRouter) porque `useBlocker` só existe nele; as rotas continuam em <Routes>.
+  // Criado por montagem: lê a URL atual no momento em que o App sobe (os testes trocam a URL antes).
+  const [router] = useState(() => createBrowserRouter([{ path: '*', element: <Rotas /> }]))
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <DocumentTitle />
-          <Routes>
-            <Route path="/cadastro" element={<CadastroPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
-            <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
-            <Route path="/privacidade" element={<PrivacidadePage />} />
-            <Route path="/termos" element={<TermosPage />} />
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppShell />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="/" element={<Navigate to="/tarefas" replace />} />
-              <Route path="/plano" element={<HomePage />} />
-              <Route path="/perfil" element={<PerfilPage />} />
-              <Route path="/perfil/conta" element={<PerfilContaPage />} />
-              <Route path="/perfil/seguranca" element={<PerfilSegurancaPage />} />
-              <Route path="/perfil/aparencia" element={<PerfilAparenciaPage />} />
-              <Route path="/perfil/xp" element={<PerfilXpPage />} />
-              <Route path="/perfil/dados" element={<PerfilDadosPage />} />
-              <Route path="/perfil/integracoes" element={<IntegracoesPage />} />
-              <Route path="/perfil/integracoes/github" element={<IntegracoesPage servico="github" />} />
-              <Route path="/perfil/integracoes/google" element={<IntegracoesPage servico="google" />} />
-              <Route path="/perfil/integracoes/github/retorno" element={<GithubRetornoPage />} />
-              <Route path="/perfil/integracoes/google/retorno" element={<GoogleRetornoPage />} />
-              <Route path="/sugestoes" element={<SugestoesPage />} />
-              <Route path="/tarefas" element={<TarefasPage />}>
-                <Route path="nova" element={<TarefaDrawer />} />
-                <Route path=":id" element={<TarefaDrawer />} />
-              </Route>
-              <Route path="/decidir" element={<DecidirPage />}>
-                <Route path="nova" element={<DecidirDrawer />} />
-                <Route path=":id" element={<DecidirDrawer />} />
-              </Route>
-              <Route path="/projetos" element={<ProjetosPage />}>
-                <Route path="nova" element={<ProjetoDrawer />} />
-              </Route>
-              <Route path="/projetos/:id" element={<ProjetoFormPage />} />
-              <Route path="/objetivos" element={<ObjetivosPage />}>
-                <Route path="nova" element={<ObjetivoDrawer />} />
-              </Route>
-              <Route path="/objetivos/:id" element={<ObjetivoDetalhePage />}>
-                <Route path="editar" element={<ObjetivoDrawer />} />
-              </Route>
-              <Route path="/habitos" element={<HabitosPage />}>
-                <Route path="nova" element={<HabitoDrawer />} />
-              </Route>
-              <Route path="/habitos/historico" element={<HabitosHistoricoPage />} />
-              <Route path="/habitos/:id" element={<HabitoPaginaPage />} />
-              <Route path="/calendario" element={<CalendarioPage />} />
-              <Route path="/capacidade" element={<CapacidadePage />} />
-              <Route path="/historico" element={<HistoricoPage />} />
-              <Route path="/revisao" element={<RevisaoPage />} />
-              <Route path="/tags" element={<TagsPage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/tarefas" replace />} />
-          </Routes>
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </AuthProvider>
     </ThemeProvider>
   )

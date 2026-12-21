@@ -7,6 +7,8 @@ import {
   buildHistoricoSemanaUrl,
   consultarHistoricoDia,
   consultarHistoricoSemana,
+  buildHistoricoSemanaPorDiaUrl,
+  consultarSemanaPorDia,
 } from './historicoApi'
 
 vi.mock('../../auth/session/apiClient', async (importOriginal) => {
@@ -119,6 +121,68 @@ describe('historicoApi', () => {
     )
     await expect(consultarHistoricoDia('2026-10-27')).rejects.toMatchObject({
       message: 'Resposta inválida da API (não é JSON).',
+    })
+  })
+
+  describe('consultarSemanaPorDia', () => {
+    const dias = [resumoDia, { ...resumoDia, xpGanho: 0 }]
+
+    it('2xx: devolve a lista de GET /historico/semana/dias?inicio=', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes(dias))
+
+      await expect(consultarSemanaPorDia('2026-10-26')).resolves.toEqual(dias)
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/historico/semana/dias?inicio=2026-10-26')
+      expect(buildHistoricoSemanaPorDiaUrl('2026-10-26')).toBe('/historico/semana/dias?inicio=2026-10-26')
+    })
+
+    it('400: propaga o title do ProblemDetail', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(problem(400, 'semanaInicio inválido', 'Início deve ser segunda.'))
+
+      await expect(consultarSemanaPorDia('2026-10-27')).rejects.toMatchObject({
+        status: 400,
+        title: 'semanaInicio inválido',
+      })
+    })
+
+    it('401: propaga quando o refresh falhou', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(problem(401, 'Não autorizado', 'Sessão expirada.'))
+
+      await expect(consultarSemanaPorDia('2026-10-26')).rejects.toMatchObject({ status: 401 })
+    })
+
+    it('404: usa a mensagem padrão quando o corpo é vazio', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(jsonRes({}, 404))
+
+      await expect(consultarSemanaPorDia('2026-10-26')).rejects.toMatchObject({
+        status: 404,
+        message: 'Não foi possível carregar os dias da semana.',
+      })
+    })
+
+    it('409: propaga o conflito', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(problem(409, 'Conflito', 'Tente de novo.'))
+
+      await expect(consultarSemanaPorDia('2026-10-26')).rejects.toMatchObject({ status: 409, title: 'Conflito' })
+    })
+
+    it('500 e falha de rede: propaga o erro', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(problem(500, 'Erro interno', 'Falha.'))
+      await expect(consultarSemanaPorDia('2026-10-26')).rejects.toMatchObject({ status: 500 })
+
+      vi.mocked(apiClient.apiFetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await expect(consultarSemanaPorDia('2026-10-26')).rejects.toBeInstanceOf(TypeError)
+    })
+
+    it('HTML do proxy e JSON inválido viram ApiError', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(consultarSemanaPorDia('2026-10-26')).rejects.toBeInstanceOf(ApiError)
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('não-é-json', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      )
+      await expect(consultarSemanaPorDia('2026-10-26')).rejects.toBeInstanceOf(ApiError)
     })
   })
 })

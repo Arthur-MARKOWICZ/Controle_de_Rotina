@@ -62,7 +62,7 @@ export function CartaoCalibracao() {
     >
       <header>
         <h2 id="historico-calibracao-titulo">Seu ritmo real</h2>
-        <p className="historico-periodo">Últimos 90 dias</p>
+        <p className="historico-periodo">Últimos 90 dias · não muda com o período escolhido acima</p>
       </header>
       {estado.tipo === 'carregando' ? <Skeleton variant="historico-calibracao" /> : null}
       {estado.tipo === 'erro' ? <InlineAlert>{estado.mensagem}</InlineAlert> : null}

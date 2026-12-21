@@ -124,6 +124,16 @@ async function confirmar(rotulo: string) {
   await userEvent.click(within(dialog).getByRole('button', { name: rotulo }))
 }
 
+async function acionar(user: ReturnType<typeof userEvent.setup>, rotulo: string) {
+  await user.click(screen.getByRole('button', { name: 'Mais ações do objetivo' }))
+  await user.click(await screen.findByRole('menuitem', { name: rotulo }))
+}
+
+async function itensDoMenu() {
+  await userEvent.click(screen.getByRole('button', { name: 'Mais ações do objetivo' }))
+  return within(screen.getByRole('menu')).getAllByRole('menuitem').map((i) => i.textContent)
+}
+
 describe('ObjetivoDetalhePage', () => {
   beforeEach(() => {
     vi.mocked(objetivoApi.buscarObjetivo).mockReset()
@@ -224,7 +234,8 @@ describe('ObjetivoDetalhePage', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Não foi possível carregar os itens vinculados.',
       )
-      expect(screen.getByRole('button', { name: 'Concluir' })).toBeEnabled()
+      expect(await itensDoMenu()).toEqual(['Concluir', 'Arquivar'])
+      expect(screen.getByRole('menuitem', { name: 'Concluir' })).not.toHaveAttribute('aria-disabled')
       expect(screen.getByRole('link', { name: /editar/i })).toBeInTheDocument()
     })
 
@@ -270,7 +281,7 @@ describe('ObjetivoDetalhePage', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Objetivo inexistente ou sem permissão de acesso.',
       )
-      expect(screen.queryByRole('button', { name: 'Concluir' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Mais ações do objetivo' })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /editar/i })).not.toBeInTheDocument()
       expect(screen.queryByText('Itens vinculados')).not.toBeInTheDocument()
     })
@@ -284,7 +295,7 @@ describe('ObjetivoDetalhePage', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Não foi possível carregar o objetivo.',
       )
-      expect(screen.queryByRole('button', { name: 'Arquivar' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Mais ações do objetivo' })).not.toBeInTheDocument()
     })
 
     it('falha de rede cai na mensagem padrão', async () => {
@@ -306,7 +317,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
       await h1('Passar na certificação')
 
-      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+      await acionar(user, 'Concluir')
       const dialog = await screen.findByRole('dialog')
       expect(dialog).toHaveTextContent('Concluir objetivo?')
       await user.click(within(dialog).getByRole('button', { name: 'Concluir' }))
@@ -315,9 +326,7 @@ describe('ObjetivoDetalhePage', () => {
       expect(objetivoApi.concluirObjetivo).toHaveBeenCalledOnce()
       expect(objetivoApi.concluirObjetivo).toHaveBeenCalledWith('obj-1')
       expect(screen.getByText('Concluído')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Concluir' })).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Arquivar' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Reabrir' })).toBeInTheDocument()
+      expect(await itensDoMenu()).toEqual(['Arquivar', 'Reabrir'])
       expect(screen.getByTestId('location')).toHaveTextContent(/^\/objetivos\/obj-1$/)
     })
 
@@ -326,7 +335,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
       await h1('Passar na certificação')
 
-      await user.click(screen.getByRole('button', { name: 'Arquivar' }))
+      await acionar(user, 'Arquivar')
       const dialog = await screen.findByRole('dialog')
       await user.click(within(dialog).getByRole('button', { name: /cancelar/i }))
 
@@ -340,13 +349,12 @@ describe('ObjetivoDetalhePage', () => {
       const user = userEvent.setup()
       renderDetalhe()
       await h1('Passar na certificação')
-      expect(screen.queryByRole('button', { name: 'Concluir' })).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Reabrir' }))
+      await acionar(user, 'Reabrir')
 
       expect(await screen.findByText('Objetivo reaberto')).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Concluir' })).toBeInTheDocument()
+      expect(await itensDoMenu()).toEqual(['Concluir', 'Arquivar'])
     })
 
     it('clique repetido durante a ação envia uma única requisição', async () => {
@@ -356,12 +364,13 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
       await h1('Passar na certificação')
 
-      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+      await acionar(user, 'Concluir')
       await confirmar('Concluir')
-      const emAndamento = await screen.findByRole('button', { name: 'Concluindo…' })
-      expect(emAndamento).toBeDisabled()
+      await user.click(screen.getByRole('button', { name: 'Mais ações do objetivo' }))
+      const emAndamento = await screen.findByRole('menuitem', { name: 'Concluindo…' })
+      expect(emAndamento).toHaveAttribute('aria-disabled', 'true')
       await user.click(emAndamento)
-      await user.click(screen.getByRole('button', { name: 'Arquivar' }))
+      await user.click(screen.getByRole('menuitem', { name: 'Arquivar' }))
 
       expect(objetivoApi.concluirObjetivo).toHaveBeenCalledOnce()
       expect(objetivoApi.arquivarObjetivo).not.toHaveBeenCalled()
@@ -380,7 +389,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
       await h1('Passar na certificação')
 
-      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+      await acionar(user, 'Concluir')
       await confirmar('Concluir')
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -398,7 +407,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
       await h1('Passar na certificação')
 
-      await user.click(screen.getByRole('button', { name: 'Reabrir' }))
+      await acionar(user, 'Reabrir')
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Não foi possível reabrir o objetivo.',
@@ -491,7 +500,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
       expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
 
-      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+      await acionar(user, 'Concluir')
       await confirmar('Concluir')
 
       await waitFor(() => {
@@ -668,7 +677,7 @@ describe('ObjetivoDetalhePage', () => {
       await screen.findByRole('table', { name: 'Minutos concluídos por dia' })
       expect(screen.queryByText('Concluído em 12 nov', { selector: 'p' })).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+      await acionar(user, 'Concluir')
       await confirmar('Concluir')
 
       expect(await screen.findByText('Objetivo concluído')).toBeInTheDocument()
@@ -688,7 +697,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
       await screen.findByRole('table', { name: 'Minutos concluídos por dia' })
 
-      await user.click(screen.getByRole('button', { name: 'Reabrir' }))
+      await acionar(user, 'Reabrir')
 
       expect(await screen.findByText('Objetivo reaberto')).toBeInTheDocument()
       await waitFor(() => {
@@ -737,6 +746,88 @@ describe('ObjetivoDetalhePage', () => {
       await waitFor(() => {
         expect(objetivoApi.obterEvolucaoObjetivo).toHaveBeenCalledWith('obj-2')
       })
+    })
+  })
+
+  describe('cabeçalho de detalhe com cartão de destaque (#200)', () => {
+    it('mostra o percentual concluído e o prazo no cartão, junto do badge', async () => {
+      vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(
+        objetivo({
+          prazo: adicionarDiasIso(dataHojeIso(), 3),
+          progresso: { minutosConcluidos: 60, minutosTotais: 100, percentual: 60 },
+        }),
+      )
+      renderDetalhe()
+
+      await h1('Passar na certificação')
+      const cartao = document.querySelector('.page-header__destaque') as HTMLElement
+      expect(cartao).toHaveTextContent('60% concluído')
+      expect(cartao).toHaveTextContent(/faltam 3 dias/)
+      expect(document.querySelector('.page-header__titulo-linha .badge')).toHaveTextContent('Ativo')
+    })
+
+    it('sem progresso calculado omite o percentual e mantém título, badge e ações', async () => {
+      vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo({ progresso: null }))
+      renderDetalhe()
+
+      await h1('Passar na certificação')
+      expect(screen.queryByText(/% concluído/)).not.toBeInTheDocument()
+      expect(screen.getByText('Ativo', { selector: '.badge' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /editar/i })).toBeInTheDocument()
+    })
+
+    it('arquivado mostra o badge do estado e só oferece Reabrir', async () => {
+      vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo({ status: 'ARQUIVADO' }))
+      renderDetalhe()
+
+      await h1('Passar na certificação')
+      expect(screen.getByText('Arquivado', { selector: '.badge' })).toBeInTheDocument()
+      expect(await itensDoMenu()).toEqual(['Reabrir'])
+    })
+
+    it('erro ao carregar mostra o alerta, Tentar de novo e Voltar, sem o cartão', async () => {
+      vi.mocked(objetivoApi.buscarObjetivo).mockRejectedValue(new ApiError(500, 'Falha ao carregar o objetivo'))
+      renderDetalhe()
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao carregar o objetivo')
+      expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /voltar a objetivos/i })).toBeInTheDocument()
+      expect(document.querySelector('.page-header__destaque')).toBeNull()
+    })
+
+    it('Tentar de novo busca o objetivo outra vez e mostra o cabeçalho', async () => {
+      vi.mocked(objetivoApi.buscarObjetivo)
+        .mockRejectedValueOnce(new ApiError(500, 'Falha'))
+        .mockResolvedValueOnce(objetivo())
+      const user = userEvent.setup()
+      renderDetalhe()
+
+      await user.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
+
+      await h1('Passar na certificação')
+      expect(objetivoApi.buscarObjetivo).toHaveBeenCalledTimes(2)
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('o link Voltar aparece uma única vez quando o objetivo carregou', async () => {
+      renderDetalhe()
+
+      await h1('Passar na certificação')
+      expect(screen.getAllByRole('link', { name: /voltar a objetivos/i })).toHaveLength(1)
+    })
+
+    it('concluído mostra o percentual no cartão sem destacar prazo vencido', async () => {
+      vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(
+        objetivo({
+          status: 'CONCLUIDO',
+          concluidoEm: '2026-11-12T15:00:00Z',
+          progresso: { minutosConcluidos: 100, minutosTotais: 100, percentual: 100 },
+        }),
+      )
+      renderDetalhe()
+
+      await h1('Passar na certificação')
+      expect(document.querySelector('.page-header__destaque')).toHaveTextContent('100% concluído')
     })
   })
 })

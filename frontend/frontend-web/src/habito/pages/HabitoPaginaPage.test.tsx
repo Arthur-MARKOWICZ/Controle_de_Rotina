@@ -162,7 +162,7 @@ describe('HabitoPaginaPage: leitura', () => {
     expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Excluído')
     expect(screen.queryByRole('button', { name: /^Editar / })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Restaurar' })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Zona de risco' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mais ações do hábito' })).not.toBeInTheDocument()
   })
 
   it('restaurar volta ao estado ativo', async () => {
@@ -570,5 +570,69 @@ describe('HabitoPaginaPage: saída com alterações pendentes', () => {
     await editar(user, 'como medir')
     await user.type(screen.getByLabelText('Título'), '!')
     expect(evento()).toBe(true)
+  })
+})
+
+describe('HabitoPaginaPage: cabeçalho de detalhe (#200)', () => {
+  beforeEach(() => {
+    vi.mocked(habitoApi.buscarHabito).mockReset()
+  })
+
+  it('o cartão de destaque mostra sequência e melhor, e o badge fica ao lado do título', async () => {
+    await abrir()
+
+    expect(document.querySelector('.page-header__destaque')).toHaveTextContent('Sequência 5 · Melhor 12')
+    expect(document.querySelector('.page-header__titulo-linha [data-testid="habito-status-badge"]')).toBeInTheDocument()
+  })
+
+  it('o link Voltar vem do cabeçalho e leva à lista de hábitos', async () => {
+    const user = userEvent.setup()
+    await abrir()
+
+    await user.click(screen.getByRole('button', { name: /← Hábitos/ }))
+
+    expect(await screen.findByTestId('url')).toHaveTextContent('/habitos')
+  })
+
+  it('excluído mostra o badge Excluído, só Restaurar e não oferece Pausar nem o menu ⋯', async () => {
+    await abrir(excluido)
+
+    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Excluído')
+    expect(screen.getByRole('button', { name: 'Restaurar' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pausar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mais ações do hábito' })).not.toBeInTheDocument()
+  })
+
+  it('pausado mostra o badge Pausado e a ação Reativar', async () => {
+    await abrir({ ...habito, status: 'PAUSADO' })
+
+    expect(screen.getByTestId('habito-status-badge')).toHaveTextContent('Pausado')
+    expect(screen.getByRole('button', { name: 'Reativar' })).toBeInTheDocument()
+  })
+
+  it('sem sequência calculada omite o cartão e mantém título, badge e ações', async () => {
+    await abrir({ ...habito, streakAtual: undefined, melhorStreak: undefined } as unknown as HabitoResponse)
+
+    expect(document.querySelector('.page-header__destaque')).toBeNull()
+    expect(screen.getByTestId('habito-status-badge')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+  })
+
+  it('erro ao carregar mostra a mensagem, Tentar de novo e Voltar, sem o cartão', async () => {
+    vi.mocked(habitoApi.buscarHabito).mockRejectedValue(new ApiError(500, 'Falha ao carregar o hábito'))
+    renderPagina()
+
+    expect(await screen.findByText('Falha ao carregar o hábito')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /← Hábitos/ })).toBeInTheDocument()
+    expect(document.querySelector('.page-header__destaque')).toBeNull()
+  })
+
+  it('hábito de outro usuário (404) mostra Hábito não encontrado sem cartão', async () => {
+    vi.mocked(habitoApi.buscarHabito).mockRejectedValue(new ApiError(404, 'não encontrado'))
+    renderPagina()
+
+    expect(await screen.findByText('Hábito não encontrado')).toBeInTheDocument()
+    expect(document.querySelector('.page-header__destaque')).toBeNull()
   })
 })

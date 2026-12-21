@@ -59,7 +59,7 @@ describe('CartaoCalibracao', () => {
 
     expect(await screen.findByText('Você costuma levar 1,4× o estimado')).toBeInTheDocument()
     expect(screen.getByText('12 blocos')).toBeInTheDocument()
-    expect(screen.getByText('Últimos 90 dias')).toBeInTheDocument()
+    expect(screen.getByText(/últimos 90 dias/i)).toBeInTheDocument()
     const porTag = screen.getByRole('list', { name: 'Ritmo por tag' })
     expect(within(porTag).getByRole('listitem')).toHaveTextContent('#faculdade1,4×')
     expect(within(porTag).queryByText('#leitura')).not.toBeInTheDocument()

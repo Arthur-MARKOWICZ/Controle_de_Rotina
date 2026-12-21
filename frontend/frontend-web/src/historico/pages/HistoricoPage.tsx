@@ -1,4 +1,3 @@
-import { ArrowDownIcon, ArrowUpIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -13,9 +12,11 @@ import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
 import { PageHeader } from '../../layout/PageHeader'
 import { PeriodoNav } from '../../layout/PeriodoNav'
+import { listarExecucoes, type ItemExecucaoResponse } from '../../execucao/api/execucaoApi'
 import {
   consultarHistoricoDia,
   consultarHistoricoSemana,
+  consultarSemanaPorDia,
   type HistoricoResumoResponse,
 } from '../api/historicoApi'
 import {
@@ -26,7 +27,8 @@ import {
 } from '../formatacao'
 import { CartaoCalibracao } from '../CartaoCalibracao'
 import { GraficoXpSemana, type PontoXpDia } from '../GraficoXpSemana'
-import { formatarVariacaoPercentual, variacaoPercentual } from '../variacao'
+import { ListaBlocosDia, TabelaSemana } from '../TabelaHistorico'
+import { Variacao } from '../Variacao'
 
 type VisaoHistorico = 'dia' | 'semana'
 
@@ -36,15 +38,48 @@ const VISOES: { valor: VisaoHistorico; label: string }[] = [
 ]
 
 const REFERENCIA_COMPARACAO: Record<VisaoHistorico, string> = {
-  dia: 'dia anterior',
-  semana: 'semana passada',
+  dia: 'ao dia anterior',
+  semana: 'à semana passada',
+}
+
+type FormatoHistorico = 'resumo' | 'tabela'
+
+const FORMATOS: { valor: FormatoHistorico; label: string }[] = [
+  { valor: 'resumo', label: 'Resumo' },
+  { valor: 'tabela', label: 'Tabela' },
+]
+
+const CHAVE_FORMATO = 'historico.formato'
+
+function lerFormato(): FormatoHistorico {
+  try {
+    return window.localStorage.getItem(CHAVE_FORMATO) === 'tabela' ? 'tabela' : 'resumo'
+  } catch {
+    return 'resumo'
+  }
+}
+
+function guardarFormato(formato: FormatoHistorico) {
+  try {
+    window.localStorage.setItem(CHAVE_FORMATO, formato)
+  } catch {
+    /* sem armazenamento (modo privado): a escolha vale só nesta visita */
+  }
 }
 
 type Resumos = {
+  /** Período (visão + data) a que estes números pertencem. */
+  chave: string
   atual: HistoricoResumoResponse
   anterior: HistoricoResumoResponse
+  dias: HistoricoResumoResponse[] | null
   pontosXp: PontoXpDia[] | null
 }
+
+type Blocos =
+  | { tipo: 'carregando' }
+  | { tipo: 'erro'; mensagem: string }
+  | { tipo: 'pronto'; itens: ItemExecucaoResponse[] }
 
 function mensagemErro(error: unknown, fallback: string): string {
   if (error instanceof ApiError || error instanceof Error) {
@@ -63,43 +98,23 @@ function resumoVazio(resumo: HistoricoResumoResponse): boolean {
 }
 
 async function carregarDia(dataDia: string): Promise<Resumos> {
+  const chave = `dia:${dataDia}`
   const [atual, anterior] = await Promise.all([
     consultarHistoricoDia(dataDia),
     consultarHistoricoDia(adicionarDiasIso(dataDia, -1)),
   ])
-  return { atual, anterior, pontosXp: null }
+  return { chave, atual, anterior, dias: null, pontosXp: null }
 }
 
 async function carregarSemana(semanaInicio: string): Promise<Resumos> {
-  const datasSemana = Array.from({ length: 7 }, (_, i) => adicionarDiasIso(semanaInicio, i))
-  const [atual, anterior, resumosDias] = await Promise.all([
+  const chave = `semana:${semanaInicio}`
+  const [atual, anterior, dias] = await Promise.all([
     consultarHistoricoSemana(semanaInicio),
     consultarHistoricoSemana(adicionarDiasIso(semanaInicio, -7)),
-    Promise.all(datasSemana.map((data) => consultarHistoricoDia(data))),
+    consultarSemanaPorDia(semanaInicio),
   ])
-  const pontosXp = datasSemana.map((data, i) => ({ data, xp: resumosDias[i].xpGanho }))
-  return { atual, anterior, pontosXp }
-}
-
-function Variacao({
-  atual,
-  anterior,
-  referencia,
-}: {
-  atual: number
-  anterior: number
-  referencia: string
-}) {
-  const variacao = variacaoPercentual(atual, anterior)
-  const tendencia =
-    variacao == null || variacao === 0 ? 'estavel' : variacao > 0 ? 'alta' : 'queda'
-  return (
-    <span className={`historico-variacao historico-variacao--${tendencia}`}>
-      {tendencia === 'alta' ? <ArrowUpIcon aria-hidden weight="bold" /> : null}
-      {tendencia === 'queda' ? <ArrowDownIcon aria-hidden weight="bold" /> : null}
-      {`${formatarVariacaoPercentual(variacao)} vs ${referencia}`}
-    </span>
-  )
+  const pontosXp = dias.map((dia) => ({ data: dia.periodo.inicio, xp: dia.xpGanho }))
+  return { chave, atual, anterior, dias, pontosXp }
 }
 
 function Metrica({
@@ -107,20 +122,18 @@ function Metrica({
   valor,
   atual,
   anterior,
-  referencia,
 }: {
   rotulo: string
   valor: string | number
   atual: number
   anterior: number
-  referencia: string
 }) {
   return (
     <div className="historico-metrica">
       <dt>{rotulo}</dt>
       <dd>
         <span className="historico-metrica__valor">{valor}</span>
-        <Variacao atual={atual} anterior={anterior} referencia={referencia} />
+        <Variacao atual={atual} anterior={anterior} />
       </dd>
     </div>
   )
@@ -144,8 +157,9 @@ function ResumoCard({
       <header>
         <h2 id="historico-resumo-titulo">{titulo}</h2>
         <p className="historico-periodo">{subtitulo}</p>
+        <p className="historico-referencia">comparado {referencia}</p>
       </header>
-      {resumoVazio(resumo) ? (
+      {resumoVazio(resumo) && resumoVazio(anterior) ? (
         <p className="historico-vazio" role="status">
           Ainda sem atividade neste período. <Link to="/plano">Ver o plano</Link>
         </p>
@@ -156,28 +170,24 @@ function ResumoCard({
             valor={resumo.tarefasFinalizadas}
             atual={resumo.tarefasFinalizadas}
             anterior={anterior.tarefasFinalizadas}
-            referencia={referencia}
           />
           <Metrica
             rotulo="Blocos concluídos"
             valor={resumo.blocosConcluidos}
             atual={resumo.blocosConcluidos}
             anterior={anterior.blocosConcluidos}
-            referencia={referencia}
           />
           <Metrica
             rotulo="Tempo trabalhado"
             valor={formatarMinutosTrabalhados(resumo.minutosTrabalhados)}
             atual={resumo.minutosTrabalhados}
             anterior={anterior.minutosTrabalhados}
-            referencia={referencia}
           />
           <Metrica
             rotulo="XP ganho"
             valor={`+${resumo.xpGanho} XP`}
             atual={resumo.xpGanho}
             anterior={anterior.xpGanho}
-            referencia={referencia}
           />
         </dl>
       )}
@@ -187,12 +197,14 @@ function ResumoCard({
 
 export function HistoricoPage() {
   const [visao, setVisao] = useState<VisaoHistorico>('semana')
+  const [formato, setFormato] = useState<FormatoHistorico>(lerFormato)
   const [dataDia, setDataDia] = useState(() => formatarDataIso(new Date()))
   const [semanaInicio, setSemanaInicio] = useState(() => inicioSemana())
   const [resumos, setResumos] = useState<Resumos | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(true)
-  const [jaCarregou, setJaCarregou] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
+  const [blocos, setBlocos] = useState<Blocos>({ tipo: 'carregando' })
 
   useEffect(() => {
     let ativo = true
@@ -209,23 +221,53 @@ export function HistoricoPage() {
         if (!ativo) {
           return
         }
+        // Só o conteúdo do MESMO período é mantido; o de outro período não é mostrado (ver `conteudo`).
         setErro(mensagemErro(error, 'Não foi possível carregar o histórico.'))
-        setResumos(null)
       })
       .finally(() => {
         if (ativo) {
           setCarregando(false)
-          setJaCarregou(true)
         }
       })
     return () => {
       ativo = false
     }
-  }, [visao, dataDia, semanaInicio])
+  }, [visao, dataDia, semanaInicio, tentativa])
 
   const hoje = formatarDataIso(new Date())
   const ehDia = visao === 'dia'
-  const recarregando = carregando && jaCarregou
+  const chaveAtual = ehDia ? `dia:${dataDia}` : `semana:${semanaInicio}`
+  const conteudo = resumos?.chave === chaveAtual ? resumos : null
+  const recarregando = carregando && conteudo != null
+  const precisaBlocos = ehDia && formato === 'tabela'
+
+  // Blocos concluídos só são pedidos na visão Dia em Tabela.
+  useEffect(() => {
+    if (!precisaBlocos) {
+      return
+    }
+    let ativo = true
+    setBlocos({ tipo: 'carregando' })
+    listarExecucoes(dataDia)
+      .then((resposta) => {
+        if (ativo) {
+          setBlocos({ tipo: 'pronto', itens: resposta.itens })
+        }
+      })
+      .catch((error) => {
+        if (ativo) {
+          setBlocos({ tipo: 'erro', mensagem: mensagemErro(error, 'Não foi possível carregar os blocos do dia.') })
+        }
+      })
+    return () => {
+      ativo = false
+    }
+  }, [precisaBlocos, dataDia, tentativa])
+
+  function escolherFormato(proximo: FormatoHistorico) {
+    setFormato(proximo)
+    guardarFormato(proximo)
+  }
 
   function andar(direcao: -1 | 1) {
     if (ehDia) {
@@ -242,6 +284,19 @@ export function HistoricoPage() {
       setSemanaInicio(inicioSemana())
     }
   }
+
+  const titulo = ehDia ? tituloDiaHistorico(dataDia, hoje) : tituloSemanaHistorico(semanaInicio, inicioSemana())
+  const subtitulo = ehDia ? formatarDataCurtaPtBr(dataDia) : formatarIntervaloSemana(semanaInicio)
+
+  const cartaoResumo = conteudo ? (
+    <ResumoCard
+      titulo={titulo}
+      subtitulo={subtitulo}
+      resumo={conteudo.atual}
+      anterior={conteudo.anterior}
+      referencia={REFERENCIA_COMPARACAO[visao]}
+    />
+  ) : null
 
   return (
     <main className="historico-page">
@@ -268,28 +323,61 @@ export function HistoricoPage() {
         }
       />
 
-      {erro ? <InlineAlert>{erro}</InlineAlert> : null}
+      <div className="historico-formato">
+        <div className="segmented" role="radiogroup" aria-label="Formato">
+          {FORMATOS.map((opcao) => (
+            <button
+              key={opcao.valor}
+              type="button"
+              role="radio"
+              aria-checked={formato === opcao.valor}
+              className={formato === opcao.valor ? 'segmented__item segmented__item--ativo' : 'segmented__item'}
+              onClick={() => escolherFormato(opcao.valor)}
+            >
+              {opcao.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      {!jaCarregou ? <Skeleton variant="historico-metricas" /> : null}
+      {erro ? (
+        <div className="historico-erro">
+          <InlineAlert>{erro}</InlineAlert>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setTentativa((n) => n + 1)}>
+            Tentar de novo
+          </button>
+        </div>
+      ) : null}
 
-      {jaCarregou && resumos ? (
+      {!conteudo && !erro ? <Skeleton variant="historico-metricas" /> : null}
+
+      {conteudo ? (
         <div
           className={
             recarregando ? 'historico-conteudo historico-conteudo--recarregando' : 'historico-conteudo'
           }
           aria-busy={recarregando || undefined}
         >
-          <ResumoCard
-            titulo={
-              ehDia ? tituloDiaHistorico(dataDia, hoje) : tituloSemanaHistorico(semanaInicio, inicioSemana())
-            }
-            subtitulo={ehDia ? formatarDataCurtaPtBr(dataDia) : formatarIntervaloSemana(semanaInicio)}
-            resumo={resumos.atual}
-            anterior={resumos.anterior}
-            referencia={REFERENCIA_COMPARACAO[visao]}
-          />
-          {!ehDia && resumos.pontosXp ? (
-            <GraficoXpSemana pontos={resumos.pontosXp} hojeIso={hoje} />
+          {formato === 'resumo' ? (
+            <>
+              {cartaoResumo}
+              {!ehDia && conteudo.pontosXp ? (
+                <GraficoXpSemana pontos={conteudo.pontosXp} hojeIso={hoje} />
+              ) : null}
+            </>
+          ) : null}
+          {formato === 'tabela' && !ehDia && conteudo.dias ? (
+            <TabelaSemana dias={conteudo.dias} total={conteudo.atual} anterior={conteudo.anterior} />
+          ) : null}
+          {formato === 'tabela' && ehDia ? (
+            <>
+              {cartaoResumo}
+              {blocos.tipo === 'carregando' ? <Skeleton variant="historico-calibracao" /> : null}
+              {blocos.tipo === 'erro' ? <InlineAlert>{blocos.mensagem}</InlineAlert> : null}
+              {blocos.tipo === 'pronto' ? (
+                <ListaBlocosDia itens={blocos.itens} blocosConcluidosResumo={conteudo.atual.blocosConcluidos} />
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : null}

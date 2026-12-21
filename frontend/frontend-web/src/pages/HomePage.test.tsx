@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -339,17 +339,38 @@ describe('HomePage — plano do dia', () => {
   })
 
   describe('aprovar plano sem blocos', () => {
-    it('T9: rascunho com 0 blocos mostra "Nada para aprovar" desabilitado e explicado', async () => {
+    it('T9: rascunho com 0 blocos mostra estado vazio com ações, sem botão desabilitado', async () => {
       vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...planoBase, blocos: [] })
 
       renderHome()
 
-      const botao = await screen.findByRole('button', { name: 'Nada para aprovar' })
-      expect(botao).toBeDisabled()
-      expect(botao).toHaveAccessibleDescription(
-        'Nenhum bloco coube. Ajuste a capacidade ou adicione tarefas.',
-      )
-      expect(screen.queryByRole('button', { name: /^aprovar 0 blocos/i })).not.toBeInTheDocument()
+      expect(
+        await screen.findByText('Nenhum bloco coube. Ajuste a capacidade ou adicione tarefas.'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Ajustar capacidade' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Adicionar tarefa' })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: 'Nada para aprovar' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^aprovar plano$/i })).not.toBeInTheDocument()
+    })
+
+    it('T9b: "Ajustar capacidade" do estado vazio abre o ajuste de capacidade de hoje', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...planoBase, blocos: [] })
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: 'Ajustar capacidade' }))
+
+      expect(await screen.findByRole('group', { name: /ajustar capacidade de hoje/i })).toBeInTheDocument()
+    })
+
+    it('T9c: "Adicionar tarefa" do estado vazio leva o foco ao formulário de adicionar', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...planoBase, blocos: [] })
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: 'Adicionar tarefa' }))
+
+      expect(document.querySelector('.plano-adicionar')?.contains(document.activeElement)).toBe(true)
     })
 
     it('T10: 409 Plano vazio vira alerta inline e o plano segue rascunho', async () => {
@@ -360,7 +381,7 @@ describe('HomePage — plano do dia', () => {
       const user = userEvent.setup()
       renderHome()
 
-      await user.click(await screen.findByRole('button', { name: /^aprovar 1 bloco · 1h$/i }))
+      await user.click(await screen.findByRole('button', { name: /^aprovar plano$/i }))
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Não há blocos para aprovar.')
       expect(screen.getByText(/^rascunho$/i)).toBeInTheDocument()
@@ -372,8 +393,9 @@ describe('HomePage — plano do dia', () => {
 
       renderHome()
 
-      const botao = await screen.findByRole('button', { name: /^aprovar 1 bloco · 1h$/i })
+      const botao = await screen.findByRole('button', { name: /^aprovar plano$/i })
       expect(botao).toBeEnabled()
+      expect(screen.getByRole('region', { name: 'Ações do plano' })).toHaveTextContent('1 bloco · 1h')
       expect(screen.queryByRole('button', { name: 'Nada para aprovar' })).not.toBeInTheDocument()
     })
   })
@@ -424,6 +446,7 @@ describe('HomePage — plano do dia', () => {
 
       renderHome()
 
+      await userEvent.click(await screen.findByRole('button', { name: /conflito no plano/i }))
       const banner = await screen.findByRole('status', { name: /conflito/i })
       expect(banner).toHaveTextContent(
         'Capacidade insuficiente: ao menos uma tarefa foi alocada parcialmente.',
@@ -441,6 +464,7 @@ describe('HomePage — plano do dia', () => {
 
       renderHome()
 
+      await userEvent.click(await screen.findByRole('button', { name: /conflito no plano/i }))
       const banner = await screen.findByRole('status', { name: /conflito/i })
       expect(banner).toHaveTextContent(mensagemPrazo)
       expect(banner).toHaveTextContent('Relatorio')
@@ -457,6 +481,7 @@ describe('HomePage — plano do dia', () => {
       const user = userEvent.setup()
       renderHome()
 
+      await user.click(await screen.findByRole('button', { name: /conflito no plano/i }))
       expect(
         await screen.findByRole('button', { name: /remover tarefa de menor prioridade/i }),
       ).toBeInTheDocument()
@@ -659,7 +684,7 @@ describe('HomePage — plano do dia', () => {
       await user.click(await screen.findByRole('button', { name: /gerar nova versão/i }))
 
       expect(await screen.findByLabelText(/bloco novo nesta versão/i)).toBeInTheDocument()
-      expect(screen.getByText(/removidos na nova versão: estudar spring/i)).toBeInTheDocument()
+      expect(screen.getByText(/removido: estudar spring/i)).toBeInTheDocument()
       expect(screen.getByText('Ler docs')).toBeInTheDocument()
     })
 
@@ -738,7 +763,7 @@ describe('HomePage — plano do dia', () => {
       const user = userEvent.setup()
       renderHome()
 
-      await user.click(await screen.findByRole('button', { name: /^aprovar 1 bloco · 1h$/i }))
+      await user.click(await screen.findByRole('button', { name: /^aprovar plano$/i }))
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       await waitFor(() => {
@@ -771,7 +796,7 @@ describe('HomePage — plano do dia', () => {
       expect(
         screen.getByText('Nenhum bloco coube. Ajuste a capacidade ou adicione tarefas.'),
       ).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Nada para aprovar' })).toBeDisabled()
+      expect(screen.queryByRole('button', { name: 'Nada para aprovar' })).not.toBeInTheDocument()
     })
 
     it('T9: bloco some na hora, Desfazer re-adiciona a tarefa', async () => {
@@ -866,6 +891,7 @@ describe('HomePage — plano do dia', () => {
         expect(planoApi.adicionarBloco).toHaveBeenCalledWith('p-1', 't-2')
       })
       expect(await screen.findByText('Ler docs')).toBeInTheDocument()
+      await user.click(await screen.findByRole('button', { name: /conflito no plano/i }))
       const banner = await screen.findByRole('status', { name: /conflito/i })
       expect(banner).toHaveTextContent(/capacidade estourada/i)
     })
@@ -1729,6 +1755,194 @@ describe('HomePage — plano do dia', () => {
 
       expect(await screen.findByLabelText('Parcial 12/20 min')).toBeInTheDocument()
       expect(document.querySelector('li.conclusao--movimento')).toBeNull()
+    })
+  })
+
+  describe('#200 — resumo compacto, barra fixa e avisos', () => {
+    const planoOutroBloco = {
+      id: 'b-novo',
+      duracaoMinutos: 60,
+      ordem: 1,
+      tarefa: {
+        id: 't-2',
+        titulo: 'Ler docs',
+        prioridade: 'MEDIA' as const,
+        status: 'PENDENTE' as const,
+        duracaoMinutos: 60,
+        prazo: '2030-01-01T12:00:00Z',
+      },
+    }
+
+    it('rascunho mostra a barra fixa com "N blocos · tempo", Gerar nova versão e Aprovar plano', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+
+      renderHome()
+
+      const barra = await screen.findByRole('region', { name: 'Ações do plano' })
+      expect(barra).toHaveTextContent('1 bloco · 1h')
+      expect(within(barra).getByRole('button', { name: 'Gerar nova versão' })).toBeInTheDocument()
+      expect(within(barra).getByRole('button', { name: 'Aprovar plano' })).toBeEnabled()
+    })
+
+    it('plano aprovado não mostra a barra fixa', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...planoBase, status: 'APROVADO' })
+
+      renderHome()
+
+      await screen.findByText(/aprovado/i)
+      expect(screen.queryByRole('region', { name: 'Ações do plano' })).not.toBeInTheDocument()
+    })
+
+    it('aprovação em andamento deixa o botão ocupado e desabilitado até a resposta', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+      vi.mocked(planoApi.aprovarPlano).mockReturnValue(new Promise(() => {}))
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: 'Aprovar plano' }))
+
+      const ocupado = await screen.findByRole('button', { name: 'Aprovando…' })
+      expect(ocupado).toBeDisabled()
+      expect(ocupado).toHaveAttribute('aria-busy', 'true')
+      expect(planoApi.aprovarPlano).toHaveBeenCalledTimes(1)
+    })
+
+    it('erro da API ao aprovar mostra o alerta e mantém o plano em rascunho com a barra', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+      vi.mocked(planoApi.aprovarPlano).mockRejectedValue(new ApiError(409, 'Falha ao aprovar.', 'Plano vazio'))
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: 'Aprovar plano' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao aprovar.')
+      expect(screen.getByRole('button', { name: 'Aprovar plano' })).toBeEnabled()
+      expect(screen.getByText(/^rascunho$/i)).toBeInTheDocument()
+    })
+
+    it('rascunho vazio mantém só Gerar nova versão na barra (sem Aprovar)', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...planoBase, blocos: [] })
+
+      renderHome()
+
+      const barra = await screen.findByRole('region', { name: 'Ações do plano' })
+      expect(barra).toHaveTextContent('0 blocos')
+      expect(within(barra).getByRole('button', { name: 'Gerar nova versão' })).toBeInTheDocument()
+      expect(within(barra).queryByRole('button', { name: /aprovar/i })).not.toBeInTheDocument()
+    })
+
+    it('conflito fica recolhido no chip e abre as 3 opções ao acionar', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({
+        ...planoBase,
+        temConflito: true,
+        mensagem: 'Capacidade insuficiente.',
+      })
+      const user = userEvent.setup()
+      renderHome()
+
+      const chip = await screen.findByRole('button', { name: /conflito no plano/i })
+      expect(screen.queryByRole('button', { name: /remover tarefa de menor prioridade/i })).not.toBeInTheDocument()
+      await user.click(chip)
+
+      expect(screen.getByRole('button', { name: /remover tarefa de menor prioridade/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /aumentar capacidade de hoje/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Manter assim' })).toBeInTheDocument()
+    })
+
+    it('"Manter assim" dispensa o aviso e o chip de conflito', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({
+        ...planoBase,
+        temConflito: true,
+        mensagem: 'Capacidade insuficiente.',
+      })
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: /conflito no plano/i }))
+      await user.click(screen.getByRole('button', { name: 'Manter assim' }))
+
+      expect(screen.queryByRole('button', { name: /conflito no plano/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('status', { name: /conflito/i })).not.toBeInTheDocument()
+    })
+
+    it('mostra o chip de itens que não couberam', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({
+        ...planoBase,
+        temConflito: true,
+        mensagem: 'Não coube.',
+        itensNaoAlocados: [
+          { id: 't-9', tipo: 'TAREFA', titulo: 'Relatório', duracaoMinutos: 120, motivo: 'Não coube' },
+          { id: 't-8', tipo: 'TAREFA', titulo: 'Slides', duracaoMinutos: 60, motivo: 'Não coube' },
+        ],
+      })
+
+      renderHome()
+
+      expect(await screen.findByText('2 itens não couberam')).toBeInTheDocument()
+    })
+
+    it('removidos na nova versão viram chips que o usuário dispensa sem mudar o plano', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+      vi.mocked(planoApi.gerarPlano).mockResolvedValue({
+        ...planoBase,
+        id: 'p-2',
+        versao: 2,
+        blocos: [planoOutroBloco],
+      })
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: /gerar nova versão/i }))
+      expect(await screen.findByText(/removido: estudar spring/i)).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Dispensar aviso de Estudar Spring' }))
+
+      expect(screen.queryByText(/removido: estudar spring/i)).not.toBeInTheDocument()
+      expect(screen.getByText('Ler docs')).toBeInTheDocument()
+    })
+
+    const habitoHoje: HabitoDoDia = {
+      id: 'h-1',
+      titulo: 'Meditar',
+      duracaoMinutos: 20,
+      horarioPreferencial: '07:00:00',
+      streakAtual: 3,
+      cumprido: false,
+      noPlanoAprovado: false,
+      execucaoAvulsa: null,
+      execucaoNoPlano: null,
+    }
+
+    it('rótulo da aba Hábitos reserva largura e mostra a contagem quando chega', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+      vi.mocked(habitoApi.listarHabitosDoDia).mockResolvedValue([habitoHoje])
+
+      renderHome()
+
+      const aba = await screen.findByRole('button', { name: 'Hábitos (1)' })
+      expect(aba).toHaveClass('plano-abas__aba--habitos')
+    })
+
+    it('erro nos hábitos mostra só o alerta, sem skeleton', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+      vi.mocked(habitoApi.listarHabitosDoDia).mockRejectedValue(new Error('Hábitos fora do ar.'))
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: 'Hábitos' }))
+
+      const secao = await screen.findByRole('region', { name: 'Hábitos do dia' })
+      expect(await within(secao).findByText('Hábitos fora do ar.')).toBeInTheDocument()
+      expect(within(secao).queryByText('Carregando…')).not.toBeInTheDocument()
+    })
+
+    it('abas e dias usam aparências distintas (sublinhado x chip)', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+
+      renderHome()
+
+      const aba = await screen.findByRole('button', { name: 'Plano' })
+      expect(aba).toHaveClass('plano-abas__aba--ativa')
+      expect(aba).not.toHaveClass('segmented__item')
     })
   })
 })

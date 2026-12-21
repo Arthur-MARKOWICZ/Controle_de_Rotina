@@ -111,7 +111,7 @@ class RepositorioGithubServiceTest {
     // ---------- exigirEscritaEmIssues ----------
 
     private static com.controlerotina.integracao.github.client.InstalacaoGithub instalacao(boolean issuesEscrita) {
-        return new com.controlerotina.integracao.github.client.InstalacaoGithub(123, "fulano", issuesEscrita);
+        return new com.controlerotina.integracao.github.client.InstalacaoGithub(123, "fulano", issuesEscrita, null, "User");
     }
 
     @Test

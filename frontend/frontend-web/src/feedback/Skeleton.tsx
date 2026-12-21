@@ -6,6 +6,8 @@ type SkeletonVariant =
   | 'historico-metricas'
   | 'historico-calibracao'
   | 'perfil-secoes'
+  | 'repositorios'
+  | 'projeto-hub'
 
 const VARIANT_ROWS: Record<SkeletonVariant, number> = {
   'plano-blocos': 3,
@@ -15,6 +17,8 @@ const VARIANT_ROWS: Record<SkeletonVariant, number> = {
   'historico-metricas': 4,
   'historico-calibracao': 2,
   'perfil-secoes': 3,
+  repositorios: 3,
+  'projeto-hub': 3,
 }
 
 type SkeletonProps = {

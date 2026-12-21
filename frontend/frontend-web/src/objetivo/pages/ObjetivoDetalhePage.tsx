@@ -7,6 +7,8 @@ import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
 import { useConfirmDialog } from '../../feedback/useConfirmDialog'
 import { useToast } from '../../feedback/ToastProvider'
+import { MenuAcoes } from '../../layout/MenuAcoes'
+import { PageHeader } from '../../layout/PageHeader'
 import { dataHojeIso } from '../../planner/data'
 import {
   ACOES_POR_STATUS,
@@ -211,6 +213,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
     () => (objetivo && evolucao ? montarSerie(evolucao, objetivo, hojeIso) : null),
     [objetivo, evolucao, hojeIso],
   )
+  const percentual = objetivo?.progresso?.percentual ?? null
   const linhaData = objetivo
     ? ativo
       ? rotuloPrazo(objetivo.prazo, hojeIso)
@@ -220,54 +223,77 @@ function ObjetivoDetalhe({ id }: { id: string }) {
   return (
     <main className="objetivos-page">
       {confirmDialog}
-      <Link to={voltar} className="objetivo-detalhe__voltar">
-        <ArrowLeftIcon aria-hidden /> Voltar a Objetivos
-      </Link>
+      {objetivo ? null : (
+        <Link to={voltar} className="objetivo-detalhe__voltar">
+          <ArrowLeftIcon aria-hidden /> Voltar a Objetivos
+        </Link>
+      )}
 
       {carregandoObjetivo ? <Skeleton variant="tarefas-lista" /> : null}
-      {erroObjetivo ? <InlineAlert>{erroObjetivo}</InlineAlert> : null}
+      {erroObjetivo ? (
+        <>
+          <InlineAlert>{erroObjetivo}</InlineAlert>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={() => {
+              setCarregandoObjetivo(true)
+              setRecarregarObjetivoEm((n) => n + 1)
+            }}
+          >
+            Tentar de novo
+          </button>
+        </>
+      ) : null}
 
       {objetivo ? (
         <>
-          <header className="objetivos-header">
-            <div>
-              <h1>{objetivo.titulo}</h1>
-              <div className="objetivo-detalhe__meta">
-                <span className={`badge status-${objetivo.status.toLowerCase()}`}>
-                  {STATUS_LABEL[objetivo.status]}
-                </span>
-                {linhaData ? (
-                  <span className={vencido ? 'objetivo-detalhe__prazo--vencido' : undefined}>
-                    {linhaData}
-                  </span>
-                ) : null}
-              </div>
-              {objetivo.descricao ? (
-                <p className="objetivos-subtitle">{objetivo.descricao}</p>
-              ) : null}
-            </div>
-            <div className="objetivo-detalhe__acoes">
-              <Link
-                to={`/objetivos/${objetivo.id}/editar`}
-                state={{ listaSearch: estado.listaSearch } satisfies ObjetivoDrawerState}
-                className="btn btn--ghost"
-              >
-                <PencilSimpleIcon aria-hidden />
-                Editar
-              </Link>
-              {ACOES_POR_STATUS[objetivo.status].map((tipo) => (
-                <button
-                  key={tipo}
-                  type="button"
+          <PageHeader
+            title={objetivo.titulo}
+            voltar={{ to: voltar, rotulo: 'Voltar a Objetivos' }}
+            badges={
+              <span className={`badge status-${objetivo.status.toLowerCase()}`}>
+                {STATUS_LABEL[objetivo.status]}
+              </span>
+            }
+            description={objetivo.descricao}
+            destaque={
+              linhaData || percentual != null ? (
+                <>
+                  {linhaData ? (
+                    <span className={vencido ? 'objetivo-detalhe__prazo--vencido' : undefined}>
+                      {linhaData}
+                    </span>
+                  ) : null}
+                  {percentual != null ? (
+                    <span className="page-header__destaque-metrica">{percentual}% concluído</span>
+                  ) : null}
+                </>
+              ) : undefined
+            }
+            actions={
+              <div className="objetivo-detalhe__acoes">
+                <Link
+                  to={`/objetivos/${objetivo.id}/editar`}
+                  state={{ listaSearch: estado.listaSearch } satisfies ObjetivoDrawerState}
                   className="btn btn--ghost"
-                  disabled={acao != null}
-                  onClick={() => void executarAcao(tipo)}
                 >
-                  {acao === tipo ? ROTULO_ACAO[tipo].andamento : ROTULO_ACAO[tipo].label}
-                </button>
-              ))}
-            </div>
-          </header>
+                  <PencilSimpleIcon aria-hidden />
+                  Editar
+                </Link>
+              </div>
+            }
+            menu={
+              <MenuAcoes
+                rotulo="Mais ações do objetivo"
+                itens={ACOES_POR_STATUS[objetivo.status].map((tipo) => ({
+                  rotulo: acao === tipo ? ROTULO_ACAO[tipo].andamento : ROTULO_ACAO[tipo].label,
+                  desabilitado: acao != null,
+                  onSelecionar: () => void executarAcao(tipo),
+                }))}
+              />
+            }
+          />
 
           {erroAcao ? <InlineAlert>{erroAcao}</InlineAlert> : null}
 

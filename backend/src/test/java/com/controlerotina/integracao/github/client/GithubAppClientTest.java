@@ -60,7 +60,7 @@ class GithubAppClientTest {
                         "{\"id\":123,\"account\":{\"login\":\"fulano\",\"type\":\"User\"},\"app_id\":4242}",
                         MediaType.APPLICATION_JSON));
 
-        assertThat(client.buscarInstalacao(123)).contains(new InstalacaoGithub(123, "fulano", false));
+        assertThat(client.buscarInstalacao(123)).contains(new InstalacaoGithub(123, "fulano", false, null, "User"));
 
         SignedJWT jwt = SignedJWT.parse(authorization.get().substring("Bearer ".length()));
         assertThat(jwt.verify(new RSASSAVerifier(ChavesGithubTeste.publica()))).isTrue();
@@ -69,6 +69,17 @@ class GithubAppClientTest {
         assertThat(claims.getIssueTime().toInstant()).isEqualTo(AGORA.minusSeconds(60));
         assertThat(claims.getExpirationTime().toInstant()).isEqualTo(AGORA.plusSeconds(9 * 60));
         servidor.verify();
+    }
+
+    @Test
+    void deveLerHtmlUrlETipoDaConta() {
+        servidor.expect(requestTo(API + "/app/installations/123")).andRespond(withSuccess(
+                "{\"id\":123,\"html_url\":\"https://github.com/organizations/acme/settings/installations/123\","
+                        + "\"account\":{\"login\":\"acme\",\"type\":\"Organization\"}}",
+                MediaType.APPLICATION_JSON));
+
+        assertThat(client.buscarInstalacao(123)).contains(new InstalacaoGithub(
+                123, "acme", false, "https://github.com/organizations/acme/settings/installations/123", "Organization"));
     }
 
     @Test

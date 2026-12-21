@@ -8,6 +8,7 @@ import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -212,6 +213,98 @@ class HistoricoSemanaIT {
         assertThat(response.getBody().get("blocosConcluidos")).isEqualTo(0);
         assertThat(response.getBody().get("minutosTrabalhados")).isEqualTo(0);
         assertThat(response.getBody().get("xpGanho")).isEqualTo(0);
+    }
+
+    private ResponseEntity<List> porDia(String query) {
+        return restTemplate.exchange("/historico/semana/dias" + query, HttpMethod.GET, autenticado(), List.class);
+    }
+
+    @Test
+    void serieDiariaDeveTrazer7ItensComAtividadeSoNaTerca() {
+        seedDia(LocalDate.of(2026, 10, 27), TERCA, 60, 90);
+
+        ResponseEntity<List> response = porDia("?inicio=" + SEGUNDA);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody()).hasSize(7);
+        Map terca = (Map) response.getBody().get(1);
+        assertThat(((Map) terca.get("periodo")).get("inicio")).isEqualTo("2026-10-27");
+        assertThat(terca.get("blocosConcluidos")).isEqualTo(1);
+        assertThat(terca.get("minutosTrabalhados")).isEqualTo(60);
+        assertThat(terca.get("xpGanho")).isEqualTo(90);
+        for (int i : new int[] {0, 2, 3, 4, 5, 6}) {
+            assertThat(((Map) response.getBody().get(i)).get("xpGanho")).isEqualTo(0);
+        }
+    }
+
+    @Test
+    void serieDiariaComInicioForaDaSegundaDeveDar400ComTitle() {
+        ResponseEntity<Map> response = restTemplate.exchange("/historico/semana/dias?inicio=2026-10-27",
+                HttpMethod.GET, autenticado(), Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody().get("title")).isEqualTo("semanaInicio inválido");
+    }
+
+    @Test
+    void serieDiariaComDataMalformadaOuAusenteDeveDar400() {
+        for (String query : new String[] {"?inicio=segunda", ""}) {
+            ResponseEntity<Map> response = restTemplate.exchange("/historico/semana/dias" + query,
+                    HttpMethod.GET, autenticado(), Map.class);
+            assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+            assertThat(response.getBody().get("title")).isIn("Parâmetro inválido", "Parâmetro obrigatório ausente");
+        }
+    }
+
+    @Test
+    void serieDiariaDeveContarDomingo2330BrtNoDomingo() {
+        // 23:30 BRT de domingo 01/11 = 02:30Z de 02/11 (UTC-3)
+        Instant domingoNoite = Instant.parse("2026-11-02T02:30:00Z");
+        seedDia(LocalDate.of(2026, 11, 1), domingoNoite, 20, 10);
+
+        List<Map> itens = porDia("?inicio=" + SEGUNDA).getBody();
+
+        assertThat(itens.get(6).get("blocosConcluidos")).isEqualTo(1);
+        assertThat(porDia("?inicio=2026-11-02").getBody()).extracting(i -> ((Map) i).get("blocosConcluidos"))
+                .containsOnly(0);
+    }
+
+    @Test
+    void serieDiariaDeveIgnorarAtividadeDeOutroUsuario() {
+        seedDia(LocalDate.of(2026, 10, 27), TERCA, 60, 90);
+        String email = "hist-outro-" + UUID.randomUUID() + "@email.com";
+        restTemplate.postForEntity("/usuarios", json(Map.of("nome", "O", "email", email, "senha", SENHA)), Map.class);
+        String tokenOutro = restTemplate.postForEntity("/auth/login", json(Map.of("email", email, "senha", SENHA)), Map.class)
+                .getBody().get("accessToken").toString();
+        HttpHeaders h = new HttpHeaders();
+        h.setBearerAuth(tokenOutro);
+
+        List<Map> itens = restTemplate.exchange("/historico/semana/dias?inicio=" + SEGUNDA, HttpMethod.GET,
+                new HttpEntity<>(h), List.class).getBody();
+
+        assertThat(itens).extracting(i -> i.get("xpGanho")).containsOnly(0);
+    }
+
+    @Test
+    void serieDiariaSomadaDeveIgualarOResumoSemanal() {
+        seedDia(LocalDate.of(2026, 10, 27), TERCA, 60, 90);
+        seedDia(LocalDate.of(2026, 10, 28), QUARTA, 30, 45);
+
+        List<Map> itens = porDia("?inicio=" + SEGUNDA).getBody();
+        Map semana = restTemplate.exchange("/historico/semana?semanaInicio=" + SEGUNDA, HttpMethod.GET,
+                autenticado(), Map.class).getBody();
+
+        assertThat(itens.stream().mapToInt(i -> (Integer) i.get("xpGanho")).sum()).isEqualTo(semana.get("xpGanho"));
+        assertThat(itens.stream().mapToInt(i -> (Integer) i.get("minutosTrabalhados")).sum())
+                .isEqualTo(semana.get("minutosTrabalhados"));
+        assertThat(itens.stream().mapToInt(i -> (Integer) i.get("blocosConcluidos")).sum())
+                .isEqualTo(semana.get("blocosConcluidos"));
+    }
+
+    @Test
+    void serieDiariaSemTokenDeveDar401() {
+        assertThat(restTemplate.getForEntity("/historico/semana/dias?inicio=" + SEGUNDA, Map.class).getStatusCode())
+                .isEqualTo(UNAUTHORIZED);
     }
 
     private void seedDia(LocalDate dataPlano, Instant concluidoEm, int minutos, int xp) {

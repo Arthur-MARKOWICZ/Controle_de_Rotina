@@ -721,3 +721,146 @@
   color: var(--muted);
   font-size: 0.92rem;
 }
+
+/* ——— Plano: abas sublinhadas, dias em chips, resumo e barra fixa ——— */
+
+.plano-abas {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.plano-abas__aba {
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plano-abas__aba:hover {
+  color: var(--ink);
+}
+
+.plano-abas__aba--ativa {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
+/* Reserva a largura de "Hábitos (99)" para o rótulo não mudar quando a contagem chega. */
+.plano-abas__aba--habitos {
+  min-width: 12ch;
+}
+
+.dia-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dia-chip {
+  min-height: var(--touch-min);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dia-chip--ativo {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.plano-resumo {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.plano-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plano-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+button.plano-chip {
+  cursor: pointer;
+}
+
+.plano-chip--aviso {
+  border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+  background: var(--warning-bg);
+}
+
+.plano-chip__fechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Barra de ação fixa no rodapé do plano em rascunho. */
+.plano-barra-fixa {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+}
+
+.plano-barra-fixa__resumo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.plano-barra-fixa__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 639.98px) {
+  /* Acima da navegação inferior fixa do mobile. */
+  .plano-barra-fixa {
+    bottom: calc(var(--app-shell-bottom-height) + env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -3504,6 +3504,15 @@
         "required" : [ "url" ],
         "type" : "object"
       },
+      "UrlGerenciarGithubResponse" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
+        "type" : "object"
+      },
       "UrlInstalacaoGithubResponse" : {
         "properties" : {
           "url" : {
@@ -5180,6 +5189,36 @@
         "tags" : [ "historico-controller" ]
       }
     },
+    "/historico/semana/dias" : {
+      "get" : {
+        "operationId" : "semanaPorDia",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "inicio",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HistoricoResumoResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "historico-controller" ]
+      }
+    },
     "/integracoes/github" : {
       "delete" : {
         "operationId" : "desconectar_1",
@@ -5198,6 +5237,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StatusIntegracaoGithubResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-github-controller" ]
+      }
+    },
+    "/integracoes/github/gerenciar" : {
+      "get" : {
+        "operationId" : "gerenciar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UrlGerenciarGithubResponse"
                 }
               }
             },
