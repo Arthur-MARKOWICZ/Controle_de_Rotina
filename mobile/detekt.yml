@@ -1,0 +1,4 @@
+# Só o que difere do padrão do detekt.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable'] # Compose usa PascalCase

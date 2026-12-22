@@ -10,6 +10,10 @@ frontend/frontend-web/node_modules/
 frontend/frontend-web/dist/
 frontend/frontend-web/coverage/
 
+# E2E (Playwright)
+e2e/test-results/
+e2e/playwright-report/
+
 # MCP
 mcp/node_modules/
 mcp/dist/

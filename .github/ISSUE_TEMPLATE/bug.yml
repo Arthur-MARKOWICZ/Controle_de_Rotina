@@ -1,0 +1,23 @@
+name: Bug
+description: Algo que não funciona como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+    validations:
+      required: true
+  - type: textarea
+    id: comportamento
+    attributes:
+      label: Esperado e obtido
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Critérios de aceite
+      placeholder: "- [ ] Dado ..., quando ..., então ..."
+    validations:
+      required: true

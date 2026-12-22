@@ -32,6 +32,9 @@ import com.controlerotina.shared.exception.GoogleCalendarNaoEncontradoException;
 import com.controlerotina.shared.exception.GoogleIndisponivelException;
 import com.controlerotina.tarefa.repository.TarefaRepository;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
 /**
  * Reconciliação das tarefas com o calendário dedicado do Google (design D6 a D10). Nada aqui é
  * transacional: cada chamada ao Google acontece fora de transação e o vínculo é gravado logo depois,
@@ -56,6 +59,7 @@ public class GoogleCalendarSyncService {
     private final TokenCifrador cifrador;
     private final Executor executor;
     private final Clock clock;
+    private final Counter falhas;
 
     public GoogleCalendarSyncService(
             GoogleCalendarProperties properties,
@@ -66,7 +70,8 @@ public class GoogleCalendarSyncService {
             GoogleCalendarClient calendario,
             TokenCifrador cifrador,
             @Qualifier("googleSyncExecutor") Executor executor,
-            Clock clock
+            Clock clock,
+            MeterRegistry meterRegistry
     ) {
         this.properties = properties;
         this.conexaoRepository = conexaoRepository;
@@ -77,6 +82,7 @@ public class GoogleCalendarSyncService {
         this.cifrador = cifrador;
         this.executor = executor;
         this.clock = clock;
+        this.falhas = meterRegistry.counter("rotina.job.falhas", "job", "google-calendar-sync");
     }
 
     /** Sincroniza o usuário agora, na thread atual. Sem conexão ativa, sem configuração ou com lease alheia, não faz nada. */
@@ -123,10 +129,12 @@ public class GoogleCalendarSyncService {
                 try {
                     sincronizar(usuarioId);
                 } catch (RuntimeException e) {
+                    falhas.increment();
                     log.warn("Falha na sincronização com o Google Calendar: {}", e.getClass().getSimpleName());
                 }
             });
         } catch (RuntimeException e) {
+            falhas.increment();
             log.warn("Sincronização com o Google Calendar não foi agendada: {}", e.getClass().getSimpleName());
         }
     }
@@ -211,6 +219,7 @@ public class GoogleCalendarSyncService {
         } catch (GoogleAcessoRevogadoException | GoogleIndisponivelException | GoogleCalendarNaoEncontradoException e) {
             throw e;
         } catch (RuntimeException e) {
+            falhas.increment();
             log.warn("Falha ao sincronizar a tarefa {}: {}", tarefaId, e.getClass().getSimpleName());
         }
     }

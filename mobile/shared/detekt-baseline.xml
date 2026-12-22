@@ -1,0 +1,392 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:HabitoFormTela.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun HabitoFormTela</ID>
+    <ID>CyclomaticComplexMethod:Shell.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun Shell</ID>
+    <ID>CyclomaticComplexMethod:TarefaDetalheTela.kt:@Composable fun TarefaDetalheTela</ID>
+    <ID>CyclomaticComplexMethod:TarefasTela.kt:@Composable internal fun TarefaCard</ID>
+    <ID>CyclomaticComplexMethod:TarefasTela.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TarefasTela</ID>
+    <ID>CyclomaticComplexMethod:ValidacaoHabito.kt:ValidacaoHabito$fun validar: List&lt;ErroHabito&gt;</ID>
+    <ID>ExplicitItLambdaMultipleParameters:HojeTela.kt:{ _, it -&gt; it.bloco.id }</ID>
+    <ID>LongMethod:ConclusaoCard.kt:@Composable internal fun ConclusaoCard</ID>
+    <ID>LongMethod:DecidirTela.kt:@Composable fun DecidirDetalheTela</ID>
+    <ID>LongMethod:HabitoFormTela.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun HabitoFormTela</ID>
+    <ID>LongMethod:HabitoMetricaCard.kt:@Composable internal fun HabitoMetricaCard</ID>
+    <ID>LongMethod:HabitosTela.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun HabitosTela</ID>
+    <ID>LongMethod:HojeTela.kt:@Composable private fun BlocoCard</ID>
+    <ID>LongMethod:HojeTela.kt:@Composable private fun PlanoConteudo</ID>
+    <ID>LongMethod:LembretesTela.kt:@Composable fun LembretesTela</ID>
+    <ID>LongMethod:ProjetosTela.kt:@Composable fun ProjetoDetalheTela</ID>
+    <ID>LongMethod:Shell.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun Shell</ID>
+    <ID>LongMethod:TarefaDetalheTela.kt:@Composable fun TarefaDetalheTela</ID>
+    <ID>LongMethod:TarefasTela.kt:@Composable internal fun TarefaCard</ID>
+    <ID>LongMethod:TarefasTela.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TarefasTela</ID>
+    <ID>LoopWithTooManyJumpStatements:RefreshCookie.kt:for</ID>
+    <ID>MagicNumber:AgendaLembretes.kt:23</ID>
+    <ID>MagicNumber:AgendaLembretes.kt:59</ID>
+    <ID>MagicNumber:AgendaLembretes.kt:TipoLembrete.PRAZO$19</ID>
+    <ID>MagicNumber:AgendaLembretes.kt:TipoLembrete.RESUMO$8</ID>
+    <ID>MagicNumber:AvisosHabito.kt:0x3FFFFFFF</ID>
+    <ID>MagicNumber:AvisosHabito.kt:5</ID>
+    <ID>MagicNumber:ConclusaoAnimacao.kt:0.4f</ID>
+    <ID>MagicNumber:ConclusaoAnimacao.kt:150f</ID>
+    <ID>MagicNumber:ConclusaoAnimacao.kt:250f</ID>
+    <ID>MagicNumber:ConclusaoAnimacao.kt:300f</ID>
+    <ID>MagicNumber:ConclusaoAnimacao.kt:3f</ID>
+    <ID>MagicNumber:ConclusaoAnimacao.kt:450f</ID>
+    <ID>MagicNumber:ConclusaoAnimacao.kt:500f</ID>
+    <ID>MagicNumber:ConclusaoAnimacao.kt:800f</ID>
+    <ID>MagicNumber:ConclusaoCard.kt:0.001f</ID>
+    <ID>MagicNumber:ConclusaoCard.kt:0.999f</ID>
+    <ID>MagicNumber:ConteudoLembrete.kt:1001</ID>
+    <ID>MagicNumber:ConteudoLembrete.kt:1002</ID>
+    <ID>MagicNumber:DecidirViewModel.kt:DecidirDetalheViewModel$4</ID>
+    <ID>MagicNumber:EditarTarefaViewModel.kt:EditarTarefaViewModel$4</ID>
+    <ID>MagicNumber:EditarTarefaViewModel.kt:EditarTarefaViewModel$409</ID>
+    <ID>MagicNumber:HabitoFormTela.kt:4</ID>
+    <ID>MagicNumber:HabitoFormTela.kt:6</ID>
+    <ID>MagicNumber:HabitoMetricaCard.kt:5</ID>
+    <ID>MagicNumber:HabitosFaltam.kt:60</ID>
+    <ID>MagicNumber:HabitosTela.kt:5</ID>
+    <ID>MagicNumber:HojeTela.kt:5</ID>
+    <ID>MagicNumber:IssueGithub.kt:409</ID>
+    <ID>MagicNumber:IssueGithub.kt:422</ID>
+    <ID>MagicNumber:IssueGithub.kt:502</ID>
+    <ID>MagicNumber:IssueGithub.kt:503</ID>
+    <ID>MagicNumber:LembretesTela.kt:18</ID>
+    <ID>MagicNumber:Paleta.kt:0.05</ID>
+    <ID>MagicNumber:Paleta.kt:0xFFFFFFFFL</ID>
+    <ID>MagicNumber:Paleta.kt:31</ID>
+    <ID>MagicNumber:Regras.kt:0.5</ID>
+    <ID>MagicNumber:Regras.kt:2_000_000_000L</ID>
+    <ID>MagicNumber:RegrasPlataforma.kt:4</ID>
+    <ID>MagicNumber:SessaoAtivaStore.kt:SessaoAtivaStore$400</ID>
+    <ID>MagicNumber:SessaoAtivaStore.kt:SessaoAtivaStore$404</ID>
+    <ID>MagicNumber:SessaoAtivaStore.kt:SessaoAtivaStore$409</ID>
+    <ID>MagicNumber:SessaoBarra.kt:15_000</ID>
+    <ID>MagicNumber:Shell.kt:60_000</ID>
+    <ID>MagicNumber:SugestoesGithubViewModel.kt:SugestoesGithubViewModel$4</ID>
+    <ID>MagicNumber:SugestoesGithubViewModel.kt:SugestoesGithubViewModel$404</ID>
+    <ID>MagicNumber:SugestoesGithubViewModel.kt:SugestoesGithubViewModel$409</ID>
+    <ID>MagicNumber:TarefaDetalheTela.kt:0.4f</ID>
+    <ID>MagicNumber:TarefaDetalheTela.kt:4</ID>
+    <ID>MagicNumber:TarefasTela.kt:4</ID>
+    <ID>MagicNumber:TarefasViewModel.kt:TarefasViewModel$4</ID>
+    <ID>MagicNumber:Tempo.kt:23</ID>
+    <ID>MagicNumber:Tempo.kt:59</ID>
+    <ID>MagicNumber:Tempo.kt:60</ID>
+    <ID>MagicNumber:Tempo.kt:60.0</ID>
+    <ID>MagicNumber:ValidacaoHabito.kt:AtalhoDias.UTEIS$5</ID>
+    <ID>MagicNumber:ValidacaoHabito.kt:HabitoFormValores.Companion$5</ID>
+    <ID>MagicNumber:ValidacaoHabito.kt:ValidacaoHabito$15</ID>
+    <ID>MagicNumber:ValidacaoHabito.kt:ValidacaoHabito$23</ID>
+    <ID>MagicNumber:ValidacaoHabito.kt:ValidacaoHabito$59</ID>
+    <ID>MatchingDeclarationName:AgendaLembretes.kt:TipoLembrete</ID>
+    <ID>MatchingDeclarationName:Paleta.kt:PaletaRotina</ID>
+    <ID>MaxLineLength:AgendaHabitosTest.kt:AgendaHabitosTest$"""[{"chave":"k","habitoId":"h","titulo":"T","dia":"2026-11-13","antecedencia":0,"alvo":"2026-11-13T12:00:00Z","novo":1}]"""</ID>
+    <ID>MaxLineLength:AgendarHabitos.kt:AgendarHabitos$(hojeConhecido ?: api.habitosDoDia(dia.toString())) to api.habitosDoDia(dia.plus(1, DateTimeUnit.DAY).toString())</ID>
+    <ID>MaxLineLength:AgendarHabitos.kt:AgendarHabitos$/** Reinício do aparelho: recria os alarmes futuros da agenda, sem rede, e descarta os passados (o WorkManager já guarda o diário). */</ID>
+    <ID>MaxLineLength:AgendarHabitosTest.kt:AgendarHabitosTest$HabitoDoDia(id = id, titulo = "Ler", horarioPreferencial = horario, lembretesMinutosAntes = antes.toList(), cumprido = cumprido)</ID>
+    <ID>MaxLineLength:ApiHttpContaExcluidaTest.kt:ApiHttpContaExcluidaTest$headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.SetCookie to listOf("refresh_token=r2; Path=/auth"))</ID>
+    <ID>MaxLineLength:ApiHttpContaExcluidaTest.kt:ApiHttpContaExcluidaTest$val http = cliente(store) { problema(HttpStatusCode.Unauthorized, TITULO_CONTA_EXCLUIDA, "Esta conta foi excluída.") }</ID>
+    <ID>MaxLineLength:ApiHttpTest.kt:ApiHttpTest$"""{"type":"about:blank","title":"Dados inválidos","status":400,"detail":"Um ou mais campos estão inválidos.","instance":"/tarefas","errors":[{"property":"titulo","message":"não deve estar em branco"}]}"""</ID>
+    <ID>MaxLineLength:ApiHttpTest.kt:ApiHttpTest$json("""{"status":401,"title":"Unauthorized","detail":"Credenciais inválidas"}""", HttpStatusCode.Unauthorized)</ID>
+    <ID>MaxLineLength:ApiHttpTest.kt:ApiHttpTest$val http = cliente(store) { json("", HttpStatusCode.NoContent, setCookie = "refresh_token=; Path=/auth; Max-Age=0") }</ID>
+    <ID>MaxLineLength:AppDependencias.kt:AppDependencias$preferenciasLembretes</ID>
+    <ID>MaxLineLength:AppDependencias.kt:AppDependencias$val executorHabitosFaltam = ExecutorHabitosFaltam(api, preferenciasHabitos, notificador, agendadorHabitos, clock, fuso)</ID>
+    <ID>MaxLineLength:AvisosHabitoTest.kt:AvisosHabitoTest$HabitoDoDia(id = id, titulo = titulo, horarioPreferencial = horario, lembretesMinutosAntes = antes.toList(), cumprido = cumprido)</ID>
+    <ID>MaxLineLength:AvisosHabitoTest.kt:AvisosHabitoTest$assertEquals(MotivoPulo.NADA_A_AVISAR, decidir(entrada(cumprido = true), "2026-11-13T10:00:00Z", EstadoApiHabito.FALHA))</ID>
+    <ID>MaxLineLength:AvisosHabitoTest.kt:AvisosHabitoTest$assertEquals(i("2026-11-13T10:00:00Z"), selecionar(listOf(h("07:00", 0)), emptyList(), agora, BRT).single().second)</ID>
+    <ID>MaxLineLength:AvisosHabitoTest.kt:AvisosHabitoTest$assertEquals(i("2026-11-13T11:00:00Z"), selecionar(listOf(h("07:00", 0)), emptyList(), agora, manaus).single().second)</ID>
+    <ID>MaxLineLength:AvisosHabitoTest.kt:AvisosHabitoTest$private</ID>
+    <ID>MaxLineLength:CapacidadeApiTest.kt:CapacidadeApiTest$"""{"status":400,"title":"Dados inválidos","errors":[{"property":"itens[0].horas","message":"must be &gt;= 0"}]}"""</ID>
+    <ID>MaxLineLength:CapacidadeApiTest.kt:CapacidadeApiTest$"""{"status":409,"title":"Capacidade semanal já existe","detail":"Já existe capacidade ativa para SEGUNDA"}"""</ID>
+    <ID>MaxLineLength:CapacidadeApiTest.kt:CapacidadeApiTest$private suspend</ID>
+    <ID>MaxLineLength:CapacidadeApiTest.kt:CapacidadeApiTest$val erro = assertFailsWith&lt;ApiErro.Http&gt; { api.criarCapacidadesSemanais(listOf(CriarCapacidadeSemanalItem(DiaSemana.SEGUNDA, -1))) }</ID>
+    <ID>MaxLineLength:CapacidadeApiTest.kt:CapacidadeApiTest$val erro = assertFailsWith&lt;ApiErro.Http&gt; { api.criarCapacidadesSemanais(listOf(CriarCapacidadeSemanalItem(DiaSemana.SEGUNDA, 4))) }</ID>
+    <ID>MaxLineLength:Comum.kt:Text(texto, color = cor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))</ID>
+    <ID>MaxLineLength:Comum.kt:subtitulo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)) }</ID>
+    <ID>MaxLineLength:ConclusaoCard.kt:/** Selo exibido durante a animação de um hábito concluído direto (a duração inteira da meta, sem diálogo de minutos). */</ID>
+    <ID>MaxLineLength:ConclusaoCard.kt:Text("+$ganhoXp XP", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), cores.xpTexto, style = MaterialTheme.typography.labelMedium)</ID>
+    <ID>MaxLineLength:ConclusaoCard.kt:drawPath(caminho, cores.traco, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))</ID>
+    <ID>MaxLineLength:ConclusaoCard.kt:drawRoundRect(cores.traco, size = size, cornerRadius = raio, style = Stroke(2.dp.toPx()), alpha = 1f - q.anel)</ID>
+    <ID>MaxLineLength:ConclusaoViewModelsTest.kt:ConclusaoViewModelsTest$ItemExecucao(BlocoExecucao("b1", 30, 1), TarefaResumo("t", "T"), null, execucao("e1", StatusExecucao.EM_ANDAMENTO))</ID>
+    <ID>MaxLineLength:ConteudoLembrete.kt:val proximo = pendentes.firstOrNull { (statusPorBloco[it.id] ?: StatusExecucao.NAO_INICIADO) == StatusExecucao.NAO_INICIADO }</ID>
+    <ID>MaxLineLength:ConteudoLembrete.kt:val quantidade = if (total != null &amp;&amp; validas.size == tarefas.size &amp;&amp; total &gt; validas.size) total else validas.size.toLong()</ID>
+    <ID>MaxLineLength:ConteudoLembreteTest.kt:ConteudoLembreteTest$Tarefa(id = "3", titulo = "X", prazo = "2026-11-14T10:00:00Z", status = StatusTarefa.PENDENTE, deletada = true)</ID>
+    <ID>MaxLineLength:ConteudoLembreteTest.kt:ConteudoLembreteTest$assertEquals("Seu dia ainda não tem plano", montarResumo(plano(StatusPlano.DESCARTADO), ExecucoesDoDia())!!.titulo)</ID>
+    <ID>MaxLineLength:ConteudoLembreteTest.kt:ConteudoLembreteTest$private</ID>
+    <ID>MaxLineLength:ContratoHabitoFormTest.kt:ContratoHabitoFormTest$/** Modelos do formulário de hábito e limites de [ValidacaoHabito] conferidos com `contract/openapi.json` (design D5). */</ID>
+    <ID>MaxLineLength:ContratoHabitoFormTest.kt:ContratoHabitoFormTest$contrato.verificarModelo(CriarHabitoRequest.serializer().descriptor, "CriarHabitoRequest", resposta = false)</ID>
+    <ID>MaxLineLength:ContratoHabitoFormTest.kt:ContratoHabitoFormTest$contrato.verificarModelo(ObjetivoResumo.serializer().descriptor, "ObjetivoResumoResponse", resposta = true)</ID>
+    <ID>MaxLineLength:ContratoModelosTest.kt:ContratoModelosTest$"""{"TarefaResponse":{"properties":{"status":{"type":"string","enum":["FINALIZADA","PENDENTE","ARQUIVADA"]}}}}"""</ID>
+    <ID>MaxLineLength:ContratoModelosTest.kt:ContratoModelosTest$assertEquals(listOf("TarefaPrazoObrigatorio.prazo: é não anulável no modelo mas anulável em TarefaResponse"), problemas)</ID>
+    <ID>MaxLineLength:ContratoModelosTest.kt:ContratoModelosTest$val c = sintetico("""{"T":{"properties":{"id":{"type":"string"},"prazo":{"type":"string"}},"required":["id"]}}""")</ID>
+    <ID>MaxLineLength:CriarIssueGithubTest.kt:CriarIssueGithubTest$assertEquals("Não foi possível falar com o GitHub. Tente novamente.", mensagemErroIssueGithub(502, "GitHub indisponível"))</ID>
+    <ID>MaxLineLength:CriarIssueGithubTest.kt:CriarIssueGithubTest$val previa = jsonApi.decodeFromString(PreviaIssueGithub.serializer(), """{"repo":"dono/app","privado":true,"titulo":"T"}""")</ID>
+    <ID>MaxLineLength:CriarIssueGithubTest.kt:CriarIssueGithubTest$val vinculada = tarefaDoProjeto.copy(githubRepo = "dono/app", githubIssueNumero = 12, githubIssueUrl = "https://github.com/dono/app/issues/12")</ID>
+    <ID>MaxLineLength:DecidirTela.kt:Aviso</ID>
+    <ID>MaxLineLength:DecidirTela.kt:Card</ID>
+    <ID>MaxLineLength:DecidirTela.kt:FilterChip(selected = !estado.decididos, onClick = { lancar { vm.mostrarDecididos(false) } }, label = { Text("Abertos") })</ID>
+    <ID>MaxLineLength:DecidirTela.kt:FilterChip(selected = estado.decididos, onClick = { lancar { vm.mostrarDecididos(true) } }, label = { Text("Decididos") })</ID>
+    <ID>MaxLineLength:DecidirTela.kt:ModalBottomSheet</ID>
+    <ID>MaxLineLength:DecidirTela.kt:Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 16.dp)</ID>
+    <ID>MaxLineLength:DecidirTela.kt:OutlinedButton(onClick = { confirmarDescarte = true }, enabled = !estado.ocupado) { Text("Descartar") }</ID>
+    <ID>MaxLineLength:DecidirTela.kt:Row</ID>
+    <ID>MaxLineLength:DecidirTela.kt:SeletorPrioridade(p.prioridade, permiteNenhuma = true) { pr -&gt; vm.alterarPromover { it.copy(prioridade = pr) } }</ID>
+    <ID>MaxLineLength:DecidirTela.kt:Text("Este item já virou tarefa e não pode mais ser editado.", style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:DecidirTela.kt:Text("Tudo opcional: o que ficar vazio segue o padrão da tarefa.", style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:DecidirTela.kt:Text(item.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:DecidirTela.kt:onEscolher = { iso, rotulo -&gt; vm.alterarPromover { it.copy(prazo = iso, prazoRotulo = rotulo) } }</ID>
+    <ID>MaxLineLength:DecidirViewModel.kt:DecidirDetalheViewModel$it.copy(promover = mudar(it.promover).let { p -&gt; p.copy(duracao = p.duracao.filter(Char::isDigit).take(4)) }, erroAcao = null)</ID>
+    <ID>MaxLineLength:DecidirViewModel.kt:DecidirDetalheViewModel$val promovido = api.promoverDecidir(item.id, PromoverDecidirRequest(p.prioridade, p.prazo, p.duracao.toIntOrNull()))</ID>
+    <ID>MaxLineLength:DecidirViewModel.kt:DecidirViewModel$val criado = api.criarDecidir(CriarDecidirRequest(titulo, f.descricao.trim().ifEmpty { null }, f.decidirAte))</ID>
+    <ID>MaxLineLength:DecidirViewModel.kt:return copy(enviando = false, errosCampo = porCampo, erroGeral = if (porCampo.isEmpty()) mensagemDeErro(e) else null)</ID>
+    <ID>MaxLineLength:DecidirViewModelTest.kt:DecidirViewModelTest$com.controlerotina.mobile.api.ProblemDetail(errors = listOf(com.controlerotina.mobile.api.ErroCampo("decidirAte", "inválida")))</ID>
+    <ID>MaxLineLength:DecidirViewModelTest.kt:DecidirViewModelTest$private</ID>
+    <ID>MaxLineLength:EditarTarefaViewModel.kt:DialogoIssueGithub$val podeCriar: Boolean get() = previa != null &amp;&amp; !enviando &amp;&amp; titulo.isNotBlank() &amp;&amp; titulo.length &lt;= TITULO_ISSUE_MAX</ID>
+    <ID>MaxLineLength:EditarTarefaViewModel.kt:EditarTarefaViewModel$atualizarIssue { it.copy(carregando = false, previa = previa, titulo = previa.titulo, corpo = previa.corpo) }</ID>
+    <ID>MaxLineLength:EditarTarefaViewModel.kt:EditarTarefaViewModel$campos = novos.copy(titulo = novos.titulo.take(TITULO_MAX), descricao = novos.descricao.take(DESCRICAO_TAREFA_MAX))</ID>
+    <ID>MaxLineLength:EditarTarefaViewModel.kt:EditarTarefaViewModel$it.copy(salvando = false, errosCampo = porCampo, erroGeral = if (porCampo.isEmpty()) mensagemDeErro(ex) else null)</ID>
+    <ID>MaxLineLength:EditarTarefaViewModel.kt:EditarTarefaViewModel$val corpo = diffPatch(CamposTarefa.de(original).paraPatch(e.duracaoEditavel), e.campos.paraPatch(e.duracaoEditavel))</ID>
+    <ID>MaxLineLength:EditarTarefaViewModel.kt:EstadoEditarTarefa$diffPatch(CamposTarefa.de(original).paraPatch(duracaoEditavel), campos.paraPatch(duracaoEditavel)).isNotEmpty()</ID>
+    <ID>MaxLineLength:EditarTarefaViewModelTest.kt:EditarTarefaViewModelTest$"patchTarefa" to ApiErro.Http(400, ProblemDetail(status = 400, errors = listOf(ErroCampo("prazo", "não pode estar no passado"))))</ID>
+    <ID>MaxLineLength:EditarTarefaViewModelTest.kt:EditarTarefaViewModelTest$if (chamadas == 1) base else base.copy(githubRepo = "dono/app", githubIssueNumero = 7, githubIssueUrl = "https://github.com/dono/app/issues/7")</ID>
+    <ID>MaxLineLength:EditarTarefaViewModelTest.kt:EditarTarefaViewModelTest$private val base = tarefa("t1").copy(prioridade = Prioridade.MEDIA, prazo = "2026-11-20T02:59:00Z", projetoId = "p1")</ID>
+    <ID>MaxLineLength:ExecutorAvisoHabitoTest.kt:ExecutorAvisoHabitoTest$HabitoDoDia(id = "h1", titulo = "Ler", horarioPreferencial = "07:00", lembretesMinutosAntes = antes.toList(), cumprido = cumprido)</ID>
+    <ID>MaxLineLength:ExecutorHabitosFaltamTest.kt:ExecutorHabitosFaltamTest$assertTrue(notificador.exibidas.all { it.texto == "Faltam 3 hábitos hoje: Ler, Treinar e mais 1" &amp;&amp; it.destino == DestinoLembrete.HABITOS })</ID>
+    <ID>MaxLineLength:ExecutorHabitosFaltamTest.kt:ExecutorHabitosFaltamTest$private fun h</ID>
+    <ID>MaxLineLength:ExecutorLembreteTest.kt:ExecutorLembreteTest$api.paginas = listOf(listOf(Tarefa(id = "t1", titulo = "Relatório", prazo = "2026-11-15T02:59:00Z", status = StatusTarefa.PENDENTE)))</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$filtro.parentId?.let { registrar("filhos:$it"); return PaginaTarefas(filhosDe[it].orEmpty(), MetadadosPagina(number = 0, totalPages = 1)) }</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$filtro.projetoId?.let { registrar("tarefasProjeto:$it"); return PaginaTarefas(tarefasDoProjeto[it].orEmpty(), MetadadosPagina(number = 0, totalPages = 1)) }</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$override suspend</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$override suspend fun execucoes: ExecucoesDoDia</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$override suspend fun gerarPlano: Plano</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$override suspend fun habito: com.controlerotina.mobile.api.Habito</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$override suspend fun habitosDoDia: List&lt;HabitoDoDia&gt;</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$override suspend fun listarTags: List&lt;com.controlerotina.mobile.api.Tag&gt;</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$override suspend fun previaIssueGithub: PreviaIssueGithub</ID>
+    <ID>MaxLineLength:Fakes.kt:FakeRotinaApi$return projetosPorStatus.values.flatten().firstOrNull { it.id == id } ?: com.controlerotina.mobile.estado.projeto(id)</ID>
+    <ID>MaxLineLength:Fakes.kt:fun projeto</ID>
+    <ID>MaxLineLength:FiltroPrazoApiTest.kt:FiltroPrazoApiTest$if (req.headers[HttpHeaders.Authorization] == "Bearer a2") json(PAGINA_COM_TOTAL) else json("{}", HttpStatusCode.Unauthorized)</ID>
+    <ID>MaxLineLength:FiltroPrazoApiTest.kt:FiltroPrazoApiTest$if (req.url.encodedPath == "/auth/refresh") json("{}", HttpStatusCode.Unauthorized) else json("{}", HttpStatusCode.Unauthorized)</ID>
+    <ID>MaxLineLength:FiltroPrazoApiTest.kt:FiltroPrazoApiTest$json("""{"status":400,"title":"Parâmetro inválido","detail":"prazoDe inválido"}""", HttpStatusCode.BadRequest)</ID>
+    <ID>MaxLineLength:FiltroPrazoApiTest.kt:FiltroPrazoApiTest$val api = api { respond("&lt;!doctype html&gt;&lt;html&gt;&lt;/html&gt;", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/html")) }</ID>
+    <ID>MaxLineLength:Formularios.kt:IconButton(onClick = onVoltar) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar") }</ID>
+    <ID>MaxLineLength:Formularios.kt:Text(nome?.let { "Projeto: $it" } ?: "Sem projeto", modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:Formularios.kt:if (permiteNenhuma) FilterChip(selected = valor == null, onClick = { onEscolher(null) }, label = { Text("Padrão") })</ID>
+    <ID>MaxLineLength:Formularios.kt:internal</ID>
+    <ID>MaxLineLength:HabitoFormOpcoesTest.kt:HabitoFormOpcoesTest$api.habitoPorId = { habitoForm(it).copy(objetivos = listOf(ObjetivoResumo("o9", "Maratona", StatusObjetivo.CONCLUIDO))) }</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:Campo</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:Campo(estado, CampoHabito.TITULO, focos, "Título", v.titulo) { t -&gt; vm.alterar { it.copy(titulo = t) } }</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:Column</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:ResumoSelecao("Objetivos", nomesDe(estado, Seletor.OBJETIVOS), "Escolher objetivos") { seletor = Seletor.OBJETIVOS }</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:conhecidos + v.tagIds.filter { s -&gt; conhecidos.none { it.first == s } }.map { it to (estado.nomesTags[it] ?: "Tag removida") }</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:e.valores.objetivoIds.map { id -&gt; e.objetivos.firstOrNull { it.id == id }?.titulo ?: e.titulosObjetivos[id] ?: "Objetivo indisponível" }</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:estado.erroCarga != null</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:if (!estado.lembretesAtivos) Text("Defina um horário para ativar os lembretes.", style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:if (!estado.tipoEditavel) Text("O tipo não pode ser trocado depois de criado.", style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:if (v.horario.isNotEmpty()) TextButton(onClick = { vm.alterar { it.copy(horario = "") } }) { Text("Limpar") }</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:keyboardOptions = if (numerico) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:onClick = { vm.alterar { it.copy(lembretes = if (m in it.lembretes) it.lembretes - m else it.lembretes + m) } }</ID>
+    <ID>MaxLineLength:HabitoFormViewModel.kt:EstadoHabitoForm$val</ID>
+    <ID>MaxLineLength:HabitoFormViewModel.kt:HabitoFormViewModel$_estado.update { e -&gt; iniciou = !e.enviando; if (e.enviando) e else e.copy(enviando = true, erroServidor = null) }</ID>
+    <ID>MaxLineLength:HabitoFormViewModel.kt:HabitoFormViewModel$private fun lembretesParaEnvio</ID>
+    <ID>MaxLineLength:HabitoFormViewModel.kt:HabitoFormViewModel$val salvo = if (e.id == null) api.criarHabito(pedidoCriar(e.valores)) else api.atualizarHabito(e.id, corpoAtualizar(e.valores))</ID>
+    <ID>MaxLineLength:HabitoFormViewModelTest.kt:HabitoFormViewModelTest$api.habitoPorId = { habitoForm(it).copy(horarioPreferencial = "07:00:00", lembretesMinutosAntes = listOf(0, 10)) }</ID>
+    <ID>MaxLineLength:HabitoFormViewModelTest.kt:HabitoFormViewModelTest$api.habitoPorId = { habitoForm(it).copy(titulo = "Ler", descricao = "x", horarioPreferencial = "07:00:00", lembretesMinutosAntes = listOf(0)) }</ID>
+    <ID>MaxLineLength:HabitoMetricaCard.kt:Text(h.titulo, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HabitosAvisosViewModelTest.kt:HabitosAvisosViewModelTest$private val ler = HabitoDoDia(id = "h1", titulo = "Ler", horarioPreferencial = "07:00", lembretesMinutosAntes = listOf(10, 0))</ID>
+    <ID>MaxLineLength:HabitosFaltam.kt:fun removerHorario: List&lt;HorarioHabitos&gt;</ID>
+    <ID>MaxLineLength:HabitosFaltam.kt:return PaginaFaltantes(itens, inicio, if (itens.isEmpty()) 0 else inicio + itens.size - 1, total, p, p &gt; 0, p &lt; ultima)</ID>
+    <ID>MaxLineLength:HabitosFaltamTest.kt:HabitosFaltamTest$assertEquals("Falta 1 hábito hoje: Ler", montarFaltamHoje(listOf(h(0, valor = 3), h(1, cumprido = true)), doze)!!.texto)</ID>
+    <ID>MaxLineLength:HabitosFaltamTest.kt:HabitosFaltamTest$assertEquals("Faltam 10 hábitos hoje: Ler, Treinar e mais 8", montarFaltamHoje((0 until 10).map { h(it) }, doze)!!.texto)</ID>
+    <ID>MaxLineLength:HabitosFaltamViewModelTest.kt:HabitosFaltamViewModelTest$PreferenciasLembretes(memoria)</ID>
+    <ID>MaxLineLength:HabitosMetricaEfeitoTest.kt:HabitosMetricaEfeitoTest$assertTrue(vm.conclusoes.estado.value.ids.isEmpty(), "metrica nao entra no fluxo de conclusao que adia o refetch")</ID>
+    <ID>MaxLineLength:HabitosTela.kt:Aviso("Nenhum hábito para hoje", "Crie um hábito para ele entrar no seu plano.", "Novo hábito", onAcao = novo)</ID>
+    <ID>MaxLineLength:HabitosTela.kt:Aviso("Não foi possível carregar os hábitos", estado.erro, "Tentar de novo") { lancar { vm.carregar() } }</ID>
+    <ID>MaxLineLength:HabitosTela.kt:Text(h.titulo, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:HabitosTela.kt:modifier = Modifier.animateItem().clickable(onClickLabel = "Editar hábito") { editar(h.id) }</ID>
+    <ID>MaxLineLength:HabitosViewModel.kt:HabitosViewModel$// Chip, celebração e háptico só aqui, depois do 2xx (em falha o contador reverte e nada disso ocorre).</ID>
+    <ID>MaxLineLength:HojeTela.kt:FilledTonalButton(onClick = onIniciar, enabled = !desabilitado) { Text(if (carregando) "Iniciando…" else "Iniciar") }</ID>
+    <ID>MaxLineLength:HojeTela.kt:Row</ID>
+    <ID>MaxLineLength:HojeTela.kt:StatusExecucao.CONCLUIDO -&gt; Etiqueta("Concluído", Rotina.cores.sucessoFundo, Rotina.cores.sucesso)</ID>
+    <ID>MaxLineLength:HojeTela.kt:StatusExecucao.EM_ANDAMENTO -&gt; Etiqueta("Em andamento", cores.primary.copy(alpha = 0.15f), cores.primary)</ID>
+    <ID>MaxLineLength:HojeTela.kt:TextButton</ID>
+    <ID>MaxLineLength:HojeTela.kt:containerColor = if (item.status == StatusExecucao.EM_ANDAMENTO) cores.primaryContainer else cores.surface</ID>
+    <ID>MaxLineLength:HojeTela.kt:if (AcaoBloco.ABORTAR in item.acoes) TextButton(onClick = onAbortar, enabled = !desabilitado) { Text("Abortar") }</ID>
+    <ID>MaxLineLength:HojeViewModelTest.kt:HojeViewModelTest$ItemExecucao(BlocoExecucao("b1", 30, 1), TarefaResumo("t", "T"), null, execucao("e1", StatusExecucao.ABORTADO))</ID>
+    <ID>MaxLineLength:HojeViewModelTest.kt:HojeViewModelTest$ItemExecucao(BlocoExecucao("b1", 30, 1), TarefaResumo("t", "T"), null, execucao("e1", StatusExecucao.CONCLUIDO))</ID>
+    <ID>MaxLineLength:HojeViewModelTest.kt:HojeViewModelTest$ItemExecucao(BlocoExecucao("b1", 30, 1), TarefaResumo("t", "T"), null, execucao("e1", StatusExecucao.EM_ANDAMENTO))</ID>
+    <ID>MaxLineLength:HojeViewModelTest.kt:HojeViewModelTest$assertEquals(mensagemDeErro(com.controlerotina.mobile.api.ApiErro.Rede(RuntimeException("x"))), estado.erroCapacidade)</ID>
+    <ID>MaxLineLength:HojeViewModelTest.kt:HojeViewModelTest$listOf(capacidade(DiaSemana.SEGUNDA, 4), capacidade(DiaSemana.TERCA, 2), capacidade(DiaSemana.QUARTA, 9, ativo = false))</ID>
+    <ID>MaxLineLength:HojeViewModelTest.kt:HojeViewModelTest$listOf(listOf(DiaSemana.TERCA, DiaSemana.QUARTA, DiaSemana.QUINTA, DiaSemana.SEXTA).map { CriarCapacidadeSemanalItem(it, 4) })</ID>
+    <ID>MaxLineLength:LembretesHabitoApiTest.kt:LembretesHabitoApiTest$assertEquals(emptyList(), ler("[" + item(""","lembretesMinutosAntes":[]""") + "]").single().lembretesMinutosAntes)</ID>
+    <ID>MaxLineLength:LembretesHabitoApiTest.kt:LembretesHabitoApiTest$assertEquals(listOf(10, 5, 0), ler("[" + item(""","lembretesMinutosAntes":[10,5,0]""") + "]").single().lembretesMinutosAntes)</ID>
+    <ID>MaxLineLength:LembretesHabitoApiTest.kt:LembretesHabitoApiTest$assertEquals(listOf(15, 5), ler("[" + item(""","lembretesMinutosAntes":[15,5]""") + "]").single().lembretesMinutosAntes)</ID>
+    <ID>MaxLineLength:LembretesHabitoApiTest.kt:LembretesHabitoApiTest$private suspend</ID>
+    <ID>MaxLineLength:LembretesHabitoApiTest.kt:LembretesHabitoApiTest$val corpo = """[{"id":"m1","titulo":"Água","tipo":"METRICA","unidade":"copos","metaDiaria":8,"valor":2,"horarioPreferencial":"08:00:00","lembretesMinutosAntes":[5],"streakAtual":0,"cumprido":true,"noPlanoAprovado":false}]"""</ID>
+    <ID>MaxLineLength:LembretesNaSessaoTest.kt:LembretesNaSessaoTest$"/habitos/do-dia" -&gt; if (autorizado) respond(habitosDoDia, HttpStatusCode.OK, json) else respond("{}", HttpStatusCode.Unauthorized, json)</ID>
+    <ID>MaxLineLength:LembretesNaSessaoTest.kt:LembretesNaSessaoTest$"/me" -&gt; if (autorizado) respond("""{"email":"x@y.z"}""", HttpStatusCode.OK, json) else respond("{}", HttpStatusCode.Unauthorized, json)</ID>
+    <ID>MaxLineLength:LembretesNaSessaoTest.kt:LembretesNaSessaoTest$headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.SetCookie to listOf("$cookieAtual; Path=/auth"))</ID>
+    <ID>MaxLineLength:LembretesNaSessaoTest.kt:LembretesNaSessaoTest$headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.SetCookie to listOf("refresh_token=r1; Path=/auth"))</ID>
+    <ID>MaxLineLength:LembretesTela.kt:"No máximo um aviso de cada tipo por dia, e só quando há algo a avisar. Sem internet no horário, o aviso do dia é pulado."</ID>
+    <ID>MaxLineLength:LembretesTela.kt:"O Android está bloqueando as notificações do Rotina. Libere nas configurações para receber os lembretes."</ID>
+    <ID>MaxLineLength:LembretesTela.kt:Text("Avisa o que ainda falta fazer hoje, só se faltar algo.", style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:LembretesTela.kt:Text(ERRO_CARREGAR_HABITOS, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:LembretesTela.kt:modifier = Modifier.semantics { contentDescription = "${tipo.titulo()}: ${if (estado.ligado) "ligado" else "desligado"}" }</ID>
+    <ID>MaxLineLength:LembretesTela.kt:modifier = Modifier.semantics { contentDescription = "Horário $hora: ${if (h.ligado) "ligado" else "desligado"}" }</ID>
+    <ID>MaxLineLength:LembretesTela.kt:modifier = Modifier.semantics { contentDescription = "Hábitos pendentes: ${if (estado.ligado) "ligado" else "desligado"}" }</ID>
+    <ID>MaxLineLength:LembretesTela.kt:texto = "Para avisar no horário que você escolheu, o Rotina precisa poder mostrar notificações. Você pode desligar quando quiser."</ID>
+    <ID>MaxLineLength:LembretesViewModel.kt:EstadoLembretes$val tipos: Map&lt;TipoLembrete, EstadoLembrete&gt; = TipoLembrete.entries.associateWith { EstadoLembrete(false, it.horarioPadrao) }</ID>
+    <ID>MaxLineLength:LembretesViewModel.kt:LembretesViewModel$_estado.update { it.copy(faltantes = FaltantesHoje.Pronto(lista), pagina = paginarFaltantes(lista, it.expandido, it.pagina).pagina) }</ID>
+    <ID>MaxLineLength:LembretesViewModel.kt:LembretesViewModel$fun anterior</ID>
+    <ID>MaxLineLength:LembretesViewModel.kt:LembretesViewModel$fun proxima</ID>
+    <ID>MaxLineLength:LembretesViewModel.kt:LembretesViewModel$private fun agendarHabitos</ID>
+    <ID>MaxLineLength:LembretesViewModelTest.kt:LembretesViewModelTest$assertEquals(StatusHabitos(agendadosHoje = 3, bloqueado = false, semHabitos = false), vm.estado.value.statusHabitos)</ID>
+    <ID>MaxLineLength:LembretesViewModelTest.kt:LembretesViewModelTest$private val vm = LembretesViewModel(prefs, agendador, permissao, api, PreferenciasHabitosFaltam(memoria), agendadorHabitos, relogio, fuso = { BRT }, agendaAvisos = agenda)</ID>
+    <ID>MaxLineLength:LoginTela.kt:Text(aviso, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })</ID>
+    <ID>MaxLineLength:LoginTela.kt:Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })</ID>
+    <ID>MaxLineLength:MetadadosPaginaTest.kt:MetadadosPaginaTest$"""{"content":[],"totalElements":9,"last":false,"page":{"size":20,"number":0,"totalElements":0,"totalPages":0}}"""</ID>
+    <ID>MaxLineLength:MetricaApiTest.kt:MetricaApiTest$if (chamadas == 1) json("""{"status":401,"title":"Não autorizado"}""", HttpStatusCode.Unauthorized) else json(METRICA_JSON)</ID>
+    <ID>MaxLineLength:MetricaApiTest.kt:MetricaApiTest$json("""[{"id":"h1","titulo":"Correr","duracaoMinutos":30,"streakAtual":1,"cumprido":false,"noPlanoAprovado":false}]""")</ID>
+    <ID>MaxLineLength:MetricaApiTest.kt:MetricaApiTest$json("""[{"id":"h2","titulo":"Ler","tipo":"METRICA","duracaoMinutos":null,"unidade":"págs","metaDiaria":20,"valor":12,"estado":"PARCIAL","superou":false,"xpDoDia":6,"streakAtual":1,"cumprido":true,"noPlanoAprovado":false}]""")</ID>
+    <ID>MaxLineLength:MetricaApiTest.kt:MetricaApiTest$private suspend</ID>
+    <ID>MaxLineLength:MetricaApiTest.kt:MetricaApiTest$val api = api { respond("&lt;!doctype html&gt;&lt;html&gt;&lt;/html&gt;", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/html")) }</ID>
+    <ID>MaxLineLength:MetricaApiTest.kt:private const val METRICA_JSON = """{"habitoId":"h1","data":"2026-11-12","valor":17,"metaDia":20,"estado":"PARCIAL","superou":false,"xpDoDia":9,"xpAnterior":6,"streakAtual":2,"melhorStreak":4,"progresso":{"xpTotal":100,"nivel":2,"xpNoNivel":10,"xpParaProximoNivel":90}}"""</ID>
+    <ID>MaxLineLength:PerfilTela.kt:OutlinedButton</ID>
+    <ID>MaxLineLength:PerfilTela.kt:estado.erroExport?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }</ID>
+    <ID>MaxLineLength:PerfilViewModel.kt:PerfilViewModel$_estado.update { it.copy(dialogoExclusaoAberto = false, senha = "", confirmacao = "", erroSenha = null, erroExclusao = null) }</ID>
+    <ID>MaxLineLength:Plataforma.kt:PreferenciasHabitosFaltam$preferencias.salvar(CHAVE_HORARIOS, lista.joinToString(",") { "${formatarHorario(it.hora)}|${if (it.ligado) 1 else 0}" })</ID>
+    <ID>MaxLineLength:Plataforma.kt:SemNotificacao$object</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:Aviso("Nenhum projeto", "Agrupe tarefas de um mesmo objetivo num projeto.", "Novo projeto") { novoAberto = true }</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:Aviso("Não foi possível carregar os projetos", estado.erro, "Tentar de novo") { lancar { vm.recarregar() } }</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:ModalBottomSheet</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable(onClickLabel = "Abrir projeto", onClick = onAbrir)</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 16.dp)</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:OutlinedButton(onClick = { confirmarArquivar = true }, enabled = !estado.ocupado) { Text("Arquivar") }</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:Row</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:Text("Arquivado", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:Text("Bloqueado", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:if (estado.tarefas.isEmpty()) Text("Nenhuma tarefa aberta neste projeto.", style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:ProjetosTela.kt:projeto == null -&gt; Aviso("Não foi possível abrir o projeto", estado.erroCarga, "Tentar de novo") { lancar { vm.abrir(id) } }</ID>
+    <ID>MaxLineLength:ProjetosViewModel.kt:ProjetoDetalheViewModel$e.copy(tarefas = if (tarefa.projetoId != id) e.tarefas.filter { it.id != tarefa.id } else e.tarefas.map { if (it.id == tarefa.id) tarefa else it })</ID>
+    <ID>MaxLineLength:ProjetosViewModel.kt:return copy(enviando = false, errosCampo = porCampo, erroGeral = if (porCampo.isEmpty()) mensagemDeErro(e) else null)</ID>
+    <ID>MaxLineLength:ProjetosViewModelTest.kt:ProjetosViewModelTest$api.falhaEm = mapOf("criarProjeto" to ApiErro.Http(400, ProblemDetail(errors = listOf(ErroCampo("nome", "já existe")))))</ID>
+    <ID>MaxLineLength:RefreshCookie.kt:return if (valor.isEmpty() || expirado) MudancaRefresh.Limpo else MudancaRefresh.Novo(RefreshCookie(nome, valor))</ID>
+    <ID>MaxLineLength:RegrasPlataformaTest.kt:RegrasPlataformaTest$assertEquals(1001, com.controlerotina.mobile.dominio.TipoLembrete.RESUMO.let { com.controlerotina.mobile.dominio.Notificacao(it, "t", "x", DestinoLembrete.PLANO).id })</ID>
+    <ID>MaxLineLength:RegrasPlataformaTest.kt:RegrasPlataformaTest$assertEquals(1002, com.controlerotina.mobile.dominio.Notificacao(com.controlerotina.mobile.dominio.TipoLembrete.PRAZO, "t", "x", DestinoLembrete.TAREFAS).id)</ID>
+    <ID>MaxLineLength:RegrasPlataformaTest.kt:RegrasPlataformaTest$assertEquals(RotaTrabalho.Lembrete(com.controlerotina.mobile.dominio.TipoLembrete.PRAZO), rotaDoTrabalho(null, "PRAZO"))</ID>
+    <ID>MaxLineLength:RegrasPlataformaTest.kt:RegrasPlataformaTest$assertEquals(RotaTrabalho.Lembrete(com.controlerotina.mobile.dominio.TipoLembrete.RESUMO), rotaDoTrabalho("abcd", "RESUMO"))</ID>
+    <ID>MaxLineLength:RegrasPlataformaTest.kt:RegrasPlataformaTest$val ids = listOf(LocalTime(12, 0), LocalTime(18, 0), LocalTime(0, 0)).map { com.controlerotina.mobile.dominio.idNotificacaoHabitos(it) }</ID>
+    <ID>MaxLineLength:RotasEdicaoTest.kt:RotasEdicaoTest$private suspend</ID>
+    <ID>MaxLineLength:RotinaApi.kt:KtorRotinaApi$corpo = jsonApi.encodeToString(AtualizarCapacidadeSemanalRequest.serializer(), AtualizarCapacidadeSemanalRequest(horas))</ID>
+    <ID>MaxLineLength:RotinaApi.kt:KtorRotinaApi$corpo = jsonApi.encodeToString(CriarCapacidadeSemanalRequest.serializer(), CriarCapacidadeSemanalRequest(itens))</ID>
+    <ID>MaxLineLength:RotinaApi.kt:KtorRotinaApi$override suspend</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$"""{"titulo":"Alongar","tipo":"TEMPO","diasSemana":["SEGUNDA"],"lembretesMinutosAntes":[],"tagIds":[],"objetivoIds":[],"duracaoMinutos":30}"""</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.SetCookie to listOf("refresh_token=r1; Path=/auth"))</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.SetCookie to listOf("refresh_token=r2; Path=/auth"))</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$private suspend</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$titulo = "Alongar"</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$val api = api { json("""{"status":409,"title":"Conflito","detail":"Hábito já existe"}""", HttpStatusCode.Conflict) }</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$val api = api { respond("&lt;!doctype html&gt;&lt;html&gt;&lt;/html&gt;", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/html")) }</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$val corpo = """{"content":[{"id":"o1","titulo":"Correr","status":"ATIVO","progresso":null}],"page":{"size":100,"number":0,"totalElements":1,"totalPages":1}}"""</ID>
+    <ID>MaxLineLength:RotinaApiHabitoTest.kt:RotinaApiHabitoTest$val tags = api { json("""[{"id":"t1","nome":"Saúde","cor":"#fff","createdAt":"x","updatedAt":"y"}]""") }.listarTags()</ID>
+    <ID>MaxLineLength:SessaoAtivaStore.kt:SessaoAtivaStore$.</ID>
+    <ID>MaxLineLength:SessaoAtivaStore.kt:SessaoAtivaStore$?.</ID>
+    <ID>MaxLineLength:SessaoAtivaStoreTest.kt:SessaoAtivaStoreTest$ItemExecucao(BlocoExecucao("b1", 25, 1), TarefaResumo("t1", "Estudar"), null, execucao("e1", StatusExecucao.EM_ANDAMENTO))</ID>
+    <ID>MaxLineLength:SessaoAtivaStoreTest.kt:SessaoAtivaStoreTest$ItemExecucao(BlocoExecucao("b2", 30, 2), TarefaResumo("t2", "Outra"), null, execucao("e2", StatusExecucao.CONCLUIDO))</ID>
+    <ID>MaxLineLength:SessaoAtivaStoreTest.kt:SessaoAtivaStoreTest$sessaoStore(api, prefs).registrarInicio("Tarefa", 30, execucao("et", StatusExecucao.EM_ANDAMENTO), avulsaDeTarefa = true)</ID>
+    <ID>MaxLineLength:SessaoBarra.kt:Column</ID>
+    <ID>MaxLineLength:SessaoBarra.kt:Text(sessao.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:SugestoesGithubApiTest.kt:SugestoesGithubApiTest$private suspend</ID>
+    <ID>MaxLineLength:SugestoesGithubTela.kt:ModalBottomSheet</ID>
+    <ID>MaxLineLength:SugestoesGithubTela.kt:Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 16.dp)</ID>
+    <ID>MaxLineLength:SugestoesGithubTela.kt:Text("Cria uma tarefa a partir da issue. Ajuste duração e prioridade se quiser.", style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:SugestoesGithubTela.kt:Text(item.projetoNome, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:SugestoesGithubTela.kt:Text(item.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:SugestoesGithubViewModelTest.kt:SugestoesGithubViewModelTest$assertEquals("https://github.com/dono/repo/issues/7", linkIssueGithub(ok.url, ok.githubIssueNumero, ok.githubRepo)?.url)</ID>
+    <ID>MaxLineLength:TarefaDetalheTela.kt:SeletorProjeto(c.projetoId, projetos, nomeAtual = original.projetoNome) { p -&gt; vm.alterar { it.copy(projetoId = p) } }</ID>
+    <ID>MaxLineLength:TarefaDetalheTela.kt:Text("Quebre em passos menores; a duração passa a ser a soma deles.", style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:TarefaDetalheTela.kt:Text("Subtarefa de $it", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:TarefaDetalheTela.kt:Text(if (dialogo.titulo.isBlank()) "O título é obrigatório." else "${dialogo.titulo.length}/$TITULO_ISSUE_MAX")</ID>
+    <ID>MaxLineLength:TarefaDetalheTela.kt:original == null -&gt; Aviso("Não foi possível abrir a tarefa", estado.erroCarga, "Tentar de novo") { lancar { vm.abrir(id) } }</ID>
+    <ID>MaxLineLength:TarefasTela.kt:Aviso</ID>
+    <ID>MaxLineLength:TarefasTela.kt:Aviso("Não foi possível carregar as tarefas", estado.erro, "Tentar de novo") { lancar { vm.recarregar() } }</ID>
+    <ID>MaxLineLength:TarefasTela.kt:Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 16.dp)</ID>
+    <ID>MaxLineLength:TarefasTela.kt:OutlinedButton(onClick = { onAcao(AcaoSessaoTarefa.CONCLUIR) }, enabled = livre) { Text("Concluir") }</ID>
+    <ID>MaxLineLength:TarefasTela.kt:Text(tarefa.titulo, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:TarefasTela.kt:else</ID>
+    <ID>MaxLineLength:TarefasTela.kt:if (t.status == StatusTarefa.ATRASADA) Etiqueta("Atrasada", cores.error.copy(alpha = 0.12f), cores.error)</ID>
+    <ID>MaxLineLength:TarefasTela.kt:item { Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) } }</ID>
+    <ID>MaxLineLength:TarefasTela.kt:var escolhido by remember { mutableStateOf&lt;Int?&gt;(PRESETS_DURACAO.lastOrNull { presetHabilitado(it, restante) } ?: restante) }</ID>
+    <ID>MaxLineLength:TarefasViewModelTest.kt:TarefasViewModelTest$ProblemDetail(400, "Dados inválidos", errors = listOf(ErroCampo("duracaoMinutos", "deve ser maior que 0")))</ID>
+    <ID>MaxLineLength:ValidacaoHabito.kt:ValidacaoHabito$else</ID>
+    <ID>MaxLineLength:ValidacaoHabito.kt:ValidacaoHabito$if (meta == null || meta &lt; 1 || meta &gt; META_MAX) erro(CampoHabito.META, "Informe uma meta entre 1 e $META_MAX.")</ID>
+    <ID>MaxLineLength:ValidacaoHabito.kt:ValidacaoHabito$if (v.dias.isEmpty()) erro(CampoHabito.DIAS, "Selecione pelo menos um dia da semana. Use os atalhos ou os dias.")</ID>
+    <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$assertEquals("A descrição deve ter no máximo 2000 caracteres.", erros(valido.copy(descricao = "a".repeat(2001)))[CampoHabito.DESCRICAO])</ID>
+    <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$assertEquals("A duração deve ser no mínimo 15 minutos e múltiplo de 15.", erros(valido.copy(duracao = "0"))[CampoHabito.DURACAO])</ID>
+    <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$assertEquals("A duração deve ser no mínimo 15 minutos e múltiplo de 15.", erros(valido.copy(duracao = "20"))[CampoHabito.DURACAO])</ID>
+    <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$assertEquals("O título deve ter no máximo 120 caracteres.", erros(valido.copy(titulo = "a".repeat(121)))[CampoHabito.TITULO])</ID>
+    <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$listOf(CampoHabito.TITULO, CampoHabito.DESCRICAO, CampoHabito.DURACAO, CampoHabito.DIAS, CampoHabito.HORARIO)</ID>
+    <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$val a = valido.copy(dias = linkedSetOf(DiaSemana.SEGUNDA, DiaSemana.QUARTA), tagIds = linkedSetOf("t1", "t2"), lembretes = linkedSetOf(0, 5))</ID>
+    <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$val b = valido.copy(dias = linkedSetOf(DiaSemana.QUARTA, DiaSemana.SEGUNDA), tagIds = linkedSetOf("t2", "t1"), lembretes = linkedSetOf(5, 0))</ID>
+    <ID>MaxLineLength:VerificadorAtualizacao.kt:const val URL_DOWNLOAD_APK = "https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina/releases/latest/download/rotina.apk"</ID>
+    <ID>MaxLineLength:VerificadorContrato.kt:VerificadorContrato$aceitaNull(propriedade) -&gt; listOf("$modelo.$campo: é não anulável no modelo mas anulável em $schemaNome")</ID>
+    <ID>MaxLineLength:VerificadorContrato.kt:VerificadorContrato$return</ID>
+    <ID>MayBeConstant:FiltroPrazoApiTest.kt:private val PAGINA_VAZIA = """{"content":[],"page":{"size":50,"number":0,"totalElements":0,"totalPages":0}}"""</ID>
+    <ID>MayBeConstant:RotasEdicaoTest.kt:private val PAGINA_VAZIA = """{"content":[],"page":{"size":20,"number":0,"totalElements":0,"totalPages":0}}"""</ID>
+    <ID>ReturnCount:AgendaLembretes.kt:fun lerHorario: LocalTime?</ID>
+    <ID>ReturnCount:AvisosHabito.kt:fun decidirAviso: MotivoPulo?</ID>
+    <ID>ReturnCount:ConclusaoAnimacao.kt:fun pontosDoCheck: List&lt;Pair&lt;Float, Float&gt;&gt;</ID>
+    <ID>ReturnCount:DecidirViewModel.kt:DecidirDetalheViewModel$private suspend fun acao: Boolean</ID>
+    <ID>ReturnCount:DecidirViewModel.kt:DecidirDetalheViewModel$suspend fun salvar: Boolean</ID>
+    <ID>ReturnCount:DecidirViewModel.kt:DecidirViewModel$suspend fun criar: Boolean</ID>
+    <ID>ReturnCount:Edicao.kt:fun decidirVencido: Boolean</ID>
+    <ID>ReturnCount:EditarTarefaViewModel.kt:EditarTarefaViewModel$suspend fun criarIssue: Boolean</ID>
+    <ID>ReturnCount:EditarTarefaViewModel.kt:EditarTarefaViewModel$suspend fun criarSubtarefa: Boolean</ID>
+    <ID>ReturnCount:EditarTarefaViewModel.kt:EditarTarefaViewModel$suspend fun salvar: Boolean</ID>
+    <ID>ReturnCount:ExecutorAvisoHabito.kt:ExecutorAvisoHabito$suspend fun executar: ResultadoLembrete</ID>
+    <ID>ReturnCount:ExecutorHabitosFaltam.kt:ExecutorHabitosFaltam$private suspend fun decidir: ResultadoLembrete</ID>
+    <ID>ReturnCount:ExecutorLembrete.kt:ExecutorLembrete$private suspend fun decidir: ResultadoLembrete</ID>
+    <ID>ReturnCount:Fakes.kt:FakeRotinaApi$override suspend fun tarefas: PaginaTarefas</ID>
+    <ID>ReturnCount:HabitoFormViewModel.kt:HabitoFormViewModel$suspend fun excluir: Boolean</ID>
+    <ID>ReturnCount:HabitosViewModel.kt:HabitosViewModel$suspend fun definirValor: String?</ID>
+    <ID>ReturnCount:HabitosViewModel.kt:HabitosViewModel$suspend fun lancar</ID>
+    <ID>ReturnCount:HojeViewModel.kt:HojeViewModel$suspend fun aprovar</ID>
+    <ID>ReturnCount:HojeViewModel.kt:HojeViewModel$suspend fun concluir</ID>
+    <ID>ReturnCount:HojeViewModel.kt:HojeViewModel$suspend fun gerar</ID>
+    <ID>ReturnCount:HojeViewModel.kt:HojeViewModel$suspend fun salvarSemana</ID>
+    <ID>ReturnCount:IssueGithub.kt:fun linkIssueGithub: LinkIssue?</ID>
+    <ID>ReturnCount:Paleta.kt:fun corDaLinha: Color</ID>
+    <ID>ReturnCount:ProjetosViewModel.kt:ProjetoDetalheViewModel$suspend fun salvar: Boolean</ID>
+    <ID>ReturnCount:ProjetosViewModel.kt:ProjetosViewModel$suspend fun criar: Boolean</ID>
+    <ID>ReturnCount:SugestoesGithubViewModel.kt:SugestoesGithubViewModel$suspend fun confirmarAceitar: Boolean</ID>
+    <ID>ReturnCount:TarefasViewModel.kt:TarefasViewModel$suspend fun criar: Boolean</ID>
+    <ID>ReturnCount:TarefasViewModel.kt:TarefasViewModel$suspend fun executarSessao</ID>
+    <ID>ReturnCount:Tempo.kt:fun formatarDataCurta: String?</ID>
+    <ID>ReturnCount:Tempo.kt:fun minutosRestantes: Int</ID>
+    <ID>ReturnCount:VerificadorAtualizacao.kt:VerificadorAtualizacao$suspend fun verificar</ID>
+    <ID>ReturnCount:VerificadorAtualizacao.kt:fun compararVersoes: Int?</ID>
+    <ID>ReturnCount:VerificadorContrato.kt:VerificadorContrato$fun verificarEnum: List&lt;String&gt;</ID>
+    <ID>ReturnCount:VerificadorContrato.kt:VerificadorContrato$private fun aceitaNull: Boolean</ID>
+    <ID>StringShouldBeRawString:VerificadorAtualizacao.kt:"^v?(\\d+(?:\\.\\d+)*)$"</ID>
+    <ID>SwallowedException:HabitoFormViewModel.kt:HabitoFormViewModel$e: Exception</ID>
+    <ID>ThrowsCount:ApiHttp.kt:ApiHttp$private suspend fun autenticada: HttpResponse</ID>
+    <ID>TooGenericExceptionCaught:ApiHttp.kt:ApiHttp$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HabitoFormViewModel.kt:HabitoFormViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HabitoFormViewModel.kt:HabitoFormViewModel$ex: Exception</ID>
+    <ID>TooGenericExceptionCaught:HabitosViewModel.kt:HabitosViewModel$e: Exception</ID>
+    <ID>TooManyFunctions:ApiHttp.kt:ApiHttp : Autenticador</ID>
+    <ID>TooManyFunctions:EditarTarefaViewModel.kt:EditarTarefaViewModel</ID>
+    <ID>TooManyFunctions:HabitoFormViewModel.kt:HabitoFormViewModel</ID>
+    <ID>TooManyFunctions:HabitosViewModel.kt:HabitosViewModel</ID>
+    <ID>TooManyFunctions:HojeViewModel.kt:HojeViewModel</ID>
+    <ID>TooManyFunctions:LembretesViewModel.kt:LembretesViewModel</ID>
+    <ID>TooManyFunctions:Plataforma.kt:SemNotificacao : NotificadorAgendadorLembretesAgendadorHabitosFaltamAgendadorHabitosPermissaoNotificacao</ID>
+    <ID>TooManyFunctions:RotinaApi.kt:KtorRotinaApi : RotinaApi</ID>
+    <ID>TooManyFunctions:RotinaApi.kt:RotinaApi</ID>
+    <ID>TooManyFunctions:TarefasViewModel.kt:TarefasViewModel</ID>
+  </CurrentIssues>
+</SmellBaseline>

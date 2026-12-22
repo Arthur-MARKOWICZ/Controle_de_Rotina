@@ -27,6 +27,9 @@ import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 import com.controlerotina.integracao.google.ChaveGoogleTeste;
 import com.controlerotina.integracao.google.GoogleCalendarProperties;
 import com.controlerotina.integracao.google.TokenCifrador;
@@ -62,6 +65,7 @@ class GoogleCalendarSyncServiceTest {
     private final GoogleCalendarClient calendario = mock(GoogleCalendarClient.class);
     private final TokenCifrador cifrador = mock(TokenCifrador.class);
     private final List<Runnable> fila = new ArrayList<>();
+    private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
     private GoogleCalendarConexao conexao;
     private GoogleCalendarSyncService service;
 
@@ -82,7 +86,11 @@ class GoogleCalendarSyncServiceTest {
 
     private GoogleCalendarSyncService novoService(GoogleCalendarProperties props, Executor executor) {
         return new GoogleCalendarSyncService(props, conexaoRepository, eventoRepository, tarefaRepository, oauth,
-                calendario, cifrador, executor, Clock.fixed(AGORA, ZoneOffset.UTC));
+                calendario, cifrador, executor, Clock.fixed(AGORA, ZoneOffset.UTC), meterRegistry);
+    }
+
+    private double falhas() {
+        return meterRegistry.get("rotina.job.falhas").tag("job", "google-calendar-sync").counter().count();
     }
 
     private Tarefa tarefa(String titulo, Instant prazo) {
@@ -281,6 +289,7 @@ class GoogleCalendarSyncServiceTest {
         verify(conexaoRepository).save(conexao);
         verify(conexaoRepository).liberarLease(conexao.getId());
         verifyNoInteractions(calendario);
+        assertThat(falhas()).isZero();
     }
 
     @Test
@@ -296,6 +305,7 @@ class GoogleCalendarSyncServiceTest {
         verify(calendario, never()).criarEvento(AT, CAL, b.getId(), DIA, "B");
         verify(eventoRepository, never()).save(any());
         verify(conexaoRepository).liberarLease(conexao.getId());
+        assertThat(falhas()).isZero();
     }
 
     @Test
@@ -337,6 +347,7 @@ class GoogleCalendarSyncServiceTest {
 
         verify(calendario).criarEvento(AT, CAL, b.getId(), DIA, "B");
         verify(eventoRepository, org.mockito.Mockito.times(2)).save(any(GoogleCalendarEvento.class));
+        assertThat(falhas()).isEqualTo(1);
     }
 
     // ---------- agendamento (5.3) ----------
@@ -365,6 +376,7 @@ class GoogleCalendarSyncServiceTest {
         service.agendar(usuario);
 
         assertThatCode(() -> fila.getFirst().run()).doesNotThrowAnyException();
+        assertThat(falhas()).isEqualTo(1);
     }
 
     @Test
@@ -374,5 +386,6 @@ class GoogleCalendarSyncServiceTest {
         });
 
         assertThatCode(() -> cheio.agendar(usuario)).doesNotThrowAnyException();
+        assertThat(falhas()).isEqualTo(1);
     }
 }
