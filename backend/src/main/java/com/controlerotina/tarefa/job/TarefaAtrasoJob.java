@@ -8,6 +8,9 @@ import org.springframework.stereotype.Component;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.tarefa.service.TarefaService;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
 @Component
 public class TarefaAtrasoJob {
 
@@ -15,8 +18,11 @@ public class TarefaAtrasoJob {
 
     private final TarefaService tarefaService;
 
-    public TarefaAtrasoJob(TarefaService tarefaService) {
+    private final Counter falhas;
+
+    public TarefaAtrasoJob(TarefaService tarefaService, MeterRegistry meterRegistry) {
         this.tarefaService = tarefaService;
+        this.falhas = meterRegistry.counter("rotina.job.falhas", "job", "tarefa-atraso");
     }
 
     @Scheduled(cron = "0 0 6 * * *", zone = PeriodoBRT.ZONE_ID)
@@ -24,6 +30,7 @@ public class TarefaAtrasoJob {
         try {
             tarefaService.processarAtrasos();
         } catch (Exception ex) {
+            falhas.increment();
             log.error("Falha ao processar atrasos de tarefas", ex);
         }
     }

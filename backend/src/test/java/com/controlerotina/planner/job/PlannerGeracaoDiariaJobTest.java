@@ -1,5 +1,6 @@
 package com.controlerotina.planner.job;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -23,12 +24,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.planner.entity.StatusPlano;
@@ -59,11 +62,14 @@ class PlannerGeracaoDiariaJobTest {
     @Mock
     Clock clock;
 
-    @InjectMocks
+    final MeterRegistry meterRegistry = new SimpleMeterRegistry();
+
     PlannerGeracaoDiariaJob job;
 
     @BeforeEach
     void stubLockQueExecuta() {
+        job = new PlannerGeracaoDiariaJob(usuarioRepository, planoRepository, plannerGeracaoService,
+                propostaGeracaoService, advisoryLock, clock, meterRegistry);
         lenient().when(advisoryLock.tryWithLock(anyLong(), any())).thenAnswer(inv -> {
             inv.getArgument(1, Runnable.class).run();
             return true;
@@ -233,4 +239,61 @@ class PlannerGeracaoDiariaJobTest {
     private static Usuario usuario(UUID id, Instant instante) {
         return new Usuario(id, id + "@email.com", "hash", "Nome", instante, instante);
     }
+    @Test
+    void deveExporContadorDeFalhasZeradoNaSubida() {
+        assertThat(falhas()).isZero();
+    }
+
+    @Test
+    void naoDeveContarFalhaQuandoTodosOsUsuariosSaoProcessados() {
+        UUID usuarioId = UUID.randomUUID();
+        stubPaginaUnica(List.of(usuario(usuarioId, Instant.parse("2026-10-20T12:00:00Z"))));
+
+        job.gerarPlanosPara(LocalDate.of(2026, 10, 20));
+
+        assertThat(falhas()).isZero();
+    }
+
+    @Test
+    void deveContarUmaFalhaPorUsuarioSemPararOsDemais() {
+        Instant instante = Instant.parse("2026-10-20T12:00:00Z");
+        LocalDate data = LocalDate.of(2026, 10, 20);
+        UUID idFalha = UUID.randomUUID();
+        UUID idOk = UUID.randomUUID();
+        stubPaginaUnica(List.of(usuario(idFalha, instante), usuario(idOk, instante)));
+        doThrow(new IllegalStateException("x")).when(plannerGeracaoService).gerar(idFalha, data);
+        doReturn(null).when(plannerGeracaoService).gerar(idOk, data);
+
+        job.gerarPlanosPara(data);
+
+        assertThat(falhas()).isEqualTo(1);
+        verify(plannerGeracaoService).gerar(idOk, data);
+    }
+
+    @Test
+    void deveAcumularFalhasEntreExecucoes() {
+        LocalDate data = LocalDate.of(2026, 10, 20);
+        UUID usuarioId = UUID.randomUUID();
+        stubPaginaUnica(List.of(usuario(usuarioId, Instant.parse("2026-10-20T12:00:00Z"))));
+        doThrow(new IllegalStateException("x")).when(plannerGeracaoService).gerar(usuarioId, data);
+
+        job.gerarPlanosPara(data);
+        job.gerarPlanosPara(data);
+
+        assertThat(falhas()).isEqualTo(2);
+    }
+
+    @Test
+    void naoDeveContarFalhaQuandoOLockEstaOcupado() {
+        doReturn(false).when(advisoryLock).tryWithLock(anyLong(), any());
+
+        job.gerarPlanosPara(LocalDate.of(2026, 10, 20));
+
+        assertThat(falhas()).isZero();
+    }
+
+    private double falhas() {
+        return meterRegistry.get("rotina.job.falhas").tag("job", "planner-geracao-diaria").counter().count();
+    }
+
 }

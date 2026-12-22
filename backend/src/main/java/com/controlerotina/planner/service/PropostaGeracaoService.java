@@ -23,6 +23,9 @@ import com.controlerotina.planner.motor.MotorAlocacao;
 import com.controlerotina.planner.repository.BlocoPlanoRepository;
 import com.controlerotina.planner.repository.PlanoRepository;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
 /**
  * Detecta gatilhos e gera proposta (rascunhos) sem mutar planos {@code APROVADO}.
  */
@@ -36,19 +39,23 @@ public class PropostaGeracaoService {
     private final ExecucaoRepository execucaoRepository;
     private final PlannerGeracaoService plannerGeracaoService;
     private final Clock clock;
+    private final Counter falhas;
 
     public PropostaGeracaoService(
             PlanoRepository planoRepository,
             BlocoPlanoRepository blocoPlanoRepository,
             ExecucaoRepository execucaoRepository,
             PlannerGeracaoService plannerGeracaoService,
-            Clock clock
+            Clock clock,
+            MeterRegistry meterRegistry
     ) {
         this.planoRepository = planoRepository;
         this.blocoPlanoRepository = blocoPlanoRepository;
         this.execucaoRepository = execucaoRepository;
         this.plannerGeracaoService = plannerGeracaoService;
         this.clock = clock;
+        // Só o job diário chama a geração isolada: a falha engolida aqui é dele.
+        this.falhas = meterRegistry.counter("rotina.job.falhas", "job", "planner-geracao-diaria");
     }
 
     public void gerarSeDiaAprovado(UUID usuarioId, LocalDate data) {
@@ -104,6 +111,7 @@ public class PropostaGeracaoService {
         try {
             plannerGeracaoService.gerarProposta(usuarioId, inicio);
         } catch (Exception ex) {
+            falhas.increment();
             log.error("Falha ao gerar proposta de replanejamento para usuario {} a partir de {}",
                     usuarioId, inicio, ex);
         }

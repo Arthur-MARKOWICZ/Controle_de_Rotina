@@ -1,0 +1,37 @@
+# Só o que o vps-infra não tem: alvo fora, container parado e 5xx já são alertados por lá.
+# Testes: tests/controle-rotina.test.yml.
+groups:
+  - name: controle-rotina
+    rules:
+      - alert: RotinaMemoriaAlta
+        expr: |
+          max by (name) (container_memory_working_set_bytes{name=~"controle-rotina-(backend|postgres)-1"})
+          / max by (name) (container_spec_memory_limit_bytes{name=~"controle-rotina-(backend|postgres)-1"}) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memória de {{ $labels.name }} acima de 90% do limite há 10 min"
+
+      # O app publica o label "job"; o Prometheus o renomeia para "exported_job" (o "job" é o do scrape).
+      - alert: RotinaJobFalhando
+        expr: increase(rotina_job_falhas_total{application="controle-rotina"}[15m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Job {{ $labels.exported_job }} falhou (ver logs do backend)"
+
+      # Jobs que deixam a exceção subir (RefreshTokenLimpezaJob). A série de erro só nasce na primeira
+      # falha, já valendo 1, e increase() não a vê: o `unless offset` cobre esse caso.
+      - alert: RotinaTarefaAgendadaComErro
+        expr: |
+          increase(tasks_scheduled_execution_seconds_count{application="controle-rotina", outcome="ERROR"}[15m]) > 0
+          or
+          (tasks_scheduled_execution_seconds_count{application="controle-rotina", outcome="ERROR"}
+            unless tasks_scheduled_execution_seconds_count{application="controle-rotina", outcome="ERROR"} offset 15m)
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Tarefa agendada {{ $labels.code_function }} terminou com erro"

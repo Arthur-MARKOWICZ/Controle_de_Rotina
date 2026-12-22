@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:ArmazenamentoAndroid.kt:KeystoreTokenStore$256</ID>
+    <ID>MaxLineLength:LembretesAndroid.kt:ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED</ID>
+    <ID>MaxLineLength:LembretesAndroid.kt:NotificadorAndroid$gerenciador.activeNotifications.filter { ehIdNotificacaoHabitos(it.id) || ehIdAvisoHabito(it.id) }.forEach { gerenciador.cancel(it.id) }</ID>
+    <ID>MaxLineLength:MainActivity.kt:MainActivity$private</ID>
+    <ID>ReturnCount:SalvadorArquivoAndroid.kt:SalvadorArquivoAndroid$override suspend fun salvar: Boolean</ID>
+  </CurrentIssues>
+</SmellBaseline>

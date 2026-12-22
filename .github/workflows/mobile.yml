@@ -44,9 +44,9 @@ jobs:
 
       # Sem local.properties nem .env no CI: o SDK vem de ANDROID_HOME e a URL da API
       # cai no padrão do emulador (androidApp/build.gradle.kts). iOS não é validado (ADR-0002).
-      - name: Testes, cobertura (Kover), lint e build
+      - name: Testes, cobertura (Kover), detekt, lint e build
         working-directory: mobile
-        run: ./gradlew :shared:jvmTest :shared:koverHtmlReportJvm :shared:koverXmlReportJvm :shared:koverVerifyJvm :androidApp:lint :androidApp:assembleDebug --no-configuration-cache
+        run: ./gradlew :shared:jvmTest :shared:koverHtmlReportJvm :shared:koverXmlReportJvm :shared:koverVerifyJvm detekt :androidApp:lint :androidApp:assembleDebug --no-configuration-cache
 
       # Prova os guard-rails do release sem precisar de keystore: o build TEM que falhar e dizer por quê.
       - name: Release sem assinatura falha citando RELEASE_STORE_FILE

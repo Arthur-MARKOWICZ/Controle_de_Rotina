@@ -19,6 +19,9 @@ import com.controlerotina.shared.lock.PostgresAdvisoryLock;
 import com.controlerotina.usuario.entity.Usuario;
 import com.controlerotina.usuario.repository.UsuarioRepository;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
 @Component
 public class PlannerGeracaoDiariaJob {
 
@@ -35,6 +38,7 @@ public class PlannerGeracaoDiariaJob {
     private final PropostaGeracaoService propostaGeracaoService;
     private final PostgresAdvisoryLock advisoryLock;
     private final Clock clock;
+    private final Counter falhas;
 
     public PlannerGeracaoDiariaJob(
             UsuarioRepository usuarioRepository,
@@ -42,7 +46,8 @@ public class PlannerGeracaoDiariaJob {
             PlannerGeracaoService plannerGeracaoService,
             PropostaGeracaoService propostaGeracaoService,
             PostgresAdvisoryLock advisoryLock,
-            Clock clock
+            Clock clock,
+            MeterRegistry meterRegistry
     ) {
         this.usuarioRepository = usuarioRepository;
         this.planoRepository = planoRepository;
@@ -50,6 +55,7 @@ public class PlannerGeracaoDiariaJob {
         this.propostaGeracaoService = propostaGeracaoService;
         this.advisoryLock = advisoryLock;
         this.clock = clock;
+        this.falhas = meterRegistry.counter("rotina.job.falhas", "job", "planner-geracao-diaria");
     }
 
     @Scheduled(cron = "0 0 6 * * *", zone = PeriodoBRT.ZONE_ID)
@@ -91,6 +97,7 @@ public class PlannerGeracaoDiariaJob {
             }
             plannerGeracaoService.gerar(usuario.getId(), data);
         } catch (Exception ex) {
+            falhas.increment();
             log.error("Falha ao gerar plano diário para usuario {} na data {}",
                     usuario.getId(), data, ex);
         }
