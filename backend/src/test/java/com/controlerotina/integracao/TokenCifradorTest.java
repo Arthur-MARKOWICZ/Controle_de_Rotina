@@ -1,4 +1,4 @@
-package com.controlerotina.integracao.google;
+package com.controlerotina.integracao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,11 +7,13 @@ import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
 
+import com.controlerotina.integracao.google.ChaveGoogleTeste;
+
 class TokenCifradorTest {
 
     private static final String TOKEN = "1//refresh-token-super-secreto";
 
-    private final TokenCifrador cifrador = new TokenCifrador(ChaveGoogleTeste.properties());
+    private final TokenCifrador cifrador = new TokenCifrador(ChaveGoogleTeste.CHAVE);
 
     @Test
     void deveDecifrarOQueCifrou() {
@@ -65,8 +67,7 @@ class TokenCifradorTest {
     @Test
     void chaveDiferenteDeveLancarTokenCifraExceptionSemOToken() {
         String cifrado = cifrador.cifrar(TOKEN);
-        TokenCifrador outro = new TokenCifrador(new GoogleCalendarProperties("c", "s", "http://x",
-                ChaveGoogleTeste.OUTRA_CHAVE, null, null, null, null));
+        TokenCifrador outro = new TokenCifrador(ChaveGoogleTeste.OUTRA_CHAVE);
 
         assertThatThrownBy(() -> outro.decifrar(cifrado))
                 .isInstanceOf(TokenCifraException.class)
@@ -75,8 +76,15 @@ class TokenCifradorTest {
 
     @Test
     void semConfiguracaoDeveLancarTokenCifraException() {
-        TokenCifrador semChave = new TokenCifrador(new GoogleCalendarProperties(null, null, null, null, null, null, null, null));
+        TokenCifrador semChave = new TokenCifrador(null);
 
         assertThatThrownBy(() -> semChave.cifrar(TOKEN)).isInstanceOf(TokenCifraException.class);
+    }
+
+    @Test
+    void chaveEmBrancoDeveLancarTokenCifraExceptionAoUsar() {
+        TokenCifrador semChave = new TokenCifrador("  ");
+
+        assertThatThrownBy(() -> semChave.decifrar("qualquer")).isInstanceOf(TokenCifraException.class);
     }
 }

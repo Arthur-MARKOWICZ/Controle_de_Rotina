@@ -1,9 +1,10 @@
-import { CalendarBlankIcon, CaretDownIcon, GithubLogoIcon, PlugsIcon, RobotIcon } from '@phosphor-icons/react'
+import { CalendarBlankIcon, CaretDownIcon, GithubLogoIcon, PlugsIcon, RobotIcon, SlackLogoIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import { buscarStatusGithub } from '../integracao/integracaoGithubApi'
 import { buscarStatusGoogle } from '../integracao/integracaoGoogleApi'
+import { buscarStatusSlack } from '../integracao/integracaoSlackApi'
 
 type Conectado = boolean | null // null = ainda não sabemos
 
@@ -15,6 +16,8 @@ export function MenuIntegracoes() {
   const [github, setGithub] = useState<Conectado>(null)
   const [google, setGoogle] = useState<Conectado>(null)
 
+  const [slack, setSlack] = useState<Conectado>(null)
+
   useEffect(() => {
     if (naSecao) setAberto(true)
   }, [naSecao])
@@ -22,12 +25,14 @@ export function MenuIntegracoes() {
   useEffect(() => {
     buscarStatusGithub().then((s) => setGithub(s.conectado), () => setGithub(null))
     buscarStatusGoogle().then((s) => setGoogle(s.conectado), () => setGoogle(null))
+    buscarStatusSlack().then((s) => setSlack(s.conectado), () => setSlack(null))
     // refaz ao sair de uma página de retorno/conexão
   }, [pathname])
 
   const itens = [
     { to: '/perfil/integracoes/github', label: 'GitHub', Icon: GithubLogoIcon, conectado: github },
     { to: '/perfil/integracoes/google', label: 'Google Calendar', Icon: CalendarBlankIcon, conectado: google },
+    { to: '/perfil/integracoes/slack', label: 'Slack', Icon: SlackLogoIcon, conectado: slack },
     { to: '/perfil/integracoes/mcp', label: 'MCP', Icon: RobotIcon },
   ]
 

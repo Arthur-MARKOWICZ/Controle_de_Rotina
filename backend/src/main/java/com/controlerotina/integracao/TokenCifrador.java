@@ -1,4 +1,4 @@
-package com.controlerotina.integracao.google;
+package com.controlerotina.integracao;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -10,13 +10,12 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.stereotype.Component;
+import org.jspecify.annotations.Nullable;
 
 /**
  * AES-256-GCM com IV aleatório por valor; o texto guardado é {@code base64(iv || ciphertext+tag)}.
- * Sem configuração do Google não há chave, e cifrar ou decifrar falha.
+ * Cada integração cria o seu, com a própria chave; sem chave, cifrar ou decifrar falha.
  */
-@Component
 public class TokenCifrador {
 
     private static final int IV_BYTES = 12;
@@ -25,10 +24,10 @@ public class TokenCifrador {
     private final SecureRandom aleatorio = new SecureRandom();
     private final SecretKeySpec chave;
 
-    public TokenCifrador(GoogleCalendarProperties properties) {
-        this.chave = properties.disponivel()
-                ? new SecretKeySpec(Base64.getDecoder().decode(properties.tokenEncryptionKey().trim()), "AES")
-                : null;
+    public TokenCifrador(@Nullable String chaveBase64) {
+        this.chave = chaveBase64 == null || chaveBase64.isBlank()
+                ? null
+                : new SecretKeySpec(Base64.getDecoder().decode(chaveBase64.trim()), "AES");
     }
 
     public String cifrar(String texto) {
@@ -69,7 +68,7 @@ public class TokenCifrador {
 
     private void exigirChave() {
         if (chave == null) {
-            throw new TokenCifraException("Chave de cifra do Google não configurada.");
+            throw new TokenCifraException("Chave de cifra não configurada.");
         }
     }
 }

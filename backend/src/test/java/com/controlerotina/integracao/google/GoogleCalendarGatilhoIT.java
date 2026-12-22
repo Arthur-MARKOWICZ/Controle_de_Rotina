@@ -50,6 +50,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.controlerotina.integracao.TokenCifrador;
+
 /**
  * Gatilho {@code TarefaAlteradaEvent} -> sincronização com o Google (tarefas 5.2 e 5.3), com banco real e o
  * Google simulado. O executor roda a tarefa em outra thread e espera o fim (join), então o resultado é determinístico.
@@ -134,7 +136,7 @@ class GoogleCalendarGatilhoIT {
 
     @Autowired TestRestTemplate restTemplate;
     @Autowired JdbcTemplate jdbc;
-    @Autowired TokenCifrador cifrador;
+    private final TokenCifrador cifrador = new TokenCifrador(ChaveGoogleTeste.CHAVE);
     @Autowired com.controlerotina.integracao.google.service.GoogleCalendarSyncService sync;
 
     private String token;

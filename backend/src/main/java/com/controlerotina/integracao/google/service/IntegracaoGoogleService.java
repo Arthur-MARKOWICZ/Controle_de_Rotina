@@ -5,13 +5,14 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.controlerotina.integracao.IntegracaoStateService;
 import com.controlerotina.integracao.google.GoogleCalendarProperties;
-import com.controlerotina.integracao.google.TokenCifrador;
+import com.controlerotina.integracao.TokenCifrador;
 import com.controlerotina.integracao.google.client.GoogleCalendarClient;
 import com.controlerotina.integracao.google.client.GoogleOAuthClient;
 import com.controlerotina.integracao.google.client.TokensGoogle;
@@ -53,7 +54,7 @@ public class IntegracaoGoogleService {
             GoogleOAuthClient oauth,
             GoogleCalendarClient calendario,
             GoogleCalendarProperties properties,
-            TokenCifrador cifrador,
+            @Qualifier("googleTokenCifrador") TokenCifrador cifrador,
             IntegracaoStateService stateService,
             GoogleCalendarSyncService syncService,
             PlatformTransactionManager transactionManager,

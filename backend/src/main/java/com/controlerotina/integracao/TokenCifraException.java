@@ -1,6 +1,6 @@
-package com.controlerotina.integracao.google;
+package com.controlerotina.integracao;
 
-/** Falha ao cifrar ou decifrar o refresh token. A mensagem nunca traz o conteúdo do token. */
+/** Falha ao cifrar ou decifrar um token. A mensagem nunca traz o conteúdo do token. */
 public class TokenCifraException extends RuntimeException {
 
     public TokenCifraException(String mensagem) {

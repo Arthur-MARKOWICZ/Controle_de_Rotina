@@ -2,7 +2,7 @@ import { PaginaLegal } from './PaginaLegal'
 
 export function PrivacidadePage() {
   return (
-    <PaginaLegal titulo="Política de privacidade" atualizadoEm="2 de dezembro de 2026">
+    <PaginaLegal titulo="Política de privacidade" atualizadoEm="22 de dezembro de 2026">
       <p>
         O Controle de Rotina (&quot;Rotina&quot;) é um assistente que monta o plano do seu dia a partir das
         tarefas, prazos e hábitos que você cadastra. Esta página explica quais dados o Rotina guarda,
@@ -27,6 +27,10 @@ export function PrivacidadePage() {
         <li>
           <strong>Integração com o GitHub</strong> (opcional): o identificador da instalação do
           GitHub App, os repositórios que você liga a projetos e as issues vinculadas às tarefas.
+        </li>
+        <li>
+          <strong>Integração com o Slack</strong> (opcional): o identificador do workspace e do seu
+          usuário no Slack, a credencial do bot (guardada cifrada) e o destino que você escolheu.
         </li>
       </ul>
 
@@ -65,6 +69,13 @@ export function PrivacidadePage() {
         e recebe avisos (webhooks) de issues abertas ou fechadas para sugerir ou concluir tarefas.
       </p>
 
+      <h2>Slack</h2>
+      <p>
+        Se você conectar o Slack, os títulos e as durações das tarefas e hábitos do plano do dia são
+        enviados ao Slack, uma vez por dia, por mensagem direta ou no canal que você escolher. Quem
+        participa do canal consegue ler o resumo. Sem a conexão, nada é enviado.
+      </p>
+
       <h2>Relatórios de falha do app Android</h2>
       <p>
         O app Android envia relatórios de falha ao Sentry (Functional Software, Inc.) quando fecha
@@ -90,6 +101,10 @@ export function PrivacidadePage() {
         <li>
           Você também pode revogar o acesso diretamente no Google (Conta Google → Segurança → Acesso
           de terceiros) ou no GitHub (Settings → Applications).
+        </li>
+        <li>
+          Desconectar o Slack apaga a credencial guardada e para os envios. O app continua instalado
+          no workspace e pode ser removido lá.
         </li>
       </ul>
 

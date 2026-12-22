@@ -26,6 +26,7 @@ import { HabitosPage } from './habito/pages/HabitosPage'
 import { HistoricoPage } from './historico/pages/HistoricoPage'
 import { GithubRetornoPage } from './integracao/GithubRetornoPage'
 import { GoogleRetornoPage } from './integracao/GoogleRetornoPage'
+import { SlackRetornoPage } from './integracao/SlackRetornoPage'
 import { IntegracoesPage } from './integracao/IntegracoesPage'
 import { SugestoesPage } from './integracao/pages/SugestoesPage'
 import { AppShell } from './layout/AppShell'
@@ -74,8 +75,10 @@ function Rotas() {
           <Route path="/perfil/integracoes" element={<IntegracoesPage />} />
           <Route path="/perfil/integracoes/github" element={<IntegracoesPage servico="github" />} />
           <Route path="/perfil/integracoes/google" element={<IntegracoesPage servico="google" />} />
+          <Route path="/perfil/integracoes/slack" element={<IntegracoesPage servico="slack" />} />
           <Route path="/perfil/integracoes/github/retorno" element={<GithubRetornoPage />} />
           <Route path="/perfil/integracoes/google/retorno" element={<GoogleRetornoPage />} />
+          <Route path="/perfil/integracoes/slack/retorno" element={<SlackRetornoPage />} />
           <Route path="/perfil/integracoes/mcp" element={<McpIntegracaoPage />} />
           <Route path="/mcp/autorizar" element={<McpAutorizarPage />} />
           <Route path="/sugestoes" element={<SugestoesPage />} />

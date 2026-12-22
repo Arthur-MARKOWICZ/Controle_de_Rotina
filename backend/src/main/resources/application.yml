@@ -82,6 +82,14 @@ app:
     token-url: https://oauth2.googleapis.com/token
     revoke-url: https://oauth2.googleapis.com/revoke
     calendar-api-url: https://www.googleapis.com/calendar/v3
+  slack:
+    # Resumo do dia no Slack. Os quatro primeiros são tudo ou nada, como no Google.
+    client-id: ${APP_SLACK_CLIENT_ID:}
+    client-secret: ${APP_SLACK_CLIENT_SECRET:}
+    redirect-uri: ${APP_SLACK_REDIRECT_URI:}
+    token-encryption-key: ${APP_SLACK_TOKEN_ENCRYPTION_KEY:}
+    authorize-url: https://slack.com/oauth/v2/authorize
+    api-url: https://slack.com/api
   mail:
     # Recuperação de senha. Sem RESEND_API_KEY o link só é logado (local/CI). Com a chave, MAIL_FROM e
     # APP_BASE_URL (origem web, ex.: https://app.exemplo.com) são obrigatórios. O Resend só entrega a terceiros

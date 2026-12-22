@@ -23,6 +23,7 @@ import com.controlerotina.integracao.github.dto.GithubSugestaoResponse;
 import com.controlerotina.integracao.github.entity.GithubInstalacao;
 import com.controlerotina.integracao.github.entity.GithubSugestao;
 import com.controlerotina.integracao.google.entity.GoogleCalendarConexao;
+import com.controlerotina.integracao.slack.entity.SlackConexao;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.objetivo.entity.Objetivo;
 import com.controlerotina.objetivo.entity.ObjetivoHabito;
@@ -174,6 +175,9 @@ public class ExportService {
                         .findFirst().orElse(null),
                 doUsuario(GoogleCalendarConexao.class, usuarioId).stream()
                         .map(g -> new ExportResponse.GoogleCalendarExport(g.getSituacao(), g.getCreatedAt()))
+                        .findFirst().orElse(null),
+                doUsuario(SlackConexao.class, usuarioId).stream()
+                        .map(s -> new ExportResponse.SlackExport(s.getSituacao(), s.getCanal(), s.getCreatedAt()))
                         .findFirst().orElse(null)
         );
     }
