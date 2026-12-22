@@ -28,7 +28,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.controlerotina.execucao.dto.ResultadoConclusao;
 import com.controlerotina.execucao.dto.ResultadoInicio;
 import com.controlerotina.execucao.entity.Execucao;
-import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
 import com.controlerotina.pendencia.service.EsperaService;
 import com.controlerotina.execucao.service.ExecucaoService;

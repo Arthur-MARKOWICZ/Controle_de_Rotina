@@ -1,0 +1,111 @@
+# promtool test rules infra/observabilidade/tests/controle-rotina.test.yml
+# Conta ALERTS em vez de usar alert_rule_test para não amarrar o texto das anotações.
+rule_files:
+  - ../rules/controle-rotina.yml
+evaluation_interval: 1m
+
+tests:
+  # Memória do backend acima de 90% do limite por mais de 10 min: dispara. O postgres, abaixo, não.
+  - name: memoria alta persistente
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{name="controle-rotina-backend-1"}'
+        values: '950x20'
+      - series: 'container_spec_memory_limit_bytes{name="controle-rotina-backend-1"}'
+        values: '1000x20'
+      - series: 'container_memory_working_set_bytes{name="controle-rotina-postgres-1"}'
+        values: '500x20'
+      - series: 'container_spec_memory_limit_bytes{name="controle-rotina-postgres-1"}'
+        values: '1000x20'
+    promql_expr_test:
+      - expr: count by (name) (ALERTS{alertname="RotinaMemoriaAlta", alertstate="firing"})
+        eval_time: 9m
+        exp_samples: []
+      - expr: count by (name) (ALERTS{alertname="RotinaMemoriaAlta", alertstate="firing"})
+        eval_time: 12m
+        exp_samples:
+          - labels: '{name="controle-rotina-backend-1"}'
+            value: 1
+
+  - name: memoria alta no postgres
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{name="controle-rotina-postgres-1"}'
+        values: '360x20'
+      - series: 'container_spec_memory_limit_bytes{name="controle-rotina-postgres-1"}'
+        values: '384x20'
+    promql_expr_test:
+      - expr: count by (name) (ALERTS{alertname="RotinaMemoriaAlta", alertstate="firing"})
+        eval_time: 12m
+        exp_samples:
+          - labels: '{name="controle-rotina-postgres-1"}'
+            value: 1
+
+  # 8 minutos acima e depois volta: nunca dispara.
+  - name: pico curto de memoria
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{name="controle-rotina-backend-1"}'
+        values: '500x2 950x7 500x10'
+      - series: 'container_spec_memory_limit_bytes{name="controle-rotina-backend-1"}'
+        values: '1000x20'
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="RotinaMemoriaAlta", alertstate="firing"}) or vector(0)
+        eval_time: 11m
+        exp_samples: [{ labels: '{}', value: 0 }]
+      - expr: count(ALERTS{alertname="RotinaMemoriaAlta", alertstate="firing"}) or vector(0)
+        eval_time: 18m
+        exp_samples: [{ labels: '{}', value: 0 }]
+
+  # Outro projeto na mesma VPS não dispara o alerta do Rotina.
+  - name: memoria de outro projeto
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{name="controle-gastos-backend-1"}'
+        values: '990x20'
+      - series: 'container_spec_memory_limit_bytes{name="controle-gastos-backend-1"}'
+        values: '1000x20'
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="RotinaMemoriaAlta", alertstate="firing"}) or vector(0)
+        eval_time: 15m
+        exp_samples: [{ labels: '{}', value: 0 }]
+
+  # No Prometheus real o label "job" do app vira "exported_job" (o "job" é o do scrape).
+  - name: falha de job dispara
+    interval: 1m
+    input_series:
+      - series: 'rotina_job_falhas_total{application="controle-rotina", job="controle-rotina", exported_job="tarefa-atraso"}'
+        values: '0x4 1x20'
+      - series: 'rotina_job_falhas_total{application="controle-rotina", job="controle-rotina", exported_job="google-calendar-sync"}'
+        values: '0x25'
+    promql_expr_test:
+      - expr: count by (exported_job) (ALERTS{alertname="RotinaJobFalhando", alertstate="firing"})
+        eval_time: 8m
+        exp_samples:
+          - labels: '{exported_job="tarefa-atraso"}'
+            value: 1
+
+  - name: job sem falhas novas nao dispara
+    interval: 1m
+    input_series:
+      - series: 'rotina_job_falhas_total{application="controle-rotina", job="controle-rotina", exported_job="tarefa-atraso"}'
+        values: '3x40'
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="RotinaJobFalhando", alertstate="firing"}) or vector(0)
+        eval_time: 30m
+        exp_samples: [{ labels: '{}', value: 0 }]
+
+  # A série de erro do @Scheduled só nasce na primeira falha, já valendo 1: increase() sozinho não vê.
+  - name: primeira falha de tarefa agendada
+    interval: 1m
+    input_series:
+      - series: 'tasks_scheduled_execution_seconds_count{application="controle-rotina", code_namespace="com.controlerotina.auth.job.RefreshTokenLimpezaJob", code_function="limparTokensAntigos", outcome="ERROR"}'
+        values: '_x5 1x20'
+      - series: 'tasks_scheduled_execution_seconds_count{application="controle-rotina", code_namespace="com.controlerotina.tarefa.job.TarefaAtrasoJob", code_function="processarAtrasos", outcome="SUCCESS"}'
+        values: '0+1x25'
+    promql_expr_test:
+      - expr: count by (code_function) (ALERTS{alertname="RotinaTarefaAgendadaComErro", alertstate="firing"})
+        eval_time: 8m
+        exp_samples:
+          - labels: '{code_function="limparTokensAntigos"}'
+            value: 1

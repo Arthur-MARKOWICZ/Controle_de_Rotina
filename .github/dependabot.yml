@@ -12,6 +12,10 @@ updates:
     directory: /mcp
     target-branch: main
     schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /e2e
+    target-branch: main
+    schedule: { interval: weekly }
   - package-ecosystem: gradle
     directory: /mobile
     target-branch: main

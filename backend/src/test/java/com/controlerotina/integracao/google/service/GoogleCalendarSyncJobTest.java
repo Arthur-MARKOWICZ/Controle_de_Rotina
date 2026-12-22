@@ -1,5 +1,6 @@
 package com.controlerotina.integracao.google.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -16,6 +17,9 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 import com.controlerotina.integracao.google.ChaveGoogleTeste;
 import com.controlerotina.integracao.google.GoogleCalendarProperties;
 import com.controlerotina.integracao.google.entity.GoogleCalendarConexao;
@@ -29,8 +33,10 @@ class GoogleCalendarSyncJobTest {
     private final UUID u1 = UUID.randomUUID();
     private final UUID u2 = UUID.randomUUID();
 
+    private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
+
     private GoogleCalendarSyncJob job(GoogleCalendarProperties props) {
-        return new GoogleCalendarSyncJob(props, repository, sync, Duration.ZERO);
+        return new GoogleCalendarSyncJob(props, repository, sync, Duration.ZERO, meterRegistry);
     }
 
     private GoogleCalendarConexao conexao(UUID usuario) {
@@ -106,4 +112,66 @@ class GoogleCalendarSyncJobTest {
         verify(sync).sincronizar(u1);
         verify(sync).sincronizar(u2);
     }
+    @Test
+    void deveExporContadorDeFalhasZeradoNaSubida() {
+        job(ChaveGoogleTeste.properties());
+
+        assertThat(falhas()).isZero();
+    }
+
+    @Test
+    void deveContarFalhaDeUmaConexaoESincronizarAOutra() {
+        when(repository.findBySituacaoOrderByCreatedAt(SituacaoConexaoGoogle.ATIVA))
+                .thenReturn(List.of(conexao(u1), conexao(u2)));
+        doThrow(new IllegalStateException("x")).when(sync).sincronizar(u1);
+
+        job(ChaveGoogleTeste.properties()).sincronizarTodas();
+
+        assertThat(falhas()).isEqualTo(1);
+        verify(sync).sincronizar(u2);
+    }
+
+    @Test
+    void deveContarUmaFalhaPorConexaoQueFalha() {
+        when(repository.findBySituacaoOrderByCreatedAt(SituacaoConexaoGoogle.ATIVA))
+                .thenReturn(List.of(conexao(u1), conexao(u2)));
+        doThrow(new IllegalStateException("x")).when(sync).sincronizar(any());
+
+        job(ChaveGoogleTeste.properties()).sincronizarTodas();
+
+        assertThat(falhas()).isEqualTo(2);
+    }
+
+    @Test
+    void deveContarFalhaAoListarConexoes() {
+        when(repository.findBySituacaoOrderByCreatedAt(SituacaoConexaoGoogle.ATIVA))
+                .thenThrow(new IllegalStateException("banco"));
+
+        job(ChaveGoogleTeste.properties()).sincronizarTodas();
+
+        assertThat(falhas()).isEqualTo(1);
+        verifyNoInteractions(sync);
+    }
+
+    @Test
+    void naoDeveContarFalhaQuandoGoogleIndisponivel() {
+        job(new GoogleCalendarProperties("", "", "", "", "a", "b", "c", "d")).sincronizarTodas();
+
+        assertThat(falhas()).isZero();
+        verifyNoInteractions(repository, sync);
+    }
+
+    @Test
+    void naoDeveContarFalhaQuandoTudoSincroniza() {
+        when(repository.findBySituacaoOrderByCreatedAt(SituacaoConexaoGoogle.ATIVA)).thenReturn(List.of(conexao(u1)));
+
+        job(ChaveGoogleTeste.properties()).sincronizarTodas();
+
+        assertThat(falhas()).isZero();
+    }
+
+    private double falhas() {
+        return meterRegistry.get("rotina.job.falhas").tag("job", "google-calendar-sync").counter().count();
+    }
+
 }

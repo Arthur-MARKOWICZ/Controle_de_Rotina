@@ -14,6 +14,9 @@ import com.controlerotina.integracao.google.entity.GoogleCalendarConexao;
 import com.controlerotina.integracao.google.entity.SituacaoConexaoGoogle;
 import com.controlerotina.integracao.google.repository.GoogleCalendarConexaoRepository;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
 /** Rede de segurança (design D9): reconcilia todas as conexões ATIVA, uma por vez. Ignora REVOGADA. */
 @Component
 public class GoogleCalendarSyncJob {
@@ -24,19 +27,21 @@ public class GoogleCalendarSyncJob {
     private final GoogleCalendarConexaoRepository repository;
     private final GoogleCalendarSyncService sync;
     private final Duration pausa;
+    private final Counter falhas;
 
     @Autowired
     public GoogleCalendarSyncJob(GoogleCalendarProperties properties, GoogleCalendarConexaoRepository repository,
-            GoogleCalendarSyncService sync) {
-        this(properties, repository, sync, Duration.ofMillis(200));
+            GoogleCalendarSyncService sync, MeterRegistry meterRegistry) {
+        this(properties, repository, sync, Duration.ofMillis(200), meterRegistry);
     }
 
     GoogleCalendarSyncJob(GoogleCalendarProperties properties, GoogleCalendarConexaoRepository repository,
-            GoogleCalendarSyncService sync, Duration pausa) {
+            GoogleCalendarSyncService sync, Duration pausa, MeterRegistry meterRegistry) {
         this.properties = properties;
         this.repository = repository;
         this.sync = sync;
         this.pausa = pausa;
+        this.falhas = meterRegistry.counter("rotina.job.falhas", "job", "google-calendar-sync");
     }
 
     @Scheduled(fixedDelay = 5, timeUnit = TimeUnit.MINUTES)
@@ -49,11 +54,13 @@ public class GoogleCalendarSyncJob {
                 try {
                     sync.sincronizar(conexao.getUsuarioId());
                 } catch (RuntimeException e) {
+                    falhas.increment();
                     log.warn("Falha ao sincronizar uma conexão do Google Calendar: {}", e.getClass().getSimpleName());
                 }
                 pausar();
             }
         } catch (RuntimeException e) {
+            falhas.increment();
             log.warn("Falha ao listar as conexões do Google Calendar: {}", e.getClass().getSimpleName());
         }
     }
