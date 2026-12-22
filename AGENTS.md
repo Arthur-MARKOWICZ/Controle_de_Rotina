@@ -52,6 +52,12 @@ vi.mocked(tarefaApi.listarTarefas).mockResolvedValue(...)
 Sem isso o Docker quebra com `Property 'mock' does not exist on type`.  
 Detalhes: `frontend/frontend-web/README.md`.
 
+## Benchmark de desempenho (local, antes do PR)
+
+- Comando: `infra/benchmark/benchmark.sh` (Docker; stack isolada `controle-rotina-bench`, ~3 min, ~6 com a rodada de confirmação; nunca no CI). Relatórios em `reports/benchmark-*.md|json`.
+- Baseline versionado: `openspec/benchmark/baseline.json`, medido na máquina do usuário. Limites em `infra/benchmark/limites.json`; saída ≠ 0 em regressão (p95 +30% e ≥ 3 ms, req/s −25%, RAM, 5xx, qualquer erro 4xx/timeout) e em baseline com p95, req/s ou RAM não positivos. Violação de p95/req/s/RAM repete a carga e só bloqueia se aparecer nas duas rodadas; 5xx, erros, cenário falho ou sem baseline bloqueiam direto.
+- **Só o usuário aceita um novo baseline** (`benchmark.sh --atualizar-baseline`). Agente nunca usa a flag: em violação, pare e mostre o relatório. A flag também recusa gravar medição com falhas, erros, 5xx ou RAM acima de 85% do limite. Testes do comparador: `node --test infra/benchmark/*.test.mjs`.
+
 ## Testes: regra mínima "1 + 3 + 3" (Definition of Done)
 
 Toda unidade **com lógica** (service, motor, job, validator, filtro, endpoint, hook, componente com comportamento, utilitário, ViewModel) precisa de **≥ 7 cenários**, somando os arquivos que a testam diretamente (unitário + IT contam juntos). DTO/record sem regra, tipos e config declarativa ficam fora.

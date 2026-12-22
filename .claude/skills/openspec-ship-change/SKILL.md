@@ -59,16 +59,17 @@ Só teste um alvo se a change o afeta; o que não puder ser testado (ferramenta 
 6. **Sync e archive**
    - Só chegue aqui com verify limpo, nenhum achado alto/crítico e testes de usuário ok. Invoque `openspec-sync-specs` e depois `openspec-archive-change` para `<nome>` (sem confirmação extra: os passos anteriores limpos são a autorização).
 
-7. **Reteste mínimo antes do commit**
+7. **Reteste mínimo e benchmark antes do commit**
    - O archive só move arquivos de `openspec/`: rode apenas `openspec validate`.
    - **Só se algum código mudou depois do passo 3** (correções vindas do verify/review/teste de usuário): rode de novo a suíte completa e o **mesmo roteiro** do passo 5, e compare com o resultado anterior. Qualquer diferença (teste novo falhando, cenário que antes passava) → PARE e mostre ao usuário.
    - Sem mudança de código, não repita suíte nem roteiro.
+   - **Benchmark de desempenho** (local, nunca no CI): rode `infra/benchmark/benchmark.sh` (~3 min, ~6 com confirmação; Docker). Código de saída ≠ 0 (regressão de p95/req/s/RAM, 5xx, cenário sem baseline, baseline ausente ou stack que não sobe) → PARE antes do commit/push/PR, mostre as violações do relatório em `reports/benchmark-*.md` e espere a decisão do usuário: corrigir a regressão ou aceitar o novo valor. **Nunca** use `--atualizar-baseline` por conta própria; só o usuário manda aceitar, e então o `openspec/benchmark/baseline.json` novo entra no commit. Se passar, guarde o relatório para o passo 9.
 
 8. **Commit**
    - `git add` apenas dos arquivos da change (código, testes, `openspec/`), sem segredos nem artefatos. Siga o estilo das mensagens recentes (`git log`): frase curta imperativa, terminando com a atribuição Co-Authored-By exigida pelo ambiente.
 
 9. **PR e CI**
-   - `git push -u origin <branch>` e `gh pr create` contra `main`, com resumo do que mudou, resultado do verify, do code-review e dos testes de usuário (com o que não foi coberto) e SUGGESTIONs pendentes; termine com a linha de atribuição do Claude Code.
+   - `git push -u origin <branch>` e `gh pr create` contra `main`, com resumo do que mudou, resultado do verify, do code-review e dos testes de usuário (com o que não foi coberto), SUGGESTIONs pendentes e a tabela comparativa do benchmark (p95, req/s e pico de RAM por cenário contra o baseline, do relatório do passo 7); termine com a linha de atribuição do Claude Code.
    - Depois de abrir: `mcp__ccd_pr__get_status` e, se não reportar o PR, `bind_pr`.
    - Acompanhe o CI com `gh pr checks <pr> --watch`. CI vermelho = pare e mostre o log ao usuário; não "conserte até passar".
    - Devolva ao usuário o link do PR e o estado do CI. Não faça merge sem o usuário pedir.
