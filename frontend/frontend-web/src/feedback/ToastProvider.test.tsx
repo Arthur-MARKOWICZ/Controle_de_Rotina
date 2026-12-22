@@ -162,3 +162,34 @@ describe('ToastProvider extras', () => {
     expect(screen.queryByRole('button', { name: /desfazer/i })).not.toBeInTheDocument()
   })
 })
+
+describe('ToastProvider desmontagem', () => {
+  it('cancela o timer de fechamento ao desmontar', async () => {
+    const user = userEvent.setup()
+    const limpar = vi.spyOn(window, 'clearTimeout')
+    const agendar = vi.spyOn(window, 'setTimeout')
+
+    function Example() {
+      const toast = useToast()
+      return (
+        <button type="button" onClick={() => toast.info('Plano salvo', { durationMs: 60_000 })}>
+          Disparar
+        </button>
+      )
+    }
+
+    const { unmount } = render(
+      <ToastProvider>
+        <Example />
+      </ToastProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: /disparar/i }))
+    const indice = agendar.mock.calls.findIndex((chamada) => chamada[1] === 60_000)
+    const timer = agendar.mock.results[indice].value
+
+    unmount()
+
+    expect(limpar).toHaveBeenCalledWith(timer)
+    vi.restoreAllMocks()
+  })
+})
