@@ -142,7 +142,7 @@ jobs:
   deploy:
     name: Construir e publicar em produção
     needs: validate
-    # Só a main implanta: workflow_dispatch de outra ref não pode abrir SSH nem publicar no GHCR.
+    # Só a main publica: workflow_dispatch de outra ref não pode publicar no GHCR. Quem implanta é o puxador da VPS.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -159,7 +159,6 @@ jobs:
           persist-credentials: false
 
       - name: Construir imagens
-        id: build-imagens
         env:
           PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
         run: |
@@ -189,12 +188,10 @@ jobs:
           wait "$backend_pid"
           wait "$frontend_pid"
 
-      # Fase de convivência: o deploy por SSH abaixo segue igual; a publicação no GHCR vem depois dele.
       - name: Validar pacote de deploy e Compose
-        id: validar-pacote
         run: |
           set -Eeuo pipefail
-          for f in deploy-hook registrar-versao rollback publicar-ghcr enviar-env montar-env; do bash -n "infra/deploy/$f.sh"; done
+          for f in deploy-hook registrar-versao rollback publicar-ghcr enviar-env montar-env instalar-backup; do bash -n "infra/deploy/$f.sh"; done
           COMPOSE_DISABLE_ENV_FILE=1 \
           POSTGRES_DB=controle_rotina \
           POSTGRES_USER=controle \
@@ -206,276 +203,10 @@ jobs:
           APP_SECURITY_JWT_SECRET=validation-only-jwt-secret-at-least-32-bytes \
             docker compose --project-name controle-rotina -f compose.yaml config --quiet
 
-      - name: Configurar SSH
-        env:
-          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          set -Eeuo pipefail
-          test -n "$DEPLOY_SSH_PRIVATE_KEY"
-          test -n "$DEPLOY_KNOWN_HOSTS"
-          install -d -m 700 "$HOME/.ssh"
-          umask 077
-          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
-
-      - name: Preparar diretório na VPS
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-        run: |
-          set -Eeuo pipefail
-          test -n "$DEPLOY_HOST"
-          test -n "$DEPLOY_PORT"
-          test -n "$DEPLOY_USER"
-          test "$DEPLOY_USER" = deploy
-          readonly SSH=(ssh -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
-          # O runner do GitHub às vezes não alcança a VPS (timeout sem chegar ao sshd): tenta de novo antes de falhar.
-          for tentativa in 1 2 3 4 5; do
-            "${SSH[@]}" true && break
-            [ "$tentativa" = 5 ] && exit 1
-            echo "SSH sem resposta (tentativa $tentativa/5); aguardando 20s." >&2
-            sleep 20
-          done
-          "${SSH[@]}" '
-            set -eu
-            if [ ! -d /srv/controle-rotina ]; then
-              sudo -n /usr/bin/install -d -o deploy -g deploy -m 0750 /srv/controle-rotina || {
-                echo "Não foi possível criar /srv/controle-rotina. Configure o sudo NOPASSWD documentado." >&2
-                exit 1
-              }
-            fi
-            if [ ! -w /srv/controle-rotina ]; then
-              echo "O usuário deploy não pode escrever em /srv/controle-rotina." >&2
-              exit 1
-            fi
-          '
-
-      - name: Enviar e validar Compose
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-        run: |
-          set -Eeuo pipefail
-          readonly SSH=(ssh -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
-          readonly SCP=(scp -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -P "$DEPLOY_PORT")
-          "${SCP[@]}" compose.yaml "$DEPLOY_USER@$DEPLOY_HOST:/srv/controle-rotina/compose.yaml.next"
-          "${SSH[@]}" '
-            set -eu
-            cd /srv/controle-rotina
-            trap "rm -f compose.yaml.next" EXIT
-            chmod 0640 compose.yaml.next
-            COMPOSE_DISABLE_ENV_FILE=1 \
-            POSTGRES_DB=controle_rotina \
-            POSTGRES_USER=controle \
-            POSTGRES_PASSWORD=validation-only-password \
-            POSTGRES_BIND_ADDRESS=127.0.0.1 \
-            BACKEND_BIND_ADDRESS=127.0.0.1 \
-            FRONTEND_BIND_ADDRESS=127.0.0.1 \
-            SPRING_PROFILES_ACTIVE=prod \
-            APP_SECURITY_JWT_SECRET=validation-only-jwt-secret-at-least-32-bytes \
-              docker compose --project-name controle-rotina -f compose.yaml.next config --quiet
-            mv -f compose.yaml.next compose.yaml
-            trap - EXIT
-          '
-
-      # Fatal (ao contrário do backup): sem estes scripts na VPS não há rollback.
-      - name: Entregar scripts de rollback
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-        run: |
-          set -Eeuo pipefail
-          readonly SSH=(ssh -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
-          tar -C infra/deploy -cf - rollback.sh registrar-versao.sh \
-            | "${SSH[@]}" '
-              set -eu
-              d=/srv/controle-rotina
-              tar -xf - -C "$d" --transform "s|\$|.new|"
-              chmod 0750 "$d/rollback.sh.new" "$d/registrar-versao.sh.new"
-              for f in rollback.sh registrar-versao.sh; do
-                mv -f "$d/$f.new" "$d/$f"
-              done
-            '
-
-      - name: Enviar imagens e atualizar containers
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
-          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
-          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          APP_SECURITY_JWT_SECRET: ${{ secrets.APP_SECURITY_JWT_SECRET }}
-          # GitHub App (opcional): vazio deixa a integração indisponível.
-          APP_GITHUB_APP_ID: ${{ secrets.APP_GITHUB_APP_ID }}
-          APP_GITHUB_APP_SLUG: ${{ secrets.APP_GITHUB_APP_SLUG }}
-          APP_GITHUB_PRIVATE_KEY: ${{ secrets.APP_GITHUB_PRIVATE_KEY }}
-          APP_GITHUB_WEBHOOK_SECRET: ${{ secrets.APP_GITHUB_WEBHOOK_SECRET }}
-          # Google Calendar (opcional): vazio deixa a integração indisponível.
-          APP_GOOGLE_CLIENT_ID: ${{ secrets.APP_GOOGLE_CLIENT_ID }}
-          APP_GOOGLE_CLIENT_SECRET: ${{ secrets.APP_GOOGLE_CLIENT_SECRET }}
-          APP_GOOGLE_REDIRECT_URI: ${{ secrets.APP_GOOGLE_REDIRECT_URI }}
-          APP_GOOGLE_TOKEN_ENCRYPTION_KEY: ${{ secrets.APP_GOOGLE_TOKEN_ENCRYPTION_KEY }}
-          # Recuperação de senha (opcional): sem RESEND_API_KEY o backend não envia e-mail e só loga o link em perfil local/test. APP_BASE_URL cai em PUBLIC_APP_URL.
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          MAIL_FROM: ${{ secrets.MAIL_FROM }}
-        run: |
-          set -Eeuo pipefail
-          set +x
-          bash infra/deploy/montar-env.sh validar
-          readonly SSH=(ssh -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
-          echo ">>> Enviando imagem backend..."
-          docker image save "controle-rotina-backend:$APP_VERSION" | gzip -1 | "${SSH[@]}" 'docker image load --quiet'
-          echo ">>> Enviando imagem frontend..."
-          docker image save "controle-rotina-frontend:$APP_VERSION" | gzip -1 | "${SSH[@]}" 'docker image load --quiet'
-          echo ">>> Atualizando containers..."
-
-          {
-            printf 'export PUBLIC_APP_URL=%q\n' "$PUBLIC_APP_URL"
-            printf 'export POSTGRES_DB=%q\n' "$POSTGRES_DB"
-            printf 'export POSTGRES_USER=%q\n' "$POSTGRES_USER"
-            printf 'export POSTGRES_PASSWORD=%q\n' "$POSTGRES_PASSWORD"
-            printf 'export APP_SECURITY_JWT_SECRET=%q\n' "$APP_SECURITY_JWT_SECRET"
-            printf 'export APP_GITHUB_APP_ID=%q\n' "$APP_GITHUB_APP_ID"
-            printf 'export APP_GITHUB_APP_SLUG=%q\n' "$APP_GITHUB_APP_SLUG"
-            printf 'export APP_GITHUB_PRIVATE_KEY=%q\n' "$APP_GITHUB_PRIVATE_KEY"
-            printf 'export APP_GITHUB_WEBHOOK_SECRET=%q\n' "$APP_GITHUB_WEBHOOK_SECRET"
-            printf 'export APP_GOOGLE_CLIENT_ID=%q\n' "$APP_GOOGLE_CLIENT_ID"
-            printf 'export APP_GOOGLE_CLIENT_SECRET=%q\n' "$APP_GOOGLE_CLIENT_SECRET"
-            printf 'export APP_GOOGLE_REDIRECT_URI=%q\n' "$APP_GOOGLE_REDIRECT_URI"
-            printf 'export APP_GOOGLE_TOKEN_ENCRYPTION_KEY=%q\n' "$APP_GOOGLE_TOKEN_ENCRYPTION_KEY"
-            printf 'export RESEND_API_KEY=%q\n' "$RESEND_API_KEY"
-            printf 'export MAIL_FROM=%q\n' "$MAIL_FROM"
-            printf 'export APP_BASE_URL=%q\n' "$PUBLIC_APP_URL"
-            printf 'export APP_VERSION=%q\n' "$APP_VERSION"
-            cat <<'REMOTE_SCRIPT'
-            set -Eeuo pipefail
-            set +x
-            cd /srv/controle-rotina
-            # Marcador da convivência: enquanto existir, o puxador recusa agir. A virada (task 2.4) o remove.
-            touch .deploy-ssh-ativo
-            export COMPOSE_DISABLE_ENV_FILE=1
-            export POSTGRES_BIND_ADDRESS=127.0.0.1
-            export BACKEND_BIND_ADDRESS=127.0.0.1
-            export FRONTEND_BIND_ADDRESS=127.0.0.1
-            export SPRING_PROFILES_ACTIVE=prod
-
-            set -eu
-            docker image inspect "controle-rotina-backend:$APP_VERSION" >/dev/null
-            docker image inspect "controle-rotina-frontend:$APP_VERSION" >/dev/null
-            # Ambiente para o rollback.sh recriar o backend sem o GitHub Actions: 0600, escrita atômica.
-            # APP_VERSION fica de fora: o rollback define a sua.
-            (
-              umask 077
-              tmp=$(mktemp runtime.env.new.XXXXXX) # nome único: não colide com o sincronizar-env
-              trap 'rm -f "$tmp"' EXIT
-              {
-                for v in PUBLIC_APP_URL POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD APP_SECURITY_JWT_SECRET \
-                    APP_GITHUB_APP_ID APP_GITHUB_APP_SLUG APP_GITHUB_PRIVATE_KEY APP_GITHUB_WEBHOOK_SECRET \
-                    APP_GOOGLE_CLIENT_ID APP_GOOGLE_CLIENT_SECRET APP_GOOGLE_REDIRECT_URI APP_GOOGLE_TOKEN_ENCRYPTION_KEY \
-                    RESEND_API_KEY MAIL_FROM APP_BASE_URL; do
-                  printf 'export %s=%q\n' "$v" "${!v}"
-                done
-                echo '# fim' # sentinela: o puxador recusa um runtime.env sem ela
-              } > "$tmp"
-              [ "$(tail -n 1 "$tmp")" = "# fim" ] || { echo "runtime.env gerado incompleto (sem # fim)" >&2; exit 1; }
-              mv -f "$tmp" runtime.env
-            )
-            docker image inspect postgres:16-alpine >/dev/null 2>&1 || docker pull postgres:16-alpine
-            docker compose --project-name controle-rotina -f compose.yaml config --quiet
-            docker compose --project-name controle-rotina -f compose.yaml up \
-              --detach \
-              --no-build \
-              --pull never \
-              --wait \
-              --wait-timeout 120 \
-              postgres
-            printf '%s\n' \
-              '\getenv role POSTGRES_USER' \
-              '\getenv password POSTGRES_PASSWORD' \
-              "SELECT format('ALTER ROLE %I WITH PASSWORD %L', :'role', :'password') \gexec" \
-              | docker compose --project-name controle-rotina -f compose.yaml exec --no-TTY postgres \
-                  psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --no-password --set ON_ERROR_STOP=1
-            docker compose --project-name controle-rotina -f compose.yaml up \
-              --detach \
-              --no-deps \
-              --no-build \
-              --pull never \
-              --force-recreate \
-              --remove-orphans \
-              --wait \
-              --wait-timeout 180 \
-              backend frontend
-            docker compose --project-name controle-rotina -f compose.yaml ps
-            command -v curl >/dev/null 2>&1 || {
-              echo "curl não está instalado na VPS" >&2
-              exit 1
-            }
-            wait_for_http() {
-              url=$1
-              service=$2
-              attempt=1
-              while ! curl --fail --silent --show-error "$url" >/dev/null 2>&1; do
-                if [ "$attempt" -ge 60 ]; then
-                  echo "$service não respondeu após 120 segundos" >&2
-                  return 1
-                fi
-                attempt=$((attempt + 1))
-                sleep 2
-              done
-            }
-            wait_for_http http://127.0.0.1:8082/actuator/health/readiness backend
-            wait_for_http http://127.0.0.1:9080/ frontend
-            # Só depois dos health checks: deploy que falhou não vira "versão atual".
-            bash /srv/controle-rotina/registrar-versao.sh "$APP_VERSION"
-          REMOTE_SCRIPT
-          } | "${SSH[@]}" 'bash -se'
-
-      # Fase de convivência: a produção já foi atualizada pelo SSH acima, então a publicação não pode deixar o
-      # deploy vermelho. Vira fatal (remover o continue-on-error) na virada do puxador (task 2.4).
+      # Fatal: sem a publicação o puxador da VPS não recebe a versão, então o deploy não acontece.
       - name: Publicar imagens e pacote de deploy no GHCR
-        # Roda mesmo se o SSH falhou (o puxador precisa das imagens), mas só com build e pacote válidos, na main.
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.build-imagens.outcome == 'success' && steps.validar-pacote.outcome == 'success' }}
-        continue-on-error: true
         timeout-minutes: 10
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash infra/deploy/publicar-ghcr.sh
-
-      # Entrega os scripts e units do backup diário (infra/backup). Idempotente e sem tocar
-      # em /srv/backups/.rclone.conf (token do Drive, criado à mão). Não ativa o timer:
-      # ver docs/deploy/backup-restore.md. Falha de systemd de usuário só avisa.
-      # continue-on-error: o app já está no ar; falha de backup vira aviso, não deploy vermelho.
-      - name: Instalar backup diário do Postgres
-        continue-on-error: true
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-        run: |
-          set -Eeuo pipefail
-          trap 'echo "::warning::Falha ao instalar o backup diário do Postgres; o deploy do app não foi afetado."' ERR
-          readonly SSH=(ssh -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST")
-          tar -C infra/backup -cf - backup.sh restore.sh controle-rotina-backup.service controle-rotina-backup.timer \
-            | "${SSH[@]}" '
-              set -eu
-              install -d -m 0750 /srv/controle-rotina/backup
-              d=/srv/controle-rotina/backup
-              tar -xf - -C "$d" --transform "s|\$|.new|"
-              chmod 0750 "$d/backup.sh.new" "$d/restore.sh.new"
-              for f in backup.sh restore.sh controle-rotina-backup.service controle-rotina-backup.timer; do
-                mv -f "$d/$f.new" "$d/$f"
-              done
-              install -d -m 0755 "$HOME/.config/systemd/user"
-              install -m 0644 /srv/controle-rotina/backup/controle-rotina-backup.service \
-                /srv/controle-rotina/backup/controle-rotina-backup.timer "$HOME/.config/systemd/user/"
-              export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-              systemctl --user daemon-reload \
-                || echo "AVISO: systemd de usuário indisponível; rode loginctl enable-linger deploy (ver docs/deploy/backup-restore.md)" >&2
-            '

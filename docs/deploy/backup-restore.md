@@ -5,7 +5,7 @@ Rotina: `infra/backup/backup.sh` roda às 03:00 BRT (timer systemd do usuário `
 `controle-rotina-backups` do Google Drive (dumps dos últimos 15 dias). Se o dump do dia não estiver no Drive ao final, o serviço
 termina com erro. Alerta ativo: issue #149.
 
-O deploy (`deploy.yml`) copia os scripts para `/srv/controle-rotina/backup/` e instala as units, mas **não** ativa o
+O workflow manual `instalar-backup.yml` (Actions → *Instalar backup diário na VPS*; o deploy normal não o executa) copia os scripts para `/srv/controle-rotina/backup/` e instala as units, mas **não** ativa o
 timer nem toca em `/srv/backups/.rclone.conf`.
 
 ## 1. App OAuth no Google (uma vez)
@@ -43,7 +43,7 @@ RCLONE_CONFIG=/srv/backups/.rclone.conf rclone lsd gdrive:        # deve listar 
 
 sudo loginctl enable-linger deploy
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
-systemctl --user daemon-reload      # após o primeiro deploy já ter copiado as units
+systemctl --user daemon-reload      # após o instalar-backup já ter copiado as units
 systemctl --user enable --now controle-rotina-backup.timer
 systemctl --user list-timers controle-rotina-backup.timer
 ```

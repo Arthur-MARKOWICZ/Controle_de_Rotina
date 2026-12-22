@@ -40,7 +40,7 @@ A VPS não recebe mais `latest`. Uma vez, depois do primeiro deploy versionado, 
 
 ## `runtime.env`
 
-O deploy grava `/srv/controle-rotina/runtime.env` (modo 0600, escrita atômica) com as variáveis de produção, para o rollback recriar o backend sem o GitHub Actions. Contém segredos em repouso; o usuário `deploy` já lê os mesmos valores via `docker inspect`. Não copie nem versione este arquivo.
+O workflow manual `sincronizar-env` grava `/srv/controle-rotina/runtime.env` (modo 0600, escrita atômica) com as variáveis de produção, para o rollback recriar o backend sem o GitHub Actions. Contém segredos em repouso; o usuário `deploy` já lê os mesmos valores via `docker inspect`. Não copie nem versione este arquivo.
 
 ## Teste em produção
 

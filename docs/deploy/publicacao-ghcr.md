@@ -1,10 +1,14 @@
-# Publicação no GHCR, puxador da VPS e sincronização do env
+# Deploy por pull: publicação no GHCR, puxador da VPS e sincronização do env
 
-Change OpenSpec: `deploy-por-pull-ghcr`. Na **fase de convivência** o deploy por SSH segue como era e é ele que atualiza a produção; o CI **só acrescenta** a publicação. O puxador (repositório `vps-infra`) só passa a agir na virada (tasks 2.4/2.5).
+Change OpenSpec: `deploy-por-pull-ghcr`. **O CI constrói e publica; o puxador na VPS (repositório `vps-infra`) implanta.** O `deploy.yml` não abre SSH nem envia imagens: os únicos usos de SSH são os workflows **manuais** `sincronizar-env.yml` e `instalar-backup.yml`.
+
+```
+push na main -> validate -> deploy.yml (build + publica no GHCR) -> puxador (timer 60 s) -> compose up + health -> Deployment no GitHub
+```
 
 ## O que o CI publica (push na `main`, depois dos testes)
 
-Job `deploy` de `.github/workflows/deploy.yml` (único com `packages: write`), executado por `infra/deploy/publicar-ghcr.sh` **depois** do deploy por SSH, com o `GITHUB_TOKEN`. O job só roda em `refs/heads/main` (um `workflow_dispatch` de outra ref é ignorado). O dono do GHCR vem de `${GITHUB_REPOSITORY_OWNER,,}`.
+Job `deploy` de `.github/workflows/deploy.yml` (único com `packages: write`): constrói as imagens, valida o pacote e o Compose e executa `infra/deploy/publicar-ghcr.sh` com o `GITHUB_TOKEN` (o `deploy.yml` não usa nenhum outro secret). O job só roda em `refs/heads/main` (um `workflow_dispatch` de outra ref é ignorado). O dono do GHCR vem de `${GITHUB_REPOSITORY_OWNER,,}`.
 
 | Imagem | Tags |
 |---|---|
@@ -24,9 +28,8 @@ Pacote (`infra/deploy/pacote/Dockerfile`, `FROM scratch`), exatamente estes arqu
 
 Regras da publicação:
 
-- **Independe do SSH.** O passo usa `if: !cancelled() && github.ref == refs/heads/main && steps.build-imagens.outcome == success && steps.validar-pacote.outcome == success`: roda mesmo se o SSH falhou (timeout de conexão, por exemplo), pois só usa as imagens locais e o repositório. O job fica vermelho pelo SSH, mas as imagens são publicadas; o backup diário (depende do SSH) continua pulado.
-- **Falha não derruba o deploy (convivência).** O passo é `continue-on-error: true` e emite `::warning::produção atualizada pelo SSH; publicação no GHCR falhou`. Ele vira fatal (remover o `continue-on-error`) na virada, task 2.4.
-- **`:main` não anda para trás.** Só avança se `GITHUB_SHA` for o topo atual de `origin/main` (`git ls-remote`). Em rerun de commit antigo ("não é o topo") publica só `:<sha12>`, emite `::warning::` e sai com 0. Se a **consulta** ao `ls-remote` falhar (3 tentativas com pausa), o script **falha** (exit 1, mensagem clara) e `:main` não se move; o passo fica com aviso visível no job (o `continue-on-error` da convivência impede que o deploy fique vermelho).
+- **Fatal.** O passo não tem `continue-on-error` nem `if` próprio: se a publicação falha, o job `deploy` fica vermelho, porque o puxador só implanta o que foi publicado. O script emite `::error::publicação no GHCR falhou: o puxador NÃO receberá esta versão e a produção não será atualizada` (com `; :main não mudou` quando a tag ainda não tinha começado a andar). Reexecutar o job publica de novo.
+- **`:main` não anda para trás.** Só avança se `GITHUB_SHA` for o topo atual de `origin/main` (`git ls-remote`). Em rerun de commit antigo ("não é o topo") publica só `:<sha12>`, emite `::warning::` e sai com 0. Se a **consulta** ao `ls-remote` falhar (3 tentativas com pausa), o script **falha** (exit 1, mensagem clara) e `:main` não se move; o job fica vermelho.
 - **A tag `:<sha12>` do pacote nunca é sobrescrita.** `imagetools inspect` distingue "não encontrado" (`manifest unknown|MANIFEST_UNKNOWN|name unknown|NAME_UNKNOWN|: not found|no such manifest`; publica: sobe as imagens, gera o `IMAGENS.lock`, monta e sobe o pacote) de qualquer outro erro (`denied|unauthorized|forbidden|timeout|connection` e o que não for reconhecido): neste caso aborta sem reconstruir nem mover tag. Se o pacote já existe, nada é reenviado; só o `:main` é reapontado (`imagetools create`), pacote por último.
 - `docker logout ghcr.io` roda em `trap`, também em falha.
 - Os 3 Dockerfiles têm `LABEL org.opencontainers.image.source=https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina`, que vincula os pacotes ao repositório (herdam as permissões dele).
@@ -40,14 +43,12 @@ Não dá para versionar; faça uma vez e confira depois de cada pacote novo.
 1. **Pacotes no GHCR** (Profile → Packages → `controle-rotina-backend`, `controle-rotina-frontend`, `controle-rotina-deploy` → Package settings):
    - *Manage Actions access*: adicione **só** o repositório `Controle_de_Rotina` com papel **Write**.
    - *Danger Zone → visibilidade*: **Private**. A VPS lê com o token `read:packages` já existente no usuário `deploy`.
-2. **Environment `production`** (Settings → Environments): *Deployment branches and tags* = **Selected branches** → `main`. Os secrets `DEPLOY_*` e do app ficam no environment; assim nenhuma outra ref os lê.
+2. **Environment `production`** (Settings → Environments): *Deployment branches and tags* = **Selected branches** → `main`. Os secrets `DEPLOY_*` e do app ficam no environment e só são lidos pelos workflows manuais `sincronizar-env` e `instalar-backup`; assim nenhuma outra ref os lê.
 3. **Branch protection da `main`**: exigir PR e os checks do `deploy.yml` (job `validate`); sem push direto nem force-push. É o que garante que "topo da `main`" é código revisado.
 
-## Marcador `.deploy-ssh-ativo` (convivência)
+## Retry e confirmações
 
-O deploy por SSH cria `/srv/controle-rotina/.deploy-ssh-ativo` enquanto a fase de convivência durar. **O puxador recusa agir se o marcador existir**, evitando dois mecanismos mexendo nos containers. A virada (2.4) o remove (`rm /srv/controle-rotina/.deploy-ssh-ativo`) junto com os passos de SSH do `deploy.yml`.
-
-- **Retry e reruns.** `docker login`, `docker push` e `ls-remote` repetem 3 vezes com pausa. Em rerun do mesmo commit com o pacote ausente, `backend:<sha12>`/`frontend:<sha12>` que já existem não são re-empurrados (baixa-se o digest remoto). O passo tem `timeout-minutes: 10`. O aviso "produção atualizada pelo SSH; publicação falhou" só aparece para falhas da fase de publicação; SHA/dono/token inválidos dão aviso distinto ("não iniciada").
+- **Retry e reruns.** `docker login`, `docker push` e `ls-remote` repetem 3 vezes com pausa. Em rerun do mesmo commit com o pacote ausente, `backend:<sha12>`/`frontend:<sha12>` que já existem não são re-empurrados (baixa-se o digest remoto). O passo tem `timeout-minutes: 10`. O `::error::` "publicação no GHCR falhou" aparece para falhas da fase de publicação; SHA/dono/token inválidos dão um `::error::` distinto ("não iniciada").
 - **A confirmar no primeiro run real:** o texto exato do "não encontrado" do GHCR. Mensagem não reconhecida cai em erro e aborta (seguro), então um texto novo aparece como falha, não como publicação indevida.
 
 ## Requisitos da VPS e tokens
@@ -60,11 +61,22 @@ O deploy por SSH cria `/srv/controle-rotina/.deploy-ssh-ativo` enquanto a fase d
 
 O puxador roda por timer (60 s) no usuário `deploy`. Por projeto, `MODO` = `observar` (só registra o que faria) ou `agir`.
 
-**Ordem de configuração para ligar:**
+**Ordem para ligar o `agir` (virada, task 2.4):**
 
-1. Puxador em `observar`; confira no `journalctl --user -u puxar-deploys` que ele detecta cada versão publicada.
-2. **Desligue o deploy por SSH** (remova os passos de SSH do `deploy.yml` e o marcador `.deploy-ssh-ativo`) **antes** de trocar para `agir`.
-3. Troque o `MODO` para `agir`.
+1. O `deploy.yml` já sem SSH está na `main` (este PR).
+2. Na VPS, remova o marcador deixado pelo último deploy por SSH: `rm -f /srv/controle-rotina/.deploy-ssh-ativo` (o puxador recusa agir enquanto ele existir).
+3. Troque o `MODO` do Rotina para `agir`, dispare o serviço e confira o log.
+
+Para voltar atrás: `MODO=observar` e, se preciso, reativar os passos de SSH do `deploy.yml` (estão no histórico do git).
+
+## Acompanhar e operar na VPS (usuário `deploy`)
+
+- Log: `journalctl --user -u puxar-deploys -f`.
+- Disparo manual: `systemctl --user start puxar-deploys.service`.
+- Resultado: Deployment do commit no GitHub (aba *Environments*) e alerta no Alertmanager em falha.
+- Rollback **automático**: se o health falha depois da troca, o puxador volta para `.current` (com `compose.yaml.prev`), marca o SHA como `.falhou-<sha12>`, o Deployment fica `failure` e o SHA não é repetido.
+- Rollback **manual**: `/srv/controle-rotina/rollback.sh [sha12]` (ver `docs/deploy/rollback.md`).
+- Limpar `.falhou-<sha12>` (forçar nova tentativa do mesmo SHA): `rm /srv/controle-rotina/.falhou-<sha12>` e disparar o serviço. Vale o mesmo para `.digest-falhou`.
 
 Disparo manual (sem esperar o timer): `systemctl --user start puxar-deploys.service`.
 
@@ -80,7 +92,7 @@ Estado em `/srv/controle-rotina`: `.current`, `.previous`, `.current_full`, `.di
 
 Chamado pelo puxador depois do `pull` e antes do `compose up` do app, com `BASE_DIR`, `PROJETO` e as variáveis do `runtime.env` no ambiente. Valida `POSTGRES_*`, confere as imagens locais, sobe o postgres e ajusta a senha do role (`ALTER ROLE ... \gexec`, senha só via ambiente do container). Saída diferente de 0 aborta o deploy.
 
-## Sincronizar o `runtime.env` (disparo manual)
+## Sincronizar o `runtime.env` (disparo manual, único SSH junto com o backup)
 
 Actions → **Sincronizar runtime.env na VPS** → *Run workflow* (ou `gh workflow run sincronizar-env.yml`). Só roda na `main`. Rode quando um secret/variável de produção mudar.
 
@@ -97,6 +109,10 @@ Actions → **Sincronizar runtime.env na VPS** → *Run workflow* (ou `gh workfl
 
 Assinar as imagens (cosign) e anexar attestation de proveniência ao pacote, para o puxador verificar a origem antes de executar o hook. Fora do escopo desta change; hoje a confiança vem do `GITHUB_TOKEN` restrito, do environment `production` limitado à `main` e do digest do `IMAGENS.lock`.
 
-## Pendente (depende do puxador na VPS)
+## Backup diário (disparo manual)
 
-Virar a chave (tasks 2.4/2.5): remover os passos de SSH do `deploy.yml`, remover o marcador `.deploy-ssh-ativo`, tornar a publicação fatal e colocar o puxador em `agir`.
+Actions → **Instalar backup diário na VPS** → *Run workflow* (ou `gh workflow run instalar-backup.yml`). Só na `main`, `environment: production`, grupo de concorrência próprio. `infra/deploy/instalar-backup.sh` entrega `infra/backup` (scripts e units) por `tar | ssh`, é idempotente, não toca em `/srv/backups/.rclone.conf` nem ativa o timer (ver `docs/deploy/backup-restore.md`), e só repete o SSH (até 5x) quando ele sai com 255. Falha de `systemctl --user daemon-reload` só avisa. Como o deploy não instala mais o backup, rode-o quando `infra/backup` mudar.
+
+## Pendente
+
+Task 2.5 (teste de falha com health quebrado), 3.3 (configurações manuais acima) e o primeiro deploy real pelo puxador em `agir`.

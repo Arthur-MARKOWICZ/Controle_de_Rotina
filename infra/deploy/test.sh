@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Testes de registrar-versao.sh, rollback.sh, deploy-hook.sh, montar-env.sh, publicar-ghcr.sh e enviar-env.sh com docker/git/curl/ssh simulados por stubs.
+# Testes de registrar-versao.sh, rollback.sh, deploy-hook.sh, montar-env.sh, publicar-ghcr.sh, enviar-env.sh e instalar-backup.sh com docker/git/curl/ssh simulados por stubs.
 # Uso: infra/deploy/test.sh   (sai com 1 se algum cenário falhar)
 set -Eeuo pipefail
 
@@ -260,7 +260,7 @@ novo_cenario; STUB_INSPECT=exists TIP_X=ffffffffffffffffffffffffffffffffffffffff
 verifica "pub pacote existe e commit antigo: nada é publicado nem movido" 'test "$RC" = 0 && ! logou "docker build --" && ! logou "docker push" && ! logou "create --tag"'
 
 novo_cenario; STUB_INSPECT=erro pub
-verifica "pub erro de rede/permissão no inspect: aborta sem build, push nem :main, com aviso explícito" 'test "$RC" = 1 && ! logou "docker build --" && ! logou "docker push" && ! logou "create --tag" && saida "unauthorized" && saida "produção atualizada pelo SSH; publicação no GHCR falhou"'
+verifica "pub erro de rede/permissão no inspect: aborta sem build, push nem :main, com aviso explícito" 'test "$RC" = 1 && ! logou "docker build --" && ! logou "docker push" && ! logou "create --tag" && saida "unauthorized" && saida "publicação no GHCR falhou" && saida "puxador NÃO receberá" && saida ":main não mudou"'
 for m in "manifest unknown" "MANIFEST_UNKNOWN: x" "name unknown: repo" "NAME_UNKNOWN" "ghcr.io/x:y: not found" "no such manifest"; do
   novo_cenario; STUB_INSPECT=msg STUB_MSG="$m" pub
   verifica "pub inspect '$m' = não encontrado: publica normalmente" 'test "$RC" = 0 && logou "push $REGP/controle-rotina-deploy:$S12"'
@@ -320,6 +320,32 @@ verifica "envio erro: DEPLOY_USER diferente de deploy -> exit 1 sem ssh" 'test "
 novo_cenario; envio "$C/nao-existe.env"
 verifica "envio erro: arquivo local ausente -> exit 2 'uso'" 'test "$RC" = 2 && saida uso'
 
+echo "== instalar-backup.sh =="
+cat > "$RAIZ/bin/systemctl" <<'STUB'
+#!/usr/bin/env bash
+echo "systemctl $*" >> "$STUB_LOG"
+[ -z "${STUB_SYSTEMD_FAIL:-}" ]
+STUB
+chmod +x "$RAIZ/bin/systemctl"
+instala() { export STUB_REMOTE="$C/vps" STUB_SSH_N="$C/ssh_n" HOME="$C/home" PATH="$RAIZ/bin:$PATH"; mkdir -p "$STUB_REMOTE" "$HOME"
+  roda env SSH_BIN="$RAIZ/bin/ssh" ESPERA=0 DEPLOY_HOST=h DEPLOY_PORT=22 DEPLOY_USER="${USER_X:-deploy}" "$AQUI/instalar-backup.sh" "$@"; }
+HOME_ORIG=$HOME; PATH_ORIG=$PATH
+novo_cenario; instala
+verifica "backup feliz: scripts 0750 e units entregues, units copiadas para o systemd de usuário, daemon-reload" 'test "$RC" = 0 && for f in backup.sh restore.sh; do test "$(stat -c %a "$C/vps/backup/$f")" = 750 || exit 1; done && cmp -s "$AQUI/../backup/backup.sh" "$C/vps/backup/backup.sh" && test -f "$C/home/.config/systemd/user/controle-rotina-backup.timer" && logou "systemctl --user daemon-reload" && ! ls "$C/vps/backup"/*.new >/dev/null 2>&1'
+novo_cenario; mkdir -p "$C/vps"; echo token > "$C/vps/.rclone.conf"; instala; instala
+verifica "backup idempotente: segunda execução também ok e arquivos alheios (.rclone.conf) intactos" 'test "$RC" = 0 && test "$(cat "$C/vps/.rclone.conf")" = token'
+novo_cenario; STUB_SSH_255=2 instala
+verifica "backup repete quando o ssh sai 255 e conclui" 'test "$RC" = 0 && test "$(cat "$C/ssh_n")" = 3'
+novo_cenario; STUB_SSH_255=99 instala
+verifica "backup erro: 5 tentativas com 255 -> exit 1 'sem conexão'" 'test "$RC" = 1 && saida "sem conexão" && test "$(cat "$C/ssh_n")" = 5'
+novo_cenario; STUB_SYSTEMD_FAIL=1 instala
+verifica "backup: systemd de usuário indisponível só avisa (exit 0)" 'test "$RC" = 0 && saida "AVISO: systemd de usuário indisponível"'
+novo_cenario; mkdir -p "$C/vazio"; ORIGEM="$C/vazio" instala
+verifica "backup erro: origem sem os arquivos -> exit 1 sem chamar ssh" 'test "$RC" = 1 && saida "ausente" && ! logou "^ssh"'
+novo_cenario; USER_X=root instala
+verifica "backup erro: DEPLOY_USER diferente de deploy -> exit 1 sem ssh" 'test "$RC" = 1 && saida "deploy" && ! logou "^ssh"'
+HOME=$HOME_ORIG; PATH=$PATH_ORIG
+
 echo "== artefatos estáticos =="
 RP=$(cd "$AQUI/../.." && pwd)
 verifica "docker: os 3 Dockerfiles ligam o pacote ao repositório (LABEL ...image.source)" 'for f in backend/Dockerfile frontend/frontend-web/Dockerfile infra/deploy/pacote/Dockerfile; do grep -q "^LABEL org.opencontainers.image.source=https://github.com/Arthur-MARKOWICZ/Controle_de_Rotina$" "$RP/$f" || exit 1; done'
@@ -327,14 +353,14 @@ verifica "docker: Dockerfile do pacote copia VERSION_FULL e IMAGENS.lock" 'grep 
 verifica "workflow: deploy.yml só roda o job deploy em refs/heads/main" 'grep -q "if: github.event_name != .pull_request. && github.ref == .refs/heads/main." "$RP/.github/workflows/deploy.yml"'
 verifica "workflow: sincronizar-env.yml só roda na main e tem grupo de concorrência próprio" 'grep -q "if: github.ref == .refs/heads/main." "$RP/.github/workflows/sincronizar-env.yml" && grep -q "group: sincronizar-env-controle-rotina" "$RP/.github/workflows/sincronizar-env.yml" && ! grep -q "group: deploy-controle-rotina-production" "$RP/.github/workflows/sincronizar-env.yml"'
 verifica "workflow: passo de publicação tem timeout-minutes: 10" 'awk "/- name: Publicar imagens e pacote/{f=1} f&&/timeout-minutes: 10/{ok=1} END{exit !ok}" "$RP/.github/workflows/deploy.yml"'
-verifica "workflow: runtime.env do deploy por SSH usa mktemp único e confere a sentinela antes do mv" 'grep -q "mktemp runtime.env.new" "$RP/.github/workflows/deploy.yml" && ! grep -q "rm -f runtime.env.new$" "$RP/.github/workflows/deploy.yml" && grep -q "mv -f \"\$tmp\" runtime.env" "$RP/.github/workflows/deploy.yml" && grep -q "tail -n 1 \"\$tmp\"" "$RP/.github/workflows/deploy.yml"'
 PUB='awk "/- name: Publicar imagens e pacote/{f=1;next} f&&/^      - name:/{exit} f" "$RP/.github/workflows/deploy.yml"'
-verifica "workflow: if da publicação tem !cancelled(), refs/heads/main e outcome do build e do pacote" 'b=$(eval "$PUB" | grep "^        if:") && grep -q "!cancelled()" <<<"$b" && grep -q "github.ref == .refs/heads/main." <<<"$b" && grep -q "steps.build-imagens.outcome == .success." <<<"$b" && grep -q "steps.validar-pacote.outcome == .success." <<<"$b"'
-verifica "workflow: publicação segue continue-on-error: true" 'eval "$PUB" | grep -q "^        continue-on-error: true"'
-verifica "workflow: publicação vem depois de todos os passos de SSH e antes do backup" 'awk "/- name: Configurar SSH/{c=NR} /- name: Enviar imagens e atualizar containers/{a=NR} /- name: Publicar imagens e pacote/{p=NR} /- name: Instalar backup diário/{b=NR} END{exit !(c && a>c && p>a && b>p)}" "$RP/.github/workflows/deploy.yml"'
-verifica "workflow: ids build-imagens e validar-pacote existem e são únicos" 'test "$(grep -c "^        id: build-imagens$" "$RP/.github/workflows/deploy.yml")" = 1 && test "$(grep -c "^        id: validar-pacote$" "$RP/.github/workflows/deploy.yml")" = 1'
-verifica "workflow: backup diário continua sem if (pulado quando o SSH falha)" '! awk "/- name: Instalar backup diário/{f=1;next} f&&/^      - name:/{exit} f" "$RP/.github/workflows/deploy.yml" | grep -q "^        if:"'
-verifica "workflow: deploy por SSH cria o marcador .deploy-ssh-ativo e grava a sentinela no runtime.env" 'grep -q "touch .deploy-ssh-ativo" "$RP/.github/workflows/deploy.yml" && grep -q "echo .# fim." "$RP/.github/workflows/deploy.yml"'
+verifica "workflow: deploy.yml não usa SSH, scp, docker save/load nem chave de deploy (sem SSH de entrada)" '! grep -qE "ssh |scp |docker image (save|load)|DEPLOY_SSH_PRIVATE_KEY|DEPLOY_KNOWN_HOSTS|DEPLOY_HOST|\.deploy-ssh-ativo" "$RP/.github/workflows/deploy.yml"'
+verifica "workflow: deploy.yml não referencia secrets de produção da aplicação (só GITHUB_TOKEN)" '! grep -E "secrets\." "$RP/.github/workflows/deploy.yml" | grep -qv "secrets.GITHUB_TOKEN"'
+verifica "workflow: publicação existe, é fatal (sem continue-on-error nem if próprio) e vem depois da validação do pacote" 'test -n "$(eval "$PUB")" && ! eval "$PUB" | grep -qE "continue-on-error|^        if:" && ! grep -q "continue-on-error" "$RP/.github/workflows/deploy.yml" && awk "/- name: Validar pacote de deploy/{v=NR} /- name: Publicar imagens e pacote/{p=NR} END{exit !(v && p>v)}" "$RP/.github/workflows/deploy.yml"'
+verifica "workflow: packages: write só no job deploy" 'test "$(grep -c "^      packages: write" "$RP/.github/workflows/deploy.yml")" = 1 && ! grep -v "^ *#" "$RP/.github/workflows/deploy.yml" | grep -c "packages: write" | grep -qv "^1$" && awk "/^  deploy:/{f=1} f&&/packages: write/{ok=1} END{exit !ok}" "$RP/.github/workflows/deploy.yml"'
+verifica "workflow: instalar-backup.yml é manual, só na main, environment production, contents: read e grupo próprio" 'f="$RP/.github/workflows/instalar-backup.yml"; test -f "$f" && grep -q "^  workflow_dispatch:" "$f" && ! grep -qE "^  (push|pull_request):" "$f" && grep -q "if: github.ref == .refs/heads/main." "$f" && grep -q "environment: production" "$f" && grep -q "contents: read" "$f" && ! grep -q "write" "$f" && grep -q "group: instalar-backup-controle-rotina" "$f" && ! grep -q "group: deploy-controle-rotina-production" "$f"'
+verifica "workflow: instalar-backup.sh repete só no ssh 255" 'grep -q "rc. = 255" "$RP/infra/deploy/instalar-backup.sh"'
+verifica "workflow: instalar-backup.yml chama instalar-backup.sh e fixa actions por SHA" 'f="$RP/.github/workflows/instalar-backup.yml"; grep -q "bash infra/deploy/instalar-backup.sh" "$f" && ! grep -E "uses: " "$f" | grep -qvE "@[0-9a-f]{40}"'
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   verifica "compose sem versão informada: sem APP_VERSION resolve controle-rotina-{backend,frontend}:latest" 'cfg=$(cd "$RP" && env -u APP_VERSION COMPOSE_DISABLE_ENV_FILE=1 POSTGRES_DB=x POSTGRES_USER=y POSTGRES_PASSWORD=z POSTGRES_BIND_ADDRESS=127.0.0.1 BACKEND_BIND_ADDRESS=127.0.0.1 FRONTEND_BIND_ADDRESS=127.0.0.1 SPRING_PROFILES_ACTIVE=prod APP_SECURITY_JWT_SECRET=validation-only-jwt-secret-at-least-32-bytes docker compose --project-name t -f compose.yaml config) && grep -q "image: controle-rotina-backend:latest" <<<"$cfg" && grep -q "image: controle-rotina-frontend:latest" <<<"$cfg"'
 else
