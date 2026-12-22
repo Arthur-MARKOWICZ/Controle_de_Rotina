@@ -1,0 +1,30 @@
+# Override da stack de benchmark (project controle-rotina-bench). Usado com docker-compose.yml.
+# Valores fixos para não depender do .env do desenvolvedor; banco e volume descartáveis (down -v).
+services:
+  postgres:
+    ports: !reset []
+    restart: "no"
+    environment:
+      POSTGRES_DB: controle_rotina
+      POSTGRES_USER: controle
+      POSTGRES_PASSWORD: controle
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U controle -d controle_rotina"]
+  backend:
+    ports: !override
+      - "127.0.0.1:18080:8080"
+    restart: "no"
+    mem_limit: 1g
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/controle_rotina
+      SPRING_DATASOURCE_USERNAME: controle
+      SPRING_DATASOURCE_PASSWORD: controle
+      # sem e-mail nem GitHub de verdade na stack de bench
+      RESEND_API_KEY: ""
+      MAIL_FROM: ""
+      APP_BASE_URL: ""
+      APP_GITHUB_APP_ID: ""
+      APP_GITHUB_APP_SLUG: ""
+      APP_GITHUB_PRIVATE_KEY: ""
+      APP_GITHUB_WEBHOOK_SECRET: ""

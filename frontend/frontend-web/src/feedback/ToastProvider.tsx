@@ -9,6 +9,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -57,6 +58,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const nextId = useRef(1)
   const timers = useRef(new Map<number, number>())
+
+  // timer pendente após desmontar dispararia setState num ambiente já destruído
+  useEffect(() => {
+    const pendentes = timers.current
+    return () => pendentes.forEach((timer) => window.clearTimeout(timer))
+  }, [])
 
   const dismiss = useCallback((id?: number) => {
     setToasts((atual) => {
