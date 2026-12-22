@@ -2,7 +2,7 @@
 # Publica no GHCR as imagens backend/frontend e o pacote de deploy do commit (GITHUB_SHA).
 # Ambiente: GITHUB_SHA (40 hex), GITHUB_REPOSITORY_OWNER, GITHUB_ACTOR, GHCR_TOKEN; opcional GIT_TOKEN (ls-remote em repo privado).
 # As imagens locais controle-rotina-{backend,frontend}:<sha12> já devem existir (construídas pelo deploy.yml).
-# Falha com exit != 0 e `::warning::` explícito: na convivência o passo é continue-on-error; vira fatal na virada (task 2.4).
+# Falha com exit != 0 e `::error::` explícito: o passo é fatal, pois o puxador da VPS só implanta o que foi publicado aqui.
 # login/push/ls-remote repetem 3 vezes com pausa (PAUSA, padrão 5s). Consulta ao ls-remote que falha => exit 1 (:main não move);
 # "não é o topo da main" => só :<sha12>, aviso e exit 0.
 set -Eeuo pipefail
@@ -14,6 +14,7 @@ AQUI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 RAIZ=${RAIZ:-$(cd "$AQUI/../.." && pwd)}
 
 stage=""
+main_movendo=0 # vira 1 quando o :main começa a ser movido
 fase=entrada # vira "publicacao" depois das validações iniciais
 PAUSA=${PAUSA:-5}
 sai() {
@@ -21,8 +22,9 @@ sai() {
   [ -z "$stage" ] || rm -rf "$stage"
   "$DOCKER" logout ghcr.io >/dev/null 2>&1 || true
   if [ "$rc" != 0 ]; then
-    if [ "$fase" = publicacao ]; then echo "::warning::produção atualizada pelo SSH; publicação no GHCR falhou"
-    else echo "::warning::publicação no GHCR não iniciada: entrada inválida ou ausente (SHA, dono, ator ou token)"; fi
+    if [ "$fase" = publicacao ]; then
+      echo "::error::publicação no GHCR falhou: o puxador NÃO receberá esta versão e a produção não será atualizada$([ "$main_movendo" = 1 ] || echo '; :main não mudou')"
+    else echo "::error::publicação no GHCR não iniciada (entrada inválida ou ausente: SHA, dono, ator ou token); o puxador NÃO receberá esta versão"; fi
   fi
 }
 trap sai EXIT
@@ -102,6 +104,7 @@ consulta_topo() { tip=$("$GIT" ls-remote origin refs/heads/main 2>/dev/null | cu
 tenta consulta_topo || erro "consulta ao git ls-remote falhou depois de 3 tentativas; :main não foi movido (só :$sha12 publicado)"
 if [ "$tip" = "$sha" ]; then
   # Pacote por último: é a tag que o puxador observa.
+  main_movendo=1
   for s in backend frontend deploy; do
     "$DOCKER" buildx imagetools create --tag "$REG/controle-rotina-$s:main" "$REG/controle-rotina-$s:$sha12"
   done

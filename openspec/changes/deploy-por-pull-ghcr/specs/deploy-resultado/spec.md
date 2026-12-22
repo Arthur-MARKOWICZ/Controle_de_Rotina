@@ -47,3 +47,10 @@ O puxador MUST publicar, no mesmo arquivo de texto do node exporter, um heartbea
 #### Scenario: Puxador saudável
 - **WHEN** o heartbeat é recente e não há recusa pendente
 - **THEN** nenhum alerta do puxador dispara
+
+### Requirement: Falha de publicação visível no CI
+Como o CI não implanta mais, uma falha de publicação no GHCR MUST aparecer como job vermelho do `deploy.yml` (a versão nunca chega ao puxador, então não há Deployment para ela) e MUST NOT ser mascarada por `continue-on-error`.
+
+#### Scenario: Publicação falha
+- **WHEN** o GHCR recusa o push
+- **THEN** o job `deploy` falha e nenhum Deployment novo é criado para o commit

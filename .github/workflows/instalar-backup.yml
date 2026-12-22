@@ -1,0 +1,48 @@
+name: Instalar backup diário na VPS
+
+# Manual: entrega à VPS os scripts e units do backup diário (infra/backup). Idempotente; não toca em
+# /srv/backups/.rclone.conf e não ativa o timer (ver docs/deploy/backup-restore.md). O deploy do app não usa SSH.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instalar-backup-controle-rotina
+  cancel-in-progress: false
+
+jobs:
+  instalar:
+    name: Instalar backup diário do Postgres
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    # Só a main entrega scripts à produção (workflow_dispatch aceita qualquer ref).
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar SSH
+        env:
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          test -n "$DEPLOY_SSH_PRIVATE_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          install -d -m 700 "$HOME/.ssh"
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+
+      - name: Entregar scripts e units do backup
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: bash infra/deploy/instalar-backup.sh

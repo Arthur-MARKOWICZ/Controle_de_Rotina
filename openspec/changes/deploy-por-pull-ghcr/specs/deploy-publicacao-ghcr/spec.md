@@ -30,7 +30,7 @@ O workflow MUST publicar, junto das imagens, um pacote de deploy com a mesma tag
 - **THEN** o workflow falha antes de publicar e `:main` não muda
 
 ### Requirement: Sem SSH de entrada para implantar
-Depois da migração, o workflow de deploy MUST NOT abrir conexão SSH com a VPS para implantar versão; o único uso de SSH permitido é o workflow manual de sincronização do env de produção.
+O workflow de deploy (`deploy.yml`) MUST NOT abrir conexão SSH com a VPS nem conter `ssh`, `scp`, `docker image save`/`load`, a chave `DEPLOY_SSH_PRIVATE_KEY` ou o marcador `.deploy-ssh-ativo`, e MUST NOT referenciar secrets de produção da aplicação (apenas o `GITHUB_TOKEN`). Os únicos usos de SSH permitidos são os workflows manuais `sincronizar-env.yml` (env de produção) e `instalar-backup.yml` (scripts e units do backup diário).
 
 #### Scenario: Deploy normal
 - **WHEN** o workflow de deploy roda na `main`
@@ -39,6 +39,10 @@ Depois da migração, o workflow de deploy MUST NOT abrir conexão SSH com a VPS
 #### Scenario: Secrets de deploy ausentes
 - **WHEN** os secrets `DEPLOY_*` não existem no repositório
 - **THEN** o deploy normal continua funcionando
+
+#### Scenario: Backup instalado sob demanda
+- **WHEN** o `instalar-backup.yml` é disparado manualmente na `main`
+- **THEN** entrega os scripts e units do backup, repete o SSH só quando ele sai com 255 e não altera `/srv/backups/.rclone.conf`
 
 ### Requirement: Conteúdo e integridade do pacote
 O pacote de deploy MUST conter exatamente `compose.yaml`, `VERSION` (sha12), `VERSION_FULL` (`GITHUB_SHA`, 40 hex), `IMAGENS.lock`, `registrar-versao.sh`, `rollback.sh` e `deploy-hook.sh`. O `IMAGENS.lock` MUST ter uma linha `<serviço>=<repo-ghcr>@sha256:<64hex>` por serviço e MUST ser gerado depois do push das imagens, com o digest efetivamente publicado.
@@ -74,16 +78,16 @@ A tag `:main` (imagens e pacote) MUST avançar somente quando `GITHUB_SHA` for o
 - **WHEN** o commit é o topo atual de `origin/main`
 - **THEN** `:main` aponta para ele, pacote por último
 
-### Requirement: Publicação não derruba o deploy durante a convivência
-Enquanto o deploy por SSH for o mecanismo de produção, os passos de publicação MUST ser `continue-on-error: true` e emitir `::warning::produção atualizada pelo SSH; publicação no GHCR falhou`; MUST rodar depois do deploy por SSH e MUST tornar-se fatais na virada.
+### Requirement: Publicação fatal
+O passo de publicação no GHCR MUST NOT ser `continue-on-error` nem ter `if` próprio (roda só com os passos anteriores bem-sucedidos): se a publicação falha, o job falha, pois o puxador da VPS só implanta o que foi publicado. Ao falhar, `publicar-ghcr.sh` MUST emitir `::error::` dizendo que a publicação falhou, que o puxador NÃO receberá a versão e, quando for o caso, que `:main` não mudou.
 
 #### Scenario: GHCR fora do ar
-- **WHEN** a publicação falha depois de a produção ser atualizada pelo SSH
-- **THEN** o job termina verde com o aviso explícito
+- **WHEN** a publicação falha
+- **THEN** o job termina vermelho com o `::error::` explícito e `:main` não muda
 
-#### Scenario: Depois da virada
-- **WHEN** o SSH de deploy foi removido
-- **THEN** a falha de publicação falha o job
+#### Scenario: Build ou validação do pacote falha
+- **WHEN** o build das imagens ou a validação do pacote falha
+- **THEN** o passo de publicação é pulado e nada é enviado ao GHCR
 
 ### Requirement: Pacotes vinculados ao repositório e credenciais mínimas
 Os Dockerfiles das imagens e do pacote MUST declarar `LABEL org.opencontainers.image.source` com a URL do repositório; o dono do GHCR MUST ser derivado de `${GITHUB_REPOSITORY_OWNER,,}`; o login MUST ser desfeito (`docker logout`) mesmo em falha; a documentação MUST registrar as configurações manuais do GitHub (pacotes só com este repositório em `Write` e privados, environment `production` limitado à `main`, branch protection).
@@ -96,28 +100,13 @@ Os Dockerfiles das imagens e do pacote MUST declarar `LABEL org.opencontainers.i
 - **WHEN** o script falha depois do login
 - **THEN** `docker logout ghcr.io` é executado
 
-### Requirement: Workflows de SSH e de env só na main
-O job que usa SSH ou secrets de produção (`deploy.yml`) e o `sincronizar-env.yml` MUST executar somente em `refs/heads/main`; o `sincronizar-env.yml` MUST usar grupo de concorrência próprio.
+### Requirement: Publicação e workflows de SSH só na main
+O job `deploy` (publicação, único com `packages: write`) do `deploy.yml`, o `sincronizar-env.yml` e o `instalar-backup.yml` MUST executar somente em `refs/heads/main`; o `sincronizar-env.yml` e o `instalar-backup.yml` MUST usar grupo de concorrência próprio.
 
 #### Scenario: workflow_dispatch em outra branch
 - **WHEN** o workflow é disparado manualmente em uma branch que não é a `main`
-- **THEN** o job de deploy (ou de sincronização) não executa
+- **THEN** o job de deploy (ou de sincronização/backup) não executa
 
 #### Scenario: Sincronização durante um deploy
 - **WHEN** o `sincronizar-env` é acionado com um deploy pendente
 - **THEN** o deploy não é cancelado
-
-### Requirement: Publicação independe do resultado do deploy por SSH
-Na fase de convivência, o passo de publicação MUST rodar mesmo quando um passo anterior do deploy por SSH falhou, desde que o build das imagens e a validação do pacote tenham sucesso e o ref seja `refs/heads/main`. O passo MUST usar apenas as imagens locais construídas e o conteúdo do repositório, e o job MUST continuar vermelho quando o SSH falha.
-
-#### Scenario: SSH falha mas as imagens são publicadas
-- **WHEN** o deploy por SSH falha (por exemplo, timeout de conexão) depois de build e validação bem-sucedidos na `main`
-- **THEN** as imagens e o pacote são publicados no GHCR, o job termina vermelho e o backup diário do Postgres é pulado
-
-#### Scenario: Build falha e nada é publicado
-- **WHEN** o build das imagens ou a validação do pacote falha
-- **THEN** o passo de publicação é pulado e nada é enviado ao GHCR
-
-#### Scenario: Fora da main não publica
-- **WHEN** o workflow roda em um ref diferente de `refs/heads/main`
-- **THEN** o passo de publicação não executa

@@ -72,7 +72,7 @@ Na VPS, o usuário `deploy` precisa de sudo NOPASSWD para criar
 
 ## 3. Deploy dos containers
 
-Push em `main` ou **Actions → Validar e implantar aplicação**.
+Push em `main` ou **Actions → Validar e implantar aplicação**: o CI constrói e publica as imagens no GHCR e o puxador da VPS (timer de 60 s) implanta; ver [publicacao-ghcr.md](publicacao-ghcr.md). O `deploy.yml` não usa SSH nem os secrets abaixo; os `DEPLOY_*` e os da aplicação só são lidos pelos workflows manuais `sincronizar-env` e `instalar-backup`.
 
 ```bash
 docker compose --project-name controle-rotina -f /srv/controle-rotina/compose.yaml ps
