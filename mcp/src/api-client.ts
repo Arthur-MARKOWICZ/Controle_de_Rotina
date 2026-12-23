@@ -18,6 +18,13 @@ export type CapacidadeOverrideItem = {
   horas: number;
 };
 
+type Paginacao = { page?: number; size?: number };
+
+export type ListHabitosQuery = Paginacao & { status?: Schemas["HabitoResponse"]["status"]; tagId?: string[] };
+export type ListDecidirQuery = Paginacao & { promovidos?: boolean; tagId?: string[] };
+export type ListProjetosQuery = Paginacao & { status?: Schemas["ProjetoResponse"]["status"]; tagId?: string[] };
+export type ListObjetivosQuery = Paginacao & { status?: Schemas["ObjetivoResponse"]["status"] };
+
 export type LoginSuccess = {
   authenticated: true;
 };
@@ -340,6 +347,148 @@ export class ControleRotinaApiClient {
     );
   }
 
+  listHabitos(query: ListHabitosQuery = {}): Promise<unknown> {
+    return this.requestJson(this.withQuery("/habitos", query));
+  }
+
+  getHabito(id: string): Promise<unknown> {
+    return this.requestJson(this.recurso("habitos", id));
+  }
+
+  listHabitosDoDia(data?: string): Promise<unknown> {
+    return this.requestJson(this.withQuery("/habitos/do-dia", { data }));
+  }
+
+  createHabito(body: Schemas["CriarHabitoRequest"]): Promise<unknown> {
+    return this.enviar("POST", "/habitos", body);
+  }
+
+  updateHabito(id: string, body: Schemas["AtualizarHabitoRequest"]): Promise<unknown> {
+    return this.enviar("PATCH", this.recurso("habitos", id), body);
+  }
+
+  pausarHabito(id: string): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("habitos", id)}/pausar`);
+  }
+
+  reativarHabito(id: string): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("habitos", id)}/reativar`);
+  }
+
+  concluirHabito(id: string, opcoes: { data?: string; minutos?: number }): Promise<unknown> {
+    const { data, minutos } = opcoes;
+    return this.enviar("POST", this.withQuery(`${this.recurso("habitos", id)}/concluir-direto`, { data }), {
+      minutos,
+    });
+  }
+
+  lancarMetricaHabito(id: string, delta: number): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("habitos", id)}/metrica/lancamentos`, { delta });
+  }
+
+  definirValorMetricaHabito(id: string, valor: number): Promise<unknown> {
+    return this.enviar("PUT", `${this.recurso("habitos", id)}/metrica/dia`, { valor });
+  }
+
+  historicoHabito(id: string, periodo: { dataDe?: string; dataAte?: string }): Promise<unknown> {
+    return this.requestJson(this.withQuery(`${this.recurso("habitos", id)}/historico`, periodo));
+  }
+
+  listDecidir(query: ListDecidirQuery = {}): Promise<unknown> {
+    return this.requestJson(this.withQuery("/decidir", query));
+  }
+
+  getDecidir(id: string): Promise<unknown> {
+    return this.requestJson(this.recurso("decidir", id));
+  }
+
+  createDecidir(body: Schemas["CriarDecidirRequest"]): Promise<unknown> {
+    return this.enviar("POST", "/decidir", body);
+  }
+
+  updateDecidir(id: string, body: Schemas["AtualizarDecidirRequest"]): Promise<unknown> {
+    return this.enviar("PATCH", this.recurso("decidir", id), body);
+  }
+
+  promoverDecidir(id: string, body: Schemas["PromoverDecidirRequest"]): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("decidir", id)}/promover`, body);
+  }
+
+  listProjetos(query: ListProjetosQuery = {}): Promise<unknown> {
+    return this.requestJson(this.withQuery("/projetos", query));
+  }
+
+  getProjeto(id: string): Promise<unknown> {
+    return this.requestJson(this.recurso("projetos", id));
+  }
+
+  createProjeto(body: Schemas["CriarProjetoRequest"]): Promise<unknown> {
+    return this.enviar("POST", "/projetos", body);
+  }
+
+  updateProjeto(
+    id: string,
+    body: Pick<Schemas["AtualizarProjetoRequest"], "nome" | "descricao" | "tagIds" | "objetivoIds">,
+  ): Promise<unknown> {
+    return this.enviar("PATCH", this.recurso("projetos", id), body);
+  }
+
+  arquivarProjeto(id: string): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("projetos", id)}/arquivar`);
+  }
+
+  reativarProjeto(id: string): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("projetos", id)}/reativar`);
+  }
+
+  listObjetivos(query: ListObjetivosQuery = {}): Promise<unknown> {
+    return this.requestJson(this.withQuery("/objetivos", query));
+  }
+
+  getObjetivo(id: string): Promise<unknown> {
+    return this.requestJson(this.recurso("objetivos", id));
+  }
+
+  createObjetivo(body: Schemas["CriarObjetivoRequest"]): Promise<unknown> {
+    return this.enviar("POST", "/objetivos", body);
+  }
+
+  updateObjetivo(id: string, body: Schemas["AtualizarObjetivoRequest"]): Promise<unknown> {
+    return this.enviar("PATCH", this.recurso("objetivos", id), body);
+  }
+
+  concluirObjetivo(id: string): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("objetivos", id)}/concluir`);
+  }
+
+  arquivarObjetivo(id: string): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("objetivos", id)}/arquivar`);
+  }
+
+  reabrirObjetivo(id: string): Promise<unknown> {
+    return this.enviar("POST", `${this.recurso("objetivos", id)}/reabrir`);
+  }
+
+  listTags(): Promise<unknown> {
+    return this.requestJson("/tags");
+  }
+
+  createTag(body: Schemas["CriarTagRequest"]): Promise<unknown> {
+    return this.enviar("POST", "/tags", body);
+  }
+
+  updateTag(id: string, body: Schemas["AtualizarTagRequest"]): Promise<unknown> {
+    return this.enviar("PATCH", this.recurso("tags", id), body);
+  }
+
+  private recurso(colecao: string, id: string): string {
+    return `/${colecao}/${encodeURIComponent(id)}`;
+  }
+
+  private enviar(method: "POST" | "PUT" | "PATCH", path: string, body?: object): Promise<unknown> {
+    return this.requestJson(path, { method, body: body && JSON.stringify(body) });
+  }
+
   private persistSessionFromAuthResponse(
     response: Response,
     body: Record<string, unknown>,
@@ -398,12 +547,14 @@ export class ControleRotinaApiClient {
 
   private withQuery(
     path: string,
-    params: Record<string, string | undefined>,
+    params: Record<string, string | number | boolean | string[] | undefined>,
   ): string {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined && value !== "") {
-        search.set(key, value);
+      for (const item of Array.isArray(value) ? value : [value]) {
+        if (item !== undefined && item !== "") {
+          search.append(key, String(item));
+        }
       }
     }
     const qs = search.toString();

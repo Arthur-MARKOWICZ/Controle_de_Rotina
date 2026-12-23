@@ -25,9 +25,11 @@ CONTROLE_ROTINA_API_BASE_URL=http://localhost:8080 pnpm auth-login
    O rótulo do agente vem do sistema operacional e de `CONTROLE_ROTINA_MCP_HOST`
    (ex.: `Cursor`), por exemplo "Linux, Cursor".
    O agente conectado por código só alcança tarefas, capacidades, planos, execuções,
-   histórico e a leitura do próprio perfil (`GET /me`); o resto da API (perfil,
-   projetos, integrações, autorizar ou revogar agentes) responde `403` "Agente sem
-   permissão". O intervalo entre consultas nunca é menor que 1 s.
+   histórico, hábitos, decidir, projetos, objetivos, tags e a leitura do próprio
+   perfil (`GET /me`); o resto da API (exclusões, alterar o perfil, integrações e
+   campos do GitHub no projeto, autorizar ou revogar agentes) responde `403` "Agente
+   sem permissão". Agentes já conectados ganham as áreas novas sem nova
+   autorização (revogue para retirar o acesso). O intervalo entre consultas nunca é menor que 1 s.
    Para o fluxo antigo, com e-mail e senha no terminal: `pnpm auth-login --senha`
    (essa sessão é uma sessão web comum, **sem** a restrição de agente, e não aparece
    na lista de agentes).
@@ -52,9 +54,20 @@ As tools e o CLI **não** devolvem tokens nem ecoam a senha.
 | `get_plano` / `gerar_plano` / `add_bloco_plano` / `remove_bloco_plano` / `aprovar_plano` | Plano do dia |
 | `list_execucoes` / `iniciar_execucao` / `concluir_execucao` / `abortar_execucao` | Execução |
 | `historico_dia` / `historico_semana` | Histórico |
+| `list_habitos` / `get_habito` / `list_habitos_do_dia` / `create_habito` / `update_habito` / `pausar_habito` / `reativar_habito` / `concluir_habito` / `lancar_metrica_habito` / `definir_valor_metrica_habito` / `historico_habito` | Hábitos |
+| `list_decidir` / `get_decidir` / `create_decidir` / `update_decidir` / `promover_decidir` | Decidir |
+| `list_projetos` / `get_projeto` / `create_projeto` / `update_projeto` / `arquivar_projeto` / `reativar_projeto` | Projetos (sem campos do GitHub) |
+| `list_objetivos` / `get_objetivo` / `create_objetivo` / `update_objetivo` / `concluir_objetivo` / `arquivar_objetivo` / `reabrir_objetivo` | Objetivos |
+| `list_tags` / `create_tag` / `update_tag` | Tags |
 
-Fora do escopo: mutação/consulta de perfil além do e-mail, soft delete/restore,
-projetos, hábitos, calendário, propostas de replanejamento, MFA.
+`concluir_habito` por agente recusa (`409`) um hábito já concluído no dia.
+
+Fora do escopo: mutação/consulta de perfil além do e-mail, exclusão e restauração,
+reordenação, reservas e esperas de projeto, panorama de hábitos, histórico de
+métrica, itens e evolução de objetivo, integrações, calendário, propostas de
+replanejamento, MFA.
+
+Tarefa criada pelo agente não vira issue no GitHub, mesmo em projeto com issue automática; a resposta traz um `aviso`.
 
 ## Configuração
 

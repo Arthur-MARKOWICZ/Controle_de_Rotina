@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.controlerotina.auth.jwt.JwtAuthenticationFilter;
+import com.controlerotina.shared.exception.AgenteSemPermissaoException;
 import com.controlerotina.pendencia.dto.CriarEsperaRequest;
 import com.controlerotina.pendencia.dto.EsperaResumo;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
@@ -108,8 +111,12 @@ public class ProjetoController {
     public ProjetoResponse atualizar(
             @AuthenticationPrincipal UUID usuarioId,
             @PathVariable UUID id,
-            @Valid @RequestBody AtualizarProjetoRequest request
+            @Valid @RequestBody AtualizarProjetoRequest request,
+            @RequestAttribute(name = JwtAuthenticationFilter.ATRIBUTO_AGENTE, required = false) Boolean agente
     ) {
+        if (Boolean.TRUE.equals(agente) && request.githubPresente()) {
+            throw new AgenteSemPermissaoException();
+        }
         return projetoService.atualizar(usuarioId, id, request);
     }
 

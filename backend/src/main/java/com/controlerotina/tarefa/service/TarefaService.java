@@ -12,7 +12,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
+import com.controlerotina.auth.jwt.JwtAuthenticationFilter;
 import com.controlerotina.decidir.repository.ItemDecidirRepository;
 import com.controlerotina.pendencia.dto.EsperasDeOrigem;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
@@ -164,7 +167,10 @@ public class TarefaService {
                 request.objetivoIds()
         );
         propostaGeracaoService.gerarSeTarefaNaJanelaAprovada(usuarioId, salva.getPrazo());
-        eventos.publishEvent(new TarefaCriadaEvent(usuarioId, salva.getId()));
+        // Agente MCP não usa o GitHub do usuário: tarefa criada por ele não vira issue automática.
+        if (!requisicaoDeAgente()) {
+            eventos.publishEvent(new TarefaCriadaEvent(usuarioId, salva.getId()));
+        }
         EsperasDeOrigem esperas = esperaService.enriquecerTarefas(usuarioId, List.of(salva));
         return TarefaResponse.from(
                 salva,
@@ -411,4 +417,10 @@ public class TarefaService {
             throw new CampoTextoTarefaInvalidoException("Título não pode ser vazio.");
         }
     }
+    private static boolean requisicaoDeAgente() {
+        RequestAttributes requisicao = RequestContextHolder.getRequestAttributes();
+        return requisicao != null && requisicao.getAttribute(
+                JwtAuthenticationFilter.ATRIBUTO_AGENTE, RequestAttributes.SCOPE_REQUEST) != null;
+    }
+
 }

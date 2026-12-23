@@ -7,7 +7,7 @@ Definir as telas do app que deixam o usuário configurar um agente MCP e autoriz
 ## Requirements
 
 ### Requirement: Tela de autorização por código
-A rota `/mcp/autorizar` SHALL exigir login e, ao abrir com `?codigo=`, consultar o código e mostrar o rótulo do agente, o código conferível, a hora do pedido ("pedido às HH:mm", no fuso do navegador) e os botões "Autorizar" e "Negar". A tela MUST listar exatamente o que a allowlist do agente permite (ver, criar e editar tarefas; ver e ajustar a capacidade; gerar e aprovar o plano do dia; iniciar, concluir e abortar execuções; ver o histórico; ler o próprio perfil) e o que ela nega (apagar tarefas, alterar ou apagar a conta, projetos, criar issues no GitHub e outras integrações, autorizar ou revogar outros agentes). Sem `codigo`, MUST mostrar um campo para digitá-lo.
+A rota `/mcp/autorizar` SHALL exigir login e, ao abrir com `?codigo=`, consultar o código e mostrar o rótulo do agente, o código conferível, a hora do pedido ("pedido às HH:mm", no fuso do navegador) e os botões "Autorizar" e "Negar". A tela MUST listar exatamente o que a allowlist do agente permite (ver, criar e editar tarefas; ver e ajustar a capacidade; gerar e aprovar o plano do dia; iniciar, concluir e abortar execuções; ver o histórico; ler o próprio perfil; ver, criar, editar, marcar, pausar e reativar hábitos; ver, criar, editar e promover itens de decidir; ver, criar, editar, arquivar e reativar projetos; ver, criar, editar, concluir, arquivar e reabrir objetivos; ver, criar e editar tags) e o que ela nega (excluir tarefas, hábitos, itens de decidir, projetos, objetivos ou tags, ressalvando a remoção de blocos do plano e das esperas ao arquivar projeto; alterar ou apagar a conta, criar issues no GitHub e outras integrações, autorizar ou revogar outros agentes). Sem `codigo`, MUST mostrar um campo para digitá-lo.
 
 #### Scenario: Abrir com código válido
 - **GIVEN** o usuário logado abre `/mcp/autorizar?codigo=WDJB-MJHT`
@@ -16,8 +16,8 @@ A rota `/mcp/autorizar` SHALL exigir login e, ao abrir com `?codigo=`, consultar
 
 #### Scenario: Texto reflete a allowlist
 - **WHEN** a tela mostra um código válido
-- **THEN** a lista "pode" cita ver, criar e editar tarefas, capacidade, plano do dia, execuções, histórico e ler o perfil
-- **AND** a lista "não pode" cita apagar tarefas, alterar ou apagar a conta, projetos, criar issues no GitHub e outras integrações, e autorizar ou revogar agentes
+- **THEN** a lista "pode" cita ver, criar e editar tarefas, capacidade, plano do dia, execuções, histórico, ler o perfil, hábitos, decidir, projetos, objetivos e tags
+- **AND** a lista "não pode" cita excluir itens, alterar ou apagar a conta, criar issues no GitHub e outras integrações, e autorizar ou revogar agentes
 
 #### Scenario: Hora do pedido
 - **GIVEN** o código foi pedido às 15:00Z e o navegador está em UTC

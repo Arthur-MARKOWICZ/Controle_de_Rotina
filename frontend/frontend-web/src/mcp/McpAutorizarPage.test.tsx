@@ -53,10 +53,35 @@ describe('McpAutorizarPage', () => {
     for (const item of [/ver, criar e editar tarefas/i, /capacidade semanal/i, /plano do dia/i, /execuções/i, /histórico/i, /ler o seu perfil/i]) {
       expect(within(pode).getByText(item)).toBeInTheDocument()
     }
-    for (const item of [/apagar tarefas/i, /alterar ou apagar a conta/i, /projetos e integrações/i, /criar issues no github/i, /autorizar ou revogar outros agentes/i]) {
-      expect(within(naoPode).getByText(item)).toBeInTheDocument()
+    for (const item of [/excluir/i, /alterar ou apagar a conta/i, /integrações/i, /criar issues no github/i, /autorizar ou revogar outros agentes/i]) {
+      expect(naoPode).toHaveTextContent(item)
     }
     expect(screen.queryByText(/ver a senha/i)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['hábitos', ['ver', 'criar', 'editar', 'marcar']],
+    ['decidir', ['ver', 'criar', 'editar', 'promover']],
+    ['projetos', ['ver', 'criar', 'editar', 'arquivar', 'reativar']],
+    ['objetivos', ['ver', 'criar', 'editar', 'concluir', 'arquivar', 'reabrir']],
+    ['tags', ['ver', 'criar', 'editar']],
+  ])('lista o que o agente pode fazer com %s', async (area, verbos) => {
+    renderizar()
+    await screen.findByText('Linux, Cursor')
+
+    const pode = screen.getByRole('heading', { name: 'O agente pode' }).parentElement as HTMLElement
+    const item = within(pode).getByText(new RegExp(area, 'i'))
+    for (const verbo of verbos) {
+      expect(item).toHaveTextContent(new RegExp(verbo, 'i'))
+    }
+  })
+
+  it('não diz mais que o agente está impedido de ver ou mudar projetos', async () => {
+    renderizar()
+    await screen.findByText('Linux, Cursor')
+
+    const naoPode = screen.getByRole('heading', { name: 'O agente não pode' }).parentElement as HTMLElement
+    expect(naoPode).not.toHaveTextContent(/ver ou mudar projetos/i)
   })
 
   it('mostra a hora do pedido para conferir com o terminal', async () => {

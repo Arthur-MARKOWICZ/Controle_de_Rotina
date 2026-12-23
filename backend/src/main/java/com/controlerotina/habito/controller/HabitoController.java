@@ -11,6 +11,7 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.controlerotina.auth.jwt.JwtAuthenticationFilter;
 import com.controlerotina.execucao.dto.ExecucaoResponse;
 import com.controlerotina.execucao.dto.ResultadoConclusao;
 import com.controlerotina.execucao.dto.ResultadoInicio;
@@ -136,10 +138,12 @@ public class HabitoController {
             @AuthenticationPrincipal UUID usuarioId,
             @PathVariable UUID id,
             @RequestParam(required = false) LocalDate data,
-            @RequestBody(required = false) ConcluirHabitoDiretoRequest body
+            @RequestBody(required = false) ConcluirHabitoDiretoRequest body,
+            @RequestAttribute(name = JwtAuthenticationFilter.ATRIBUTO_AGENTE, required = false) Boolean agente
     ) {
         Integer minutos = body != null ? body.minutos() : null;
-        ResultadoConclusao resultado = habitoExecucaoAvulsaService.concluirDireto(usuarioId, id, data, minutos);
+        ResultadoConclusao resultado = habitoExecucaoAvulsaService.concluirDireto(
+                usuarioId, id, data, minutos, Boolean.TRUE.equals(agente));
         return ExecucaoResponse.from(resultado.execucao(), XpConclusaoResponse.from(resultado.xp()));
     }
 

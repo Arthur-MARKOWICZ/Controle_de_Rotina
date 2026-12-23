@@ -59,8 +59,32 @@ public record AtualizarProjetoRequest(
          * Só no pedido; não é persistido nem volta na resposta.
          */
         @Nullable
-        Boolean githubCriarIssueAutoAckPublico
+        Boolean githubCriarIssueAutoAckPublico,
+
+        /** Algum campo {@code github*} veio no pedido, mesmo {@code null}: agente MCP não pode mandar. */
+        @Schema(hidden = true)
+        boolean githubPresente
 ) {
+    public AtualizarProjetoRequest(
+            String nome,
+            String descricao,
+            @Nullable List<UUID> tagIds,
+            boolean tagIdsPresente,
+            @Nullable List<UUID> objetivoIds,
+            boolean objetivoIdsPresente,
+            @Nullable Long githubRepoId,
+            boolean githubRepoIdPresente,
+            @Nullable Boolean githubCriarTarefaAuto,
+            @Nullable Boolean githubCriarIssueAuto,
+            @Nullable Boolean githubCriarIssueAutoAckPublico
+    ) {
+        this(nome, descricao, tagIds, tagIdsPresente, objetivoIds, objetivoIdsPresente,
+                githubRepoId, githubRepoIdPresente, githubCriarTarefaAuto, githubCriarIssueAuto,
+                githubCriarIssueAutoAckPublico,
+                githubRepoIdPresente || githubCriarTarefaAuto != null || githubCriarIssueAuto != null
+                        || githubCriarIssueAutoAckPublico != null);
+    }
+
     public AtualizarProjetoRequest(
             String nome,
             String descricao,
@@ -139,7 +163,8 @@ public record AtualizarProjetoRequest(
                     githubRepoIdPresente,
                     booleano(node, "githubCriarTarefaAuto", ctxt),
                     booleano(node, "githubCriarIssueAuto", ctxt),
-                    booleano(node, "githubCriarIssueAutoAckPublico", ctxt)
+                    booleano(node, "githubCriarIssueAutoAckPublico", ctxt),
+                    node.propertyNames().stream().anyMatch(campo -> campo.startsWith("github"))
             );
         }
 

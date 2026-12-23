@@ -22,6 +22,7 @@ import com.controlerotina.planner.entity.Plano;
 import com.controlerotina.planner.entity.StatusPlano;
 import com.controlerotina.planner.repository.BlocoPlanoRepository;
 import com.controlerotina.planner.repository.PlanoRepository;
+import com.controlerotina.shared.exception.HabitoJaConcluidoException;
 import com.controlerotina.shared.exception.HabitoNaoEncontradoException;
 import com.controlerotina.shared.exception.MinutosInformadosInvalidosException;
 
@@ -67,8 +68,24 @@ public class HabitoExecucaoAvulsaService {
 
     @Transactional
     public ResultadoConclusao concluirDireto(UUID usuarioId, UUID habitoId, LocalDate data, Integer minutos) {
+        return concluirDireto(usuarioId, habitoId, data, minutos, false);
+    }
+
+    /** {@code recusarRepeticao}: sessão de agente não conclui de novo no dia (retentativa não repete XP). */
+    @Transactional
+    public ResultadoConclusao concluirDireto(
+            UUID usuarioId, UUID habitoId, LocalDate data, Integer minutos, boolean recusarRepeticao) {
         validarMinutos(minutos);
         LocalDate dia = data != null ? data : LocalDate.now(clock.withZone(PeriodoBRT.ZONE));
+        if (recusarRepeticao) {
+            // Dono primeiro: hábito alheio é 404, não "já concluído".
+            habitoRepository.findByIdAndUsuarioId(habitoId, usuarioId)
+                    .filter(h -> h.getDeletedAt() == null)
+                    .orElseThrow(HabitoNaoEncontradoException::new);
+            if (execucaoRepository.existsCumprimentoHabitoNaData(habitoId, dia, StatusExecucao.CONCLUIDO)) {
+                throw new HabitoJaConcluidoException();
+            }
+        }
         Optional<BlocoNoPlano> noPlano = buscarBlocoNoPlanoAberto(usuarioId, habitoId, dia);
         if (noPlano.isPresent()) {
             Habito habito = habitoRepository.findByIdAndUsuarioId(habitoId, usuarioId)
