@@ -1,28 +1,19 @@
 import {
   CaretLeftIcon,
   CaretRightIcon,
-  MinusIcon,
-  PlusIcon,
   CopySimpleIcon,
   WarningCircleIcon,
   CalendarCheckIcon,
 } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { ApiError } from '../../auth/api/authApi'
 import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
 import { useToast } from '../../feedback/ToastProvider'
 import { PageHeader } from '../../layout/PageHeader'
-import { buscarPlano } from '../../planner/api/planoApi'
 import { listarProjetos, type ProjetoResponse } from '../../projeto/api/projetoApi'
-import {
-  atualizarReserva,
-  criarReserva,
-  listarReservas,
-  type ReservaProjetoResponse,
-} from '../../projeto/api/reservaProjetoApi'
+import { listarReservas } from '../../projeto/api/reservaProjetoApi'
 import {
   excluirCapacidadeOverride,
   listarCapacidadesOverride,
@@ -40,180 +31,51 @@ import {
   type CapacidadeSemanalResponse,
   type DiaSemana,
 } from '../api/capacidadeSemanalApi'
+import { DiaCapacidadeCard } from '../DiaCapacidadeCard'
+import {
+  BARRA_ESCALA_MIN,
+  DIAS,
+  DIAS_UTEIS,
+  diasAlterados,
+  FIM_DE_SEMANA,
+  HORAS_MAX,
+  mapaOverridePorData,
+  mapaPorDia,
+  mapaResolvidaPorData,
+  mensagemErro,
+  mesclarSemanaisSalvas,
+  rascunhoDeCapacidades,
+  textoDiasAlterados,
+  totalHoras,
+  type RascunhoHoras,
+} from '../rascunhoSemana'
+import { ReservasDoDia } from '../ReservasDoDia'
 import {
   adicionarDiasIso,
   datasDaSemana,
-  formatarDataIso,
   formatarIntervaloSemana,
   inicioSemana,
-  parseDataIsoLocal,
 } from '../semana'
-
-const DIAS: { valor: DiaSemana; label: string; curto: string }[] = [
-  { valor: 'SEGUNDA', label: 'Segunda', curto: 'Seg' },
-  { valor: 'TERCA', label: 'Terça', curto: 'Ter' },
-  { valor: 'QUARTA', label: 'Quarta', curto: 'Qua' },
-  { valor: 'QUINTA', label: 'Quinta', curto: 'Qui' },
-  { valor: 'SEXTA', label: 'Sexta', curto: 'Sex' },
-  { valor: 'SABADO', label: 'Sábado', curto: 'Sáb' },
-  { valor: 'DOMINGO', label: 'Domingo', curto: 'Dom' },
-]
-
-const DIAS_UTEIS: DiaSemana[] = ['SEGUNDA', 'TERCA', 'QUARTA', 'QUINTA', 'SEXTA']
-const FIM_DE_SEMANA: DiaSemana[] = ['SABADO', 'DOMINGO']
-const HORAS_MAX = 16
-const HORAS_STEP = 1
-const BARRA_ESCALA_MIN = 8
-const MINUTOS_RESERVA_MIN = 15
-const MINUTOS_RESERVA_STEP = 15
-
-type RascunhoHoras = Record<DiaSemana, number>
-type MinutosDraft = Record<string, number>
-
-function mapaPorDia(
-  lista: CapacidadeSemanalResponse[],
-): Partial<Record<DiaSemana, CapacidadeSemanalResponse>> {
-  const mapa: Partial<Record<DiaSemana, CapacidadeSemanalResponse>> = {}
-  for (const item of lista) {
-    if (item.ativo) {
-      mapa[item.diaSemana] = item
-    }
-  }
-  return mapa
-}
-
-function rascunhoDeCapacidades(lista: CapacidadeSemanalResponse[]): RascunhoHoras {
-  const rascunho = {} as RascunhoHoras
-  for (const { valor } of DIAS) {
-    const item = lista.find((c) => c.diaSemana === valor && c.ativo)
-    rascunho[valor] = item?.horas ?? 0
-  }
-  return rascunho
-}
-
-function mapaOverridePorData(
-  lista: CapacidadeOverrideResponse[],
-): Record<string, CapacidadeOverrideResponse> {
-  const mapa: Record<string, CapacidadeOverrideResponse> = {}
-  for (const item of lista) {
-    if (item.ativo) {
-      mapa[item.data] = item
-    }
-  }
-  return mapa
-}
-
-function mapaResolvidaPorData(
-  lista: CapacidadeResolvidaResponse[],
-): Record<string, CapacidadeResolvidaResponse> {
-  const mapa: Record<string, CapacidadeResolvidaResponse> = {}
-  for (const item of lista) {
-    mapa[item.data] = item
-  }
-  return mapa
-}
-
-function formatarDataBr(iso: string): string {
-  return parseDataIsoLocal(iso).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-  })
-}
-
-function totalHoras(rascunho: RascunhoHoras): number {
-  return DIAS.reduce((acc, { valor }) => acc + rascunho[valor], 0)
-}
-
-function mensagemErro(error: unknown, fallback: string): string {
-  if (error instanceof ApiError || error instanceof Error) {
-    return error.message
-  }
-  return fallback
-}
-
-function reservasDoDia(
-  reservas: ReservaProjetoResponse[],
-  dia: DiaSemana,
-): ReservaProjetoResponse[] {
-  return reservas.filter((r) => r.diaSemana === dia)
-}
-
-function somaMinutosReservados(reservas: ReservaProjetoResponse[]): number {
-  return reservas.reduce((acc, r) => acc + r.minutosReservados, 0)
-}
-
-function chaveReserva(reservaId: string): string {
-  return reservaId
-}
-
-function diasAlterados(
-  rascunho: RascunhoHoras,
-  porDia: Partial<Record<DiaSemana, CapacidadeSemanalResponse>>,
-): DiaSemana[] {
-  return DIAS.map(({ valor }) => valor).filter((dia) => {
-    const salvo = porDia[dia]
-    const horasSalvas = salvo?.horas ?? 0
-    const temRegistro = salvo != null
-    if (!temRegistro && rascunho[dia] === 0) {
-      return false
-    }
-    if (!temRegistro) {
-      return true
-    }
-    return rascunho[dia] !== horasSalvas
-  })
-}
-
-function mesclarSemanaisSalvas(
-  atuais: CapacidadeSemanalResponse[],
-  respostas: CapacidadeSemanalResponse[],
-): CapacidadeSemanalResponse[] {
-  let proximo = [...atuais]
-  for (const item of respostas) {
-    proximo = proximo.filter((c) => !(c.diaSemana === item.diaSemana && c.ativo && c.id !== item.id))
-    const idx = proximo.findIndex((c) => c.id === item.id)
-    if (idx >= 0) {
-      proximo[idx] = item
-    } else {
-      proximo.push(item)
-    }
-  }
-  return proximo
-}
-
-function textoDiasAlterados(n: number): string {
-  return n === 1 ? '1 dia alterado' : `${n} dias alterados`
-}
+import { useReservasSemana } from '../useReservasSemana'
 
 export function CapacidadePage() {
   const toast = useToast()
   const [capacidades, setCapacidades] = useState<CapacidadeSemanalResponse[]>([])
   const [rascunho, setRascunho] = useState<RascunhoHoras>(() => rascunhoDeCapacidades([]))
-  const [reservas, setReservas] = useState<ReservaProjetoResponse[]>([])
   const [projetosAtivos, setProjetosAtivos] = useState<ProjetoResponse[]>([])
-  const [minutosDraft, setMinutosDraft] = useState<MinutosDraft>({})
-  const [novoProjetoPorDia, setNovoProjetoPorDia] = useState<Partial<Record<DiaSemana, string>>>(
-    {},
-  )
-  const [novosMinutosPorDia, setNovosMinutosPorDia] = useState<Partial<Record<DiaSemana, number>>>(
-    {},
-  )
   const [carregandoPrimeira, setCarregandoPrimeira] = useState(true)
   const [recarregandoSemana, setRecarregandoSemana] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [copiando, setCopiando] = useState(false)
   const [acaoOverrideId, setAcaoOverrideId] = useState<string | null>(null)
-  const [salvandoReservaId, setSalvandoReservaId] = useState<string | null>(null)
-  const [criandoReservaDia, setCriandoReservaDia] = useState<DiaSemana | null>(null)
-  const [mostrarCtaProposta, setMostrarCtaProposta] = useState(false)
-
   const [semanaInicio, setSemanaInicio] = useState(() => inicioSemana())
   const [resolvidas, setResolvidas] = useState<CapacidadeResolvidaResponse[]>([])
   const [overrides, setOverrides] = useState<CapacidadeOverrideResponse[]>([])
   const cargaSemanaId = useRef(0)
   const primeiraCargaFeita = useRef(false)
-  const tempReservaSeq = useRef(0)
+  const semana = useReservasSemana({ projetosAtivos, setErro, relerResolvidaSilencioso })
+  const { carregarReservas, limparReservas, mostrarCtaProposta } = semana
 
   useEffect(() => {
     const id = ++cargaSemanaId.current
@@ -248,13 +110,8 @@ export function CapacidadePage() {
           setRascunho(rascunhoDeCapacidades(semanais))
           setResolvidas(resolvida)
           setOverrides(overridesLista)
-          setReservas(reservasLista)
+          carregarReservas(reservasLista)
           setProjetosAtivos(projetosPage.content)
-          const drafts: MinutosDraft = {}
-          for (const reserva of reservasLista) {
-            drafts[chaveReserva(reserva.id)] = reserva.minutosReservados
-          }
-          setMinutosDraft(drafts)
           primeiraCargaFeita.current = true
         } else {
           const [resolvida, overridesLista] = await Promise.all([
@@ -277,7 +134,7 @@ export function CapacidadePage() {
             setCapacidades([])
             setResolvidas([])
             setOverrides([])
-            setReservas([])
+            limparReservas()
             setProjetosAtivos([])
           }
         }
@@ -293,7 +150,7 @@ export function CapacidadePage() {
     return () => {
       ativo = false
     }
-  }, [semanaInicio])
+  }, [semanaInicio, carregarReservas, limparReservas])
 
   const porDia = mapaPorDia(capacidades)
   const porDataOverride = mapaOverridePorData(overrides)
@@ -490,124 +347,6 @@ export function CapacidadePage() {
     }
   }
 
-  async function verificarPropostaPendente() {
-    try {
-      const plano = await buscarPlano({ data: formatarDataIso(new Date()) })
-      setMostrarCtaProposta(Boolean(plano?.propostaPendente && plano.propostaId))
-    } catch {
-      setMostrarCtaProposta(false)
-    }
-  }
-
-  function nomeProjeto(projetoId: string): string {
-    return projetosAtivos.find((p) => p.id === projetoId)?.nome ?? 'Projeto'
-  }
-
-  async function handleSalvarReserva(reserva: ReservaProjetoResponse) {
-    const minutos = minutosDraft[chaveReserva(reserva.id)] ?? reserva.minutosReservados
-    if (minutos < MINUTOS_RESERVA_MIN || minutos % MINUTOS_RESERVA_STEP !== 0) {
-      setErro(`A reserva deve ser múltiplo de ${MINUTOS_RESERVA_STEP} minutos (mín. ${MINUTOS_RESERVA_MIN}).`)
-      return
-    }
-    setErro(null)
-    const snapshot = reserva
-    const otimista = { ...reserva, minutosReservados: minutos }
-    setSalvandoReservaId(reserva.id)
-    setReservas((atual) => atual.map((r) => (r.id === reserva.id ? otimista : r)))
-    setMinutosDraft((atual) => ({ ...atual, [chaveReserva(reserva.id)]: minutos }))
-    try {
-      const atualizada = await atualizarReserva(reserva.projetoId, reserva.id, {
-        minutosReservados: minutos,
-      })
-      setReservas((atual) => atual.map((r) => (r.id === reserva.id ? atualizada : r)))
-      setMinutosDraft((atual) => ({
-        ...atual,
-        [chaveReserva(reserva.id)]: atualizada.minutosReservados,
-      }))
-      toast.success('Reserva atualizada')
-      await relerResolvidaSilencioso()
-      await verificarPropostaPendente()
-    } catch (error) {
-      setReservas((atual) => atual.map((r) => (r.id === reserva.id ? snapshot : r)))
-      setMinutosDraft((atual) => ({
-        ...atual,
-        [chaveReserva(reserva.id)]: snapshot.minutosReservados,
-      }))
-      const mensagem = mensagemErro(error, 'Não foi possível atualizar a reserva.')
-      setErro(mensagem)
-      toast.error(mensagem)
-    } finally {
-      setSalvandoReservaId(null)
-    }
-  }
-
-  async function handleCriarReserva(dia: DiaSemana) {
-    const projetoId = novoProjetoPorDia[dia]
-    const minutos = novosMinutosPorDia[dia] ?? 60
-    if (!projetoId) {
-      setErro('Selecione um projeto para reservar.')
-      return
-    }
-    if (minutos < MINUTOS_RESERVA_MIN || minutos % MINUTOS_RESERVA_STEP !== 0) {
-      setErro(`A reserva deve ser múltiplo de ${MINUTOS_RESERVA_STEP} minutos (mín. ${MINUTOS_RESERVA_MIN}).`)
-      return
-    }
-    setErro(null)
-    tempReservaSeq.current += 1
-    const tempId = `temp-${dia}-${tempReservaSeq.current}`
-    const otimista: ReservaProjetoResponse = {
-      id: tempId,
-      projetoId,
-      diaSemana: dia,
-      minutosReservados: minutos,
-      createdAt: '',
-      updatedAt: '',
-    }
-    setCriandoReservaDia(dia)
-    setReservas((atual) => [...atual, otimista])
-    setMinutosDraft((atual) => ({ ...atual, [chaveReserva(tempId)]: minutos }))
-    setNovoProjetoPorDia((atual) => ({ ...atual, [dia]: '' }))
-    setNovosMinutosPorDia((atual) => ({ ...atual, [dia]: 60 }))
-    try {
-      const criada = await criarReserva(projetoId, { diaSemana: dia, minutosReservados: minutos })
-      setReservas((atual) => atual.map((r) => (r.id === tempId ? criada : r)))
-      setMinutosDraft((atual) => {
-        const proximo = { ...atual }
-        delete proximo[chaveReserva(tempId)]
-        proximo[chaveReserva(criada.id)] = criada.minutosReservados
-        return proximo
-      })
-      toast.success('Reserva criada')
-      await relerResolvidaSilencioso()
-      await verificarPropostaPendente()
-    } catch (error) {
-      setReservas((atual) => atual.filter((r) => r.id !== tempId))
-      setMinutosDraft((atual) => {
-        const proximo = { ...atual }
-        delete proximo[chaveReserva(tempId)]
-        return proximo
-      })
-      setNovoProjetoPorDia((atual) => ({ ...atual, [dia]: projetoId }))
-      setNovosMinutosPorDia((atual) => ({ ...atual, [dia]: minutos }))
-      const mensagem = mensagemErro(error, 'Não foi possível criar a reserva.')
-      setErro(mensagem)
-      toast.error(mensagem)
-    } finally {
-      setCriandoReservaDia(null)
-    }
-  }
-
-  function onHorasKeyDown(dia: DiaSemana, event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      ajustarHoras(dia, HORAS_STEP)
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      ajustarHoras(dia, -HORAS_STEP)
-    }
-  }
-
-  const mapaNomeProjeto = Object.fromEntries(projetosAtivos.map((p) => [p.id, p.nome]))
   const gradeVisivel = !carregandoPrimeira
 
   return (
@@ -699,248 +438,33 @@ export function CapacidadePage() {
           aria-busy={recarregandoSemana || undefined}
         >
           {DIAS.map(({ valor, label, curto }) => {
-            const horas = rascunho[valor]
             const dataDia = datasSemana[valor]
-            const override = porDataOverride[dataDia]
-            const resolvida = porDataResolvida[dataDia]
-            const comOverride = override != null
-            const horasBarra =
-              override?.horas ??
-              (resolvida?.origem === 'OVERRIDE' && resolvida.horas != null
-                ? resolvida.horas
-                : horas)
-            const alturaPct = Math.round((horasBarra / escalaBarra) * 100)
-            const labelLower = label.toLowerCase()
-            const ocupadoOverride = override != null && acaoOverrideId === override.id
-            const badgeOrigem = comOverride ? 'Exceção' : 'Padrão'
-
             return (
-              <article
+              <DiaCapacidadeCard
                 key={valor}
-                className={[
-                  'capacidade-celula',
-                  comOverride ? 'capacidade-celula-override' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                role="listitem"
+                valor={valor}
+                label={label}
+                curto={curto}
+                horas={rascunho[valor]}
+                dataDia={dataDia}
+                override={porDataOverride[dataDia]}
+                resolvida={porDataResolvida[dataDia]}
+                escalaBarra={escalaBarra}
+                acaoOverrideId={acaoOverrideId}
+                salvando={salvando}
+                onAjustar={ajustarHoras}
+                onDefinir={definirHoras}
+                onVoltarAoPadrao={handleVoltarAoPadrao}
               >
-                <div className="capacidade-celula-topo">
-                  <h2>
-                    <span className="capacidade-dia-curto">{curto}</span>
-                    <span className="capacidade-dia-longo">{label}</span>
-                  </h2>
-                  <span
-                    className={
-                      comOverride ? 'badge badge-excecao' : 'badge badge-padrao'
-                    }
-                  >
-                    {badgeOrigem}
-                  </span>
-                </div>
-
-                <p className="capacidade-data-celula">{formatarDataBr(dataDia)}</p>
-
-                <div className="capacidade-barra-wrap" aria-hidden="true">
-                  <div
-                    className="capacidade-barra"
-                    style={{ height: `${Math.max(alturaPct, horasBarra > 0 ? 8 : 0)}%` }}
-                  />
-                </div>
-
-                <p className="capacidade-horas" aria-hidden="true">
-                  {horas}h
-                </p>
-
-                {comOverride && override ? (
-                  <p className="capacidade-efetivas">Efetivas: {override.horas}h</p>
-                ) : null}
-
-                <div className="capacidade-stepper">
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--touch"
-                    aria-label={`Diminuir horas de ${labelLower}`}
-                    disabled={horas <= 0 || salvando}
-                    onClick={() => ajustarHoras(valor, -HORAS_STEP)}
-                  >
-                    <MinusIcon aria-hidden />
-                  </button>
-                  <div className="capacidade-horas-input">
-                    <input
-                      type="number"
-                      min={0}
-                      max={HORAS_MAX}
-                      step={HORAS_STEP}
-                      value={horas}
-                      disabled={salvando}
-                      aria-label={`Horas de ${labelLower}`}
-                      onChange={(e) => {
-                        const n = Number(e.target.value)
-                        definirHoras(valor, Number.isFinite(n) ? n : 0)
-                      }}
-                      onKeyDown={(e) => onHorasKeyDown(valor, e)}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--touch"
-                    aria-label={`Aumentar horas de ${labelLower}`}
-                    disabled={horas >= HORAS_MAX || salvando}
-                    onClick={() => ajustarHoras(valor, HORAS_STEP)}
-                  >
-                    <PlusIcon aria-hidden />
-                  </button>
-                </div>
-
-                {override ? (
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    disabled={ocupadoOverride || salvando}
-                    aria-busy={ocupadoOverride}
-                    onClick={() => void handleVoltarAoPadrao(override, labelLower)}
-                  >
-                    {ocupadoOverride ? 'Removendo…' : `Voltar ao padrão (${labelLower})`}
-                  </button>
-                ) : null}
-
-                <section
-                  className="capacidade-reservas"
-                  aria-label={`Reservas por projeto — ${labelLower}`}
-                >
-                  <h3 className="capacidade-reservas__titulo">Reservas por projeto</h3>
-                  {(() => {
-                    const doDia = reservasDoDia(reservas, valor)
-                    const soma = somaMinutosReservados(doDia)
-                    const capacidadeMin = horas * 60
-                    const projetosOcupados = new Set(doDia.map((r) => r.projetoId))
-                    const disponiveis = projetosAtivos.filter((p) => !projetosOcupados.has(p.id))
-                    return (
-                      <>
-                        <p
-                          className={
-                            soma > capacidadeMin
-                              ? 'capacidade-reservas__total capacidade-reservas__total--excede'
-                              : 'capacidade-reservas__total'
-                          }
-                        >
-                          {soma} / {capacidadeMin} min
-                        </p>
-                        <ul className="capacidade-reservas__lista">
-                          {doDia.map((reserva) => {
-                            const nome =
-                              mapaNomeProjeto[reserva.projetoId] ?? nomeProjeto(reserva.projetoId)
-                            const draft =
-                              minutosDraft[chaveReserva(reserva.id)] ?? reserva.minutosReservados
-                            const ocupado = salvandoReservaId === reserva.id
-                            return (
-                              <li
-                                key={reserva.id}
-                                className={
-                                  ocupado
-                                    ? 'capacidade-reservas__item capacidade-reservas__item--pendente'
-                                    : 'capacidade-reservas__item'
-                                }
-                                aria-busy={ocupado || undefined}
-                              >
-                                <span className="capacidade-reservas__nome">{nome}</span>
-                                <label className="capacidade-reservas__campo">
-                                  <span className="visually-hidden">
-                                    Minutos reservados para {nome}
-                                  </span>
-                                  <input
-                                    type="number"
-                                    min={MINUTOS_RESERVA_MIN}
-                                    step={MINUTOS_RESERVA_STEP}
-                                    value={draft}
-                                    disabled={ocupado || salvando}
-                                    onChange={(e) => {
-                                      const n = Number(e.target.value)
-                                      setMinutosDraft((atual) => ({
-                                        ...atual,
-                                        [chaveReserva(reserva.id)]: Number.isFinite(n) ? n : 0,
-                                      }))
-                                    }}
-                                    aria-label={`Minutos reservados para ${nome}`}
-                                  />
-                                  <span aria-hidden="true">min</span>
-                                </label>
-                                <button
-                                  type="button"
-                                  className="btn btn--ghost btn--sm"
-                                  disabled={ocupado || salvando}
-                                  aria-busy={ocupado}
-                                  aria-label={`Salvar reserva de ${nome}`}
-                                  onClick={() => void handleSalvarReserva(reserva)}
-                                >
-                                  {ocupado ? '…' : 'Salvar'}
-                                </button>
-                              </li>
-                            )
-                          })}
-                        </ul>
-                        {disponiveis.length > 0 ? (
-                          <div className="capacidade-reservas__nova">
-                            <label className="capacidade-reservas__campo">
-                              <span className="visually-hidden">Projeto para {labelLower}</span>
-                              <select
-                                value={novoProjetoPorDia[valor] ?? ''}
-                                disabled={criandoReservaDia === valor || salvando}
-                                onChange={(e) =>
-                                  setNovoProjetoPorDia((atual) => ({
-                                    ...atual,
-                                    [valor]: e.target.value,
-                                  }))
-                                }
-                                aria-label={`Projeto para reservar em ${labelLower}`}
-                              >
-                                <option value="">Projeto…</option>
-                                {disponiveis.map((projeto) => (
-                                  <option key={projeto.id} value={projeto.id}>
-                                    {projeto.nome}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label className="capacidade-reservas__campo">
-                              <span className="visually-hidden">Minutos novos em {labelLower}</span>
-                              <input
-                                type="number"
-                                min={MINUTOS_RESERVA_MIN}
-                                step={MINUTOS_RESERVA_STEP}
-                                value={novosMinutosPorDia[valor] ?? 60}
-                                disabled={criandoReservaDia === valor || salvando}
-                                onChange={(e) => {
-                                  const n = Number(e.target.value)
-                                  setNovosMinutosPorDia((atual) => ({
-                                    ...atual,
-                                    [valor]: Number.isFinite(n) ? n : 60,
-                                  }))
-                                }}
-                                aria-label={`Minutos da nova reserva em ${labelLower}`}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              className="btn btn--ghost btn--sm"
-                              disabled={
-                                !novoProjetoPorDia[valor] ||
-                                criandoReservaDia === valor ||
-                                salvando
-                              }
-                              aria-busy={criandoReservaDia === valor}
-                              onClick={() => void handleCriarReserva(valor)}
-                            >
-                              {criandoReservaDia === valor ? '…' : 'Add'}
-                            </button>
-                          </div>
-                        ) : null}
-                      </>
-                    )
-                  })()}
-                </section>
-              </article>
+                <ReservasDoDia
+                  dia={valor}
+                  labelLower={label.toLowerCase()}
+                  horas={rascunho[valor]}
+                  salvando={salvando}
+                  projetosAtivos={projetosAtivos}
+                  semana={semana}
+                />
+              </DiaCapacidadeCard>
             )
           })}
         </div>
