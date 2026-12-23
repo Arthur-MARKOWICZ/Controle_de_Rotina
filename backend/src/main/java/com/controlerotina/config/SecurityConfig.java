@@ -63,6 +63,9 @@ public class SecurityConfig {
                                 "/auth/senha/esqueci", "/auth/senha/redefinir").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/dispositivo/codigo", "/auth/dispositivo/token").permitAll()
                         .requestMatchers(HttpMethod.POST, "/integracoes/github/webhook").permitAll()
+                        // Feed iCal: o token na URL é a credencial.
+                        .requestMatchers(HttpMethod.GET, "/calendario/feed.ics").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/calendario/feed.ics").permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

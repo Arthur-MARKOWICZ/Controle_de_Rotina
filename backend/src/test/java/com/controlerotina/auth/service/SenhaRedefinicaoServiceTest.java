@@ -27,6 +27,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.controlerotina.auth.entity.SenhaRedefinicaoToken;
 import com.controlerotina.auth.repository.SenhaRedefinicaoTokenRepository;
+import com.controlerotina.calendario.service.IcalFeedService;
 import com.controlerotina.shared.exception.TokenRedefinicaoInvalidoException;
 import com.controlerotina.usuario.entity.Usuario;
 import com.controlerotina.usuario.repository.UsuarioRepository;
@@ -37,6 +38,8 @@ class SenhaRedefinicaoServiceTest {
     private static final Instant AGORA = Instant.parse("2026-10-29T10:00:00Z");
     private static final UUID USUARIO = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
+    @Mock
+    private IcalFeedService icalFeedService;
     @Mock
     SenhaRedefinicaoTokenRepository tokenRepository;
     @Mock
@@ -50,7 +53,7 @@ class SenhaRedefinicaoServiceTest {
     private Usuario ana;
 
     private SenhaRedefinicaoService servico(Instant instante) {
-        return new SenhaRedefinicaoService(tokenRepository, usuarioRepository, refreshTokenService,
+        return new SenhaRedefinicaoService(tokenRepository, usuarioRepository, refreshTokenService, icalFeedService,
                 passwordEncoder, eventos::add, Clock.fixed(instante, ZoneOffset.UTC));
     }
 
@@ -154,6 +157,7 @@ class SenhaRedefinicaoServiceTest {
         assertThat(ana.getSenhaHash()).isEqualTo("hash-novo");
         assertThat(ana.getUpdatedAt()).isEqualTo(AGORA);
         verify(refreshTokenService).revogarTodos(USUARIO);
+        verify(icalFeedService).desativar(USUARIO);
     }
 
     @Test
@@ -167,6 +171,7 @@ class SenhaRedefinicaoServiceTest {
                 });
         assertThat(ana.getSenhaHash()).isEqualTo("hash-antigo");
         verify(refreshTokenService, never()).revogarTodos(any());
+        verify(icalFeedService, never()).desativar(any());
         verify(passwordEncoder, never()).encode(any());
     }
 
@@ -179,6 +184,7 @@ class SenhaRedefinicaoServiceTest {
         assertThatThrownBy(() -> servico(AGORA).redefinir("tok", "Nova@1234"))
                 .isInstanceOf(TokenRedefinicaoInvalidoException.class);
         verify(refreshTokenService, never()).revogarTodos(any());
+        verify(icalFeedService, never()).desativar(any());
     }
 
     @Test

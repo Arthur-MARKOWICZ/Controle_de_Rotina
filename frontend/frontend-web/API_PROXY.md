@@ -82,6 +82,7 @@ Só o Nginx ganhou regras de limite: `= /auth/dispositivo/codigo` usa a zona `au
 | `/execucoes`    | execução de blocos (listar, iniciar, concluir, abortar) |
 | `/historico/dia`, `/historico/semana`, `/historico/semana/dias`, `/historico/calibracao` | resumo de progresso, série diária da semana e calibração de estimativas (a tela SPA é `/historico` exato) |
 | `/calendario`   | visão agregada do plano/prazos (SPA e API no mesmo path; ver nota abaixo) |
+| `/calendario/feed` | feed iCal (`/calendario/feed` autenticado e `/calendario/feed.ics?token=` público). Só API. `location` próprio no Nginx (sem access log, 30 r/m por IP); no Vite, coberto por `/calendario`. O Nginx da VPS (`infra/nginx/controle-rotina.https.conf.template`) tem o mesmo `location` sem logs; reaplicar com `install-https.sh` |
 | `/projetos`     | CRUD de projetos (SPA e API no mesmo path; ver nota abaixo) |
 | `/habitos`      | CRUD de hábitos (SPA e API no mesmo path; ver nota abaixo) |
 | `/tags`         | CRUD de tags (SPA e API no mesmo path; ver nota abaixo) |

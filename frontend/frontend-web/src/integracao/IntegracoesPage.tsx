@@ -6,6 +6,7 @@ import { InlineAlert } from '../feedback/InlineAlert'
 import { PageHeader } from '../layout/PageHeader'
 import { GithubIntegracaoCard } from './GithubIntegracaoCard'
 import { GoogleIntegracaoCard } from './GoogleIntegracaoCard'
+import { IcalFeedCard } from './IcalFeedCard'
 import { SlackIntegracaoCard } from './SlackIntegracaoCard'
 
 type EstadoNavegacao = { conectado?: boolean; atualizado?: boolean; googleConectado?: boolean; slackConectado?: boolean } | null
@@ -48,6 +49,7 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' | '
         {servico === undefined || servico === 'github' ? <GithubIntegracaoCard /> : null}
         {servico === undefined || servico === 'google' ? <GoogleIntegracaoCard /> : null}
         {servico === undefined || servico === 'slack' ? <SlackIntegracaoCard /> : null}
+        {servico === undefined ? <IcalFeedCard /> : null}
         {servico === undefined ? (
           <section className="card integracao-card" aria-labelledby="integracao-mcp-titulo">
             <h2 id="integracao-mcp-titulo" className="integracao-card__titulo">
