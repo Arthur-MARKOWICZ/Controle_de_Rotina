@@ -223,6 +223,7 @@ class IntegracaoGoogleIT {
     void segundaConexaoNaoDeveChamarOGoogleNemCriarSegundoCalendario() {
         conectar(tokenA, REFRESH);
         GOOGLE.reset();
+        esperarTrocaDeCodigo("1//outro-refresh"); // sem scope de agenda: não amplia nada
 
         ResponseEntity<Map> response = confirmar(tokenA, "cod-2", state(tokenA));
 
@@ -492,7 +493,8 @@ class IntegracaoGoogleIT {
 
         assertThat((Map<String, Object>) export.get("googleCalendar"))
                 .containsEntry("situacao", "ATIVA").containsEntry("conectadoEm", "2026-12-01T15:00:00Z")
-                .hasSize(2);
+                .containsEntry("janelaOcupacao", null).containsEntry("ocupacao", java.util.List.of())
+                .hasSize(4);
         assertThat(bruto.getBody()).doesNotContain(REFRESH).doesNotContain(CAL)
                 .doesNotContain(jdbc.queryForObject("SELECT refresh_token_cifrado FROM google_calendar_conexao "
                         + "WHERE usuario_id = ?", String.class, usuarioA));

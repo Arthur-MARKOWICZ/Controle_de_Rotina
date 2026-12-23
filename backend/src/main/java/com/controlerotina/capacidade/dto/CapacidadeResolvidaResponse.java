@@ -9,6 +9,11 @@ import com.controlerotina.capacidade.entity.OrigemCapacidade;
 public record CapacidadeResolvidaResponse(
         LocalDate data,
         @Nullable Integer horas,
-        OrigemCapacidade origem
+        OrigemCapacidade origem,
+        int minutosOcupados
 ) {
+    /** Declarada menos a ocupação do Google, nunca negativa; o que o plano e o calendário usam. */
+    public int minutosDisponiveis() {
+        return horas == null ? 0 : Math.max(0, horas * 60 - minutosOcupados);
+    }
 }

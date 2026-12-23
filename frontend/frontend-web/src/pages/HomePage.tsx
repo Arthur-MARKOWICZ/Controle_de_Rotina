@@ -13,6 +13,7 @@ import {
 import { useMinutosHabito } from '../habito/useMinutosHabito'
 import { AdicionarTarefaForm } from '../home/AdicionarTarefaForm'
 import { AjustarCapacidadeHoje } from '../home/AjustarCapacidadeHoje'
+import { AvisoOcupacao } from '../home/AvisoOcupacao'
 import { BlocoCard } from '../home/BlocoCard'
 import { BlocoExecucaoItem } from '../home/BlocoExecucaoItem'
 import { CapacidadeInicialDialog } from '../home/CapacidadeInicialDialog'
@@ -131,7 +132,9 @@ export function HomePage() {
 
   const ehAprovado = plano?.status === 'APROVADO'
   const usados = plano ? minutosUsados(plano.blocos) : 0
-  const disponiveis = minutosDisponiveis(capacidade?.horas, capacidade?.origem)
+  const declarados = minutosDisponiveis(capacidade?.horas, capacidade?.origem)
+  const ocupados = declarados > 0 ? (capacidade?.minutosOcupados ?? 0) : 0
+  const disponiveis = Math.max(0, declarados - ocupados)
   const concluidos = itensExecucao.filter((item) => item.execucao.status === 'CONCLUIDO').length
   const diaCompleto = ehAprovado && itensExecucao.length > 0 && concluidos === itensExecucao.length
   const mostrarBannerConflito =
@@ -256,6 +259,8 @@ export function HomePage() {
           {carregando ? <Skeleton variant="plano-blocos" /> : null}
 
           {erro ? <InlineAlert>{erro}</InlineAlert> : null}
+
+          {!carregando && !erro && ocupados > 0 ? <AvisoOcupacao minutos={ocupados} /> : null}
 
           {!carregando && !erro && !plano ? (
             <>

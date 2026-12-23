@@ -13,6 +13,7 @@ import com.controlerotina.planner.entity.StatusPlano;
 public record CalendarioDiaResponse(
         LocalDate data,
         int capacidadeMinutos,
+        int minutosOcupados,
         OrigemCapacidade origemCapacidade,
         int minutosAlocados,
         boolean sobrecarga,
@@ -23,11 +24,13 @@ public record CalendarioDiaResponse(
 ) {
     public static CalendarioDiaResponse from(
             CalendarioAgregador.DiaMontado dia,
+            int minutosOcupados,
             List<HabitoDoDiaResponse> habitosDoDia
     ) {
         return new CalendarioDiaResponse(
                 dia.data(),
                 dia.capacidadeMinutos(),
+                minutosOcupados,
                 dia.origemCapacidade(),
                 dia.minutosAlocados(),
                 dia.sobrecarga(),

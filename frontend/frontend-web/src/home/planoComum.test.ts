@@ -5,8 +5,8 @@ import type { CapacidadeResolvidaResponse } from '../capacidade/api/capacidadeRe
 import { capacidadeDoDia, mensagemErro } from './planoComum'
 
 const lista: CapacidadeResolvidaResponse[] = [
-  { data: '2026-12-31', horas: 4, origem: 'SEMANAL' },
-  { data: '2027-01-01', horas: 0, origem: 'OVERRIDE' },
+  { data: '2026-12-31', horas: 4, origem: 'SEMANAL', minutosOcupados: 0 },
+  { data: '2027-01-01', horas: 0, origem: 'OVERRIDE', minutosOcupados: 0 },
 ]
 
 describe('planoComum', () => {

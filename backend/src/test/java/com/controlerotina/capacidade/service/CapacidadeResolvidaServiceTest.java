@@ -1,5 +1,8 @@
 package com.controlerotina.capacidade.service;
 
+import com.controlerotina.capacidade.dto.CapacidadeResolvidaResponse;
+import com.controlerotina.integracao.google.entity.GoogleCalendarOcupacao;
+import com.controlerotina.integracao.google.repository.GoogleCalendarOcupacaoRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
@@ -33,12 +36,14 @@ class CapacidadeResolvidaServiceTest {
     CapacidadeOverrideRepository overrideRepository;
     @Mock
     CapacidadeSemanalRepository semanalRepository;
+    @Mock
+    GoogleCalendarOcupacaoRepository ocupacaoRepository;
 
     private CapacidadeResolvidaService service;
 
     @BeforeEach
     void setUp() {
-        service = new CapacidadeResolvidaService(overrideRepository, semanalRepository);
+        service = new CapacidadeResolvidaService(overrideRepository, semanalRepository, ocupacaoRepository);
     }
 
     @Test
@@ -126,5 +131,50 @@ class CapacidadeResolvidaServiceTest {
         assertThat(resultado).hasSize(1);
         assertThat(resultado.get(0).data()).isEqualTo(dia);
         assertThat(resultado.get(0).origem()).isEqualTo(OrigemCapacidade.VAZIO);
+    }
+
+    @Test
+    void deveInformarMinutosOcupadosSemAlterarAsHorasDeclaradas() {
+        LocalDate dia = LocalDate.of(2026, 10, 8);
+        when(overrideRepository.findByUsuarioIdAndAtivoTrueAndDataBetweenOrderByDataAsc(USUARIO, dia, dia.plusDays(1)))
+                .thenReturn(List.of(new CapacidadeOverride(UUID.randomUUID(), USUARIO, dia, 3, true, AGORA, AGORA)));
+        when(ocupacaoRepository.buscarAtivasDoUsuario(USUARIO, dia, dia.plusDays(1)))
+                .thenReturn(List.of(new GoogleCalendarOcupacao(UUID.randomUUID(), dia, 60)));
+
+        var resultado = service.resolver(USUARIO, dia, dia.plusDays(1));
+
+        assertThat(resultado.get(0).horas()).isEqualTo(3);
+        assertThat(resultado.get(0).minutosOcupados()).isEqualTo(60);
+        assertThat(resultado.get(0).minutosDisponiveis()).isEqualTo(120);
+        assertThat(resultado.get(1).minutosOcupados()).isZero();
+    }
+
+    @Test
+    void minutosDisponiveisNuncaDeveSerNegativoNemExistirSemCapacidade() {
+        LocalDate dia = LocalDate.of(2026, 10, 8);
+
+        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 300).minutosDisponiveis()).isZero();
+        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 120).minutosDisponiveis()).isZero();
+        assertThat(new CapacidadeResolvidaResponse(dia, null, OrigemCapacidade.VAZIO, 60).minutosDisponiveis()).isZero();
+        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 0).minutosDisponiveis())
+                .isEqualTo(120);
+    }
+
+    @Test
+    void minutosOcupadosDeveSerSoOQueFoiDescontado() {
+        LocalDate dia = LocalDate.of(2026, 10, 8);
+        when(overrideRepository.findByUsuarioIdAndAtivoTrueAndDataBetweenOrderByDataAsc(USUARIO, dia, dia.plusDays(1)))
+                .thenReturn(List.of(new CapacidadeOverride(UUID.randomUUID(), USUARIO, dia, 4, true, AGORA, AGORA)));
+        when(ocupacaoRepository.buscarAtivasDoUsuario(USUARIO, dia, dia.plusDays(1)))
+                .thenReturn(List.of(new GoogleCalendarOcupacao(UUID.randomUUID(), dia, 300),
+                        new GoogleCalendarOcupacao(UUID.randomUUID(), dia.plusDays(1), 60)));
+
+        var resultado = service.resolver(USUARIO, dia, dia.plusDays(1));
+
+        assertThat(resultado.get(0).minutosOcupados()).isEqualTo(240);
+        assertThat(resultado.get(0).minutosDisponiveis()).isZero();
+        // Sem capacidade declarada não há o que descontar.
+        assertThat(resultado.get(1).origem()).isEqualTo(OrigemCapacidade.VAZIO);
+        assertThat(resultado.get(1).minutosOcupados()).isZero();
     }
 }

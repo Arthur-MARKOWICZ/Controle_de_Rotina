@@ -188,7 +188,7 @@ public class PlannerGeracaoService {
         List<MotorAlocacao.DiaCapacidade> dias = capacidades.stream()
                 .map(c -> new MotorAlocacao.DiaCapacidade(
                         c.data(),
-                        MotorAlocacao.capacidadeMinutos(c.horas()),
+                        c.minutosDisponiveis(),
                         reservasPorDiaSemana.getOrDefault(DiaSemana.de(c.data()), List.of())
                 ))
                 .toList();

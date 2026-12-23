@@ -964,6 +964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/integracoes/google/ocupacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ativarOcupacao"];
+        post?: never;
+        delete: operations["desativarOcupacao"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/integracoes/slack": {
         parameters: {
             query?: never;
@@ -1861,6 +1877,8 @@ export interface components {
             habitosDoDia: components["schemas"]["HabitoDoDiaResponse"][];
             /** Format: int32 */
             minutosAlocados: number;
+            /** Format: int32 */
+            minutosOcupados: number;
             /** @enum {string} */
             origemCapacidade: "OVERRIDE" | "SEMANAL" | "VAZIO";
             plano: components["schemas"]["CalendarioPlanoResponse"] | null;
@@ -1933,6 +1951,8 @@ export interface components {
             data: string;
             /** Format: int32 */
             horas: number | null;
+            /** Format: int32 */
+            minutosOcupados: number;
             /** @enum {string} */
             origem: "OVERRIDE" | "SEMANAL" | "VAZIO";
         };
@@ -2261,6 +2281,8 @@ export interface components {
         GoogleCalendarExport: {
             /** Format: date-time */
             conectadoEm: string;
+            janelaOcupacao: components["schemas"]["JanelaOcupacaoResponse"] | null;
+            ocupacao: components["schemas"]["OcupacaoDiaExport"][];
             /** @enum {string} */
             situacao: "ATIVA" | "REVOGADA";
         };
@@ -2493,6 +2515,14 @@ export interface components {
             /** Format: date */
             inicio: string;
         };
+        JanelaOcupacaoRequest: {
+            fim: string;
+            inicio: string;
+        };
+        JanelaOcupacaoResponse: {
+            fim: string;
+            inicio: string;
+        };
         LancarMetricaRequest: {
             /** Format: int32 */
             delta: number;
@@ -2623,6 +2653,12 @@ export interface components {
             /** @enum {string} */
             status: "ARQUIVADO" | "ATIVO" | "CONCLUIDO";
             titulo: string;
+        };
+        OcupacaoDiaExport: {
+            /** Format: date */
+            data: string;
+            /** Format: int32 */
+            minutos: number;
         };
         PageMetadata: {
             /** Format: int64 */
@@ -2905,6 +2941,8 @@ export interface components {
             /** Format: date-time */
             conectadoEm: null | string;
             disponivel: boolean;
+            janelaOcupacao: components["schemas"]["JanelaOcupacaoResponse"] | null;
+            permissaoAgenda: boolean;
             /** @enum {null|string} */
             situacao: "ATIVA" | "REVOGADA" | null;
         };
@@ -4837,7 +4875,9 @@ export interface operations {
     };
     instalar_1: {
         parameters: {
-            query?: never;
+            query?: {
+                ocupacao?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4852,6 +4892,48 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["UrlConsentimentoGoogleResponse"];
                 };
+            };
+        };
+    };
+    ativarOcupacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JanelaOcupacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoGoogleResponse"];
+                };
+            };
+        };
+    };
+    desativarOcupacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

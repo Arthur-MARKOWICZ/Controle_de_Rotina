@@ -227,7 +227,7 @@ describe('HomePage — plano do dia', () => {
       xpParaProximoNivel: 10,
     })
     vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
-      { data: '2026-10-20', horas: 2, origem: 'SEMANAL' },
+      { data: '2026-10-20', horas: 2, origem: 'SEMANAL', minutosOcupados: 0 },
     ])
     vi.mocked(capacidadeOverrideApi.listarCapacidadesOverride).mockResolvedValue([])
     vi.mocked(capacidadeOverrideApi.criarCapacidadeOverride).mockResolvedValue([
@@ -261,7 +261,7 @@ describe('HomePage — plano do dia', () => {
     beforeEach(() => {
       vi.mocked(planoApi.buscarPlano).mockResolvedValue(null)
       vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
-        { data: '2026-10-20', horas: 0, origem: 'VAZIO' },
+        { data: '2026-10-20', horas: 0, origem: 'VAZIO', minutosOcupados: 0 },
       ])
       vi.mocked(capacidadeSemanalApi.listarCapacidadesSemanais).mockResolvedValue([])
       vi.mocked(planoApi.gerarPlano).mockResolvedValue(planoBase)
@@ -502,8 +502,8 @@ describe('HomePage — plano do dia', () => {
         versao: 2,
       })
       vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida)
-        .mockResolvedValueOnce([{ data: '2026-10-20', horas: 2, origem: 'SEMANAL' }])
-        .mockResolvedValueOnce([{ data: '2026-10-20', horas: 1, origem: 'OVERRIDE' }])
+        .mockResolvedValueOnce([{ data: '2026-10-20', horas: 2, origem: 'SEMANAL', minutosOcupados: 0 }])
+        .mockResolvedValueOnce([{ data: '2026-10-20', horas: 1, origem: 'OVERRIDE', minutosOcupados: 0 }])
 
       const user = userEvent.setup()
       renderHome()
@@ -1943,6 +1943,58 @@ describe('HomePage — plano do dia', () => {
       const aba = await screen.findByRole('button', { name: 'Plano' })
       expect(aba).toHaveClass('plano-abas__aba--ativa')
       expect(aba).not.toHaveClass('segmented__item')
+    })
+  })
+
+  describe('desconto por compromissos do Google', () => {
+    function comOcupacao(horas: number, minutosOcupados: number) {
+      vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
+        { data: '2026-10-20', horas, origem: 'SEMANAL', minutosOcupados },
+      ])
+    }
+
+    it('mostra o tempo descontado e a capacidade disponível', async () => {
+      comOcupacao(2, 60)
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+
+      renderHome()
+
+      expect(await screen.findByText(/1h descontada por compromissos no Google/i)).toBeInTheDocument()
+      expect(screen.getByRole('progressbar', { name: /capacidade: 1h \/ 1h/i })).toBeInTheDocument()
+    })
+
+    it('dia inteiro tomado explica o motivo e gera sem pedir para configurar a capacidade', async () => {
+      comOcupacao(2, 300)
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(null)
+      vi.mocked(planoApi.gerarPlano).mockResolvedValue({ ...planoBase, blocos: [] })
+
+      renderHome()
+      expect(await screen.findByText(/por compromissos no Google/i)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Gerar plano de hoje' }))
+
+      await waitFor(() => expect(planoApi.gerarPlano).toHaveBeenCalledTimes(1))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText(/por compromissos no Google/i)).toBeInTheDocument()
+    })
+
+    it('sem minutos ocupados não mostra aviso', async () => {
+      comOcupacao(2, 0)
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+
+      renderHome()
+
+      expect(await screen.findByText(/1h de 2h/i)).toBeInTheDocument()
+      expect(screen.queryByText(/compromissos no Google/i)).not.toBeInTheDocument()
+    })
+
+    it('dia sem capacidade declarada não mostra aviso mesmo com compromissos', async () => {
+      comOcupacao(0, 60)
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+
+      renderHome()
+
+      await screen.findByText('Estudar Spring')
+      expect(screen.queryByText(/compromissos no Google/i)).not.toBeInTheDocument()
     })
   })
 })

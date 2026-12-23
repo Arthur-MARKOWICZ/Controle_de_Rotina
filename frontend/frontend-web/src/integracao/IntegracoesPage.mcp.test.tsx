@@ -25,7 +25,7 @@ describe('IntegracoesPage: entrada do MCP', () => {
   beforeEach(() => {
     vi.mocked(apiIcal.buscarStatusIcalFeed).mockResolvedValue({ ativo: false, inicioDia: null, criadoEm: null })
     vi.mocked(apiSlack.buscarStatusSlack).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, canal: null, erroEnvio: null, conectadoEm: null })
-    vi.mocked(apiGoogle.buscarStatusGoogle).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, conectadoEm: null })
+    vi.mocked(apiGoogle.buscarStatusGoogle).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, conectadoEm: null, permissaoAgenda: false, janelaOcupacao: null })
     vi.mocked(api.buscarStatusGithub).mockResolvedValue({ disponivel: true, conectado: false, conta: null, conectadoEm: null })
   })
 

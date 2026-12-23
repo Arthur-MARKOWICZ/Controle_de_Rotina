@@ -1,6 +1,7 @@
 package com.controlerotina.integracao.google.entity;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -38,6 +39,17 @@ public class GoogleCalendarConexao {
     @Column(name = "sincronizando_ate")
     private @Nullable Instant sincronizandoAte;
 
+    /** O Google concedeu a leitura da agenda principal. */
+    @Column(name = "permissao_agenda", nullable = false)
+    private boolean permissaoAgenda;
+
+    /** Janela diária (BRT) do desconto; as duas nulas = desativado. */
+    @Column(name = "ocupacao_inicio")
+    private @Nullable LocalTime ocupacaoInicio;
+
+    @Column(name = "ocupacao_fim")
+    private @Nullable LocalTime ocupacaoFim;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -58,11 +70,26 @@ public class GoogleCalendarConexao {
         this.situacao = SituacaoConexaoGoogle.REVOGADA;
     }
 
-    /** Reconexão: novo token e calendário, conexão volta a {@code ATIVA}. */
+    public void concederPermissaoAgenda() {
+        this.permissaoAgenda = true;
+    }
+
+    public void definirJanela(LocalTime inicio, LocalTime fim) {
+        this.ocupacaoInicio = inicio;
+        this.ocupacaoFim = fim;
+    }
+
+    public void removerJanela() {
+        this.ocupacaoInicio = null;
+        this.ocupacaoFim = null;
+    }
+
+    /** Reconexão: novo token e calendário, conexão volta a {@code ATIVA}; a permissão vem do novo consentimento. */
     public void reativar(String calendarId, String refreshTokenCifrado) {
         this.calendarId = calendarId;
         this.refreshTokenCifrado = refreshTokenCifrado;
         this.situacao = SituacaoConexaoGoogle.ATIVA;
+        this.permissaoAgenda = false;
     }
 
     public void trocarCalendario(String calendarId) {
@@ -91,6 +118,18 @@ public class GoogleCalendarConexao {
 
     public @Nullable Instant getSincronizandoAte() {
         return sincronizandoAte;
+    }
+
+    public boolean isPermissaoAgenda() {
+        return permissaoAgenda;
+    }
+
+    public @Nullable LocalTime getOcupacaoInicio() {
+        return ocupacaoInicio;
+    }
+
+    public @Nullable LocalTime getOcupacaoFim() {
+        return ocupacaoFim;
     }
 
     public Instant getCreatedAt() {

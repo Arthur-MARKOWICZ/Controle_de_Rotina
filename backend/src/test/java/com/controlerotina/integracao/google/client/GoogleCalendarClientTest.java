@@ -1,5 +1,9 @@
 package com.controlerotina.integracao.google.client;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import static com.controlerotina.integracao.google.ChaveGoogleTeste.API;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -176,5 +180,127 @@ class GoogleCalendarClientTest {
         servidor.expect(requestTo(API + "/calendars")).andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> client.criarCalendario(AT)).isInstanceOf(GoogleIndisponivelException.class);
+    }
+
+    // ---------- ocupação da agenda principal ----------
+
+    private static final Instant DE = Instant.parse("2026-12-01T03:00:00Z");
+    private static final Instant ATE = Instant.parse("2027-01-01T03:00:00Z");
+    private static final String PRIMARY = API + "/calendars/primary/events";
+
+    private static String comHora(String extra) {
+        return "{\"status\":\"confirmed\",\"start\":{\"dateTime\":\"2026-12-01T19:00:00-03:00\"},"
+                + "\"end\":{\"dateTime\":\"2026-12-01T20:00:00-03:00\"}" + extra + "}";
+    }
+
+    private void responderPrimary(String corpo) {
+        servidor.expect(requestTo(org.hamcrest.Matchers.startsWith(PRIMARY)))
+                .andRespond(withSuccess(corpo, MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void deveLerSoHorariosDaAgendaPrincipalSemPedirTitulo() {
+        servidor.expect(requestTo(org.hamcrest.Matchers.startsWith(PRIMARY))).andExpect(method(HttpMethod.GET))
+                .andExpect(header("Authorization", "Bearer " + AT))
+                .andExpect(request -> {
+                    String query = URLDecoder.decode(request.getURI().getRawQuery(), StandardCharsets.UTF_8);
+                    assertThat(query).contains("singleEvents=true", "eventTypes=default", "eventTypes=focusTime",
+                                    "eventTypes=outOfOffice", "eventTypes=fromGmail", "timeMin=", "timeMax=",
+                                    "fields=items(status,transparency,start,end,attendees(self,responseStatus)),nextPageToken")
+                            .doesNotContain("summary", "description", "workingLocation");
+                    for (String par : query.split("&")) {
+                        String[] kv = par.split("=", 2);
+                        if (kv[0].equals("timeMin")) {
+                            assertThat(OffsetDateTime.parse(kv[1]).toInstant()).isEqualTo(DE);
+                        }
+                        if (kv[0].equals("timeMax")) {
+                            assertThat(OffsetDateTime.parse(kv[1]).toInstant()).isEqualTo(ATE);
+                        }
+                    }
+                })
+                .andRespond(withSuccess("{\"items\":[" + comHora("") + "]}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.listarCompromissos(AT, DE, ATE)).containsExactly(new CompromissoGoogle(
+                Instant.parse("2026-12-01T22:00:00Z"), Instant.parse("2026-12-01T23:00:00Z")));
+        servidor.verify();
+    }
+
+    @Test
+    void diaInteiroLivreCanceladoERecusadoNaoContam() {
+        responderPrimary("{\"items\":["
+                + "{\"status\":\"confirmed\",\"start\":{\"date\":\"2026-12-01\"},\"end\":{\"date\":\"2026-12-02\"}},"
+                + comHora(",\"transparency\":\"transparent\"") + ","
+                + comHora("").replace("confirmed", "cancelled") + ","
+                + comHora(",\"attendees\":[{\"self\":true,\"responseStatus\":\"declined\"}]")
+                + "]}");
+
+        assertThat(client.listarCompromissos(AT, DE, ATE)).isEmpty();
+    }
+
+    @Test
+    void conviteSemRespostaTalvezOuRecusadoPorOutraPessoaConta() {
+        responderPrimary("{\"items\":["
+                + comHora(",\"attendees\":[{\"self\":true,\"responseStatus\":\"needsAction\"}]") + ","
+                + comHora(",\"attendees\":[{\"self\":true,\"responseStatus\":\"tentative\"}]") + ","
+                + comHora(",\"attendees\":[{\"responseStatus\":\"declined\"},"
+                        + "{\"self\":true,\"responseStatus\":\"accepted\"}]")
+                + "]}");
+
+        assertThat(client.listarCompromissos(AT, DE, ATE)).hasSize(3);
+    }
+
+    @Test
+    void deveJuntarAsPaginasDaAgendaPrincipal() {
+        responderPrimary("{\"items\":[" + comHora("") + "],\"nextPageToken\":\"p2\"}");
+        servidor.expect(requestTo(org.hamcrest.Matchers.containsString("pageToken=p2")))
+                .andRespond(withSuccess("{\"items\":[" + comHora("") + "]}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.listarCompromissos(AT, DE, ATE)).hasSize(2);
+        servidor.verify();
+    }
+
+    @Test
+    void paginacaoTruncadaDeveContarComoFalha() {
+        servidor.expect(org.springframework.test.web.client.ExpectedCount.times(GoogleCalendarClient.MAX_PAGINAS),
+                        requestTo(org.hamcrest.Matchers.startsWith(PRIMARY)))
+                .andRespond(withSuccess("{\"items\":[],\"nextPageToken\":\"mais\"}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.listarCompromissos(AT, DE, ATE))
+                .isInstanceOf(GoogleIndisponivelException.class);
+    }
+
+    @Test
+    void leituraCom401DeveSerAcessoRevogado() {
+        servidor.expect(requestTo(org.hamcrest.Matchers.startsWith(PRIMARY)))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThatThrownBy(() -> client.listarCompromissos(AT, DE, ATE))
+                .isInstanceOf(GoogleAcessoRevogadoException.class);
+    }
+
+    /** 404 na agenda principal não pode virar "calendário dedicado sumiu" (que recriaria o calendário). */
+    @Test
+    void leituraCom403404429Ou500DeveSerGoogleIndisponivel() {
+        for (HttpStatus status : List.of(HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND,
+                HttpStatus.TOO_MANY_REQUESTS, HttpStatus.INTERNAL_SERVER_ERROR)) {
+            servidor.reset();
+            servidor.expect(requestTo(org.hamcrest.Matchers.startsWith(PRIMARY))).andRespond(withStatus(status));
+
+            assertThatThrownBy(() -> client.listarCompromissos(AT, DE, ATE))
+                    .as(status.toString()).isInstanceOf(GoogleIndisponivelException.class);
+        }
+    }
+
+    @Test
+    void leituraComCorpoMalformadoOuTimeoutDeveSerGoogleIndisponivel() {
+        responderPrimary("isto não é json");
+        assertThatThrownBy(() -> client.listarCompromissos(AT, DE, ATE))
+                .isInstanceOf(GoogleIndisponivelException.class);
+
+        servidor.reset();
+        servidor.expect(requestTo(org.hamcrest.Matchers.startsWith(PRIMARY)))
+                .andRespond(withException(new SocketTimeoutException()));
+        assertThatThrownBy(() -> client.listarCompromissos(AT, DE, ATE))
+                .isInstanceOf(GoogleIndisponivelException.class);
     }
 }

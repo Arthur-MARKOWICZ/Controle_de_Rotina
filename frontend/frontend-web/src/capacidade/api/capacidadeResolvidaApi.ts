@@ -7,6 +7,8 @@ export type CapacidadeResolvidaResponse = {
   data: string
   horas: number | null
   origem: OrigemCapacidade
+  /** Minutos tomados por compromissos do Google; `horas` continua sendo a capacidade declarada. */
+  minutosOcupados: number
 }
 
 export type ConsultarCapacidadeResolvidaParams = {

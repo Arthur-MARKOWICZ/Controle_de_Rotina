@@ -33,6 +33,7 @@ export type CalendarioTarefaPrazo = {
 export type CalendarioDia = {
   data: string
   capacidadeMinutos: number
+  minutosOcupados: number
   origemCapacidade: OrigemCapacidade
   minutosAlocados: number
   sobrecarga: boolean

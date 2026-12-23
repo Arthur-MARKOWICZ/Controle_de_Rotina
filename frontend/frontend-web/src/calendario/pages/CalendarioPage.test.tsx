@@ -19,6 +19,7 @@ const semanaResposta: CalendarioResponse = {
       data: '2026-10-26',
       capacidadeMinutos: 240,
       origemCapacidade: 'SEMANAL',
+      minutosOcupados: 0,
       minutosAlocados: 60,
       sobrecarga: false,
       statusPlano: 'APROVADO',
@@ -66,6 +67,7 @@ const semanaResposta: CalendarioResponse = {
         data,
         capacidadeMinutos: 0,
         origemCapacidade: 'VAZIO' as const,
+        minutosOcupados: 0,
         minutosAlocados: 0,
         sobrecarga: false,
         statusPlano: null,
@@ -88,6 +90,7 @@ const mesResposta: CalendarioResponse = {
       data,
       capacidadeMinutos: sobrecarga ? 60 : 240,
       origemCapacidade: 'SEMANAL' as const,
+      minutosOcupados: 0,
       minutosAlocados: sobrecarga ? 120 : comPlano ? 60 : 0,
       sobrecarga,
       statusPlano: comPlano || sobrecarga ? ('APROVADO' as const) : null,
@@ -250,6 +253,7 @@ describe('CalendarioPage', () => {
               data: `2026-11-${dia}`,
               capacidadeMinutos: 0,
               origemCapacidade: 'VAZIO' as const,
+              minutosOcupados: 0,
               minutosAlocados: 0,
               sobrecarga: false,
               statusPlano: null,
@@ -338,5 +342,47 @@ describe('CalendarioPage', () => {
     expect(bloco).toHaveAccessibleName(/prioridade alta/i)
     expect(screen.getByRole('button', { name: 'Qua 28' }).closest('[aria-current="date"]')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Seg 26' }).closest('[aria-current="date"]')).toBeNull()
+  })
+
+  describe('desconto por compromissos do Google', () => {
+    async function abrirSegunda(dia: Partial<CalendarioResponse['dias'][number]>) {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      vi.mocked(calendarioApi.consultarCalendario).mockResolvedValue({
+        ...semanaResposta,
+        dias: [{ ...semanaResposta.dias[0], ...dia }, ...semanaResposta.dias.slice(1)],
+      })
+      renderPage()
+      await screen.findByText('Estudar Spring')
+      await user.click(screen.getByRole('button', { name: /26|segunda/i }))
+      return screen.findByRole('region', { name: /detalhe do dia/i })
+    }
+
+    it('mostra o tempo descontado no detalhe do dia', async () => {
+      const painel = await abrirSegunda({ capacidadeMinutos: 180, minutosOcupados: 60 })
+
+      expect(within(painel).getByText(/1h descontada por compromissos no Google/i)).toBeInTheDocument()
+    })
+
+    it('dia inteiro tomado explica o motivo', async () => {
+      const painel = await abrirSegunda({ capacidadeMinutos: 0, minutosOcupados: 240 })
+
+      expect(within(painel).getByText(/por compromissos no Google/i)).toBeInTheDocument()
+    })
+
+    it('sem minutos ocupados não mostra aviso', async () => {
+      const painel = await abrirSegunda({ minutosOcupados: 0 })
+
+      expect(within(painel).queryByText(/compromissos no Google/i)).not.toBeInTheDocument()
+    })
+
+    it('dia sem capacidade declarada não mostra aviso', async () => {
+      const painel = await abrirSegunda({
+        capacidadeMinutos: 0,
+        origemCapacidade: 'VAZIO',
+        minutosOcupados: 60,
+      })
+
+      expect(within(painel).queryByText(/compromissos no Google/i)).not.toBeInTheDocument()
+    })
   })
 })

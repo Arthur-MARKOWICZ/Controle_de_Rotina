@@ -24,7 +24,7 @@ Sem a configuração do Google (client id, client secret, URI de redirecionament
 - **THEN** a resposta é 503 e nada é gravado
 
 ### Requirement: URL de consentimento com state assinado
-`GET /integracoes/google/instalar` MUST devolver a URL de consentimento do Google com um `state` assinado pelo servidor, o escopo `calendar.app.created` e o pedido de acesso offline. O `state` identifica o usuário, vale por 10 minutos e MUST NOT ser aceito por outro provedor de integração.
+`GET /integracoes/google/instalar` MUST devolver a URL de consentimento do Google com um `state` assinado pelo servidor, o escopo `calendar.app.created` e o pedido de acesso offline. Com `ocupacao=true`, ou quando o desconto já está configurado, a URL MUST pedir também `calendar.events.owned.readonly`. O `state` identifica o usuário, vale por 10 minutos e MUST NOT ser aceito por outro provedor de integração.
 
 #### Scenario: Gera a URL
 - **GIVEN** a integração configurada
@@ -40,8 +40,12 @@ Sem a configuração do Google (client id, client secret, URI de redirecionament
 - **WHEN** alguém sem sessão chama `GET /integracoes/google/instalar`
 - **THEN** a resposta é 401
 
+#### Scenario: Pedir a leitura da agenda
+- **WHEN** o usuário chama `GET /integracoes/google/instalar?ocupacao=true`
+- **THEN** a `url` contém os escopos `calendar.app.created` e `calendar.events.owned.readonly`
+
 ### Requirement: Confirmar a conexão cria o calendário dedicado
-`POST /integracoes/google/conexoes` com `code` e `state` MUST validar o `state` (mesmo usuário, dentro do prazo), trocar o `code` por tokens no Google, criar o calendário "Controle de Rotina" na conta do usuário e gravar a conexão. O refresh token MUST ser guardado cifrado e MUST NOT aparecer em nenhuma resposta, log ou export. A resposta é o status da conexão.
+`POST /integracoes/google/conexoes` com `code` e `state` MUST validar o `state` (mesmo usuário, dentro do prazo), trocar o `code` por tokens no Google, criar o calendário "Controle de Rotina" na conta do usuário e gravar a conexão. O refresh token MUST ser guardado cifrado e MUST NOT aparecer em nenhuma resposta, log ou export. Com conexão ativa sem a permissão de agenda, um consentimento que a concede MUST atualizar o token em vez de dar 409. A resposta é o status da conexão.
 
 #### Scenario: Conexão confirmada
 - **GIVEN** um `state` válido do usuário e um `code` aceito pelo Google
@@ -65,7 +69,7 @@ Sem a configuração do Google (client id, client secret, URI de redirecionament
 
 #### Scenario: Já conectado
 - **GIVEN** um usuário que já tem conexão ativa
-- **WHEN** ele confirma outra conexão
+- **WHEN** ele confirma outra conexão que não acrescenta a permissão de agenda
 - **THEN** a resposta é 409 com `$.title` "Google Calendar já conectado", e nenhum segundo calendário é criado
 
 #### Scenario: Google indisponível
@@ -73,8 +77,18 @@ Sem a configuração do Google (client id, client secret, URI de redirecionament
 - **WHEN** o usuário confirma a conexão
 - **THEN** a resposta é 502 com `$.title` "Google indisponível" e nada é gravado
 
+#### Scenario: Ampliar a permissão
+- **GIVEN** uma conexão ativa sem a permissão de agenda
+- **WHEN** o usuário confirma um consentimento com os dois escopos
+- **THEN** a resposta é 201, o calendário dedicado é mantido e `permissaoAgenda` é `true`
+
+#### Scenario: Leitura desmarcada no consentimento
+- **GIVEN** uma conexão ativa sem a permissão de agenda
+- **WHEN** o usuário desmarca a leitura no Google e confirma
+- **THEN** a resposta é 409 e a conexão fica como estava
+
 ### Requirement: Status da conexão
-`GET /integracoes/google` MUST devolver `{ disponivel, conectado, situacao, conectadoEm }`. `situacao` MUST ser `ATIVA` ou `REVOGADA` quando há conexão, e nulo quando não há. O status MUST NOT trazer token, `calendarId` nem e-mail da conta Google.
+`GET /integracoes/google` MUST devolver `{ disponivel, conectado, situacao, conectadoEm, permissaoAgenda, janelaOcupacao }`; `janelaOcupacao` é `{ inicio, fim }` ou nulo. `situacao` MUST ser `ATIVA` ou `REVOGADA` quando há conexão, e nulo quando não há. O status MUST NOT trazer token, `calendarId` nem e-mail da conta Google.
 
 #### Scenario: Sem conexão
 - **GIVEN** um usuário sem conexão

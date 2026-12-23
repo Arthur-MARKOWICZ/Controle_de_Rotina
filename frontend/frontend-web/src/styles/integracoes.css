@@ -33,6 +33,17 @@
   margin: 0;
 }
 
+.integracao-card__desconto {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.integracao-card__subtitulo {
+  margin: 0;
+  font-size: var(--text-base, 1rem);
+  font-weight: 600;
+}
+
 .integracao-card__acoes {
   display: flex;
   flex-wrap: wrap;

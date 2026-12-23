@@ -5,8 +5,10 @@ import * as apiClient from '../auth/session/apiClient'
 import {
   buscarStatusGoogle,
   confirmarConexaoGoogle,
+  desativarOcupacaoGoogle,
   desconectarGoogle,
   pedirUrlConsentimentoGoogle,
+  salvarOcupacaoGoogle,
 } from './integracaoGoogleApi'
 
 vi.mock('../auth/session/apiClient', async (importOriginal) => {
@@ -127,5 +129,64 @@ describe('integracaoGoogleApi', () => {
       new Response('não-é-json', { status: 200, headers: { 'Content-Type': 'application/json' } }),
     )
     await expect(pedirUrlConsentimentoGoogle()).rejects.toMatchObject({ message: 'Resposta inválida da API (não é JSON).' })
+  })
+
+  describe('ocupação da agenda', () => {
+    const status = {
+      disponivel: true,
+      conectado: true,
+      situacao: 'ATIVA',
+      conectadoEm: '2026-12-01T10:00:00Z',
+      permissaoAgenda: true,
+      janelaOcupacao: { inicio: '18:00', fim: '23:00' },
+    }
+
+    it('pede a URL de consentimento com o escopo de leitura', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ url: 'https://accounts.google.com/auth' }))
+
+      await pedirUrlConsentimentoGoogle(true)
+
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/google/instalar?ocupacao=true')
+    })
+
+    it('salva a janela com PUT e devolve o status', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(json(status))
+
+      await expect(salvarOcupacaoGoogle('18:00', '23:00')).resolves.toEqual(status)
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/google/ocupacao', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inicio: '18:00', fim: '23:00' }),
+      })
+    })
+
+    it('desativa com DELETE', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(new Response(null, { status: 204 }))
+
+      await desativarOcupacaoGoogle()
+
+      expect(apiClient.apiFetch).toHaveBeenCalledWith('/integracoes/google/ocupacao', { method: 'DELETE' })
+    })
+
+    it.each([
+      [400, 'Janela inválida'],
+      [401, 'Não autorizado'],
+      [404, 'Conexão com Google Calendar não encontrada'],
+      [409, 'Permissão de agenda não concedida'],
+      [500, 'Erro interno'],
+    ])('propaga %i ao salvar e ao desativar', async (codigo, title) => {
+      vi.mocked(apiClient.apiFetch).mockImplementation(async () => json({ title }, codigo))
+
+      await expect(salvarOcupacaoGoogle('18:00', '23:00')).rejects.toMatchObject({ status: codigo, title })
+      await expect(desativarOcupacaoGoogle()).rejects.toMatchObject({ status: codigo, title })
+    })
+
+    it('rejeita HTML do proxy e propaga falha de rede', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(html())
+      await expect(salvarOcupacaoGoogle('18:00', '23:00')).rejects.toBeInstanceOf(ApiError)
+
+      vi.mocked(apiClient.apiFetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      await expect(desativarOcupacaoGoogle()).rejects.toBeInstanceOf(TypeError)
+    })
   })
 })

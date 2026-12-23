@@ -31,6 +31,17 @@ describe('páginas legais públicas', () => {
     )
   })
 
+  it('deveExplicarALeituraOpcionalDaAgendaOQueFicaGuardadoEComoApagar', () => {
+    renderEm('/privacidade')
+    expect(screen.getByText('calendar.events.owned.readonly')).toBeInTheDocument()
+    expect(screen.getByText(/próximos 30 dias/)).toHaveTextContent(/horários e a situação.*dias que já passaram/)
+    expect(screen.getByText('Desconto de compromissos').closest('li')).toHaveTextContent(/janela.*minutos ocupados/)
+    expect(screen.getByText('Desativar o desconto').closest('li')).toHaveTextContent(
+      /apaga a janela e os minutos.*desconecte/,
+    )
+    expect(screen.getByText('23 de dezembro de 2026', { exact: false })).toBeInTheDocument()
+  })
+
   it('deveCitarSentryENvioDeRelatoriosDeFalhaDoAppAndroid', () => {
     renderEm('/privacidade')
     expect(screen.getByRole('heading', { level: 2, name: 'Relatórios de falha do app Android' })).toBeInTheDocument()

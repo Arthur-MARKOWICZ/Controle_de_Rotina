@@ -32,6 +32,7 @@ public class GoogleOAuthClient {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleOAuthClient.class);
     public static final String ESCOPO = "https://www.googleapis.com/auth/calendar.app.created";
+    public static final String ESCOPO_AGENDA = "https://www.googleapis.com/auth/calendar.events.owned.readonly";
 
     private final GoogleCalendarProperties properties;
     private final RestClient rest;
@@ -46,13 +47,13 @@ public class GoogleOAuthClient {
     }
 
     /** URL de consentimento; {@code prompt=consent} força o Google a devolver refresh token. */
-    public String urlConsentimento(String state) {
+    public String urlConsentimento(String state, boolean lerAgenda) {
         exigirDisponivel();
         return UriComponentsBuilder.fromUriString(properties.oauthUrl())
                 .queryParam("client_id", properties.clientId())
                 .queryParam("redirect_uri", properties.redirectUri())
                 .queryParam("response_type", "code")
-                .queryParam("scope", ESCOPO)
+                .queryParam("scope", lerAgenda ? ESCOPO + " " + ESCOPO_AGENDA : ESCOPO)
                 .queryParam("access_type", "offline")
                 .queryParam("prompt", "consent")
                 .queryParam("state", state)
@@ -84,7 +85,7 @@ public class GoogleOAuthClient {
             log.warn("Google devolveu a troca de código sem refresh_token");
             throw new CodigoAutorizacaoInvalidoException();
         }
-        return new TokensGoogle(corpo.refreshToken(), corpo.accessToken());
+        return new TokensGoogle(corpo.refreshToken(), corpo.accessToken(), corpo.scope());
     }
 
     /** Pede um access token novo (1 h, nunca guardado). {@code invalid_grant} ou 401 viram acesso revogado. */
@@ -192,7 +193,8 @@ public class GoogleOAuthClient {
     @JsonIgnoreProperties(ignoreUnknown = true)
     record RespostaToken(
             @JsonProperty("access_token") @Nullable String accessToken,
-            @JsonProperty("refresh_token") @Nullable String refreshToken
+            @JsonProperty("refresh_token") @Nullable String refreshToken,
+            @Nullable String scope
     ) {
     }
 

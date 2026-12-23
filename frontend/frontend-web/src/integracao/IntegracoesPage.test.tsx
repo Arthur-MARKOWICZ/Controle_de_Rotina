@@ -21,7 +21,7 @@ describe('IntegracoesPage', () => {
       disponivel: false,
       conectado: false,
       situacao: null,
-      conectadoEm: null,
+      conectadoEm: null, permissaoAgenda: false, janelaOcupacao: null,
     })
     vi.mocked(api.buscarStatusGithub).mockResolvedValue({
       disponivel: true,

@@ -250,13 +250,13 @@ describe('design system smoke (T1)', () => {
     vi.mocked(capacidadeSemanalApi.criarCapacidadeSemanal).mockResolvedValue([])
     vi.mocked(capacidadeOverrideApi.listarCapacidadesOverride).mockResolvedValue([])
     vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
-      { data: '2026-10-05', horas: null, origem: 'VAZIO' },
-      { data: '2026-10-06', horas: null, origem: 'VAZIO' },
-      { data: '2026-10-07', horas: null, origem: 'VAZIO' },
-      { data: '2026-10-08', horas: null, origem: 'VAZIO' },
-      { data: '2026-10-09', horas: null, origem: 'VAZIO' },
-      { data: '2026-10-10', horas: null, origem: 'VAZIO' },
-      { data: '2026-10-11', horas: null, origem: 'VAZIO' },
+      { data: '2026-10-05', horas: null, origem: 'VAZIO', minutosOcupados: 0 },
+      { data: '2026-10-06', horas: null, origem: 'VAZIO', minutosOcupados: 0 },
+      { data: '2026-10-07', horas: null, origem: 'VAZIO', minutosOcupados: 0 },
+      { data: '2026-10-08', horas: null, origem: 'VAZIO', minutosOcupados: 0 },
+      { data: '2026-10-09', horas: null, origem: 'VAZIO', minutosOcupados: 0 },
+      { data: '2026-10-10', horas: null, origem: 'VAZIO', minutosOcupados: 0 },
+      { data: '2026-10-11', horas: null, origem: 'VAZIO', minutosOcupados: 0 },
     ])
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 

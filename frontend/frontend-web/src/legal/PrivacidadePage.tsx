@@ -2,7 +2,7 @@ import { PaginaLegal } from './PaginaLegal'
 
 export function PrivacidadePage() {
   return (
-    <PaginaLegal titulo="Política de privacidade" atualizadoEm="22 de dezembro de 2026">
+    <PaginaLegal titulo="Política de privacidade" atualizadoEm="23 de dezembro de 2026">
       <p>
         O Controle de Rotina (&quot;Rotina&quot;) é um assistente que monta o plano do seu dia a partir das
         tarefas, prazos e hábitos que você cadastra. Esta página explica quais dados o Rotina guarda,
@@ -23,6 +23,11 @@ export function PrivacidadePage() {
           <strong>Integração com o Google Calendar</strong> (opcional): o token de acesso offline
           (refresh token) que o Google entrega ao autorizar. Ele é guardado cifrado. Também
           guardamos o vínculo entre cada tarefa com prazo e o evento correspondente no calendário.
+        </li>
+        <li>
+          <strong>Desconto de compromissos</strong> (opcional): a janela diária que você escolher e o
+          total de minutos ocupados de cada dia dentro dela. Não guardamos título, participantes,
+          descrição nem horários dos seus eventos.
         </li>
         <li>
           <strong>Integração com o GitHub</strong> (opcional): o identificador da instalação do
@@ -46,8 +51,17 @@ export function PrivacidadePage() {
       <p>
         Ao conectar o Google Calendar, o Rotina pede o acesso{' '}
         <code>calendar.app.created</code>. Esse acesso permite ler e alterar somente calendários
-        criados pelo próprio Rotina. O app não consegue ver nem alterar seus outros calendários e
-        eventos.
+        criados pelo próprio Rotina. Só com ele, o app não consegue ver nem alterar seus outros
+        calendários e eventos.
+      </p>
+      <p>
+        Se você ativar &quot;Descontar compromissos&quot;, o Rotina pede também, de forma opcional, o acesso{' '}
+        <code>calendar.events.owned.readonly</code>. Esse acesso permite ler, sem alterar, os eventos das
+        agendas que são suas. O Rotina lê apenas a agenda principal, nos próximos 30 dias, e pede ao
+        Google somente os horários e a situação de cada evento (como livre, cancelado ou convite
+        recusado). O resultado é o total de minutos ocupados por dia dentro da janela que você escolheu.
+        Os totais de dias que já passaram continuam guardados até você desativar o desconto, mudar a
+        janela ou desconectar.
       </p>
       <p>
         O Rotina cria um calendário próprio e espelha nele as tarefas que têm prazo. O uso e a
@@ -92,6 +106,11 @@ export function PrivacidadePage() {
           Você pode <strong>desconectar</strong> o Google Calendar ou o GitHub a qualquer momento em
           Perfil → Integrações. Ao desconectar, o Rotina revoga o acesso e apaga os vínculos
           guardados; no Google, o calendário criado pelo app é removido.
+        </li>
+        <li>
+          <strong>Desativar o desconto</strong> de compromissos apaga a janela e os minutos guardados,
+          mas não retira a permissão de leitura no Google: para revogá-la, desconecte o Google
+          Calendar.
         </li>
         <li>
           Você pode <strong>exportar todos os seus dados</strong> e <strong>excluir sua conta</strong>{' '}

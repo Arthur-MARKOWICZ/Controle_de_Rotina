@@ -407,6 +407,7 @@ data class CapacidadeResolvida(
     val data: String,
     val horas: Int?,
     val origem: OrigemCapacidade,
+    val minutosOcupados: Int = 0,
 )
 
 @Serializable

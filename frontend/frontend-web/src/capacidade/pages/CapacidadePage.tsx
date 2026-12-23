@@ -289,9 +289,9 @@ export function CapacidadePage() {
         return item
       }
       if (template != null) {
-        return { data, horas: template.horas, origem: 'SEMANAL' as const }
+        return { ...item, horas: template.horas, origem: 'SEMANAL' as const }
       }
-      return { data, horas: null, origem: 'VAZIO' as const }
+      return { ...item, horas: null, origem: 'VAZIO' as const }
     })
   }
 
@@ -320,7 +320,7 @@ export function CapacidadePage() {
                   atual.map((item) =>
                     item.data === restaurado.data
                       ? {
-                          data: restaurado.data,
+                          ...item,
                           horas: restaurado.horas,
                           origem: 'OVERRIDE' as const,
                         }
