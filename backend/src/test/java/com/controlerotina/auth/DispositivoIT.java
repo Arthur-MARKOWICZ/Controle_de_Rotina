@@ -714,7 +714,8 @@ class DispositivoIT {
         String access = conectarAgenteComAccess(tokenA, "Linux, Cursor")[0];
 
         for (String rota : List.of("GET /tarefas", "GET /capacidades/resolvida", "GET /planos", "GET /execucoes",
-                "GET /historico/dia", "GET /me")) {
+                "GET /historico/dia", "GET /me", "GET /habitos", "GET /habitos/do-dia", "GET /decidir", "GET /projetos",
+                "GET /objetivos", "GET /tags")) {
             ResponseEntity<String> r = chamarTexto(rota, access);
             assertThat(r.getStatusCode().value()).as(rota).isNotIn(401, 403);
             assertThat(r.getBody()).as(rota).doesNotContain("Agente sem permissão");
@@ -728,7 +729,7 @@ class DispositivoIT {
         String idAgente = listarAgentes(tokenA).get(0).get("id").toString();
 
         for (String rota : List.of("POST /tarefas/" + UUID.randomUUID() + "/github-issue", "GET /tarefas/" + UUID.randomUUID() + "/github-issue/previa",
-                "DELETE /tarefas/" + UUID.randomUUID(), "PUT /me", "DELETE /me", "GET /me/export", "GET /projetos", "GET /integracoes/github",
+                "DELETE /tarefas/" + UUID.randomUUID(), "PUT /me", "DELETE /me", "GET /me/export", "GET /integracoes/github",
                 "POST /auth/dispositivo/autorizacoes/" + user + "/aprovar",
                 "POST /auth/dispositivo/autorizacoes/" + user + "/negar",
                 "GET /auth/dispositivo/agentes", "DELETE /auth/dispositivo/agentes/" + idAgente)) {
@@ -740,6 +741,30 @@ class DispositivoIT {
         assertThat(chamar(HttpMethod.GET, "/me", tokenA, null).getStatusCode()).isEqualTo(OK);
         assertThat(statusDoCodigo(user)).startsWith("PENDENTE:");
         assertThat(listarAgentes(tokenA)).hasSize(1);
+    }
+
+    @Test
+    void agenteMcpNaoDeveExcluirHabitoDecidirNemTag() {
+        String access = conectarAgenteComAccess(tokenA, "x")[0];
+        String habito = criar("/habitos", Map.of("titulo", "Correr", "diasSemana", List.of("TERCA"), "duracaoMinutos", 30));
+        String item = criar("/decidir", Map.of("titulo", "Carro?"));
+        String tag = criar("/tags", Map.of("nome", "foco"));
+
+        for (String rota : List.of("DELETE /habitos/" + habito, "DELETE /decidir/" + item, "DELETE /tags/" + tag)) {
+            ResponseEntity<Map> r = chamarComoMap(rota, access);
+            assertThat(r.getStatusCode()).as(rota).isEqualTo(FORBIDDEN);
+            assertThat(r.getBody().get("title")).as(rota).isEqualTo("Agente sem permissão");
+        }
+
+        assertThat(chamar(HttpMethod.GET, "/habitos/" + habito, tokenA, null).getStatusCode()).isEqualTo(OK);
+        assertThat(chamar(HttpMethod.GET, "/decidir/" + item, tokenA, null).getStatusCode()).isEqualTo(OK);
+        assertThat(chamarTexto("GET /tags", tokenA).getBody()).contains(tag);
+    }
+
+    private String criar(String caminho, Map<String, Object> corpo) {
+        ResponseEntity<Map> r = chamar(HttpMethod.POST, caminho, tokenA, corpo);
+        assertThat(r.getStatusCode()).as(caminho).isEqualTo(CREATED);
+        return r.getBody().get("id").toString();
     }
 
     @Test

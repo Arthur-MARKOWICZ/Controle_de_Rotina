@@ -13,8 +13,8 @@ export default defineConfig({
       exclude: ["src/**/*.test.ts", "src/index.ts"],
       // Catraca (ver AGENTS.md — Testes): só sobe, nunca desce. Alvo: 70/60.
       thresholds: {
-        lines: 79,
-        branches: 88,
+        lines: 84,
+        branches: 89,
       },
     },
   },

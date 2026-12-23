@@ -252,6 +252,23 @@ class TarefaServiceTest {
         assertThat(eventos).noneMatch(e -> e instanceof TarefaCriadaEvent);
     }
 
+    @Test
+    void criarPorAgenteNaoDevePublicarEventoDeIssueAutomatica() {
+        when(tarefaRepository.findMaxOrdemIrmaos(USUARIO, null)).thenReturn(0);
+        List<Object> eventos = new java.util.ArrayList<>();
+        var requisicao = new org.springframework.mock.web.MockHttpServletRequest();
+        requisicao.setAttribute(com.controlerotina.auth.jwt.JwtAuthenticationFilter.ATRIBUTO_AGENTE, Boolean.TRUE);
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                new org.springframework.web.context.request.ServletRequestAttributes(requisicao));
+        try {
+            serviceCapturando(eventos).criar(USUARIO, criarRaiz(List.of()));
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
+
+        assertThat(eventos).noneMatch(e -> e instanceof TarefaCriadaEvent);
+    }
+
     private static CriarTarefaRequest criarRaiz(List<UUID> objetivoIds) {
         return new CriarTarefaRequest(
                 "Raiz", "", null, null, null, null, List.of(), objetivoIds, null);

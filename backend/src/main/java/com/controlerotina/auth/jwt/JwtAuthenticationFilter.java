@@ -45,6 +45,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     /** `title` do 403 de agente MCP fora da allowlist. */
     public static final String TITULO_AGENTE_SEM_PERMISSAO = "Agente sem permissão";
 
+    /** Marcado no request autenticado com token {@code origem=MCP}; controllers aplicam restrições extras. */
+    public static final String ATRIBUTO_AGENTE = "com.controlerotina.auth.agente";
+
+    /** Id das rotas de rotina: só UUID, para {@code /projetos/reservas} e {@code /habitos/panorama} ficarem de fora. */
+    private static final String ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
+
     /** Método + caminho que {@code mcp/src/api-client.ts} chama (design D10); nada de github-issue nem DELETE de tarefa. */
     private static final List<String[]> ROTAS_AGENTE = List.of(
             new String[] {"GET", "/me"},
@@ -57,7 +63,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             new String[] {"POST", "/planos/{id}/aprovar"},
             new String[] {"GET", "/execucoes"}, new String[] {"POST", "/execucoes/iniciar"},
             new String[] {"POST", "/execucoes/{id}/concluir"}, new String[] {"POST", "/execucoes/{id}/abortar"},
-            new String[] {"GET", "/historico/dia"}, new String[] {"GET", "/historico/semana"});
+            new String[] {"GET", "/historico/dia"}, new String[] {"GET", "/historico/semana"},
+            new String[] {"GET", "/habitos"}, new String[] {"POST", "/habitos"}, new String[] {"GET", "/habitos/do-dia"},
+            new String[] {"GET", "/habitos" + ID}, new String[] {"PATCH", "/habitos" + ID},
+            new String[] {"POST", "/habitos" + ID + "/pausar"}, new String[] {"POST", "/habitos" + ID + "/reativar"},
+            new String[] {"POST", "/habitos" + ID + "/concluir-direto"},
+            new String[] {"POST", "/habitos" + ID + "/metrica/lancamentos"},
+            new String[] {"PUT", "/habitos" + ID + "/metrica/dia"}, new String[] {"GET", "/habitos" + ID + "/historico"},
+            new String[] {"GET", "/decidir"}, new String[] {"POST", "/decidir"},
+            new String[] {"GET", "/decidir" + ID}, new String[] {"PATCH", "/decidir" + ID},
+            new String[] {"POST", "/decidir" + ID + "/promover"},
+            new String[] {"GET", "/projetos"}, new String[] {"POST", "/projetos"},
+            new String[] {"GET", "/projetos" + ID}, new String[] {"PATCH", "/projetos" + ID},
+            new String[] {"POST", "/projetos" + ID + "/arquivar"}, new String[] {"POST", "/projetos" + ID + "/reativar"},
+            new String[] {"GET", "/objetivos"}, new String[] {"POST", "/objetivos"},
+            new String[] {"GET", "/objetivos" + ID}, new String[] {"PATCH", "/objetivos" + ID},
+            new String[] {"POST", "/objetivos" + ID + "/concluir"}, new String[] {"POST", "/objetivos" + ID + "/arquivar"},
+            new String[] {"POST", "/objetivos" + ID + "/reabrir"},
+            new String[] {"GET", "/tags"}, new String[] {"POST", "/tags"}, new String[] {"PATCH", "/tags" + ID});
     private static final AntPathMatcher MATCHER = new AntPathMatcher();
     private static final JsonMapper PROBLEM_JSON = JsonMapper.builder().build();
 
@@ -99,6 +122,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         negarAgente.set(true);
                         return;
                     }
+                    if (claims.origem() == OrigemSessao.MCP) {
+                        request.setAttribute(ATRIBUTO_AGENTE, Boolean.TRUE);
+                    }
                     var authentication = new UsernamePasswordAuthenticationToken(
                             claims.usuarioId(),
                             null,
@@ -112,7 +138,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (negarAgente.get()) {
             ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
             problem.setTitle(TITULO_AGENTE_SEM_PERMISSAO);
-            problem.setDetail("Sessões de agente MCP não acessam esta rota (sem apagar tarefas, projetos, integrações como GitHub ou a conta).");
+            problem.setDetail("Sessões de agente MCP não acessam esta rota (sem excluir itens, integrações como GitHub ou mudanças na conta).");
             response.setStatus(HttpStatus.FORBIDDEN.value());
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

@@ -8,8 +8,9 @@ import {
   type Prioridade,
   type StatusTarefa,
 } from "./api-client.js";
+import { avisarSemIssue, registrarFerramentasRotina, SEM_ISSUE, type RegistrarFerramenta } from "./ferramentas-rotina.js";
 
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.guid();
 
 const dateSchema = z
   .string()
@@ -115,6 +116,38 @@ export const MCP_TOOL_NAMES = [
   "abortar_execucao",
   "historico_dia",
   "historico_semana",
+  "list_habitos",
+  "get_habito",
+  "list_habitos_do_dia",
+  "create_habito",
+  "update_habito",
+  "pausar_habito",
+  "reativar_habito",
+  "concluir_habito",
+  "lancar_metrica_habito",
+  "definir_valor_metrica_habito",
+  "historico_habito",
+  "list_decidir",
+  "get_decidir",
+  "create_decidir",
+  "update_decidir",
+  "promover_decidir",
+  "list_projetos",
+  "get_projeto",
+  "create_projeto",
+  "update_projeto",
+  "arquivar_projeto",
+  "reativar_projeto",
+  "list_objetivos",
+  "get_objetivo",
+  "create_objetivo",
+  "update_objetivo",
+  "concluir_objetivo",
+  "arquivar_objetivo",
+  "reabrir_objetivo",
+  "list_tags",
+  "create_tag",
+  "update_tag",
 ] as const;
 
 export function createMcpServer(client: ControleRotinaApiClient): McpServer {
@@ -237,7 +270,7 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
     "create_tarefa",
     {
       title: "Criar tarefa",
-      description: "Cria tarefa (titulo, prioridade, duracaoMinutos; prazo e projeto opcionais).",
+      description: `Cria tarefa (titulo, prioridade, duracaoMinutos; prazo e projeto opcionais). ${SEM_ISSUE}`,
       inputSchema: {
         titulo: z.string().min(1).max(120),
         descricao: z.string().max(2000).optional(),
@@ -249,8 +282,7 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
     },
     async (input) => {
       try {
-        return textResult(
-          await client.createTarefa({
+        const criada = await client.createTarefa({
             titulo: input.titulo,
             descricao: input.descricao,
             prioridade: input.prioridade as Prioridade,
@@ -258,8 +290,8 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
             prazo: input.prazo ?? undefined,
             duracaoMinutos: input.duracaoMinutos,
             projetoId: input.projetoId ?? undefined,
-          }),
-        );
+        });
+        return textResult(await avisarSemIssue(client, criada));
       } catch (error) {
         return errorResult(error);
       }
@@ -548,6 +580,17 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
       }
     },
   );
+
+  const registrar: RegistrarFerramenta = (name, title, description, inputSchema, executar) => {
+    server.registerTool(name, { title, description, inputSchema }, (async (input: never) => {
+      try {
+        return textResult(await executar(input));
+      } catch (error) {
+        return errorResult(error);
+      }
+    }) as never);
+  };
+  registrarFerramentasRotina(registrar, client);
 
   return server;
 }
