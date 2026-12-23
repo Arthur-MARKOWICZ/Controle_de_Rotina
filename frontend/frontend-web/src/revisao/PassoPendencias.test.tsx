@@ -210,3 +210,75 @@ describe('PassoPendencias', () => {
     expect(await screen.findByText('Relatório mensal')).toBeInTheDocument()
   })
 })
+
+describe('PassoPendencias — descartar tarefa recorrente', () => {
+  const recorrente = { ...atrasada, recorrencia: 'SEMANAL' as const, temFilhos: true }
+
+  beforeEach(() => {
+    vi.mocked(tarefaApi.listarTarefas).mockReset()
+    vi.mocked(tarefaApi.atualizarTarefa).mockReset()
+    servir([pagina([recorrente])], [pagina([])])
+  })
+
+  async function abrirPergunta() {
+    const user = userEvent.setup()
+    const resultado = renderPasso()
+    await user.click(await screen.findByRole('button', { name: /^descartar$/i }))
+    const dialog = await screen.findByRole('dialog')
+    return { user, dialog, ...resultado }
+  }
+
+  it('deve avisar que as subtarefas também serão canceladas', async () => {
+    const { dialog } = await abrirPergunta()
+
+    expect(dialog).toHaveTextContent(/subtarefas/i)
+  })
+
+  it('deve cancelar e pedir a próxima ao pular', async () => {
+    vi.mocked(tarefaApi.atualizarTarefa).mockResolvedValue({ ...recorrente, status: 'CANCELADA' })
+    const { user, dialog } = await abrirPergunta()
+
+    await user.click(within(dialog).getByRole('button', { name: /pular para a próxima/i }))
+
+    await waitFor(() =>
+      expect(tarefaApi.atualizarTarefa).toHaveBeenCalledWith('t-atrasada', {
+        status: 'CANCELADA',
+        proximaOcorrencia: true,
+      }),
+    )
+  })
+
+  it('deve apenas cancelar ao encerrar a repetição', async () => {
+    vi.mocked(tarefaApi.atualizarTarefa).mockResolvedValue({ ...recorrente, status: 'CANCELADA' })
+    const { user, dialog } = await abrirPergunta()
+
+    await user.click(within(dialog).getByRole('button', { name: /encerrar repetição/i }))
+
+    await waitFor(() =>
+      expect(tarefaApi.atualizarTarefa).toHaveBeenCalledWith('t-atrasada', { status: 'CANCELADA' }),
+    )
+  })
+
+  it('não deve enviar nada ao voltar', async () => {
+    const { user, dialog, onTratou } = await abrirPergunta()
+
+    await user.click(within(dialog).getByRole('button', { name: /voltar/i }))
+
+    expect(tarefaApi.atualizarTarefa).not.toHaveBeenCalled()
+    expect(onTratou).not.toHaveBeenCalled()
+    expect(screen.getByText('Relatório mensal')).toBeInTheDocument()
+  })
+
+  it('deve manter a tarefa e exibir o erro quando o servidor recusa o pulo', async () => {
+    vi.mocked(tarefaApi.atualizarTarefa).mockRejectedValue(
+      new ApiError(400, 'Próxima ocorrência inválida.'),
+    )
+    const { user, dialog, onTratou } = await abrirPergunta()
+
+    await user.click(within(dialog).getByRole('button', { name: /pular para a próxima/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Próxima ocorrência inválida.')
+    expect(screen.getByText('Relatório mensal')).toBeInTheDocument()
+    expect(onTratou).not.toHaveBeenCalled()
+  })
+})

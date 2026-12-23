@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 
-import { STATUS_TAREFA_LABEL } from '../home/labels'
+import { RECORRENCIA_LABEL, STATUS_TAREFA_LABEL } from '../home/labels'
 import type { ProjetoResponse } from '../projeto/api/projetoApi'
 import type { TagResumo } from '../tag/api/tagApi'
 import { TagPicker } from '../tag/TagPicker'
 import type { ObjetivoResumo } from '../objetivo/api/objetivoApi'
 import { ObjetivoPicker } from '../objetivo/ObjetivoPicker'
-import type { StatusTarefa, TarefaFormValues } from './validation/tarefaForm'
+import type { Recorrencia, StatusTarefa, TarefaFormValues } from './validation/tarefaForm'
 
 const STATUS: StatusTarefa[] = ['PENDENTE', 'EM_PROGRESSO', 'FINALIZADA', 'ATRASADA', 'CANCELADA']
 
@@ -24,6 +24,8 @@ type Props = {
   onTagsChange: (tagIds: string[], tags: TagResumo[]) => void
   /** Subtarefa não pode ter objetivo: o seletor some. */
   mostrarObjetivos?: boolean
+  /** Só tarefa raiz pode repetir. */
+  mostrarRepetir?: boolean
   objetivoIds?: string[]
   objetivosSelecionados?: ObjetivoResumo[]
   onObjetivosChange?: (objetivoIds: string[], objetivos: ObjetivoResumo[]) => void
@@ -46,6 +48,7 @@ export function EdicoesAvancadasDialog({
   tagsSelecionadas,
   onTagsChange,
   mostrarObjetivos = false,
+  mostrarRepetir = false,
   objetivoIds = [],
   objetivosSelecionados,
   onObjetivosChange,
@@ -137,6 +140,45 @@ export function EdicoesAvancadasDialog({
                 </option>
               ))}
             </select>
+          </div>
+        ) : null}
+
+        {mostrarRepetir ? (
+          <div className="field">
+            <label htmlFor="recorrencia">Repetir</label>
+            <select
+              id="recorrencia"
+              name="recorrencia"
+              value={values.recorrencia ?? ''}
+              onChange={(e) =>
+                setValues((a) => ({ ...a, recorrencia: e.target.value as Recorrencia | '' }))
+              }
+              disabled={disabled}
+            >
+              <option value="">Não repete</option>
+              {Object.entries(RECORRENCIA_LABEL).map(([valor, rotulo]) => (
+                <option key={valor} value={valor}>
+                  {rotulo.charAt(0).toUpperCase() + rotulo.slice(1)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+
+        {/* Fora do .field, que estica qualquer input para 100% da largura. */}
+        {mostrarRepetir && values.recorrencia ? (
+          <div className="chip-group">
+            <label className="chip">
+              <input
+                type="checkbox"
+                checked={values.recorrenciaCopiarSubtarefas ?? true}
+                onChange={(e) =>
+                  setValues((a) => ({ ...a, recorrenciaCopiarSubtarefas: e.target.checked }))
+                }
+                disabled={disabled}
+              />
+              Copiar subtarefas nas próximas
+            </label>
           </div>
         ) : null}
 

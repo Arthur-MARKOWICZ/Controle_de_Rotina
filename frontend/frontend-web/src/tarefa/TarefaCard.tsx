@@ -18,7 +18,7 @@ import { Popover } from '../feedback/Popover'
 import { useToast } from '../feedback/ToastProvider'
 import { useSessaoAtiva } from '../execucao/SessaoAtivaContext'
 import { listarExecucoes } from '../execucao/api/execucaoApi'
-import { PRIORIDADE_LABEL, STATUS_TAREFA_LABEL } from '../home/labels'
+import { PRIORIDADE_LABEL, RECORRENCIA_LABEL, STATUS_TAREFA_LABEL } from '../home/labels'
 import { PrioridadeIcone } from './PrioridadeIcone'
 import { rotuloEspera } from '../pendencia/api/espera'
 import { dataHojeIso } from '../planner/data'
@@ -235,6 +235,9 @@ export function TarefaCard({
             </Link>
           ) : tarefa.projetoNome ? (
             <span className="badge badge--projeto">{tarefa.projetoNome}</span>
+          ) : null}
+          {tarefa.recorrencia && !tarefa.deletada && STATUS_SESSAO.includes(tarefa.status) ? (
+            <span className="badge">Repete {RECORRENCIA_LABEL[tarefa.recorrencia]}</span>
           ) : null}
           <TagChipList tags={tarefa.tags} />
           <IssueGithubLink tarefa={tarefa} />

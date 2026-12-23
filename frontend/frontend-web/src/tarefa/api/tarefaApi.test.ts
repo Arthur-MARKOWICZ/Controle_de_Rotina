@@ -638,3 +638,64 @@ describe('tarefaApi', () => {
     })
   })
 })
+
+describe('tarefaApi — recorrência', () => {
+  beforeEach(() => {
+    vi.mocked(apiClient.apiFetch).mockReset()
+  })
+
+  function responder(status: number, corpo: unknown) {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify(corpo), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+  }
+
+  it('deve enviar recorrência e cópia de subtarefas ao criar', async () => {
+    responder(201, { ...tarefa, recorrencia: 'SEMANAL', recorrenciaCopiarSubtarefas: false })
+    const body = {
+      titulo: 'Estudar',
+      prazo: '2030-01-01T12:00:00Z',
+      recorrencia: 'SEMANAL' as const,
+      recorrenciaCopiarSubtarefas: false,
+    }
+
+    const criada = await criarTarefa(body)
+
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[0][1]?.body).toBe(JSON.stringify(body))
+    expect(criada.recorrencia).toBe('SEMANAL')
+  })
+
+  it('deve enviar recorrencia nula para remover a regra', async () => {
+    responder(200, tarefa)
+
+    await atualizarTarefa('t-1', { recorrencia: null })
+
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[0][1]?.body).toBe('{"recorrencia":null}')
+  })
+
+  it('deve enviar proximaOcorrencia ao pular', async () => {
+    responder(200, { ...tarefa, status: 'CANCELADA' })
+
+    await atualizarTarefa('t-1', { status: 'CANCELADA', proximaOcorrencia: true })
+
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[0][1]?.body).toBe(
+      '{"status":"CANCELADA","proximaOcorrencia":true}',
+    )
+  })
+
+  it.each([
+    [400, 'Recorrência exige prazo'],
+    [404, 'Tarefa não encontrada'],
+    [409, 'Tarefa bloqueada'],
+  ])('deve lançar ApiError %i ao alterar a recorrência', async (status, title) => {
+    responder(status, { title, status, detail: title })
+
+    const erro = await atualizarTarefa('t-1', { recorrencia: 'DIARIA' }).catch((e: unknown) => e)
+
+    expect(erro).toBeInstanceOf(ApiError)
+    expect((erro as ApiError).status).toBe(status)
+  })
+})

@@ -320,7 +320,7 @@ public class GithubWebhookService {
     private static AtualizarTarefaRequest requestSomenteFinalizada() {
         return new AtualizarTarefaRequest(
                 null, null, null, null, StatusTarefa.FINALIZADA, null,
-                null, false, null, false, null, false
+                null, false, null, false, null, false, null, false, null, null
         );
     }
 

@@ -44,3 +44,9 @@ export function labelStatusExecucao(status: StatusExecucao): string {
 export function labelStatusPlano(status: StatusPlano): string {
   return STATUS_PLANO_LABEL[status]
 }
+
+export const RECORRENCIA_LABEL = {
+  DIARIA: 'diariamente',
+  SEMANAL: 'semanalmente',
+  MENSAL: 'mensalmente',
+} as const

@@ -84,6 +84,7 @@ class TarefaServiceListarBloqueadaTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
+                org.mockito.Mockito.mock(TarefaRecorrenciaService.class),
                 Clock.fixed(AGORA, ZoneOffset.UTC),
                 e -> { }
         );

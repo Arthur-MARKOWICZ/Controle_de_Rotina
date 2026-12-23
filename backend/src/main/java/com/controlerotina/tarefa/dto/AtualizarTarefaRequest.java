@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.controlerotina.tarefa.entity.Prioridade;
+import com.controlerotina.tarefa.entity.Recorrencia;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.validation.DuracaoMinutosValida;
 
@@ -54,7 +55,17 @@ public record AtualizarTarefaRequest(
         List<UUID> objetivoIds,
 
         @Schema(hidden = true)
-        boolean objetivoIdsPresente
+        boolean objetivoIdsPresente,
+
+        @Nullable
+        Recorrencia recorrencia,
+
+        @Schema(hidden = true)
+        boolean recorrenciaPresente,
+
+        Boolean recorrenciaCopiarSubtarefas,
+
+        Boolean proximaOcorrencia
 ) {
     public AtualizarTarefaRequest {
         if (titulo != null) {
@@ -89,16 +100,20 @@ public record AtualizarTarefaRequest(
             return new AtualizarTarefaRequest(
                     texto(node, "titulo"),
                     texto(node, "descricao"),
-                    enumOuNulo(node, "prioridade", Prioridade.class),
+                    enumOuNulo(ctxt, node, "prioridade", Prioridade.class),
                     instantOuNulo(node, "prazo"),
-                    enumOuNulo(node, "status", StatusTarefa.class),
+                    enumOuNulo(ctxt, node, "status", StatusTarefa.class),
                     inteiroOuNulo(node, "duracaoMinutos"),
                     projetoId,
                     projetoIdPresente,
                     tagIds,
                     tagIdsPresente,
                     objetivoIds,
-                    objetivoIdsPresente
+                    objetivoIdsPresente,
+                    enumOuNulo(ctxt, node, "recorrencia", Recorrencia.class),
+                    node.has("recorrencia"),
+                    booleanoOuNulo(node, "recorrenciaCopiarSubtarefas"),
+                    booleanoOuNulo(node, "proximaOcorrencia")
             );
         }
 
@@ -131,6 +146,14 @@ public record AtualizarTarefaRequest(
             return valor.asInt();
         }
 
+        private static Boolean booleanoOuNulo(JsonNode node, String campo) {
+            JsonNode valor = node.get(campo);
+            if (valor == null || valor.isNull()) {
+                return null;
+            }
+            return valor.asBoolean();
+        }
+
         private static Instant instantOuNulo(JsonNode node, String campo) {
             JsonNode valor = node.get(campo);
             if (valor == null || valor.isNull()) {
@@ -139,12 +162,18 @@ public record AtualizarTarefaRequest(
             return Instant.parse(valor.asString());
         }
 
-        private static <E extends Enum<E>> E enumOuNulo(JsonNode node, String campo, Class<E> tipo) {
+        private static <E extends Enum<E>> E enumOuNulo(
+                DeserializationContext ctxt, JsonNode node, String campo, Class<E> tipo) {
             JsonNode valor = node.get(campo);
             if (valor == null || valor.isNull()) {
                 return null;
             }
-            return Enum.valueOf(tipo, valor.asString());
+            try {
+                return Enum.valueOf(tipo, valor.asString());
+            } catch (IllegalArgumentException e) {
+                // sem isto o valor desconhecido vira 500 em vez de 400
+                throw ctxt.weirdStringException(valor.asString(), tipo, "valor desconhecido");
+            }
         }
     }
 }

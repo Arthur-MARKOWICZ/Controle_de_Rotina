@@ -220,6 +220,7 @@ export function TarefaForm({
         tagsSelecionadas={tagsSelecionadas}
         onTagsChange={onTagsChange}
         mostrarObjetivos={mostrarObjetivos}
+        mostrarRepetir={mostrarObjetivos}
         objetivoIds={objetivoIds}
         objetivosSelecionados={objetivosSelecionados}
         onObjetivosChange={onObjetivosChange}
