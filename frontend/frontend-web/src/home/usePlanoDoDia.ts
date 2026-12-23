@@ -1,80 +1,36 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ApiError } from '../auth/api/authApi'
-import {
-  atualizarCapacidadeOverride,
-  criarCapacidadeOverride,
-  listarCapacidadesOverride,
-} from '../capacidade/api/capacidadeOverrideApi'
 import {
   consultarCapacidadeResolvida,
   type CapacidadeResolvidaResponse,
 } from '../capacidade/api/capacidadeResolvidaApi'
-import {
-  atualizarCapacidadeSemanal,
-  criarCapacidadeSemanal,
-  listarCapacidadesSemanais,
-  type CapacidadeSemanalResponse,
-  type DiaSemana,
-} from '../capacidade/api/capacidadeSemanalApi'
-import {
-  abortarExecucao,
-  concluirExecucao,
-  iniciarExecucao,
-  listarExecucoes,
-  type ExecucaoResponse,
-  type ItemExecucaoResponse,
-} from '../execucao/api/execucaoApi'
+import type { DiaSemana } from '../capacidade/api/capacidadeSemanalApi'
+import { listarExecucoes, type ItemExecucaoResponse } from '../execucao/api/execucaoApi'
 import { useToast } from '../feedback/ToastProvider'
 import { useConfirmDialog } from '../feedback/useConfirmDialog'
 import { useQuickAdd } from '../layout/QuickAddContext'
 import {
   aceitarProposta,
-  adicionarBloco,
-  adicionarBlocoHabito,
   aprovarPlano,
   buscarPlano,
   descartarProposta,
   gerarPlano,
   listarDatasDaProposta,
-  removerBloco,
   type BlocoPlanoResponse,
-  type ItemNaoAlocadoResponse,
   type PlanoResponse,
 } from '../planner/api/planoApi'
-import {
-  chaveOrigemBloco,
-  ehBlocoHabito,
-  tarefaIdsNoPlano,
-  tituloDoBloco,
-} from '../planner/blocoOrigem'
-import {
-  dataHojeIso,
-  filtrarElegiveisForaDoPlano,
-  statusElegiveisParaPlano,
-} from '../planner/data'
+import { chaveOrigemBloco, tituloDoBloco } from '../planner/blocoOrigem'
+import { dataHojeIso } from '../planner/data'
 import { listarProjetos } from '../projeto/api/projetoApi'
 import { listarReservas, type ReservaProjetoResponse } from '../projeto/api/reservaProjetoApi'
-import { listarTarefas, type TarefaResponse } from '../tarefa/api/tarefaApi'
-import { mensagensFeedbackXp } from '../xp/feedbackXp'
-import { useXpProgress } from '../xp/XpProgressContext'
-import {
-  alteracoesDiasUteis,
-  capacidadeConfigurada,
-  HORAS_PRESET_DIAS_UTEIS,
-} from './capacidadeInicial'
 import { diaSemanaDeDataIso, formatarExplicacaoReservas } from './explicacaoReservas'
-import { escolherBlocoMenorPrioridade } from './justificativa'
-import {
-  aplicarAbortar,
-  aplicarConcluir,
-  aplicarIniciar,
-  aplicarRemoverBloco,
-  encontrarBloco,
-  mesclarExecucao,
-  restaurarBloco,
-  restaurarItem,
-} from './otimista'
+import { capacidadeDoDia, mensagemErro } from './planoComum'
+import { useBlocosDoPlano } from './useBlocosDoPlano'
+import { useCapacidadeDoDia } from './useCapacidadeDoDia'
+import { useExecucoesDoDia } from './useExecucoesDoDia'
+
+export type { TarefaEmAdicao } from './useBlocosDoPlano'
 
 type SnapshotBlocos = {
   /** Chaves de origem (`T:` / `H:`) — bloco.id muda a cada versão. */
@@ -82,28 +38,7 @@ type SnapshotBlocos = {
   titulosPorOrigem: Map<string, string>
 }
 
-export type TarefaEmAdicao = { id: string; titulo: string }
-
-function capacidadeDoDia(
-  resolvidas: CapacidadeResolvidaResponse[],
-  data: string,
-): CapacidadeResolvidaResponse | undefined {
-  return resolvidas.find((item) => item.data === data)
-}
-
-function mensagemErro(error: unknown, fallback: string): string {
-  // 409 (e demais erros) já vêm com detail/title do ProblemDetail via lerErroApi.
-  if (error instanceof ApiError) {
-    return error.message || fallback
-  }
-  if (error instanceof Error) {
-    return error.message || fallback
-  }
-  return fallback
-}
-
 const TITULO_PLANO_VAZIO = 'Plano vazio'
-const MENSAGEM_CAPACIDADE_MUDOU = 'A capacidade mudou, tente de novo.'
 
 function ehErroPlanoVazio(error: unknown): error is ApiError {
   return error instanceof ApiError && error.status === 409 && error.title === TITULO_PLANO_VAZIO
@@ -131,7 +66,6 @@ function titulosRemovidos(anterior: SnapshotBlocos, novo: PlanoResponse): string
 export function usePlanoDoDia() {
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const toast = useToast()
-  const { progresso, aplicarProgresso } = useXpProgress()
   const { abrir: abrirQuickAdd, assinarCriada } = useQuickAdd()
   const dataHoje = dataHojeIso()
 
@@ -145,38 +79,22 @@ export function usePlanoDoDia() {
   const [resolvendoProposta, setResolvendoProposta] = useState(false)
   const [gerando, setGerando] = useState(false)
   const [pendentes, setPendentes] = useState<ReadonlySet<string>>(() => new Set())
-  const [elegiveis, setElegiveis] = useState<TarefaResponse[]>([])
-  const [tarefaSelecionadaId, setTarefaSelecionadaId] = useState('')
-  const [tarefaEmAdicao, setTarefaEmAdicao] = useState<TarefaEmAdicao | null>(null)
-  const [carregandoElegiveis, setCarregandoElegiveis] = useState(false)
   const [elegiveisTick, setElegiveisTick] = useState(0)
   const [conflitoDismissed, setConflitoDismissed] = useState(false)
   const [snapshotAnterior, setSnapshotAnterior] = useState<SnapshotBlocos | null>(null)
   const [titulosRemovidosDiff, setTitulosRemovidosDiff] = useState<string[]>([])
-  const [xpGanhoSessao, setXpGanhoSessao] = useState(0)
-  const [ajustarCapacidadeAberto, setAjustarCapacidadeAberto] = useState(false)
-  const [salvandoCapacidadeHoje, setSalvandoCapacidadeHoje] = useState(false)
   const [ctaGerarAposCapacidade, setCtaGerarAposCapacidade] = useState(false)
   const [dataSelecionada, setDataSelecionada] = useState(dataHoje)
   /** `null` enquanto as datas da proposta carregam. */
   const [datasProposta, setDatasProposta] = useState<string[] | null>([])
   /** `undefined` enquanto a explicação de reservas não chegou. */
   const [explicacaoReservas, setExplicacaoReservas] = useState<string | null | undefined>()
-  const [capacidadeInicialAberta, setCapacidadeInicialAberta] = useState(false)
-  const [salvandoCapacidadeInicial, setSalvandoCapacidadeInicial] = useState(false)
-  const [erroCapacidadeInicial, setErroCapacidadeInicial] = useState<string | null>(null)
   /** Erro de aprovação exibido inline no plano (ex.: `409 Plano vazio`). */
   const [erroAprovar, setErroAprovar] = useState<string | null>(null)
 
   /** Id da última leitura/mutação do plano; respostas de ids antigos são descartadas. */
   const requisicaoPlano = useRef(0)
   const datasCarregadasDe = useRef<string | null>(null)
-  const remocoesEmVoo = useRef(0)
-  /** Semana lida quando a guarda abriu o passo de capacidade. */
-  const semanaCapacidade = useRef<CapacidadeSemanalResponse[]>([])
-  /** Trava síncrona contra clique duplo no passo de capacidade. */
-  const gravandoCapacidadeInicial = useRef(false)
-
   const ehRascunho = plano?.status === 'RASCUNHO'
   const propostaPendente = Boolean(plano?.propostaPendente && plano.propostaId)
   const podeGerar = !plano || (ehRascunho && !propostaPendente)
@@ -292,6 +210,27 @@ export function usePlanoDoDia() {
     setErro(null)
   }
 
+  const execucoesDoDia = useExecucoesDoDia({
+    plano,
+    itensExecucao,
+    setItensExecucao,
+    dataSelecionada,
+    confirm,
+    marcarPendente,
+    erroComRetry,
+  })
+  const { faltaCapacidade, abrirCapacidadeInicial, ...capacidadeHoje } = useCapacidadeDoDia({
+    capacidade,
+    setCapacidade,
+    setPlano,
+    dataSelecionada,
+    setCtaGerarAposCapacidade,
+    novaRequisicao,
+    carregarDatasProposta,
+    erroComRetry,
+    gerarAgora,
+  })
+
   useEffect(() => assinarCriada(() => setElegiveisTick((n) => n + 1)), [assinarCriada])
 
   useEffect(() => {
@@ -314,50 +253,15 @@ export function usePlanoDoDia() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!ehRascunho || !plano) {
-      setElegiveis([])
-      setTarefaSelecionadaId('')
-      return
-    }
-
-    let cancelado = false
-    const idsNoPlano = tarefaIdsNoPlano(plano.blocos)
-
-    async function carregarElegiveis() {
-      setCarregandoElegiveis(true)
-      try {
-        const page = await listarTarefas({
-          status: statusElegiveisParaPlano(),
-          page: 0,
-          size: 100,
-          sort: 'prazo',
-          direction: 'asc',
-        })
-        if (cancelado) {
-          return
-        }
-        const disponiveis = filtrarElegiveisForaDoPlano(page.content, idsNoPlano)
-        setElegiveis(disponiveis)
-        setTarefaSelecionadaId((atual) =>
-          disponiveis.some((tarefa) => tarefa.id === atual) ? atual : '',
-        )
-      } catch {
-        if (!cancelado) {
-          setElegiveis([])
-        }
-      } finally {
-        if (!cancelado) {
-          setCarregandoElegiveis(false)
-        }
-      }
-    }
-
-    void carregarElegiveis()
-    return () => {
-      cancelado = true
-    }
-  }, [ehRascunho, plano, elegiveisTick])
+  const blocosDoPlano = useBlocosDoPlano({
+    plano,
+    setPlano,
+    ehRascunho,
+    elegiveisTick,
+    novaRequisicao,
+    marcarPendente,
+    erroComRetry,
+  })
 
   useEffect(() => {
     setConflitoDismissed(false)
@@ -367,30 +271,12 @@ export function usePlanoDoDia() {
     setErroAprovar(null)
   }, [plano?.id, plano?.versao, plano?.status])
 
-  /**
-   * "Sem capacidade configurada": resolvida do dia = 0 e nenhum dia do template com horas.
-   * O template só é lido quando o dia está zerado; se a leitura falhar, gera mesmo assim.
-   */
-  async function faltaCapacidade(): Promise<boolean> {
-    if ((capacidade?.horas ?? 0) > 0) {
-      return false
-    }
-    try {
-      const semana = await listarCapacidadesSemanais()
-      semanaCapacidade.current = semana
-      return !capacidadeConfigurada(semana)
-    } catch {
-      return false
-    }
-  }
-
   async function handleGerar() {
     if (!podeGerar || gerando) {
       return
     }
     if (await faltaCapacidade()) {
-      setErroCapacidadeInicial(null)
-      setCapacidadeInicialAberta(true)
+      abrirCapacidadeInicial()
       return
     }
     await gerarAgora()
@@ -442,102 +328,6 @@ export function usePlanoDoDia() {
         mensagemErro(error, 'Não foi possível carregar o dia da proposta.'),
         () => void handleSelecionarDiaProposta(data),
       )
-    }
-  }
-
-  async function gravarOverrideHoje(data: string, horas: number) {
-    const existentes = await listarCapacidadesOverride({ dataDe: data, dataAte: data })
-    const ativo = existentes.find((item) => item.ativo && item.data === data)
-    if (ativo) {
-      await atualizarCapacidadeOverride(ativo.id, { horas })
-    } else {
-      await criarCapacidadeOverride({ data, horas })
-    }
-  }
-
-  /** Grava a capacidade escolhida no passo inicial e, no sucesso, gera o plano. */
-  async function salvarCapacidadeInicialEGerar(gravar: () => Promise<unknown>) {
-    if (gravandoCapacidadeInicial.current) {
-      return
-    }
-    gravandoCapacidadeInicial.current = true
-    setSalvandoCapacidadeInicial(true)
-    setErroCapacidadeInicial(null)
-    try {
-      await gravar()
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        semanaCapacidade.current = await listarCapacidadesSemanais().catch(
-          () => semanaCapacidade.current,
-        )
-        setErroCapacidadeInicial(MENSAGEM_CAPACIDADE_MUDOU)
-      } else {
-        setErroCapacidadeInicial(mensagemErro(error, 'Não foi possível salvar a capacidade.'))
-      }
-      return
-    } finally {
-      gravandoCapacidadeInicial.current = false
-      setSalvandoCapacidadeInicial(false)
-    }
-    setCapacidadeInicialAberta(false)
-    const data = dataSelecionada
-    const resolvidas = await consultarCapacidadeResolvida({ dataDe: data, dataAte: data }).catch(
-      () => null,
-    )
-    if (resolvidas) {
-      setCapacidade(capacidadeDoDia(resolvidas, data))
-    }
-    await gerarAgora()
-  }
-
-  async function handleUsarDiasUteis() {
-    await salvarCapacidadeInicialEGerar(async () => {
-      const { criar, atualizar } = alteracoesDiasUteis(semanaCapacidade.current)
-      await Promise.all([
-        criar.length > 0 ? criarCapacidadeSemanal(criar) : null,
-        ...atualizar.map((id) =>
-          atualizarCapacidadeSemanal(id, { horas: HORAS_PRESET_DIAS_UTEIS }),
-        ),
-      ])
-    })
-  }
-
-  async function handleCapacidadeSoHoje(horas: number) {
-    await salvarCapacidadeInicialEGerar(() => gravarOverrideHoje(dataHojeIso(), horas))
-  }
-
-  function fecharCapacidadeInicial() {
-    if (gravandoCapacidadeInicial.current) {
-      return
-    }
-    setCapacidadeInicialAberta(false)
-    setErroCapacidadeInicial(null)
-  }
-
-  async function handleSalvarCapacidadeHoje(horas: number) {
-    const data = dataHojeIso()
-    setSalvandoCapacidadeHoje(true)
-    try {
-      await gravarOverrideHoje(data, horas)
-      const atual = novaRequisicao()
-      const [resolvidas, planoAtualizado] = await Promise.all([
-        consultarCapacidadeResolvida({ dataDe: data, dataAte: data }),
-        buscarPlano({ data }),
-      ])
-      if (atual()) {
-        setCapacidade(capacidadeDoDia(resolvidas, data))
-        setPlano(planoAtualizado)
-        void carregarDatasProposta(planoAtualizado)
-      }
-      setAjustarCapacidadeAberto(false)
-      setCtaGerarAposCapacidade(!planoAtualizado?.propostaPendente)
-    } catch (error) {
-      erroComRetry(
-        mensagemErro(error, 'Não foi possível ajustar a capacidade de hoje.'),
-        () => void handleSalvarCapacidadeHoje(horas),
-      )
-    } finally {
-      setSalvandoCapacidadeHoje(false)
     }
   }
 
@@ -635,246 +425,12 @@ export function usePlanoDoDia() {
     }
   }
 
-  /** Leitura silenciosa (sem skeleton) para reconciliar depois de um `DELETE` sem corpo. */
-  async function reconciliarPlano(data: string) {
-    const atual = novaRequisicao()
-    try {
-      const atualizado = await buscarPlano({ data })
-      if (atual()) {
-        setPlano(atualizado)
-      }
-    } catch {
-      // A lista otimista continua válida; a próxima carga corrige divergências.
-    }
-  }
-
-  async function adicionarTarefaAoPlano(planoId: string, tarefa: TarefaEmAdicao): Promise<boolean> {
-    const atual = novaRequisicao()
-    setTarefaEmAdicao(tarefa)
-    try {
-      const atualizado = await adicionarBloco(planoId, tarefa.id)
-      if (atual()) {
-        setPlano(atualizado)
-      }
-      return true
-    } catch (error) {
-      erroComRetry(
-        mensagemErro(error, 'Não foi possível adicionar a tarefa ao plano.'),
-        () => void adicionarTarefaAoPlano(planoId, tarefa),
-      )
-      return false
-    } finally {
-      setTarefaEmAdicao(null)
-    }
-  }
-
-  async function adicionarHabitoAoPlano(
-    planoId: string,
-    habito: { id: string; titulo: string },
-  ): Promise<boolean> {
-    const atual = novaRequisicao()
-    setTarefaEmAdicao(habito)
-    try {
-      const atualizado = await adicionarBlocoHabito(planoId, habito.id)
-      if (atual()) {
-        setPlano(atualizado)
-      }
-      return true
-    } catch (error) {
-      erroComRetry(
-        mensagemErro(error, 'Não foi possível adicionar o hábito ao plano.'),
-        () => void adicionarHabitoAoPlano(planoId, habito),
-      )
-      return false
-    } finally {
-      setTarefaEmAdicao(null)
-    }
-  }
-
-  async function handleRemover(blocoId: string) {
-    if (!plano || !ehRascunho) {
-      return
-    }
-    const { id: planoId, data } = plano
-    const bloco = encontrarBloco(plano, blocoId)
-    if (!bloco) {
-      return
-    }
-    const titulo = tituloDoBloco(bloco)
-    remocoesEmVoo.current += 1
-    marcarPendente(blocoId, true)
-    setPlano((atual) =>
-      atual && atual.id === planoId ? aplicarRemoverBloco(atual, blocoId) : atual,
-    )
-    try {
-      await removerBloco(planoId, blocoId)
-      toast.success(`Removido: ${titulo}`, {
-        action: {
-          label: 'Desfazer',
-          onClick: () => {
-            if (ehBlocoHabito(bloco)) {
-              const habitoId = bloco.habitoId ?? bloco.habito?.id
-              if (habitoId) {
-                void adicionarHabitoAoPlano(planoId, { id: habitoId, titulo })
-              }
-              return
-            }
-            const tarefaId = bloco.tarefaId ?? bloco.tarefa?.id
-            if (tarefaId) {
-              void adicionarTarefaAoPlano(planoId, { id: tarefaId, titulo })
-            }
-          },
-        },
-      })
-      remocoesEmVoo.current -= 1
-      if (remocoesEmVoo.current === 0) {
-        await reconciliarPlano(data)
-      }
-    } catch (error) {
-      remocoesEmVoo.current -= 1
-      setPlano((atual) => (atual && atual.id === planoId ? restaurarBloco(atual, bloco) : atual))
-      erroComRetry(
-        mensagemErro(error, 'Não foi possível remover o bloco.'),
-        () => void handleRemover(blocoId),
-      )
-    } finally {
-      marcarPendente(blocoId, false)
-    }
-  }
-
-  async function handleAdicionarOmitido(item: ItemNaoAlocadoResponse) {
-    if (!plano || !ehRascunho) {
-      return
-    }
-    if (item.tipo === 'HABITO') {
-      await adicionarHabitoAoPlano(plano.id, { id: item.id, titulo: item.titulo })
-      return
-    }
-    await adicionarTarefaAoPlano(plano.id, { id: item.id, titulo: item.titulo })
-  }
-
-  async function handleRemoverMenorPrioridade() {
-    if (!plano || !ehRascunho) {
-      return
-    }
-    const alvo = escolherBlocoMenorPrioridade(plano.blocos)
-    if (alvo) {
-      await handleRemover(alvo.id)
-    }
-  }
-
-  async function handleAdicionar(event: FormEvent) {
-    event.preventDefault()
-    const tarefa = elegiveis.find((item) => item.id === tarefaSelecionadaId)
-    if (!plano || !ehRascunho || !tarefa) {
-      return
-    }
-    if (await adicionarTarefaAoPlano(plano.id, { id: tarefa.id, titulo: tarefa.titulo })) {
-      setTarefaSelecionadaId('')
-    }
-  }
-
-  /**
-   * Execução otimista: aplica `otimista` já, chama a API, mescla a resposta;
-   * em erro restaura o item e oferece “Tentar de novo”.
-   */
-  async function executarOtimista(
-    item: ItemExecucaoResponse,
-    otimista: (itens: ItemExecucaoResponse[]) => ItemExecucaoResponse[],
-    chamada: () => Promise<ExecucaoResponse>,
-    mensagemFalha: string,
-    tentarDeNovo: () => void,
-  ): Promise<ExecucaoResponse | null> {
-    const blocoId = item.bloco.id
-    marcarPendente(blocoId, true)
-    setItensExecucao(otimista)
-    try {
-      const resposta = await chamada()
-      setItensExecucao((atual) => mesclarExecucao(atual, blocoId, resposta))
-      return resposta
-    } catch (error) {
-      setItensExecucao((atual) => restaurarItem(atual, item))
-      erroComRetry(mensagemErro(error, mensagemFalha), tentarDeNovo)
-      return null
-    } finally {
-      marcarPendente(blocoId, false)
-    }
-  }
-
-  async function recarregarExecucoes() {
-    if (plano?.status !== 'APROVADO') {
-      return
-    }
-    const execucoes = await listarExecucoes(dataSelecionada)
-    setItensExecucao(execucoes.itens)
-  }
-
-  async function handleIniciar(item: ItemExecucaoResponse): Promise<ExecucaoResponse | null> {
-    const blocoId = item.bloco.id
-    return executarOtimista(
-      item,
-      (itens) => aplicarIniciar(itens, blocoId, new Date()),
-      () => iniciarExecucao(blocoId),
-      'Não foi possível iniciar a execução.',
-      () => void handleIniciar(item),
-    )
-  }
-
-  async function handleConcluir(item: ItemExecucaoResponse) {
-    const execucaoId = item.execucao.id
-    if (!execucaoId) {
-      return
-    }
-    const resultado = await executarOtimista(
-      item,
-      (itens) => aplicarConcluir(itens, item.bloco.id, new Date()),
-      () => concluirExecucao(execucaoId),
-      'Não foi possível concluir a execução.',
-      () => void handleConcluir(item),
-    )
-    const xp = resultado?.xp
-    if (!xp) {
-      return
-    }
-    const nivelAnterior = progresso?.nivel ?? null
-    for (const mensagem of mensagensFeedbackXp(xp, nivelAnterior)) {
-      toast.success(mensagem)
-    }
-    if (xp.ganhoNesteRequest > 0) {
-      setXpGanhoSessao((atual) => atual + xp.ganhoNesteRequest)
-    }
-    aplicarProgresso(xp.progresso)
-  }
-
-  async function handleAbortar(item: ItemExecucaoResponse) {
-    const execucaoId = item.execucao.id
-    if (!execucaoId) {
-      return
-    }
-    const confirmado = await confirm({
-      title: 'Abortar execução?',
-      message: 'Abortar interrompe o bloco em andamento. Esta ação não pode ser desfeita na UI.',
-      confirmLabel: 'Abortar',
-    })
-    if (!confirmado) {
-      return
-    }
-    await executarOtimista(
-      item,
-      (itens) => aplicarAbortar(itens, item.bloco.id, new Date()),
-      () => abortarExecucao(execucaoId),
-      'Não foi possível abortar a execução.',
-      () => void handleAbortar(item),
-    )
-  }
-
   return {
     confirmDialog,
     abrirQuickAdd,
     dataHoje,
     plano,
     capacidade,
-    itensExecucao,
     carregando,
     trocandoDia,
     erro,
@@ -882,51 +438,31 @@ export function usePlanoDoDia() {
     resolvendoProposta,
     gerando,
     pendentes,
-    elegiveis,
-    tarefaSelecionadaId,
-    setTarefaSelecionadaId,
-    tarefaEmAdicao,
-    carregandoElegiveis,
     conflitoDismissed,
     dispensarConflito: () => setConflitoDismissed(true),
     snapshotAnterior,
     titulosRemovidosDiff,
-    xpGanhoSessao,
-    somarXpGanhoSessao: (ganho: number) => {
-      if (ganho > 0) {
-        setXpGanhoSessao((atual) => atual + ganho)
-      }
-    },
-    ajustarCapacidadeAberto,
-    setAjustarCapacidadeAberto,
-    salvandoCapacidadeHoje,
     ctaGerarAposCapacidade,
     dataSelecionada,
     datasProposta,
     explicacaoReservas,
-    capacidadeInicialAberta,
-    salvandoCapacidadeInicial,
-    erroCapacidadeInicial,
-    handleUsarDiasUteis,
-    handleCapacidadeSoHoje,
-    fecharCapacidadeInicial,
     erroAprovar,
     ehRascunho,
     propostaPendente,
     podeGerar,
     handleGerar,
     handleSelecionarDiaProposta,
-    handleSalvarCapacidadeHoje,
     handleAceitarProposta,
     handleDescartarProposta,
     handleAprovar,
-    handleRemover,
-    handleRemoverMenorPrioridade,
-    handleAdicionar,
-    handleAdicionarOmitido,
-    handleIniciar,
-    handleConcluir,
-    handleAbortar,
-    recarregarExecucoes,
+    ...blocosDoPlano,
+    ...capacidadeHoje,
+    itensExecucao: execucoesDoDia.itensExecucao,
+    xpGanhoSessao: execucoesDoDia.xpGanhoSessao,
+    somarXpGanhoSessao: execucoesDoDia.somarXpGanhoSessao,
+    handleIniciar: execucoesDoDia.handleIniciar,
+    handleConcluir: execucoesDoDia.handleConcluir,
+    handleAbortar: execucoesDoDia.handleAbortar,
+    recarregarExecucoes: execucoesDoDia.recarregarExecucoes,
   }
 }
