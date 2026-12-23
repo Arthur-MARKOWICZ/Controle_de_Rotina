@@ -1,50 +1,171 @@
 import { useState } from 'react'
 import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 
-import { McpAutorizarPage } from './mcp/McpAutorizarPage'
-import { McpIntegracaoPage } from './mcp/McpIntegracaoPage'
 import { ProtectedRoute } from './auth/components/ProtectedRoute'
-import { CadastroPage } from './auth/pages/CadastroPage'
-import { EsqueciSenhaPage } from './auth/pages/EsqueciSenhaPage'
 import { LoginPage } from './auth/pages/LoginPage'
-import { PerfilPage } from './auth/pages/PerfilPage'
-import { PerfilAparenciaPage } from './auth/pages/perfil/PerfilAparenciaPage'
-import { PerfilContaPage } from './auth/pages/perfil/PerfilContaPage'
-import { PerfilDadosPage } from './auth/pages/perfil/PerfilDadosPage'
-import { PerfilSegurancaPage } from './auth/pages/perfil/PerfilSegurancaPage'
-import { PerfilXpPage } from './auth/pages/perfil/PerfilXpPage'
-import { RedefinirSenhaPage } from './auth/pages/RedefinirSenhaPage'
 import { AuthProvider } from './auth/session/AuthContext'
-import { CalendarioPage } from './calendario/pages/CalendarioPage'
-import { CapacidadePage } from './capacidade/pages/CapacidadePage'
-import { DecidirDrawer } from './decidir/DecidirDrawer'
-import { DecidirPage } from './decidir/pages/DecidirPage'
-import { HabitoDrawer } from './habito/HabitoDrawer'
-import { HabitoPaginaPage } from './habito/pages/HabitoPaginaPage'
-import { HabitosHistoricoPage } from './habito/pages/HabitosHistoricoPage'
-import { HabitosPage } from './habito/pages/HabitosPage'
-import { HistoricoPage } from './historico/pages/HistoricoPage'
-import { GithubRetornoPage } from './integracao/GithubRetornoPage'
-import { GoogleRetornoPage } from './integracao/GoogleRetornoPage'
-import { SlackRetornoPage } from './integracao/SlackRetornoPage'
-import { IntegracoesPage } from './integracao/IntegracoesPage'
-import { SugestoesPage } from './integracao/pages/SugestoesPage'
 import { AppShell } from './layout/AppShell'
 import { DocumentTitle } from './layout/DocumentTitle'
-import { PrivacidadePage } from './legal/PrivacidadePage'
-import { TermosPage } from './legal/TermosPage'
-import { ObjetivoDrawer } from './objetivo/ObjetivoDrawer'
-import { ObjetivoDetalhePage } from './objetivo/pages/ObjetivoDetalhePage'
-import { ObjetivosPage } from './objetivo/pages/ObjetivosPage'
-import { HomePage } from './pages/HomePage'
-import { ProjetoFormPage } from './projeto/pages/ProjetoFormPage'
-import { ProjetoDrawer } from './projeto/ProjetoDrawer'
-import { ProjetosPage } from './projeto/pages/ProjetosPage'
-import { RevisaoPage } from './revisao/RevisaoPage'
-import { TagsPage } from './tag/pages/TagsPage'
-import { TarefasPage } from './tarefa/pages/TarefasPage'
-import { TarefaDrawer } from './tarefa/TarefaDrawer'
+import { Skeleton } from './feedback/Skeleton'
+import { paginaSobDemanda } from './lazy/paginaSobDemanda'
 import { ThemeProvider } from './theme/ThemeProvider'
+
+// Só o login e o shell vão no JavaScript inicial; cada tela é baixada quando a rota abre.
+const carregando = <Skeleton variant="tarefas-lista" />
+
+const McpAutorizarPage = paginaSobDemanda(
+  async () => ({ default: (await import('./mcp/McpAutorizarPage')).McpAutorizarPage }),
+  carregando,
+)
+const McpIntegracaoPage = paginaSobDemanda(
+  async () => ({ default: (await import('./mcp/McpIntegracaoPage')).McpIntegracaoPage }),
+  carregando,
+)
+const CadastroPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/CadastroPage')).CadastroPage }),
+  carregando,
+)
+const EsqueciSenhaPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/EsqueciSenhaPage')).EsqueciSenhaPage }),
+  carregando,
+)
+const PerfilPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/PerfilPage')).PerfilPage }),
+  carregando,
+)
+const PerfilAparenciaPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/perfil/PerfilAparenciaPage')).PerfilAparenciaPage }),
+  carregando,
+)
+const PerfilContaPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/perfil/PerfilContaPage')).PerfilContaPage }),
+  carregando,
+)
+const PerfilDadosPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/perfil/PerfilDadosPage')).PerfilDadosPage }),
+  carregando,
+)
+const PerfilSegurancaPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/perfil/PerfilSegurancaPage')).PerfilSegurancaPage }),
+  carregando,
+)
+const PerfilXpPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/perfil/PerfilXpPage')).PerfilXpPage }),
+  carregando,
+)
+const RedefinirSenhaPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/RedefinirSenhaPage')).RedefinirSenhaPage }),
+  carregando,
+)
+const CalendarioPage = paginaSobDemanda(
+  async () => ({ default: (await import('./calendario/pages/CalendarioPage')).CalendarioPage }),
+  carregando,
+)
+const CapacidadePage = paginaSobDemanda(
+  async () => ({ default: (await import('./capacidade/pages/CapacidadePage')).CapacidadePage }),
+  carregando,
+)
+const DecidirDrawer = paginaSobDemanda(
+  async () => ({ default: (await import('./decidir/DecidirDrawer')).DecidirDrawer }),
+  null,
+)
+const DecidirPage = paginaSobDemanda(
+  async () => ({ default: (await import('./decidir/pages/DecidirPage')).DecidirPage }),
+  carregando,
+)
+const HabitoDrawer = paginaSobDemanda(
+  async () => ({ default: (await import('./habito/HabitoDrawer')).HabitoDrawer }),
+  null,
+)
+const HabitoPaginaPage = paginaSobDemanda(
+  async () => ({ default: (await import('./habito/pages/HabitoPaginaPage')).HabitoPaginaPage }),
+  carregando,
+)
+const HabitosHistoricoPage = paginaSobDemanda(
+  async () => ({ default: (await import('./habito/pages/HabitosHistoricoPage')).HabitosHistoricoPage }),
+  carregando,
+)
+const HabitosPage = paginaSobDemanda(
+  async () => ({ default: (await import('./habito/pages/HabitosPage')).HabitosPage }),
+  carregando,
+)
+const HistoricoPage = paginaSobDemanda(
+  async () => ({ default: (await import('./historico/pages/HistoricoPage')).HistoricoPage }),
+  carregando,
+)
+const GithubRetornoPage = paginaSobDemanda(
+  async () => ({ default: (await import('./integracao/GithubRetornoPage')).GithubRetornoPage }),
+  carregando,
+)
+const GoogleRetornoPage = paginaSobDemanda(
+  async () => ({ default: (await import('./integracao/GoogleRetornoPage')).GoogleRetornoPage }),
+  carregando,
+)
+const SlackRetornoPage = paginaSobDemanda(
+  async () => ({ default: (await import('./integracao/SlackRetornoPage')).SlackRetornoPage }),
+  carregando,
+)
+const IntegracoesPage = paginaSobDemanda(
+  async () => ({ default: (await import('./integracao/IntegracoesPage')).IntegracoesPage }),
+  carregando,
+)
+const SugestoesPage = paginaSobDemanda(
+  async () => ({ default: (await import('./integracao/pages/SugestoesPage')).SugestoesPage }),
+  carregando,
+)
+const PrivacidadePage = paginaSobDemanda(
+  async () => ({ default: (await import('./legal/PrivacidadePage')).PrivacidadePage }),
+  carregando,
+)
+const TermosPage = paginaSobDemanda(
+  async () => ({ default: (await import('./legal/TermosPage')).TermosPage }),
+  carregando,
+)
+const ObjetivoDrawer = paginaSobDemanda(
+  async () => ({ default: (await import('./objetivo/ObjetivoDrawer')).ObjetivoDrawer }),
+  null,
+)
+const ObjetivoDetalhePage = paginaSobDemanda(
+  async () => ({ default: (await import('./objetivo/pages/ObjetivoDetalhePage')).ObjetivoDetalhePage }),
+  carregando,
+)
+const ObjetivosPage = paginaSobDemanda(
+  async () => ({ default: (await import('./objetivo/pages/ObjetivosPage')).ObjetivosPage }),
+  carregando,
+)
+const HomePage = paginaSobDemanda(
+  async () => ({ default: (await import('./pages/HomePage')).HomePage }),
+  carregando,
+)
+const ProjetoFormPage = paginaSobDemanda(
+  async () => ({ default: (await import('./projeto/pages/ProjetoFormPage')).ProjetoFormPage }),
+  carregando,
+)
+const ProjetoDrawer = paginaSobDemanda(
+  async () => ({ default: (await import('./projeto/ProjetoDrawer')).ProjetoDrawer }),
+  null,
+)
+const ProjetosPage = paginaSobDemanda(
+  async () => ({ default: (await import('./projeto/pages/ProjetosPage')).ProjetosPage }),
+  carregando,
+)
+const RevisaoPage = paginaSobDemanda(
+  async () => ({ default: (await import('./revisao/RevisaoPage')).RevisaoPage }),
+  carregando,
+)
+const TagsPage = paginaSobDemanda(
+  async () => ({ default: (await import('./tag/pages/TagsPage')).TagsPage }),
+  carregando,
+)
+const TarefasPage = paginaSobDemanda(
+  async () => ({ default: (await import('./tarefa/pages/TarefasPage')).TarefasPage }),
+  carregando,
+)
+// Ficha que substitui a lista, não um drawer: tem Skeleton e recebe o foco.
+const TarefaDrawer = paginaSobDemanda(
+  async () => ({ default: (await import('./tarefa/TarefaDrawer')).TarefaDrawer }),
+  carregando,
+)
 
 function Rotas() {
   return (

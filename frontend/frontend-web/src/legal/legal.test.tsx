@@ -72,11 +72,12 @@ describe('páginas legais públicas', () => {
     expect(tituloPorRota('/privacidade/x')).toBe('Controle de Rotina')
   })
 
-  it.each(['/privacidade', '/termos'])('deveAbrir%sSemLoginNoApp', (caminho) => {
+  it.each(['/privacidade', '/termos'])('deveAbrir%sSemLoginNoApp', async (caminho) => {
     clearAccessToken()
     window.history.pushState({}, '', caminho)
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando…')
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(window.location.pathname).toBe(caminho)
     expect(screen.queryByRole('button', { name: /entrar/i })).not.toBeInTheDocument()
   })

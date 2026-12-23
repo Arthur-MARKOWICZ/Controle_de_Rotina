@@ -12,13 +12,14 @@ import {
   TagIcon,
   type Icon,
 } from '@phosphor-icons/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { LogoRotina } from '../brand/LogoRotina'
 import { SessaoAtivaProvider } from '../execucao/SessaoAtivaContext'
 import { ToastProvider } from '../feedback/ToastProvider'
 import { SugestoesPendentesProvider } from '../integracao/SugestoesPendentesContext'
+import { AvisoMontagemContext } from '../lazy/avisoMontagem'
 import { XpBar } from '../xp/XpBar'
 import { XpProgressProvider, useXpProgress } from '../xp/XpProgressContext'
 import { AtalhosAjudaDialog } from './AtalhosAjudaDialog'
@@ -137,30 +138,37 @@ function ConteudoRota() {
   const { pathname } = useLocation()
   const conteudoRef = useRef<HTMLDivElement>(null)
   const rotaAnterior = useRef(pathname)
+  const deveFocar = useRef(false)
 
-  useEffect(() => {
+  // Layout effect: decide antes de qualquer página avisar (num efeito comum) que montou.
+  useLayoutEffect(() => {
     if (rotaAnterior.current === pathname) {
       return
     }
-    const anterior = rotaAnterior.current
+    deveFocar.current = !mesmaPaginaComDrawer(rotaAnterior.current, pathname)
     rotaAnterior.current = pathname
-    if (mesmaPaginaComDrawer(anterior, pathname)) {
-      return
-    }
+  }, [pathname])
+
+  const focarTitulo = useCallback(() => {
     const conteudo = conteudoRef.current
     const alvo = conteudo?.querySelector<HTMLElement>('h1') ?? conteudo
-    if (!alvo) {
+    if (!deveFocar.current || !alvo) {
       return
     }
     if (!alvo.hasAttribute('tabindex')) {
       alvo.setAttribute('tabindex', '-1')
     }
     alvo.focus()
-  }, [pathname])
+  }, [])
+
+  // Na troca de rota e de novo quando a página baixada sob demanda monta.
+  useEffect(() => focarTitulo(), [pathname, focarTitulo])
 
   return (
     <div ref={conteudoRef} className="app-shell__content">
-      <Outlet />
+      <AvisoMontagemContext value={focarTitulo}>
+        <Outlet />
+      </AvisoMontagemContext>
     </div>
   )
 }

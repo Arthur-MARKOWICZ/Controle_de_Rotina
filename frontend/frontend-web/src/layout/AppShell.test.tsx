@@ -1,10 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useEffect } from 'react'
-import { Link, MemoryRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom'
+import { useEffect, type ComponentType, type ReactNode } from 'react'
+import { Link, MemoryRouter, Navigate, Outlet, Route, Routes, useOutlet, useParams } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as meApi from '../auth/api/meApi'
+import { Skeleton } from '../feedback/Skeleton'
+import { paginaSobDemanda } from '../lazy/paginaSobDemanda'
 import * as tarefaApi from '../tarefa/api/tarefaApi'
 import { TarefasPage } from '../tarefa/pages/TarefasPage'
 import { ThemeProvider } from '../theme/ThemeProvider'
@@ -115,6 +117,33 @@ function renderShell(path: string) {
             <Route path="/historico" element={<p>página histórico</p>} />
             <Route path="/perfil" element={<p>página perfil</p>} />
           </Route>
+        </Routes>
+      </MemoryRouter>
+    </ThemeProvider>,
+  )
+}
+
+/** Tela baixada sob demanda que só "chega" (ou falha) quando o teste mandar. */
+function telaAdiada(fallback: ReactNode = <Skeleton variant="tarefas-lista" />) {
+  let resolver!: (modulo: { default: ComponentType }) => void
+  let rejeitar!: (erro: Error) => void
+  const promessa = new Promise<{ default: ComponentType }>((ok, falha) => {
+    resolver = ok
+    rejeitar = falha
+  })
+  return {
+    Tela: paginaSobDemanda(() => promessa, fallback),
+    chegar: (tela: ComponentType) => act(async () => resolver({ default: tela })),
+    falhar: () => act(async () => rejeitar(new TypeError('Failed to fetch dynamically imported module'))),
+  }
+}
+
+function renderComRotas(path: string, rotas: ReactNode) {
+  return render(
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<AppShell />}>{rotas}</Route>
         </Routes>
       </MemoryRouter>
     </ThemeProvider>,
@@ -506,6 +535,170 @@ describe('AppShell', () => {
 
     await waitFor(() => {
       expect(document.title).toBe('Histórico · Controle de Rotina')
+    })
+  })
+
+  describe('telas baixadas sob demanda', () => {
+    const irPara = (nome: string) => screen.getAllByRole('link', { name: nome })[0]
+
+    it('deveMostrarSkeletonEFocarOTituloNaPrimeiraAberturaDaFichaDeTarefa', async () => {
+      const user = userEvent.setup()
+      const ficha = telaAdiada()
+      function ListaOuFicha() {
+        return (
+          useOutlet() ?? (
+            <>
+              <h1>lista</h1>
+              <Link to="/tarefas/1">Abrir tarefa</Link>
+            </>
+          )
+        )
+      }
+      renderComRotas(
+        '/tarefas',
+        <Route path="/tarefas" element={<ListaOuFicha />}>
+          <Route path=":id" element={<ficha.Tela />} />
+        </Route>,
+      )
+
+      await user.click(screen.getByRole('link', { name: 'Abrir tarefa' }))
+      expect(screen.getByText('Carregando…')).toBeInTheDocument()
+
+      await ficha.chegar(() => <h1>ficha da tarefa</h1>)
+
+      expect(screen.getByRole('heading', { level: 1, name: 'ficha da tarefa' })).toHaveFocus()
+    })
+
+    it('deveMostrarSkeletonComMenuEFocarOH1QuandoATelaChegar', async () => {
+      const user = userEvent.setup()
+      const tarefas = telaAdiada()
+      renderComRotas(
+        '/plano',
+        <>
+          <Route path="/plano" element={<h1>página plano</h1>} />
+          <Route path="/tarefas" element={<tarefas.Tela />} />
+        </>,
+      )
+
+      await user.click(irPara('Tarefas'))
+      expect(screen.getByText('Carregando…')).toBeInTheDocument()
+      expect(screen.getByRole('complementary', { name: 'Menu' })).toBeInTheDocument()
+
+      await tarefas.chegar(() => <h1>página tarefas</h1>)
+
+      expect(screen.getByRole('heading', { level: 1, name: 'página tarefas' })).toHaveFocus()
+    })
+
+    it('deveFocarARotaAtualQuandoOUsuarioSaiAntesDeATelaChegar', async () => {
+      const user = userEvent.setup()
+      const tarefas = telaAdiada()
+      const decidir = telaAdiada()
+      renderComRotas(
+        '/plano',
+        <>
+          <Route path="/plano" element={<h1>página plano</h1>} />
+          <Route path="/tarefas" element={<tarefas.Tela />} />
+          <Route path="/decidir" element={<decidir.Tela />} />
+        </>,
+      )
+
+      await user.click(irPara('Tarefas'))
+      await user.click(irPara('Decidir'))
+      await tarefas.chegar(() => <h1>página tarefas</h1>)
+      expect(screen.queryByRole('heading', { name: 'página tarefas' })).not.toBeInTheDocument()
+
+      await decidir.chegar(() => <h1>página decidir</h1>)
+
+      expect(screen.getByRole('heading', { level: 1, name: 'página decidir' })).toHaveFocus()
+    })
+
+    it('deveMostrarErroComMenuELimparAoNavegarParaTelaJaBaixada', async () => {
+      const user = userEvent.setup()
+      const tarefas = telaAdiada()
+      renderComRotas(
+        '/plano',
+        <>
+          <Route path="/plano" element={<h1>página plano</h1>} />
+          <Route path="/tarefas" element={<tarefas.Tela />} />
+        </>,
+      )
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      await user.click(irPara('Tarefas'))
+      await tarefas.falhar()
+      expect(screen.getByRole('button', { name: 'Recarregar' })).toBeInTheDocument()
+      expect(screen.getByRole('complementary', { name: 'Menu' })).toBeInTheDocument()
+
+      await user.click(irPara('Plano'))
+
+      expect(screen.getByRole('heading', { level: 1, name: 'página plano' })).toHaveFocus()
+      expect(screen.queryByRole('button', { name: 'Recarregar' })).not.toBeInTheDocument()
+      vi.mocked(console.error).mockRestore()
+    })
+
+    it('naoDeveTirarOFocoDoDrawerQuandoOCodigoDeleChegar', async () => {
+      const user = userEvent.setup()
+      const drawer = telaAdiada(null)
+      renderComRotas(
+        '/plano',
+        <>
+          <Route path="/plano" element={<h1>página plano</h1>} />
+          <Route
+            path="/decidir"
+            element={
+              <>
+                <h1>página decidir</h1>
+                <Link to="/decidir/nova">Abrir drawer</Link>
+                <Outlet />
+              </>
+            }
+          >
+            <Route path="nova" element={<drawer.Tela />} />
+          </Route>
+        </>,
+      )
+      await user.click(irPara('Decidir'))
+      await user.click(screen.getByRole('link', { name: 'Abrir drawer' }))
+
+      await drawer.chegar(() => <input aria-label="Campo do drawer" autoFocus />)
+
+      expect(screen.getByLabelText('Campo do drawer')).toHaveFocus()
+    })
+
+    it('naoDeveMoverOFocoAoCarregarODrawerDeObjetivos', async () => {
+      const user = userEvent.setup()
+      const drawer = telaAdiada(null)
+      renderComRotas(
+        '/objetivos',
+        <Route path="/objetivos" element={<PaginaObjetivos />}>
+          <Route path="nova" element={<drawer.Tela />} />
+        </Route>,
+      )
+      const link = screen.getByRole('link', { name: 'Novo objetivo' })
+      await user.click(link)
+
+      await drawer.chegar(() => <p>drawer novo objetivo</p>)
+
+      expect(screen.getByText('drawer novo objetivo')).toBeInTheDocument()
+      expect(link).toHaveFocus()
+    })
+
+    it('deveExibirListaEDrawerPorLinkDiretoSemRoubarOFoco', async () => {
+      const lista = telaAdiada()
+      const drawer = telaAdiada(null)
+      renderComRotas(
+        '/objetivos/nova',
+        <Route path="/objetivos" element={<lista.Tela />}>
+          <Route path="nova" element={<drawer.Tela />} />
+        </Route>,
+      )
+
+      await lista.chegar(PaginaObjetivos)
+      await drawer.chegar(() => <p>drawer novo objetivo</p>)
+
+      expect(screen.getByText('drawer novo objetivo')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'página objetivos' })).not.toHaveFocus()
+      expect(document.body).toHaveFocus()
     })
   })
 })
