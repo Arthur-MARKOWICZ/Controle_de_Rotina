@@ -6,10 +6,12 @@ import { IntegracoesPage } from './IntegracoesPage'
 import * as api from './integracaoGithubApi'
 import * as apiGoogle from './integracaoGoogleApi'
 import * as apiSlack from './integracaoSlackApi'
+import * as apiIcal from './icalFeedApi'
 
 vi.mock('./integracaoGithubApi')
 vi.mock('./integracaoGoogleApi')
 vi.mock('./integracaoSlackApi')
+vi.mock('./icalFeedApi')
 
 function renderizar(servico?: 'github' | 'google') {
   return render(
@@ -21,6 +23,7 @@ function renderizar(servico?: 'github' | 'google') {
 
 describe('IntegracoesPage: entrada do MCP', () => {
   beforeEach(() => {
+    vi.mocked(apiIcal.buscarStatusIcalFeed).mockResolvedValue({ ativo: false, inicioDia: null, criadoEm: null })
     vi.mocked(apiSlack.buscarStatusSlack).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, canal: null, erroEnvio: null, conectadoEm: null })
     vi.mocked(apiGoogle.buscarStatusGoogle).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, conectadoEm: null })
     vi.mocked(api.buscarStatusGithub).mockResolvedValue({ disponivel: true, conectado: false, conta: null, conectadoEm: null })

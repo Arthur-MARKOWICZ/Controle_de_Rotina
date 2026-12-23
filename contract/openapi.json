@@ -829,6 +829,15 @@
         },
         "type" : "object"
       },
+      "ConfigurarIcalFeedRequest" : {
+        "properties" : {
+          "inicioDia" : {
+            "pattern" : "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "type" : [ "null", "string" ]
+          }
+        },
+        "type" : "object"
+      },
       "ConfirmarConexaoGoogleRequest" : {
         "properties" : {
           "code" : {
@@ -2138,6 +2147,31 @@
           }
         },
         "required" : [ "blocosConcluidos", "minutosTrabalhados", "periodo", "tarefasFinalizadas", "xpGanho" ],
+        "type" : "object"
+      },
+      "IcalFeedResponse" : {
+        "properties" : {
+          "ativo" : {
+            "type" : "boolean"
+          },
+          "criadoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "inicioDia" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "ativo", "criadoEm", "inicioDia" ],
+        "type" : "object"
+      },
+      "IcalFeedTokenResponse" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "token" ],
         "type" : "object"
       },
       "IniciarExecucaoRequest" : {
@@ -4154,6 +4188,102 @@
           }
         },
         "tags" : [ "calendario-controller" ]
+      }
+    },
+    "/calendario/feed" : {
+      "delete" : {
+        "operationId" : "desativarFeed",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "ical-feed-controller" ]
+      },
+      "get" : {
+        "operationId" : "consultarFeed",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IcalFeedResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ical-feed-controller" ]
+      },
+      "post" : {
+        "operationId" : "gerarFeed",
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IcalFeedTokenResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "ical-feed-controller" ]
+      },
+      "put" : {
+        "operationId" : "configurarFeed",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfigurarIcalFeedRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IcalFeedResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ical-feed-controller" ]
+      }
+    },
+    "/calendario/feed.ics" : {
+      "get" : {
+        "operationId" : "baixarFeed",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "token",
+          "required" : false,
+          "schema" : {
+            "default" : "",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ical-feed-controller" ]
       }
     },
     "/capacidades/overrides" : {

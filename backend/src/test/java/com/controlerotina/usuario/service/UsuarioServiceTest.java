@@ -25,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.controlerotina.auth.service.RefreshTokenService;
+import com.controlerotina.calendario.service.IcalFeedService;
 import com.controlerotina.capacidade.service.CapacidadeSemanalService;
 import com.controlerotina.shared.exception.CredenciaisInvalidasException;
 import com.controlerotina.shared.exception.EmailJaCadastradoException;
@@ -39,6 +40,8 @@ class UsuarioServiceTest {
 
     private static final Instant AGORA = Instant.parse("2026-10-29T15:30:00Z");
 
+    @Mock
+    private IcalFeedService icalFeedService;
     @Mock
     UsuarioRepository usuarioRepository;
 
@@ -62,7 +65,8 @@ class UsuarioServiceTest {
                 capacidadeSemanalService,
                 Clock.fixed(AGORA, ZoneOffset.UTC),
                 eventos::add,
-                refreshTokenService
+                refreshTokenService,
+                icalFeedService
         );
     }
 
@@ -277,6 +281,7 @@ class UsuarioServiceTest {
 
         assertThat(existente.getSenhaHash()).isEqualTo("hash-novo");
         verify(refreshTokenService).revogarTodos(id);
+        verify(icalFeedService).desativar(id);
     }
 
     @Test
@@ -289,6 +294,7 @@ class UsuarioServiceTest {
         usuarioService.atualizarMe(id, new AtualizarMeRequest("Senha@123", "Ana Silva", null, null));
 
         verify(refreshTokenService, never()).revogarTodos(any());
+        verify(icalFeedService, never()).desativar(any());
     }
 
     @Test
@@ -303,6 +309,7 @@ class UsuarioServiceTest {
                 .isInstanceOf(CredenciaisInvalidasException.class);
 
         verify(refreshTokenService, never()).revogarTodos(any());
+        verify(icalFeedService, never()).desativar(any());
         assertThat(existente.getSenhaHash()).isEqualTo("hash-atual");
     }
 }

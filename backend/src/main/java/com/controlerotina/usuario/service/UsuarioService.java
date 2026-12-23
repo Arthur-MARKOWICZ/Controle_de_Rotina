@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.controlerotina.auth.service.RefreshTokenService;
+import com.controlerotina.calendario.service.IcalFeedService;
 import com.controlerotina.capacidade.service.CapacidadeSemanalService;
 import com.controlerotina.shared.exception.CredenciaisInvalidasException;
 import com.controlerotina.shared.exception.EmailJaCadastradoException;
@@ -30,6 +31,7 @@ public class UsuarioService {
     private final Clock clock;
     private final ApplicationEventPublisher eventos;
     private final RefreshTokenService refreshTokenService;
+    private final IcalFeedService icalFeedService;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
@@ -37,9 +39,11 @@ public class UsuarioService {
             CapacidadeSemanalService capacidadeSemanalService,
             Clock clock,
             ApplicationEventPublisher eventos,
-            RefreshTokenService refreshTokenService
+            RefreshTokenService refreshTokenService,
+            IcalFeedService icalFeedService
     ) {
         this.refreshTokenService = refreshTokenService;
+        this.icalFeedService = icalFeedService;
         this.eventos = eventos;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
@@ -115,6 +119,7 @@ public class UsuarioService {
         }
         if (novaSenhaHash != null) {
             refreshTokenService.revogarTodos(usuarioId);
+            icalFeedService.desativar(usuarioId);
         }
         return UsuarioResponse.from(usuario);
     }

@@ -212,6 +212,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultarFeed"];
+        put: operations["configurarFeed"];
+        post: operations["gerarFeed"];
+        delete: operations["desativarFeed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/feed.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["baixarFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capacidades/overrides": {
         parameters: {
             query?: never;
@@ -1945,6 +1977,9 @@ export interface components {
             /** Format: int32 */
             minutos?: number;
         };
+        ConfigurarIcalFeedRequest: {
+            inicioDia?: null | string;
+        };
         ConfirmarConexaoGoogleRequest: {
             code: string;
             state: string;
@@ -2405,6 +2440,15 @@ export interface components {
             tarefasFinalizadas: number;
             /** Format: int32 */
             xpGanho: number;
+        };
+        IcalFeedResponse: {
+            ativo: boolean;
+            /** Format: date-time */
+            criadoEm: null | string;
+            inicioDia: null | string;
+        };
+        IcalFeedTokenResponse: {
+            token: string;
         };
         IniciarExecucaoRequest: {
             /** Format: uuid */
@@ -3366,6 +3410,110 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CalendarioResponse"];
+                };
+            };
+        };
+    };
+    consultarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IcalFeedResponse"];
+                };
+            };
+        };
+    };
+    configurarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigurarIcalFeedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IcalFeedResponse"];
+                };
+            };
+        };
+    };
+    gerarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IcalFeedTokenResponse"];
+                };
+            };
+        };
+    };
+    desativarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    baixarFeed: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

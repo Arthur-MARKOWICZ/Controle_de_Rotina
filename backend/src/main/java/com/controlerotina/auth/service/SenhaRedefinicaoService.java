@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.controlerotina.auth.entity.SenhaRedefinicaoToken;
 import com.controlerotina.auth.repository.SenhaRedefinicaoTokenRepository;
+import com.controlerotina.calendario.service.IcalFeedService;
 import com.controlerotina.shared.exception.TokenRedefinicaoInvalidoException;
 import com.controlerotina.usuario.entity.Usuario;
 import com.controlerotina.usuario.repository.UsuarioRepository;
@@ -26,6 +27,7 @@ public class SenhaRedefinicaoService {
     private final SenhaRedefinicaoTokenRepository tokenRepository;
     private final UsuarioRepository usuarioRepository;
     private final RefreshTokenService refreshTokenService;
+    private final IcalFeedService icalFeedService;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher eventos;
     private final Clock clock;
@@ -34,6 +36,7 @@ public class SenhaRedefinicaoService {
             SenhaRedefinicaoTokenRepository tokenRepository,
             UsuarioRepository usuarioRepository,
             RefreshTokenService refreshTokenService,
+            IcalFeedService icalFeedService,
             PasswordEncoder passwordEncoder,
             ApplicationEventPublisher eventos,
             Clock clock
@@ -41,6 +44,7 @@ public class SenhaRedefinicaoService {
         this.tokenRepository = tokenRepository;
         this.usuarioRepository = usuarioRepository;
         this.refreshTokenService = refreshTokenService;
+        this.icalFeedService = icalFeedService;
         this.passwordEncoder = passwordEncoder;
         this.eventos = eventos;
         this.clock = clock;
@@ -86,6 +90,7 @@ public class SenhaRedefinicaoService {
                 .orElseThrow(TokenRedefinicaoInvalidoException::new);
         usuario.atualizar(null, null, passwordEncoder.encode(novaSenha), agora);
         refreshTokenService.revogarTodos(usuario.getId());
+        icalFeedService.desativar(usuario.getId());
     }
 
     @Transactional
