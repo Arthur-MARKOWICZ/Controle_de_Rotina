@@ -2,13 +2,14 @@ package com.controlerotina.integracao.google.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.controlerotina.integracao.google.GoogleCalendarProperties;
-import com.controlerotina.integracao.google.TokenCifrador;
+import com.controlerotina.integracao.TokenCifrador;
 import com.controlerotina.integracao.google.client.GoogleCalendarClient;
 import com.controlerotina.integracao.google.client.GoogleOAuthClient;
 import com.controlerotina.integracao.google.entity.SituacaoConexaoGoogle;
@@ -34,7 +35,7 @@ public class DesconexaoNaExclusaoDeConta {
     public DesconexaoNaExclusaoDeConta(
             GoogleCalendarConexaoRepository repository,
             GoogleCalendarProperties properties,
-            TokenCifrador cifrador,
+            @Qualifier("googleTokenCifrador") TokenCifrador cifrador,
             GoogleOAuthClient oauth,
             GoogleCalendarClient calendario
     ) {

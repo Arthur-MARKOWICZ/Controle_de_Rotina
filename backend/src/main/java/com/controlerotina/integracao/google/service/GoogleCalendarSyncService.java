@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.controlerotina.integracao.google.GoogleCalendarProperties;
-import com.controlerotina.integracao.google.TokenCifrador;
+import com.controlerotina.integracao.TokenCifrador;
 import com.controlerotina.integracao.google.client.EventoGoogle;
 import com.controlerotina.integracao.google.client.GoogleCalendarClient;
 import com.controlerotina.integracao.google.client.GoogleOAuthClient;
@@ -68,7 +68,7 @@ public class GoogleCalendarSyncService {
             TarefaRepository tarefaRepository,
             GoogleOAuthClient oauth,
             GoogleCalendarClient calendario,
-            TokenCifrador cifrador,
+            @Qualifier("googleTokenCifrador") TokenCifrador cifrador,
             @Qualifier("googleSyncExecutor") Executor executor,
             Clock clock,
             MeterRegistry meterRegistry

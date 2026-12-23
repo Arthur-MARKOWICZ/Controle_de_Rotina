@@ -56,6 +56,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.controlerotina.integracao.TokenCifrador;
 import com.controlerotina.integracao.IntegracaoStateService;
 import com.controlerotina.integracao.google.repository.GoogleCalendarConexaoRepository;
 
@@ -135,7 +136,7 @@ class IntegracaoGoogleIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired Relogio relogio;
     @Autowired IntegracaoStateService stateService;
-    @Autowired TokenCifrador cifrador;
+    private final TokenCifrador cifrador = new TokenCifrador(ChaveGoogleTeste.CHAVE);
     @Autowired GoogleCalendarConexaoRepository conexaoRepository;
 
     private String tokenA;

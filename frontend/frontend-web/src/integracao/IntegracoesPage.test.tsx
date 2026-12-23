@@ -5,12 +5,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IntegracoesPage } from './IntegracoesPage'
 import * as api from './integracaoGithubApi'
 import * as apiGoogle from './integracaoGoogleApi'
+import * as apiSlack from './integracaoSlackApi'
 
 vi.mock('./integracaoGithubApi')
 vi.mock('./integracaoGoogleApi')
+vi.mock('./integracaoSlackApi')
 
 describe('IntegracoesPage', () => {
   beforeEach(() => {
+    vi.mocked(apiSlack.buscarStatusSlack).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, canal: null, erroEnvio: null, conectadoEm: null })
     vi.mocked(apiGoogle.buscarStatusGoogle).mockResolvedValue({
       disponivel: false,
       conectado: false,
@@ -120,5 +123,38 @@ describe('IntegracoesPage', () => {
     await screen.findByRole('button', { name: 'Conectar GitHub' })
 
     expect(screen.queryByText('Repositórios atualizados.')).not.toBeInTheDocument()
+  })
+
+  it('mostra o card do Slack junto dos outros', async () => {
+    render(
+      <MemoryRouter initialEntries={['/perfil/integracoes']}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Slack' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Conectar GitHub' })).toBeInTheDocument()
+  })
+
+  it('na rota do Slack mostra só o card do Slack', () => {
+    render(
+      <MemoryRouter initialEntries={['/perfil/integracoes/slack']}>
+        <IntegracoesPage servico="slack" />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Slack' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'GitHub' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Google Calendar' })).not.toBeInTheDocument()
+  })
+
+  it('avisa quando acabou de conectar o Slack', () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/perfil/integracoes', state: { slackConectado: true } }]}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Slack conectado.')).toBeInTheDocument()
   })
 })

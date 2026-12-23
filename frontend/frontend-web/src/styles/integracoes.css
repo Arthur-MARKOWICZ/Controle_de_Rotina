@@ -40,6 +40,77 @@
   gap: var(--space-3);
 }
 
+/* ——— Slack: controles ao lado do exemplo (empilha em tela estreita) ——— */
+
+.integracao-slack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.integracao-slack__controles {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.integracao-slack__controles p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.integracao-slack__destino {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.integracao-slack__destino legend {
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.integracao-slack__destino label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.integracao-slack__exemplo {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.integracao-slack__exemplo figcaption {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.integracao-slack__mensagem {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.integracao-slack__mensagem span:first-child {
+  font-weight: 600;
+}
+
+.integracao-slack__mensagem span:last-child {
+  color: var(--muted);
+}
+
 /* ——— Repositórios liberados (tabela) ——— */
 
 .integracao-repos {

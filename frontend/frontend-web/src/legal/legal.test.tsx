@@ -39,6 +39,12 @@ describe('páginas legais públicas', () => {
     expect(screen.queryByText(/sem dados pessoais/)).not.toBeInTheDocument()
   })
 
+  it('deveDizerOQueVaiParaOSlack', () => {
+    renderEm('/privacidade')
+    expect(screen.getByRole('heading', { level: 2, name: 'Slack' })).toBeInTheDocument()
+    expect(screen.getByText(/títulos.*(enviados|enviadas).*Slack/i)).toBeInTheDocument()
+  })
+
   it('deveExibirTermosDeUso', () => {
     renderEm('/termos')
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument()

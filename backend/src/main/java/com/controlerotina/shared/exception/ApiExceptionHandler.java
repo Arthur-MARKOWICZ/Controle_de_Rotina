@@ -121,6 +121,9 @@ public class ApiExceptionHandler {
         if (contem(mensagem, "uk_google_calendar_conexao_usuario")) {
             return new GoogleCalendarJaConectadoException();
         }
+        if (contem(mensagem, "uk_slack_conexao_usuario")) {
+            return new SlackJaConectadoException();
+        }
         if (contem(mensagem, "uk_projeto_github_repo")) {
             return new RepositorioJaLigadoException(null);
         }

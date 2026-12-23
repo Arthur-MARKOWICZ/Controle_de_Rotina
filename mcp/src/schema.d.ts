@@ -747,10 +747,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_1"];
+        get: operations["status_2"];
         put?: never;
         post?: never;
-        delete: operations["desconectar_1"];
+        delete: operations["desconectar_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -781,7 +781,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["confirmar_1"];
+        post: operations["confirmar_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -795,7 +795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["instalar_1"];
+        get: operations["instalar_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -891,6 +891,54 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get: operations["status_1"];
+        put?: never;
+        post?: never;
+        delete: operations["desconectar_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/google/conexoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/google/instalar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["instalar_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/slack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         get: operations["status"];
         put?: never;
         post?: never;
@@ -900,7 +948,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integracoes/google/conexoes": {
+    "/integracoes/slack/conexoes": {
         parameters: {
             query?: never;
             header?: never;
@@ -916,7 +964,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integracoes/google/instalar": {
+    "/integracoes/slack/destino": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["destino"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/slack/instalar": {
         parameters: {
             query?: never;
             header?: never;
@@ -1885,6 +1949,10 @@ export interface components {
             code: string;
             state: string;
         };
+        ConfirmarConexaoSlackRequest: {
+            code: string;
+            state: string;
+        };
         ConfirmarInstalacaoGithubRequest: {
             /** Format: int64 */
             installationId: number;
@@ -2019,6 +2087,9 @@ export interface components {
             /** Format: int32 */
             valor: number;
         };
+        DestinoSlackRequest: {
+            canal?: null | string;
+        };
         EsperaResumo: {
             /** Format: uuid */
             alvoId: string;
@@ -2095,6 +2166,7 @@ export interface components {
             planos: components["schemas"]["PlanoExport"][];
             projetos: components["schemas"]["ProjetoExport"][];
             reservasProjeto: components["schemas"]["ReservaProjetoExport"][];
+            slack: components["schemas"]["SlackExport"] | null;
             tags: components["schemas"]["TagExport"][];
             tarefas: components["schemas"]["TarefaExport"][];
             /** Format: int32 */
@@ -2760,6 +2832,13 @@ export interface components {
             /** Format: int32 */
             duracaoMinutos?: number;
         };
+        SlackExport: {
+            canal: null | string;
+            /** Format: date-time */
+            conectadoEm: string;
+            /** @enum {string} */
+            situacao: "ATIVA" | "REVOGADA";
+        };
         SlotExecucaoHabitoResponse: {
             /** Format: uuid */
             blocoId: string;
@@ -2782,6 +2861,16 @@ export interface components {
             /** Format: date-time */
             conectadoEm: null | string;
             disponivel: boolean;
+            /** @enum {null|string} */
+            situacao: "ATIVA" | "REVOGADA" | null;
+        };
+        StatusIntegracaoSlackResponse: {
+            canal: null | string;
+            conectado: boolean;
+            /** Format: date-time */
+            conectadoEm: null | string;
+            disponivel: boolean;
+            erroEnvio: null | string;
             /** @enum {null|string} */
             situacao: "ATIVA" | "REVOGADA" | null;
         };
@@ -2910,6 +2999,9 @@ export interface components {
         };
         TokenDispositivoRequest: {
             deviceCode: string;
+        };
+        UrlAutorizacaoSlackResponse: {
+            url: string;
         };
         UrlConsentimentoGoogleResponse: {
             url: string;
@@ -4317,7 +4409,7 @@ export interface operations {
             };
         };
     };
-    status_1: {
+    status_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4337,7 +4429,7 @@ export interface operations {
             };
         };
     };
-    desconectar_1: {
+    desconectar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4375,7 +4467,7 @@ export interface operations {
             };
         };
     };
-    confirmar_1: {
+    confirmar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4399,7 +4491,7 @@ export interface operations {
             };
         };
     };
-    instalar_1: {
+    instalar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4533,7 +4625,7 @@ export interface operations {
             };
         };
     };
-    status: {
+    status_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4549,6 +4641,88 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StatusIntegracaoGoogleResponse"];
+                };
+            };
+        };
+    };
+    desconectar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarConexaoGoogleRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoGoogleResponse"];
+                };
+            };
+        };
+    };
+    instalar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UrlConsentimentoGoogleResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoSlackResponse"];
                 };
             };
         };
@@ -4580,7 +4754,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmarConexaoGoogleRequest"];
+                "application/json": components["schemas"]["ConfirmarConexaoSlackRequest"];
             };
         };
         responses: {
@@ -4590,7 +4764,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["StatusIntegracaoGoogleResponse"];
+                    "*/*": components["schemas"]["StatusIntegracaoSlackResponse"];
+                };
+            };
+        };
+    };
+    destino: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinoSlackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoSlackResponse"];
                 };
             };
         };
@@ -4610,7 +4808,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["UrlConsentimentoGoogleResponse"];
+                    "*/*": components["schemas"]["UrlAutorizacaoSlackResponse"];
                 };
             };
         };

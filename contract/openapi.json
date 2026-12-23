@@ -843,6 +843,20 @@
         "required" : [ "code", "state" ],
         "type" : "object"
       },
+      "ConfirmarConexaoSlackRequest" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "state" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "state" ],
+        "type" : "object"
+      },
       "ConfirmarInstalacaoGithubRequest" : {
         "properties" : {
           "installationId" : {
@@ -1259,6 +1273,14 @@
         "required" : [ "valor" ],
         "type" : "object"
       },
+      "DestinoSlackRequest" : {
+        "properties" : {
+          "canal" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "type" : "object"
+      },
       "EsperaResumo" : {
         "properties" : {
           "alvoId" : {
@@ -1510,6 +1532,13 @@
             },
             "type" : "array"
           },
+          "slack" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/SlackExport"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "tags" : {
             "items" : {
               "$ref" : "#/components/schemas/TagExport"
@@ -1539,7 +1568,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -3206,6 +3235,23 @@
         },
         "type" : "object"
       },
+      "SlackExport" : {
+        "properties" : {
+          "canal" : {
+            "type" : [ "null", "string" ]
+          },
+          "conectadoEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "situacao" : {
+            "enum" : [ "ATIVA", "REVOGADA" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "canal", "conectadoEm", "situacao" ],
+        "type" : "object"
+      },
       "SlotExecucaoHabitoResponse" : {
         "properties" : {
           "blocoId" : {
@@ -3265,6 +3311,32 @@
           }
         },
         "required" : [ "conectado", "conectadoEm", "disponivel", "situacao" ],
+        "type" : "object"
+      },
+      "StatusIntegracaoSlackResponse" : {
+        "properties" : {
+          "canal" : {
+            "type" : [ "null", "string" ]
+          },
+          "conectado" : {
+            "type" : "boolean"
+          },
+          "conectadoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "disponivel" : {
+            "type" : "boolean"
+          },
+          "erroEnvio" : {
+            "type" : [ "null", "string" ]
+          },
+          "situacao" : {
+            "enum" : [ "ATIVA", "REVOGADA" ],
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "canal", "conectado", "conectadoEm", "disponivel", "erroEnvio", "situacao" ],
         "type" : "object"
       },
       "TagExport" : {
@@ -3572,6 +3644,15 @@
           }
         },
         "required" : [ "deviceCode" ],
+        "type" : "object"
+      },
+      "UrlAutorizacaoSlackResponse" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
         "type" : "object"
       },
       "UrlConsentimentoGoogleResponse" : {
@@ -5460,7 +5541,7 @@
     },
     "/integracoes/github" : {
       "delete" : {
-        "operationId" : "desconectar_1",
+        "operationId" : "desconectar_2",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -5469,7 +5550,7 @@
         "tags" : [ "integracao-github-controller" ]
       },
       "get" : {
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -5505,7 +5586,7 @@
     },
     "/integracoes/github/instalacoes" : {
       "post" : {
-        "operationId" : "confirmar_1",
+        "operationId" : "confirmar_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5533,7 +5614,7 @@
     },
     "/integracoes/github/instalar" : {
       "get" : {
-        "operationId" : "instalar_1",
+        "operationId" : "instalar_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -5702,7 +5783,7 @@
     },
     "/integracoes/google" : {
       "delete" : {
-        "operationId" : "desconectar",
+        "operationId" : "desconectar_1",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -5711,7 +5792,7 @@
         "tags" : [ "integracao-google-controller" ]
       },
       "get" : {
-        "operationId" : "status",
+        "operationId" : "status_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -5729,7 +5810,7 @@
     },
     "/integracoes/google/conexoes" : {
       "post" : {
-        "operationId" : "confirmar",
+        "operationId" : "confirmar_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5757,7 +5838,7 @@
     },
     "/integracoes/google/instalar" : {
       "get" : {
-        "operationId" : "instalar",
+        "operationId" : "instalar_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -5771,6 +5852,107 @@
           }
         },
         "tags" : [ "integracao-google-controller" ]
+      }
+    },
+    "/integracoes/slack" : {
+      "delete" : {
+        "operationId" : "desconectar",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "integracao-slack-controller" ]
+      },
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoSlackResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-slack-controller" ]
+      }
+    },
+    "/integracoes/slack/conexoes" : {
+      "post" : {
+        "operationId" : "confirmar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmarConexaoSlackRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoSlackResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "integracao-slack-controller" ]
+      }
+    },
+    "/integracoes/slack/destino" : {
+      "put" : {
+        "operationId" : "destino",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DestinoSlackRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoSlackResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-slack-controller" ]
+      }
+    },
+    "/integracoes/slack/instalar" : {
+      "get" : {
+        "operationId" : "instalar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UrlAutorizacaoSlackResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-slack-controller" ]
       }
     },
     "/me" : {

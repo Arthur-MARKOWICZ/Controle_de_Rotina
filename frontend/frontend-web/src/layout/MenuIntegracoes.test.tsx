@@ -5,15 +5,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as github from '../integracao/integracaoGithubApi'
 import * as google from '../integracao/integracaoGoogleApi'
+import * as slack from '../integracao/integracaoSlackApi'
 import { MenuIntegracoes } from './MenuIntegracoes'
 
 vi.mock('../integracao/integracaoGithubApi')
 vi.mock('../integracao/integracaoGoogleApi')
+vi.mock('../integracao/integracaoSlackApi')
 
 const ghStatus = (conectado: boolean) =>
   ({ conectado, conectadoEm: null, conta: null, disponivel: true }) as Awaited<ReturnType<typeof github.buscarStatusGithub>>
 const goStatus = (conectado: boolean) =>
   ({ conectado, conectadoEm: null, disponivel: true, situacao: null }) as Awaited<ReturnType<typeof google.buscarStatusGoogle>>
+const slStatus = (conectado: boolean) =>
+  ({ conectado, conectadoEm: null, disponivel: true, situacao: null, canal: null, erroEnvio: null }) as Awaited<
+    ReturnType<typeof slack.buscarStatusSlack>
+  >
 
 function renderizar(rota = '/tarefas') {
   return render(
@@ -27,6 +33,7 @@ describe('MenuIntegracoes', () => {
   beforeEach(() => {
     vi.mocked(github.buscarStatusGithub).mockResolvedValue(ghStatus(true))
     vi.mocked(google.buscarStatusGoogle).mockResolvedValue(goStatus(false))
+    vi.mocked(slack.buscarStatusSlack).mockResolvedValue(slStatus(false))
   })
 
   it('deveIniciarRecolhidoForaDaSecao', () => {
@@ -41,6 +48,12 @@ describe('MenuIntegracoes', () => {
     expect(screen.getByRole('link', { name: /github/i })).toHaveAttribute('href', '/perfil/integracoes/github')
     expect(screen.getByRole('link', { name: /google calendar/i })).toHaveAttribute('href', '/perfil/integracoes/google')
     expect(screen.getByRole('link', { name: /^mcp$/i })).toHaveAttribute('href', '/perfil/integracoes/mcp')
+  })
+
+  it('deveMostrarOLinkDoSlack', async () => {
+    renderizar('/perfil/integracoes/slack')
+    expect(screen.getByRole('link', { name: /slack/i })).toHaveAttribute('href', '/perfil/integracoes/slack')
+    expect(screen.getByRole('link', { name: /slack/i })).toHaveAttribute('aria-current', 'page')
   })
 
   it('deveRecolherNoSegundoClique', async () => {
@@ -59,15 +72,16 @@ describe('MenuIntegracoes', () => {
   it('deveMostrarConectadoParaGithubENaoConectadoParaGoogle', async () => {
     renderizar('/perfil/integracoes')
     await waitFor(() => expect(screen.getByRole('img', { name: 'Conectado' })).toBeInTheDocument())
-    expect(screen.getByRole('img', { name: 'Não conectado' })).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: 'Não conectado' })).toHaveLength(2)
   })
 
   it('deveMostrarNaoConectadoQuandoStatusFalha', async () => {
     vi.mocked(github.buscarStatusGithub).mockRejectedValue(new Error('500'))
     vi.mocked(google.buscarStatusGoogle).mockRejectedValue(new Error('500'))
+    vi.mocked(slack.buscarStatusSlack).mockRejectedValue(new Error('500'))
     renderizar('/perfil/integracoes')
     await waitFor(() => expect(github.buscarStatusGithub).toHaveBeenCalled())
-    expect(screen.getAllByRole('img', { name: 'Não conectado' })).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: 'Não conectado' })).toHaveLength(3)
   })
 
   it('deveMarcarLinkAtivoNaRotaDoServico', () => {

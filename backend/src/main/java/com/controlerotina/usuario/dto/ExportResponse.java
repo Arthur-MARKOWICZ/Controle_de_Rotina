@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import com.controlerotina.integracao.slack.entity.SituacaoConexaoSlack;
 import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.habito.entity.StatusHabito;
@@ -52,7 +53,8 @@ public record ExportResponse(
         List<XpEventoExport> eventosXp,
         List<GithubSugestaoExport> githubSugestoes,
         @Nullable GithubInstalacaoExport githubInstalacao,
-        @Nullable GoogleCalendarExport googleCalendar
+        @Nullable GoogleCalendarExport googleCalendar,
+        @Nullable SlackExport slack
 ) {
 
     public static final int VERSAO_ATUAL = 1;
@@ -66,6 +68,10 @@ public record ExportResponse(
 
     /** Conexão com o Google Calendar. Sem token nem calendarId. */
     public record GoogleCalendarExport(SituacaoConexaoGoogle situacao, Instant conectadoEm) {
+    }
+
+    /** Conexão com o Slack. Sem token nem IDs do Slack. */
+    public record SlackExport(SituacaoConexaoSlack situacao, @Nullable String canal, Instant conectadoEm) {
     }
 
     /** Sugestão de issue do GitHub (#107). Todos os status. */

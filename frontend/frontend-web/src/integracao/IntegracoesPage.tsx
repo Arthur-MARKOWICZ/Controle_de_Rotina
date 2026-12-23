@@ -6,15 +6,17 @@ import { InlineAlert } from '../feedback/InlineAlert'
 import { PageHeader } from '../layout/PageHeader'
 import { GithubIntegracaoCard } from './GithubIntegracaoCard'
 import { GoogleIntegracaoCard } from './GoogleIntegracaoCard'
+import { SlackIntegracaoCard } from './SlackIntegracaoCard'
 
-type EstadoNavegacao = { conectado?: boolean; atualizado?: boolean; googleConectado?: boolean } | null
+type EstadoNavegacao = { conectado?: boolean; atualizado?: boolean; googleConectado?: boolean; slackConectado?: boolean } | null
 
 /** /perfil/integracoes: um card por serviço externo. */
-export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) {
+export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' | 'slack' }) {
   const location = useLocation()
   const estado = location.state as EstadoNavegacao
   const conectado = estado?.conectado === true
   const googleConectado = estado?.googleConectado === true
+  const slackConectado = estado?.slackConectado === true
   const atualizado = estado?.atualizado === true
   const [avisoGithubFechado, setAvisoGithubFechado] = useState(false)
 
@@ -41,9 +43,11 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' }) 
         </InlineAlert>
       ) : null}
       {googleConectado ?<InlineAlert tone="success">Google Calendar conectado.</InlineAlert> : null}
+      {slackConectado ? <InlineAlert tone="success">Slack conectado.</InlineAlert> : null}
       <div className="integracoes-lista">
-        {servico !== 'google' ? <GithubIntegracaoCard /> : null}
-        {servico !== 'github' ? <GoogleIntegracaoCard /> : null}
+        {servico === undefined || servico === 'github' ? <GithubIntegracaoCard /> : null}
+        {servico === undefined || servico === 'google' ? <GoogleIntegracaoCard /> : null}
+        {servico === undefined || servico === 'slack' ? <SlackIntegracaoCard /> : null}
         {servico === undefined ? (
           <section className="card integracao-card" aria-labelledby="integracao-mcp-titulo">
             <h2 id="integracao-mcp-titulo" className="integracao-card__titulo">

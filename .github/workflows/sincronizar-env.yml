@@ -43,6 +43,10 @@ jobs:
           APP_GOOGLE_CLIENT_SECRET: ${{ secrets.APP_GOOGLE_CLIENT_SECRET }}
           APP_GOOGLE_REDIRECT_URI: ${{ secrets.APP_GOOGLE_REDIRECT_URI }}
           APP_GOOGLE_TOKEN_ENCRYPTION_KEY: ${{ secrets.APP_GOOGLE_TOKEN_ENCRYPTION_KEY }}
+          APP_SLACK_CLIENT_ID: ${{ secrets.APP_SLACK_CLIENT_ID }}
+          APP_SLACK_CLIENT_SECRET: ${{ secrets.APP_SLACK_CLIENT_SECRET }}
+          APP_SLACK_REDIRECT_URI: ${{ secrets.APP_SLACK_REDIRECT_URI }}
+          APP_SLACK_TOKEN_ENCRYPTION_KEY: ${{ secrets.APP_SLACK_TOKEN_ENCRYPTION_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: |
