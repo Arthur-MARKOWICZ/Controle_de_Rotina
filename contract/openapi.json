@@ -535,6 +535,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "minutosOcupados" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "origemCapacidade" : {
             "enum" : [ "OVERRIDE", "SEMANAL", "VAZIO" ],
             "type" : "string"
@@ -560,7 +564,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "capacidadeMinutos", "data", "habitosDoDia", "minutosAlocados", "origemCapacidade", "plano", "sobrecarga", "statusPlano", "tarefasComPrazo" ],
+        "required" : [ "capacidadeMinutos", "data", "habitosDoDia", "minutosAlocados", "minutosOcupados", "origemCapacidade", "plano", "sobrecarga", "statusPlano", "tarefasComPrazo" ],
         "type" : "object"
       },
       "CalendarioPlanoResponse" : {
@@ -726,12 +730,16 @@
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
+          "minutosOcupados" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "origem" : {
             "enum" : [ "OVERRIDE", "SEMANAL", "VAZIO" ],
             "type" : "string"
           }
         },
-        "required" : [ "data", "horas", "origem" ],
+        "required" : [ "data", "horas", "minutosOcupados", "origem" ],
         "type" : "object"
       },
       "CapacidadeSemanalExport" : {
@@ -1701,12 +1709,25 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "janelaOcupacao" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/JanelaOcupacaoResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "ocupacao" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OcupacaoDiaExport"
+            },
+            "type" : "array"
+          },
           "situacao" : {
             "enum" : [ "ATIVA", "REVOGADA" ],
             "type" : "string"
           }
         },
-        "required" : [ "conectadoEm", "situacao" ],
+        "required" : [ "conectadoEm", "janelaOcupacao", "ocupacao", "situacao" ],
         "type" : "object"
       },
       "HabitoDoDiaResponse" : {
@@ -2285,6 +2306,32 @@
         "required" : [ "fim", "inicio" ],
         "type" : "object"
       },
+      "JanelaOcupacaoRequest" : {
+        "properties" : {
+          "fim" : {
+            "pattern" : "([01]\\d|2[0-3]):[0-5]\\d",
+            "type" : "string"
+          },
+          "inicio" : {
+            "pattern" : "([01]\\d|2[0-3]):[0-5]\\d",
+            "type" : "string"
+          }
+        },
+        "required" : [ "fim", "inicio" ],
+        "type" : "object"
+      },
+      "JanelaOcupacaoResponse" : {
+        "properties" : {
+          "fim" : {
+            "type" : "string"
+          },
+          "inicio" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fim", "inicio" ],
+        "type" : "object"
+      },
       "LancarMetricaRequest" : {
         "properties" : {
           "delta" : {
@@ -2611,6 +2658,20 @@
           }
         },
         "required" : [ "id", "status", "titulo" ],
+        "type" : "object"
+      },
+      "OcupacaoDiaExport" : {
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "minutos" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "data", "minutos" ],
         "type" : "object"
       },
       "PageMetadata" : {
@@ -3339,12 +3400,22 @@
           "disponivel" : {
             "type" : "boolean"
           },
+          "janelaOcupacao" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/JanelaOcupacaoResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "permissaoAgenda" : {
+            "type" : "boolean"
+          },
           "situacao" : {
             "enum" : [ "ATIVA", "REVOGADA" ],
             "type" : [ "null", "string" ]
           }
         },
-        "required" : [ "conectado", "conectadoEm", "disponivel", "situacao" ],
+        "required" : [ "conectado", "conectadoEm", "disponivel", "janelaOcupacao", "permissaoAgenda", "situacao" ],
         "type" : "object"
       },
       "StatusIntegracaoSlackResponse" : {
@@ -5969,12 +6040,58 @@
     "/integracoes/google/instalar" : {
       "get" : {
         "operationId" : "instalar_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "ocupacao",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/UrlConsentimentoGoogleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-google-controller" ]
+      }
+    },
+    "/integracoes/google/ocupacao" : {
+      "delete" : {
+        "operationId" : "desativarOcupacao",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "integracao-google-controller" ]
+      },
+      "put" : {
+        "operationId" : "ativarOcupacao",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JanelaOcupacaoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoGoogleResponse"
                 }
               }
             },

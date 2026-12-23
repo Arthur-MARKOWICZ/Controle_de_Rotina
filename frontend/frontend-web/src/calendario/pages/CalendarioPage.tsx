@@ -6,6 +6,7 @@ import { ApiError } from '../../auth/api/authApi'
 import { formatarDataIso } from '../../capacidade/semana'
 import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
+import { AvisoOcupacao } from '../../home/AvisoOcupacao'
 import { CapacidadeBar } from '../../home/CapacidadeBar'
 import { labelPrioridade, labelStatusPlano } from '../../home/labels'
 import { PageHeader } from '../../layout/PageHeader'
@@ -519,6 +520,9 @@ function PainelDia({
         sobrecarga={dia.sobrecarga}
         versao={dia.plano?.versao}
       />
+      {dia.minutosOcupados > 0 && dia.origemCapacidade !== 'VAZIO' ? (
+        <AvisoOcupacao minutos={dia.minutosOcupados} />
+      ) : null}
 
       {lente === 'plano' ? (
         dia.plano == null ? (

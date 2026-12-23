@@ -50,7 +50,7 @@ class GoogleOAuthClientTest {
 
     @Test
     void deveMontarUrlDeConsentimentoComEscopoOfflineEState() {
-        URI url = URI.create(client.urlConsentimento("estado.assinado"));
+        URI url = URI.create(client.urlConsentimento("estado.assinado", false));
 
         assertThat(url.getHost()).isEqualTo("accounts.google.test");
         var params = UriComponentsBuilder.fromUri(url).build().getQueryParams();
@@ -169,7 +169,29 @@ class GoogleOAuthClientTest {
                 new GoogleCalendarProperties(null, null, null, null, null, null, null, null), RestClient.builder());
 
         assertThat(semConfig.disponivel()).isFalse();
-        assertThatThrownBy(() -> semConfig.urlConsentimento("s")).isInstanceOf(IntegracaoGoogleIndisponivelException.class);
+        assertThatThrownBy(() -> semConfig.urlConsentimento("s", false)).isInstanceOf(IntegracaoGoogleIndisponivelException.class);
         assertThatThrownBy(() -> semConfig.trocarCodigo("c")).isInstanceOf(IntegracaoGoogleIndisponivelException.class);
+    }
+
+    @Test
+    void urlComLeituraDaAgendaDevePedirOsDoisEscopos() {
+        URI url = URI.create(client.urlConsentimento("s", true));
+
+        var params = UriComponentsBuilder.fromUri(url).build().getQueryParams();
+        assertThat(java.net.URLDecoder.decode(params.getFirst("scope"), java.nio.charset.StandardCharsets.UTF_8)
+                .split(" ")).containsExactlyInAnyOrder(
+                        "https://www.googleapis.com/auth/calendar.app.created",
+                        "https://www.googleapis.com/auth/calendar.events.owned.readonly");
+    }
+
+    @Test
+    void trocaDeveDevolverOEscopoConcedidoPeloGoogle() {
+        String escopo = "https://www.googleapis.com/auth/calendar.app.created "
+                + "https://www.googleapis.com/auth/calendar.events.owned.readonly";
+        servidor.expect(requestTo(TOKEN)).andRespond(withSuccess(
+                "{\"access_token\":\"at-1\",\"refresh_token\":\"rt-1\",\"scope\":\"" + escopo + "\"}",
+                MediaType.APPLICATION_JSON));
+
+        assertThat(client.trocarCodigo("cod-1").scope()).isEqualTo(escopo);
     }
 }

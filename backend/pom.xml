@@ -23,8 +23,8 @@
              Remover quando o BOM do Boot trouxer >= 11.0.30. -->
         <tomcat.version>11.0.30</tomcat.version>
         <!-- Catraca (ver AGENTS.md — Testes): só sobe, nunca desce. Alvo: 0.70 / 0.60. -->
-        <jacoco.minimo.linhas>0.94</jacoco.minimo.linhas>
-        <jacoco.minimo.branches>0.82</jacoco.minimo.branches>
+        <jacoco.minimo.linhas>0.95</jacoco.minimo.linhas>
+        <jacoco.minimo.branches>0.83</jacoco.minimo.branches>
     </properties>
 
     <dependencies>

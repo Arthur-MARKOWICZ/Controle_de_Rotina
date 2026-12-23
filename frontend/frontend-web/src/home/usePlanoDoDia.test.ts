@@ -184,7 +184,7 @@ describe('usePlanoDoDia', () => {
     vi.mocked(planoApi.listarDatasDaProposta).mockReset().mockResolvedValue([])
     vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida)
       .mockReset()
-      .mockResolvedValue([{ data: '2026-10-20', horas: 4, origem: 'SEMANAL' }])
+      .mockResolvedValue([{ data: '2026-10-20', horas: 4, origem: 'SEMANAL', minutosOcupados: 0 }])
     vi.mocked(capacidadeOverrideApi.listarCapacidadesOverride).mockReset().mockResolvedValue([])
     vi.mocked(tarefaApi.listarTarefas).mockReset().mockResolvedValue(paginaVazia)
     vi.mocked(execucaoApi.listarExecucoes)
@@ -386,7 +386,7 @@ describe('usePlanoDoDia', () => {
     async function hookSemCapacidade(semana: CapacidadeSemanalResponse[] = []) {
       vi.mocked(planoApi.buscarPlano).mockResolvedValue(null)
       vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
-        { data: '2026-10-20', horas: 0, origem: 'VAZIO' },
+        { data: '2026-10-20', horas: 0, origem: 'VAZIO', minutosOcupados: 0 },
       ])
       vi.mocked(capacidadeSemanalApi.listarCapacidadesSemanais).mockResolvedValue(semana)
       const utils = await hookCarregado()
@@ -431,7 +431,7 @@ describe('usePlanoDoDia', () => {
     it('deveCriarDiasFaltantesAtualizarDiaZeradoEGerarUmaVezAoUsarDiasUteis', async () => {
       const { result } = await hookSemCapacidade([semanal('SEGUNDA', 0, 's-seg')])
       vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
-        { data: '2026-10-20', horas: 4, origem: 'SEMANAL' },
+        { data: '2026-10-20', horas: 4, origem: 'SEMANAL', minutosOcupados: 0 },
       ])
 
       await act(async () => {

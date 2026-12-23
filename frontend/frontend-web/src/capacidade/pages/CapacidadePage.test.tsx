@@ -66,23 +66,23 @@ const overrideQuarta = {
 }
 
 const resolvidaSemana = [
-  { data: '2026-10-05', horas: 4, origem: 'SEMANAL' as const },
-  { data: '2026-10-06', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-07', horas: 1, origem: 'OVERRIDE' as const },
-  { data: '2026-10-08', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-09', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-10', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-11', horas: null, origem: 'VAZIO' as const },
+  { data: '2026-10-05', horas: 4, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+  { data: '2026-10-06', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-07', horas: 1, origem: 'OVERRIDE' as const, minutosOcupados: 0 },
+  { data: '2026-10-08', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-09', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-10', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-11', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
 ]
 
 const resolvidaSemanaSeguinte = [
-  { data: '2026-10-12', horas: 4, origem: 'SEMANAL' as const },
-  { data: '2026-10-13', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-14', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-15', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-16', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-17', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-18', horas: null, origem: 'VAZIO' as const },
+  { data: '2026-10-12', horas: 4, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+  { data: '2026-10-13', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-14', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-15', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-16', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-17', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-18', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
 ]
 
 function renderPage() {
@@ -373,13 +373,13 @@ describe('CapacidadePage', () => {
 
     resolveSeguinte(resolvidaSemanaSeguinte)
     resolveSeguinte2([
-      { data: '2026-10-19', horas: 8, origem: 'SEMANAL' as const },
-      { data: '2026-10-20', horas: null, origem: 'VAZIO' as const },
-      { data: '2026-10-21', horas: null, origem: 'VAZIO' as const },
-      { data: '2026-10-22', horas: null, origem: 'VAZIO' as const },
-      { data: '2026-10-23', horas: null, origem: 'VAZIO' as const },
-      { data: '2026-10-24', horas: null, origem: 'VAZIO' as const },
-      { data: '2026-10-25', horas: null, origem: 'VAZIO' as const },
+      { data: '2026-10-19', horas: 8, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+      { data: '2026-10-20', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+      { data: '2026-10-21', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+      { data: '2026-10-22', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+      { data: '2026-10-23', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+      { data: '2026-10-24', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+      { data: '2026-10-25', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
     ])
 
     await waitFor(() => {
@@ -419,13 +419,13 @@ describe('CapacidadePage', () => {
     vi.mocked(resolvidaApi.consultarCapacidadeResolvida)
       .mockResolvedValueOnce(resolvidaSemana)
       .mockResolvedValueOnce([
-        { data: '2026-09-28', horas: 6, origem: 'SEMANAL' as const },
-        { data: '2026-09-29', horas: 5, origem: 'SEMANAL' as const },
-        { data: '2026-09-30', horas: 4, origem: 'SEMANAL' as const },
-        { data: '2026-10-01', horas: 3, origem: 'SEMANAL' as const },
-        { data: '2026-10-02', horas: 2, origem: 'SEMANAL' as const },
-        { data: '2026-10-03', horas: 0, origem: 'SEMANAL' as const },
-        { data: '2026-10-04', horas: 0, origem: 'SEMANAL' as const },
+        { data: '2026-09-28', horas: 6, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+        { data: '2026-09-29', horas: 5, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+        { data: '2026-09-30', horas: 4, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+        { data: '2026-10-01', horas: 3, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+        { data: '2026-10-02', horas: 2, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+        { data: '2026-10-03', horas: 0, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+        { data: '2026-10-04', horas: 0, origem: 'SEMANAL' as const, minutosOcupados: 0 },
       ])
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

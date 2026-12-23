@@ -107,7 +107,7 @@ Os dois devem responder `200`.
 Sem as variáveis `APP_GOOGLE_*` a API sobe normalmente e a página `/perfil/integracoes` mostra o Google Calendar como indisponível. Para ligar:
 
 1. No Google Cloud Console, crie um projeto e habilite a **Google Calendar API** (APIs e serviços → Biblioteca).
-2. Configure a tela de consentimento OAuth e adicione o escopo `https://www.googleapis.com/auth/calendar.app.created` (só acessa calendários criados pelo próprio app).
+2. Configure a tela de consentimento OAuth e adicione o escopo `https://www.googleapis.com/auth/calendar.app.created` (só acessa calendários criados pelo próprio app). Para o opt-in "descontar compromissos", adicione também `https://www.googleapis.com/auth/calendar.events.owned.readonly` (lê os horários da agenda principal); o Google pode exigir verificação do app para esse escopo, então confira no console antes do deploy.
    Na tela de consentimento, informe a página inicial `https://<DOMINIO>`, a política de privacidade `https://<DOMINIO>/privacidade` e os termos `https://<DOMINIO>/termos` (páginas públicas do próprio app) e autorize o domínio.
 3. Em Credenciais, crie um **ID do cliente OAuth** do tipo **Aplicativo da Web** com a URI de redirecionamento autorizada `https://<DOMINIO>/perfil/integracoes/google/retorno`.
 4. Gere a chave de cifra dos tokens:

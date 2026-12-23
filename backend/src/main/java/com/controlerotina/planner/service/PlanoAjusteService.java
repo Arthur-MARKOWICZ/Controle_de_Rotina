@@ -303,6 +303,6 @@ public class PlanoAjusteService {
         CapacidadeResolvidaResponse capacidade = capacidadeResolvidaService
                 .resolver(usuarioId, plano.getData(), plano.getData())
                 .getFirst();
-        return MotorAlocacao.capacidadeMinutos(capacidade.horas());
+        return capacidade.minutosDisponiveis();
     }
 }

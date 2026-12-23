@@ -18,7 +18,7 @@ vi.mock('../../auth/session/apiClient', async (importOriginal) => {
 const dia: CapacidadeResolvidaResponse = {
   data: '2026-10-08',
   horas: 1,
-  origem: 'OVERRIDE',
+  origem: 'OVERRIDE', minutosOcupados: 0,
 }
 
 describe('capacidadeResolvidaApi', () => {

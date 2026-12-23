@@ -43,7 +43,7 @@ describe('GoogleRetornoPage', () => {
       disponivel: true,
       conectado: true,
       situacao: 'ATIVA',
-      conectadoEm: null,
+      conectadoEm: null, permissaoAgenda: false, janelaOcupacao: null,
     })
 
     renderizar(RETORNO)

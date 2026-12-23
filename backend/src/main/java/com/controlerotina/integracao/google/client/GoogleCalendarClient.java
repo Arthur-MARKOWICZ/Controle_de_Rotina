@@ -1,6 +1,8 @@
 package com.controlerotina.integracao.google.client;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +43,9 @@ public class GoogleCalendarClient {
     static final String FUSO = "America/Sao_Paulo";
     static final int POR_PAGINA = 250;
     static final int MAX_PAGINAS = 40;
+    /** Só horários e situação: título e descrição nunca são pedidos. */
+    private static final String CAMPOS_OCUPACAO =
+            "items(status,transparency,start,end,attendees(self,responseStatus)),nextPageToken";
 
     private final String base;
     private final RestClient rest;
@@ -159,6 +164,54 @@ public class GoogleCalendarClient {
         return eventos;
     }
 
+    /**
+     * Compromissos com hora marcada da agenda principal no período. Dia inteiro, "livre", cancelado, recusado
+     * e local de trabalho ficam de fora. Qualquer erro que não seja 401 (inclusive 404 e lista truncada) vira
+     * {@link GoogleIndisponivelException}, para nunca recriar o calendário dedicado nem gravar ocupação parcial.
+     */
+    public List<CompromissoGoogle> listarCompromissos(String accessToken, Instant de, Instant ate) {
+        String url = base + "/calendars/primary/events?singleEvents=true&eventTypes=default&eventTypes=focusTime"
+                + "&eventTypes=outOfOffice&eventTypes=fromGmail&maxResults={max}&timeMin={de}&timeMax={ate}&fields={campos}";
+        List<CompromissoGoogle> compromissos = new ArrayList<>();
+        String pagina = null;
+        for (int i = 0; i < MAX_PAGINAS; i++) {
+            Resposta<PaginaCompromissos> r = pagina == null
+                    ? enviar(HttpMethod.GET, url, accessToken, null, PaginaCompromissos.class,
+                            POR_PAGINA, de.toString(), ate.toString(), CAMPOS_OCUPACAO)
+                    : enviar(HttpMethod.GET, url + "&pageToken={p}", accessToken, null, PaginaCompromissos.class,
+                            POR_PAGINA, de.toString(), ate.toString(), CAMPOS_OCUPACAO, pagina);
+            if (r.status == 404) {
+                log.warn("Google não encontrou a agenda principal");
+                throw new GoogleIndisponivelException();
+            }
+            exigirSucesso(r.status);
+            if (r.corpo == null) {
+                log.warn("Google devolveu a agenda sem corpo");
+                throw new GoogleIndisponivelException();
+            }
+            if (r.corpo.items() != null) {
+                r.corpo.items().stream()
+                        .filter(GoogleCalendarClient::ocupaTempo)
+                        .forEach(e -> compromissos.add(new CompromissoGoogle(
+                                e.start().dateTime().toInstant(), e.end().dateTime().toInstant())));
+            }
+            pagina = r.corpo.nextPageToken();
+            if (pagina == null || pagina.isBlank()) {
+                return compromissos;
+            }
+        }
+        log.warn("Agenda principal com mais de {} páginas; leitura descartada", MAX_PAGINAS);
+        throw new GoogleIndisponivelException();
+    }
+
+    private static boolean ocupaTempo(@Nullable RespostaCompromisso e) {
+        return e != null && !"cancelled".equals(e.status()) && !"transparent".equals(e.transparency())
+                && e.start() != null && e.start().dateTime() != null
+                && e.end() != null && e.end().dateTime() != null
+                && (e.attendees() == null || e.attendees().stream()
+                        .noneMatch(a -> Boolean.TRUE.equals(a.self()) && "declined".equals(a.responseStatus())));
+    }
+
     private static @Nullable EventoGoogle converter(@Nullable RespostaEvento item) {
         if (item == null || "cancelled".equals(item.status()) || item.extendedProperties() == null
                 || item.extendedProperties().privado() == null) {
@@ -251,6 +304,28 @@ public class GoogleCalendarClient {
             @Nullable Data start,
             @Nullable Propriedades extendedProperties
     ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record PaginaCompromissos(@Nullable List<RespostaCompromisso> items, @Nullable String nextPageToken) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record RespostaCompromisso(
+            @Nullable String status,
+            @Nullable String transparency,
+            @Nullable Momento start,
+            @Nullable Momento end,
+            @Nullable List<Participante> attendees
+    ) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Momento(@Nullable OffsetDateTime dateTime) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Participante(@Nullable Boolean self, @Nullable String responseStatus) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -161,4 +161,38 @@ class GoogleCalendarMigrationIT {
     private static long contar(String tabela, String filtro) {
         return jdbc.queryForObject("SELECT count(*) FROM " + tabela + " WHERE " + filtro, Long.class);
     }
+
+    // ---------- V43: ocupação ----------
+
+    @Test
+    void conexaoAntigaDeveNascerSemPermissaoESemJanela() {
+        UUID conexao = conexao(usuario());
+
+        assertThat(contar("google_calendar_conexao", "id = '" + conexao
+                + "' AND permissao_agenda = false AND ocupacao_inicio IS NULL AND ocupacao_fim IS NULL")).isEqualTo(1);
+    }
+
+    @Test
+    void ocupacaoDeveTerUmaLinhaPorConexaoEDia() {
+        UUID conexao = conexao(usuario());
+        ocupacao(conexao);
+
+        assertThatThrownBy(() -> ocupacao(conexao)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(contar("google_calendar_ocupacao", "conexao_id = '" + conexao + "'")).isEqualTo(1);
+    }
+
+    @Test
+    void apagarConexaoDeveApagarAOcupacao() {
+        UUID conexao = conexao(usuario());
+        ocupacao(conexao);
+
+        jdbc.update("DELETE FROM google_calendar_conexao WHERE id = ?", conexao);
+
+        assertThat(contar("google_calendar_ocupacao", "conexao_id = '" + conexao + "'")).isZero();
+    }
+
+    private static void ocupacao(UUID conexao) {
+        jdbc.update("INSERT INTO google_calendar_ocupacao (conexao_id, data_dia, minutos) VALUES (?, '2026-12-10', 60)",
+                conexao);
+    }
 }

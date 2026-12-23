@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { InlineAlert } from '../feedback/InlineAlert'
 import { useConfirmDialog } from '../feedback/useConfirmDialog'
+import { DescontoCompromissos } from './DescontoCompromissos'
 import {
   buscarStatusGoogle,
   desconectarGoogle,
@@ -45,7 +46,7 @@ export function GoogleIntegracaoCard() {
     void carregar()
   }, [carregar])
 
-  async function conectar() {
+  async function conectar(lerAgenda = false) {
     if (conectandoRef.current) {
       return
     }
@@ -53,7 +54,7 @@ export function GoogleIntegracaoCard() {
     setConectando(true)
     setErroAcao(null)
     try {
-      irParaUrlExterna(await pedirUrlConsentimentoGoogle())
+      irParaUrlExterna(await (lerAgenda ? pedirUrlConsentimentoGoogle(true) : pedirUrlConsentimentoGoogle()))
     } catch (error) {
       setErroAcao(mensagemDe(error, 'Não foi possível iniciar a conexão com o Google.'))
       conectandoRef.current = false
@@ -78,7 +79,14 @@ export function GoogleIntegracaoCard() {
         atual.tipo === 'pronto'
           ? {
               tipo: 'pronto',
-              status: { ...atual.status, conectado: false, situacao: null, conectadoEm: null },
+              status: {
+                ...atual.status,
+                conectado: false,
+                situacao: null,
+                conectadoEm: null,
+                permissaoAgenda: false,
+                janelaOcupacao: null,
+              },
             }
           : atual,
       )
@@ -159,6 +167,15 @@ export function GoogleIntegracaoCard() {
           <p className="integracao-card__status">Conectado</p>
           {botaoDesconectar}
         </div>
+      ) : null}
+
+      {status?.disponivel && status.conectado && !revogada ? (
+        <DescontoCompromissos
+          status={status}
+          conectando={conectando}
+          onAutorizar={() => void conectar(true)}
+          onStatus={(novo) => setEstado({ tipo: 'pronto', status: novo })}
+        />
       ) : null}
 
       {revogada ? (

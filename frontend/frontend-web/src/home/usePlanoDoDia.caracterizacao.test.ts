@@ -198,7 +198,7 @@ describe('usePlanoDoDia — caracterização', () => {
     vi.mocked(projetoApi.listarProjetos).mockResolvedValue(paginaVazia)
     vi.mocked(reservaApi.listarReservas).mockResolvedValue([])
     vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
-      { data: '2026-10-20', horas: 4, origem: 'SEMANAL' },
+      { data: '2026-10-20', horas: 4, origem: 'SEMANAL', minutosOcupados: 0 },
     ])
     vi.mocked(capacidadeOverrideApi.listarCapacidadesOverride).mockResolvedValue([])
   })

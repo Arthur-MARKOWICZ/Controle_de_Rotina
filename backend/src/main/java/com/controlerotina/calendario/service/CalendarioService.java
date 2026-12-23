@@ -111,9 +111,7 @@ public class CalendarioService {
         List<CalendarioDiaResponse> dias = new ArrayList<>();
         for (LocalDate data = dataDe; !data.isAfter(dataAte); data = data.plusDays(1)) {
             CapacidadeResolvidaResponse capacidade = capacidades.get(data);
-            int capacidadeMinutos = capacidade == null || capacidade.horas() == null
-                    ? 0
-                    : capacidade.horas() * 60;
+            int capacidadeMinutos = capacidade == null ? 0 : capacidade.minutosDisponiveis();
             OrigemCapacidade origem = capacidade == null ? OrigemCapacidade.VAZIO : capacidade.origem();
 
             Plano plano = planoPorDia.get(data);
@@ -155,6 +153,7 @@ public class CalendarioService {
             );
             dias.add(CalendarioDiaResponse.from(
                     montado,
+                    capacidade == null ? 0 : capacidade.minutosOcupados(),
                     habitosPorDia.getOrDefault(data, List.of())
             ));
         }

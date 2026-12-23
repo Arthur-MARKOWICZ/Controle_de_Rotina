@@ -15,6 +15,7 @@ import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.habito.entity.StatusHabito;
 import com.controlerotina.habito.entity.TipoHabito;
 import com.controlerotina.integracao.github.entity.StatusGithubSugestao;
+import com.controlerotina.integracao.google.dto.JanelaOcupacaoResponse;
 import com.controlerotina.integracao.google.entity.SituacaoConexaoGoogle;
 import com.controlerotina.objetivo.entity.StatusObjetivo;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
@@ -67,7 +68,14 @@ public record ExportResponse(
     }
 
     /** Conexão com o Google Calendar. Sem token nem calendarId. */
-    public record GoogleCalendarExport(SituacaoConexaoGoogle situacao, Instant conectadoEm) {
+    public record GoogleCalendarExport(
+            SituacaoConexaoGoogle situacao,
+            Instant conectadoEm,
+            @Nullable JanelaOcupacaoResponse janelaOcupacao,
+            List<OcupacaoDiaExport> ocupacao) {
+    }
+
+    public record OcupacaoDiaExport(LocalDate data, int minutos) {
     }
 
     /** Conexão com o Slack. Sem token nem IDs do Slack. */

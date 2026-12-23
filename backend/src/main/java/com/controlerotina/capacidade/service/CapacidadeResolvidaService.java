@@ -19,6 +19,8 @@ import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.capacidade.entity.OrigemCapacidade;
 import com.controlerotina.capacidade.repository.CapacidadeOverrideRepository;
 import com.controlerotina.capacidade.repository.CapacidadeSemanalRepository;
+import com.controlerotina.integracao.google.entity.GoogleCalendarOcupacao;
+import com.controlerotina.integracao.google.repository.GoogleCalendarOcupacaoRepository;
 import com.controlerotina.shared.exception.IntervaloCapacidadeInvalidoException;
 
 @Service
@@ -29,12 +31,16 @@ public class CapacidadeResolvidaService {
     private final CapacidadeOverrideRepository capacidadeOverrideRepository;
     private final CapacidadeSemanalRepository capacidadeSemanalRepository;
 
+    private final GoogleCalendarOcupacaoRepository ocupacaoRepository;
+
     public CapacidadeResolvidaService(
             CapacidadeOverrideRepository capacidadeOverrideRepository,
-            CapacidadeSemanalRepository capacidadeSemanalRepository
+            CapacidadeSemanalRepository capacidadeSemanalRepository,
+            GoogleCalendarOcupacaoRepository ocupacaoRepository
     ) {
         this.capacidadeOverrideRepository = capacidadeOverrideRepository;
         this.capacidadeSemanalRepository = capacidadeSemanalRepository;
+        this.ocupacaoRepository = ocupacaoRepository;
     }
 
     @Transactional(readOnly = true)
@@ -61,23 +67,26 @@ public class CapacidadeResolvidaService {
                 .stream()
                 .collect(Collectors.toMap(CapacidadeSemanal::getDiaSemana, Function.identity()));
 
+        Map<LocalDate, Integer> ocupados = ocupacaoRepository.buscarAtivasDoUsuario(usuarioId, dataDe, dataAte)
+                .stream()
+                .collect(Collectors.toMap(GoogleCalendarOcupacao::getData, GoogleCalendarOcupacao::getMinutos));
+
         List<CapacidadeResolvidaResponse> resultado = new ArrayList<>();
         for (LocalDate data = dataDe; !data.isAfter(dataAte); data = data.plusDays(1)) {
             CapacidadeOverride override = overrides.get(data);
-            if (override != null) {
-                resultado.add(new CapacidadeResolvidaResponse(
-                        data, override.getHoras(), OrigemCapacidade.OVERRIDE));
-                continue;
-            }
-
             CapacidadeSemanal semanal = semanais.get(DiaSemana.de(data));
-            if (semanal != null) {
-                resultado.add(new CapacidadeResolvidaResponse(
-                        data, semanal.getHoras(), OrigemCapacidade.SEMANAL));
-                continue;
+            Integer horas = null;
+            OrigemCapacidade origem = OrigemCapacidade.VAZIO;
+            if (override != null) {
+                horas = override.getHoras();
+                origem = OrigemCapacidade.OVERRIDE;
+            } else if (semanal != null) {
+                horas = semanal.getHoras();
+                origem = OrigemCapacidade.SEMANAL;
             }
-
-            resultado.add(new CapacidadeResolvidaResponse(data, null, OrigemCapacidade.VAZIO));
+            // Informa o que de fato saiu do dia: nunca mais que a capacidade declarada.
+            int descontados = horas == null ? 0 : Math.min(ocupados.getOrDefault(data, 0), horas * 60);
+            resultado.add(new CapacidadeResolvidaResponse(data, horas, origem, descontados));
         }
         return resultado;
     }

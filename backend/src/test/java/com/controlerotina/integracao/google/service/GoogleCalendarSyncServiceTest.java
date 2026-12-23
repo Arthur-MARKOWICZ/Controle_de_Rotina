@@ -1,5 +1,9 @@
 package com.controlerotina.integracao.google.service;
 
+import java.time.LocalTime;
+import java.util.Map;
+import com.controlerotina.integracao.google.client.CompromissoGoogle;
+import com.controlerotina.integracao.google.repository.GoogleCalendarOcupacaoRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,6 +30,7 @@ import java.util.concurrent.RejectedExecutionException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -61,6 +66,7 @@ class GoogleCalendarSyncServiceTest {
     private final GoogleCalendarConexaoRepository conexaoRepository = mock(GoogleCalendarConexaoRepository.class);
     private final GoogleCalendarEventoRepository eventoRepository = mock(GoogleCalendarEventoRepository.class);
     private final TarefaRepository tarefaRepository = mock(TarefaRepository.class);
+    private final GoogleCalendarOcupacaoRepository ocupacaoRepository = mock(GoogleCalendarOcupacaoRepository.class);
     private final GoogleOAuthClient oauth = mock(GoogleOAuthClient.class);
     private final GoogleCalendarClient calendario = mock(GoogleCalendarClient.class);
     private final TokenCifrador cifrador = mock(TokenCifrador.class);
@@ -75,6 +81,7 @@ class GoogleCalendarSyncServiceTest {
         service = novoService(ChaveGoogleTeste.properties(), fila::add);
         when(conexaoRepository.findByUsuarioId(usuario)).thenReturn(Optional.of(conexao));
         when(conexaoRepository.findById(conexao.getId())).thenReturn(Optional.of(conexao));
+        when(conexaoRepository.travarPorId(conexao.getId())).thenReturn(Optional.of(conexao));
         when(conexaoRepository.adquirirLease(eq(conexao.getId()), any(), any())).thenReturn(1);
         when(cifrador.decifrar("cifrado")).thenReturn("refresh");
         when(oauth.renovarAccessToken("refresh")).thenReturn(AT);
@@ -85,8 +92,9 @@ class GoogleCalendarSyncServiceTest {
     }
 
     private GoogleCalendarSyncService novoService(GoogleCalendarProperties props, Executor executor) {
-        return new GoogleCalendarSyncService(props, conexaoRepository, eventoRepository, tarefaRepository, oauth,
-                calendario, cifrador, executor, Clock.fixed(AGORA, ZoneOffset.UTC), meterRegistry);
+        return new GoogleCalendarSyncService(props, conexaoRepository, eventoRepository, ocupacaoRepository, tarefaRepository, oauth,
+                calendario, cifrador, executor, Clock.fixed(AGORA, ZoneOffset.UTC), meterRegistry,
+                mock(PlatformTransactionManager.class));
     }
 
     private double falhas() {
@@ -319,7 +327,8 @@ class GoogleCalendarSyncServiceTest {
         service.sincronizar(usuario);
 
         assertThat(conexao.getCalendarId()).isEqualTo("cal-novo");
-        verify(conexaoRepository).save(conexao);
+        verify(conexaoRepository).atualizarCalendario(conexao.getId(), "cal-novo");
+        verify(conexaoRepository, never()).save(any());
         verify(eventoRepository).deletarPorConexaoId(conexao.getId());
         verify(calendario).criarEvento(AT, "cal-novo", t.getId(), DIA, "Pagar");
     }
@@ -387,5 +396,75 @@ class GoogleCalendarSyncServiceTest {
 
         assertThatCode(() -> cheio.agendar(usuario)).doesNotThrowAnyException();
         assertThat(falhas()).isEqualTo(1);
+    }
+
+    // ---------- ocupação da agenda ----------
+
+    private void descontoAtivo() {
+        conexao.concederPermissaoAgenda();
+        conexao.definirJanela(LocalTime.of(18, 0), LocalTime.of(23, 0));
+    }
+
+    private CompromissoGoogle reuniaoDeHoje() {
+        return new CompromissoGoogle(Instant.parse("2026-12-01T22:00:00Z"), Instant.parse("2026-12-01T23:00:00Z"));
+    }
+
+    @Test
+    void rodadaDeveSubstituirAOcupacaoDeHojeAos30DiasSeguintes() {
+        descontoAtivo();
+        when(calendario.listarCompromissos(eq(AT), any(), any())).thenReturn(List.of(reuniaoDeHoje()));
+
+        service.sincronizar(usuario);
+
+        verify(calendario).listarCompromissos(AT, Instant.parse("2026-12-01T03:00:00Z"),
+                Instant.parse("2027-01-01T03:00:00Z"));
+        verify(ocupacaoRepository).substituir(conexao.getId(), LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 31), Map.of(LocalDate.of(2026, 12, 1), 60));
+    }
+
+    @Test
+    void semPermissaoOuSemJanelaNaoDeveLerAAgenda() {
+        service.sincronizar(usuario);
+        conexao.concederPermissaoAgenda();
+        service.sincronizar(usuario);
+
+        verify(calendario, never()).listarCompromissos(anyString(), any(), any());
+        verify(ocupacaoRepository, never()).substituir(any(), any(), any(), any());
+    }
+
+    @Test
+    void falhaNaLeituraDeveManterAOcupacaoAnterior() {
+        descontoAtivo();
+        when(calendario.listarCompromissos(eq(AT), any(), any())).thenThrow(new GoogleIndisponivelException());
+
+        assertThatCode(() -> service.sincronizar(usuario)).doesNotThrowAnyException();
+
+        verify(ocupacaoRepository, never()).substituir(any(), any(), any(), any());
+        verify(ocupacaoRepository, never()).deletarPorConexaoId(any());
+        verify(conexaoRepository).liberarLease(conexao.getId());
+    }
+
+    @Test
+    void acessoRevogadoDeveApagarAOcupacao() {
+        descontoAtivo();
+        when(calendario.listarCompromissos(eq(AT), any(), any())).thenThrow(new GoogleAcessoRevogadoException());
+
+        service.sincronizar(usuario);
+
+        assertThat(conexao.getSituacao()).isEqualTo(SituacaoConexaoGoogle.REVOGADA);
+        verify(ocupacaoRepository).deletarPorConexaoId(conexao.getId());
+    }
+
+    @Test
+    void janelaRemovidaDuranteALeituraNaoDeveGravarOcupacao() {
+        descontoAtivo();
+        when(calendario.listarCompromissos(eq(AT), any(), any())).thenAnswer(chamada -> {
+            conexao.removerJanela();
+            return List.of(reuniaoDeHoje());
+        });
+
+        service.sincronizar(usuario);
+
+        verify(ocupacaoRepository, never()).substituir(any(), any(), any(), any());
     }
 }

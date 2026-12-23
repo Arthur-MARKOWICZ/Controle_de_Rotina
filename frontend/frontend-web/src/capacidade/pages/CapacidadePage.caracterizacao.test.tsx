@@ -67,23 +67,23 @@ const overrideQuarta = {
 }
 
 const resolvidaSemana = [
-  { data: '2026-10-05', horas: 4, origem: 'SEMANAL' as const },
-  { data: '2026-10-06', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-07', horas: 1, origem: 'OVERRIDE' as const },
-  { data: '2026-10-08', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-09', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-10', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-11', horas: null, origem: 'VAZIO' as const },
+  { data: '2026-10-05', horas: 4, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+  { data: '2026-10-06', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-07', horas: 1, origem: 'OVERRIDE' as const, minutosOcupados: 0 },
+  { data: '2026-10-08', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-09', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-10', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-11', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
 ]
 
 const resolvidaSemanaSeguinte = [
-  { data: '2026-10-12', horas: 4, origem: 'SEMANAL' as const },
-  { data: '2026-10-13', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-14', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-15', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-16', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-17', horas: null, origem: 'VAZIO' as const },
-  { data: '2026-10-18', horas: null, origem: 'VAZIO' as const },
+  { data: '2026-10-12', horas: 4, origem: 'SEMANAL' as const, minutosOcupados: 0 },
+  { data: '2026-10-13', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-14', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-15', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-16', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-17', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
+  { data: '2026-10-18', horas: null, origem: 'VAZIO' as const, minutosOcupados: 0 },
 ]
 
 function renderPage() {

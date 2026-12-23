@@ -172,7 +172,7 @@ describe('usePlanoDoDia — ações do plano e da execução', () => {
     confirmMocks.confirm.mockResolvedValue(true)
     vi.mocked(planoApi.listarDatasDaProposta).mockResolvedValue([])
     vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
-      { data: '2026-10-20', horas: 4, origem: 'SEMANAL' },
+      { data: '2026-10-20', horas: 4, origem: 'SEMANAL', minutosOcupados: 0 },
     ] as never)
     vi.mocked(capacidadeOverrideApi.listarCapacidadesOverride).mockResolvedValue([])
     vi.mocked(tarefaApi.listarTarefas).mockResolvedValue(paginaVazia as never)

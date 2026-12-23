@@ -7,6 +7,8 @@ export type StatusIntegracaoGoogle = {
   conectado: boolean
   situacao: 'ATIVA' | 'REVOGADA' | null
   conectadoEm: string | null
+  permissaoAgenda: boolean
+  janelaOcupacao: { inicio: string; fim: string } | null
 }
 
 const BASE = '/integracoes/google'
@@ -20,9 +22,9 @@ export async function buscarStatusGoogle(): Promise<StatusIntegracaoGoogle> {
   return readApiJson<StatusIntegracaoGoogle>(response)
 }
 
-/** `GET /integracoes/google/instalar`: URL de consentimento do Google, com `state` assinado. */
-export async function pedirUrlConsentimentoGoogle(): Promise<string> {
-  const response = await apiFetch(`${BASE}/instalar`)
+/** `GET /integracoes/google/instalar`: URL de consentimento; `ocupacao` pede também a leitura da agenda. */
+export async function pedirUrlConsentimentoGoogle(ocupacao = false): Promise<string> {
+  const response = await apiFetch(`${BASE}/instalar${ocupacao ? '?ocupacao=true' : ''}`)
   if (!response.ok) {
     throw await lerErroApi(response, 'Não foi possível iniciar a conexão com o Google.')
   }
@@ -47,5 +49,26 @@ export async function desconectarGoogle(): Promise<void> {
   const response = await apiFetch(BASE, { method: 'DELETE' })
   if (!response.ok) {
     throw await lerErroApi(response, 'Não foi possível desconectar o Google.')
+  }
+}
+
+/** `PUT /integracoes/google/ocupacao`: janela diária (`HH:mm`) do desconto de compromissos. */
+export async function salvarOcupacaoGoogle(inicio: string, fim: string): Promise<StatusIntegracaoGoogle> {
+  const response = await apiFetch(`${BASE}/ocupacao`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ inicio, fim }),
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível salvar o desconto de compromissos.')
+  }
+  return readApiJson<StatusIntegracaoGoogle>(response)
+}
+
+/** `DELETE /integracoes/google/ocupacao`: desativa o desconto e apaga a ocupação guardada. */
+export async function desativarOcupacaoGoogle(): Promise<void> {
+  const response = await apiFetch(`${BASE}/ocupacao`, { method: 'DELETE' })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível desativar o desconto de compromissos.')
   }
 }

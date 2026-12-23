@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,7 +23,9 @@ import com.controlerotina.habito.entity.HabitoMetricaDia;
 import com.controlerotina.integracao.github.dto.GithubSugestaoResponse;
 import com.controlerotina.integracao.github.entity.GithubInstalacao;
 import com.controlerotina.integracao.github.entity.GithubSugestao;
+import com.controlerotina.integracao.google.dto.JanelaOcupacaoResponse;
 import com.controlerotina.integracao.google.entity.GoogleCalendarConexao;
+import com.controlerotina.integracao.google.entity.GoogleCalendarOcupacao;
 import com.controlerotina.integracao.slack.entity.SlackConexao;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.objetivo.entity.Objetivo;
@@ -174,7 +177,12 @@ public class ExportService {
                                 g.getCreatedAt()))
                         .findFirst().orElse(null),
                 doUsuario(GoogleCalendarConexao.class, usuarioId).stream()
-                        .map(g -> new ExportResponse.GoogleCalendarExport(g.getSituacao(), g.getCreatedAt()))
+                        .map(g -> new ExportResponse.GoogleCalendarExport(g.getSituacao(), g.getCreatedAt(),
+                                JanelaOcupacaoResponse.de(g),
+                                porIds(GoogleCalendarOcupacao.class, "conexaoId", List.of(g.getId())).stream()
+                                        .sorted(Comparator.comparing(GoogleCalendarOcupacao::getData))
+                                        .map(o -> new ExportResponse.OcupacaoDiaExport(o.getData(), o.getMinutos()))
+                                        .toList()))
                         .findFirst().orElse(null),
                 doUsuario(SlackConexao.class, usuarioId).stream()
                         .map(s -> new ExportResponse.SlackExport(s.getSituacao(), s.getCanal(), s.getCreatedAt()))
