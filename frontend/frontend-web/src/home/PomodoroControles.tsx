@@ -3,10 +3,18 @@ import { useState } from 'react'
 import {
   LIMITES_POMODORO,
   duracaoPausaMinutos,
+  preferenciaPomodoroValida,
   type PreferenciaPomodoro,
 } from '../execucao/pomodoroPreference'
 
 export type FasePomodoro = 'foco' | 'oferecer-pausa' | 'pausa'
+
+type RascunhoPomodoro = {
+  focoMin: string
+  pausaCurtaMin: string
+  pausaLongaMin: string
+  ciclos: string
+}
 
 type PomodoroControlesProps = {
   preferencia: PreferenciaPomodoro
@@ -22,6 +30,22 @@ type PomodoroControlesProps = {
   onRetomarFoco: () => void
 }
 
+function rascunhoDe(preferencia: PreferenciaPomodoro): RascunhoPomodoro {
+  return {
+    focoMin: String(preferencia.focoMin),
+    pausaCurtaMin: String(preferencia.pausaCurtaMin),
+    pausaLongaMin: String(preferencia.pausaLongaMin),
+    ciclos: String(preferencia.ciclos),
+  }
+}
+
+function inteiroDoRascunho(valor: string): number | null {
+  if (!/^-?\d+$/.test(valor.trim())) {
+    return null
+  }
+  return Number(valor)
+}
+
 function CampoNumero({
   id,
   rotulo,
@@ -32,10 +56,10 @@ function CampoNumero({
 }: {
   id: string
   rotulo: string
-  valor: number
+  valor: string
   min: number
   max: number
-  onChange: (n: number) => void
+  onChange: (n: string) => void
 }) {
   return (
     <label className="pomodoro__campo" htmlFor={id}>
@@ -46,7 +70,7 @@ function CampoNumero({
         min={min}
         max={max}
         value={valor}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => onChange(e.target.value)}
       />
     </label>
   )
@@ -66,7 +90,7 @@ export function PomodoroControles({
   onRetomarFoco,
 }: PomodoroControlesProps) {
   const [aberto, setAberto] = useState(false)
-  const [rascunho, setRascunho] = useState(preferencia)
+  const [rascunho, setRascunho] = useState<RascunhoPomodoro>(() => rascunhoDe(preferencia))
   const [erro, setErro] = useState<string | null>(null)
 
   const ciclosAoFecharFoco = ciclosFocoFeitos + 1
@@ -76,8 +100,27 @@ export function PomodoroControles({
   const restantePausa = Math.max(0, minutosPausa * 60 - segundosPausaDecorridos)
 
   function salvar() {
-    if (!onSalvarPreferencia({ ...rascunho, ligado: preferencia.ligado })) {
+    const focoMin = inteiroDoRascunho(rascunho.focoMin)
+    const pausaCurtaMin = inteiroDoRascunho(rascunho.pausaCurtaMin)
+    const pausaLongaMin = inteiroDoRascunho(rascunho.pausaLongaMin)
+    const ciclos = inteiroDoRascunho(rascunho.ciclos)
+    if (focoMin == null || pausaCurtaMin == null || pausaLongaMin == null || ciclos == null) {
       setErro('Use foco 5–90, pausa curta 1–30, pausa longa 5–60 e ciclos 2–8.')
+      return
+    }
+    const proxima: PreferenciaPomodoro = {
+      ligado: preferencia.ligado,
+      focoMin,
+      pausaCurtaMin,
+      pausaLongaMin,
+      ciclos,
+    }
+    if (!preferenciaPomodoroValida(proxima)) {
+      setErro('Use foco 5–90, pausa curta 1–30, pausa longa 5–60 e ciclos 2–8.')
+      return
+    }
+    if (!onSalvarPreferencia(proxima)) {
+      setErro('Não foi possível salvar a configuração do Pomodoro.')
       return
     }
     setErro(null)
@@ -101,14 +144,14 @@ export function PomodoroControles({
             type="button"
             className="btn btn--ghost btn--touch"
             onClick={() => {
-            setAberto((v) => {
-              if (!v) {
-                setRascunho(preferencia)
-                setErro(null)
-              }
-              return !v
-            })
-          }}
+              setAberto((v) => {
+                if (!v) {
+                  setRascunho(rascunhoDe(preferencia))
+                  setErro(null)
+                }
+                return !v
+              })
+            }}
             disabled={ocupado}
           >
             Configurar Pomodoro
@@ -118,6 +161,7 @@ export function PomodoroControles({
       {preferencia.ligado && aberto ? (
         <form
           className="pomodoro__config"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault()
             salvar()

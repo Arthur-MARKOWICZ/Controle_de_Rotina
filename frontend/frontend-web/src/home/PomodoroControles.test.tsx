@@ -76,8 +76,42 @@ describe('PomodoroControles', () => {
     await user.clear(foco)
     await user.type(foco, '2')
     fireEvent.submit(screen.getByRole('button', { name: /salvar pomodoro/i }).closest('form')!)
-    expect(onSalvarPreferencia).toHaveBeenCalled()
+    expect(onSalvarPreferencia).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(/5–90/)
+  })
+
+  it('campo vazio não vira zero e não salva', async () => {
+    const user = userEvent.setup()
+    const onSalvarPreferencia = vi.fn(() => true)
+    render(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        onSalvarPreferencia={onSalvarPreferencia}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /configurar pomodoro/i }))
+    await user.clear(screen.getByLabelText(/foco \(min\)/i))
+    fireEvent.submit(screen.getByRole('button', { name: /salvar pomodoro/i }).closest('form')!)
+    expect(screen.getByLabelText(/foco \(min\)/i)).toHaveValue(null)
+    expect(onSalvarPreferencia).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(/5–90/)
+  })
+
+  it('falha de persistência mostra erro distinto dos limites', async () => {
+    const user = userEvent.setup()
+    const onSalvarPreferencia = vi.fn(() => false)
+    render(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        onSalvarPreferencia={onSalvarPreferencia}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /configurar pomodoro/i }))
+    fireEvent.submit(screen.getByRole('button', { name: /salvar pomodoro/i }).closest('form')!)
+    expect(onSalvarPreferencia).toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(/não foi possível salvar/i)
   })
 
   it('ações ficam desabilitadas quando ocupado', () => {

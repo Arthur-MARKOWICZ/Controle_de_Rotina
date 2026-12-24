@@ -109,15 +109,15 @@ public class HistoricoService {
 
         Set<UUID> tarefaIds = new HashSet<>();
         Set<UUID> projetoIds = new HashSet<>();
-        Set<UUID> execucaoIds = new HashSet<>();
+        Map<UUID, Instant> inicioPorExecucao = new HashMap<>();
         for (Object[] l : linhas) {
-            execucaoIds.add((UUID) l[0]);
+            inicioPorExecucao.put((UUID) l[0], (Instant) l[1]);
             tarefaIds.add((UUID) l[4]);
             if (l[5] != null) {
                 projetoIds.add((UUID) l[5]);
             }
         }
-        Map<UUID, Integer> pausas = pausaLeitura.segundosPorExecucao(execucaoIds);
+        Map<UUID, Integer> pausas = pausaLeitura.segundosPorExecucao(inicioPorExecucao);
 
         Map<UUID, Set<UUID>> tagsPorTarefa = tagsPorTarefa(tarefaIds);
         Set<UUID> tagIds = tagsPorTarefa.values().stream()

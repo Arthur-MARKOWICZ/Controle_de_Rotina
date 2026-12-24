@@ -12,6 +12,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -170,6 +172,22 @@ class HistoricoServiceTest {
                 eq(outro), eq(TipoXpEvento.TAREFA_FINALIZADA), any(), any());
         verify(xpEventoRepository, never()).contarPorTipoNoPeriodo(
                 eq(USUARIO), any(), any(), any());
+    }
+
+    @Test
+    void calibrarPassaInicioDaTentativaAtualParaLeituraDePausas() {
+        UUID execucaoId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        UUID tarefaId = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        Instant inicio = Instant.parse("2026-10-27T14:00:00Z");
+        Instant fim = Instant.parse("2026-10-27T14:40:00Z");
+        when(execucaoRepository.listarAmostrasCalibracao(eq(USUARIO), eq(StatusExecucao.CONCLUIDO), any(), any()))
+                .thenReturn(List.<Object[]>of(new Object[] {execucaoId, inicio, fim, 30, tarefaId, null}));
+        when(pausaLeitura.segundosPorExecucao(any())).thenReturn(Map.of());
+        when(tarefaTagRepository.findByTarefaIdIn(any())).thenReturn(List.of());
+
+        service.calibrar(USUARIO);
+
+        verify(pausaLeitura).segundosPorExecucao(Map.of(execucaoId, inicio));
     }
 
     @Test

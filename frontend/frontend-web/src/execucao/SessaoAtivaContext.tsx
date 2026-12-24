@@ -30,8 +30,10 @@ import {
 } from './api/execucaoApi'
 import { segundosFocoDecorridos } from './data'
 import {
+  derivarCicloDoFoco,
   lerCicloPomodoro,
   lerPreferenciaPomodoro,
+  preferenciaPomodoroValida,
   salvarCicloPomodoro,
   salvarPreferenciaPomodoro,
   type PreferenciaPomodoro,
@@ -166,21 +168,34 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
     if (salvo) {
       setCiclosFocoFeitos(salvo.ciclosFocoFeitos)
       setFocoSegundosInicioCiclo(salvo.focoSegundosInicioCiclo)
+    } else if (sessao.iniciadoEm) {
+      const derivado = derivarCicloDoFoco(
+        segundosFocoDecorridos(sessao.iniciadoEm, new Date(), {
+          pausaAtiva: sessao.pausaAtiva,
+          pausaIniciadaEm: sessao.pausaIniciadaEm,
+          segundosPausaAcumulados: sessao.segundosPausaAcumulados,
+        }),
+        preferencia.focoMin,
+      )
+      setCiclosFocoFeitos(derivado.ciclosFocoFeitos)
+      setFocoSegundosInicioCiclo(derivado.focoSegundosInicioCiclo)
     } else {
       setCiclosFocoFeitos(0)
       setFocoSegundosInicioCiclo(0)
     }
     setPularOferta(false)
     sinalTocadoRef.current = false
+    // Só recarrega o ciclo ao trocar de execução; pausa/preferência não devem resetar o progresso.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessao?.execucaoId])
 
   useEffect(() => {
-    if (!sessao?.iniciadoEm) {
+    if (!sessao?.iniciadoEm || !(preferencia.ligado || sessao.pausaAtiva)) {
       return
     }
     const id = window.setInterval(() => setAgoraTick(Date.now()), 1000)
     return () => window.clearInterval(id)
-  }, [sessao?.iniciadoEm])
+  }, [preferencia.ligado, sessao?.iniciadoEm, sessao?.pausaAtiva])
 
   const segundosFoco = sessao?.iniciadoEm
     ? segundosFocoDecorridos(sessao.iniciadoEm, new Date(agoraTick), {
@@ -329,12 +344,16 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const handleSalvarPreferencia = useCallback((proxima: PreferenciaPomodoro) => {
+    if (!preferenciaPomodoroValida(proxima)) {
+      return false
+    }
     if (!salvarPreferenciaPomodoro(proxima)) {
+      toast.error('Não foi possível salvar a configuração do Pomodoro.')
       return false
     }
     setPreferencia(proxima)
     return true
-  }, [])
+  }, [toast])
 
   const handleIniciarPausa = useCallback(async () => {
     if (!sessao?.execucaoId) {

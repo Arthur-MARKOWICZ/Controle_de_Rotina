@@ -270,12 +270,25 @@ class ExecucaoConsulta {
                 usuarioId,
                 StatusExecucao.CONCLUIDO
         );
+        List<UUID> ids = linhas.stream()
+                .map(linha -> ((Execucao) linha[0]).getId())
+                .filter(Objects::nonNull)
+                .toList();
+        Map<UUID, List<ExecucaoPausa>> pausasPorExecucao = ids.isEmpty()
+                ? Map.of()
+                : pausaRepository.findByExecucaoIdIn(ids).stream()
+                        .collect(Collectors.groupingBy(ExecucaoPausa::getExecucaoId));
         int soma = 0;
         for (Object[] linha : linhas) {
             Execucao e = (Execucao) linha[0];
             int duracaoBloco = ((Number) linha[1]).intValue();
+            Instant fim = e.getConcluidoEm() != null ? e.getConcluidoEm() : clock.instant();
+            int segundosPausa = ExecucaoPausaCalculo.segundosTotais(
+                    pausasPorExecucao.getOrDefault(e.getId(), List.of()),
+                    e.getIniciadoEm(),
+                    fim);
             soma += XpMotor.minutosEfetivos(
-                    duracaoBloco, e.getIniciadoEm(), e.getConcluidoEm(), segundosPausa(e));
+                    duracaoBloco, e.getIniciadoEm(), e.getConcluidoEm(), segundosPausa);
         }
         return soma;
     }
@@ -286,13 +299,6 @@ class ExecucaoConsulta {
         }
         return ExecucaoPausaCalculo.estado(
                 execucao, pausaRepository.findByExecucaoIdOrderByIniciadoEmAsc(execucao.getId()));
-    }
-
-    int segundosPausa(Execucao execucao) {
-        Instant fim = execucao.getConcluidoEm() != null
-                ? execucao.getConcluidoEm()
-                : execucao.getAbortadoEm() != null ? execucao.getAbortadoEm() : clock.instant();
-        return segundosPausaAposFechar(execucao, fim);
     }
 
     int segundosPausaAposFechar(Execucao execucao, Instant fim) {

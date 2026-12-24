@@ -92,6 +92,23 @@ export function salvarPreferenciaPomodoro(preferencia: PreferenciaPomodoro): boo
   }
 }
 
+/** Sem estado salvo: ciclos fechados e início do ciclo atual a partir do foco acumulado. */
+export function derivarCicloDoFoco(
+  segundosFoco: number,
+  focoMin: number,
+): { ciclosFocoFeitos: number; focoSegundosInicioCiclo: number } {
+  const duracao = Math.max(1, focoMin) * 60
+  const foco = Math.max(0, Math.floor(segundosFoco))
+  if (foco === 0) {
+    return { ciclosFocoFeitos: 0, focoSegundosInicioCiclo: 0 }
+  }
+  const ciclosFocoFeitos = Math.floor((foco - 1) / duracao)
+  return {
+    ciclosFocoFeitos,
+    focoSegundosInicioCiclo: ciclosFocoFeitos * duracao,
+  }
+}
+
 export function lerCicloPomodoro(execucaoId: string): CicloPomodoroSalvo | null {
   try {
     const bruto = localStorage.getItem(POMODORO_CICLO_STORAGE_KEY)

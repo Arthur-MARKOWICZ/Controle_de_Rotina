@@ -1,7 +1,7 @@
 package com.controlerotina.execucao.service;
 
+import java.time.Clock;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,22 +18,25 @@ import com.controlerotina.execucao.repository.ExecucaoPausaRepository;
 public class ExecucaoPausaLeitura {
 
     private final ExecucaoPausaRepository pausaRepository;
+    private final Clock clock;
 
-    public ExecucaoPausaLeitura(ExecucaoPausaRepository pausaRepository) {
+    public ExecucaoPausaLeitura(ExecucaoPausaRepository pausaRepository, Clock clock) {
         this.pausaRepository = pausaRepository;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<CumprimentoHabitoLinha> aplicar(List<CumprimentoHabitoLinha> linhas) {
-        List<UUID> ids = linhas.stream()
-                .map(CumprimentoHabitoLinha::execucaoId)
-                .filter(id -> id != null)
-                .distinct()
-                .toList();
-        if (ids.isEmpty()) {
+        Map<UUID, Instant> inicioPorExecucao = new HashMap<>();
+        for (CumprimentoHabitoLinha linha : linhas) {
+            if (linha.execucaoId() != null) {
+                inicioPorExecucao.put(linha.execucaoId(), linha.iniciadoEm());
+            }
+        }
+        if (inicioPorExecucao.isEmpty()) {
             return linhas;
         }
-        Map<UUID, Integer> segundos = segundosPorExecucao(ids);
+        Map<UUID, Integer> segundos = segundosPorExecucao(inicioPorExecucao);
         return linhas.stream()
                 .map(linha -> linha.execucaoId() == null
                         ? linha
@@ -42,14 +45,18 @@ public class ExecucaoPausaLeitura {
     }
 
     @Transactional(readOnly = true)
-    public Map<UUID, Integer> segundosPorExecucao(Collection<UUID> execucaoIds) {
-        if (execucaoIds == null || execucaoIds.isEmpty()) {
+    public Map<UUID, Integer> segundosPorExecucao(Map<UUID, Instant> inicioPorExecucao) {
+        if (inicioPorExecucao == null || inicioPorExecucao.isEmpty()) {
             return Map.of();
         }
-        List<ExecucaoPausa> pausas = pausaRepository.findByExecucaoIdIn(execucaoIds);
+        List<ExecucaoPausa> pausas = pausaRepository.findByExecucaoIdIn(inicioPorExecucao.keySet());
         Map<UUID, Integer> totais = new HashMap<>();
-        Instant agora = Instant.now();
+        Instant agora = clock.instant();
         for (ExecucaoPausa pausa : pausas) {
+            Instant iniciadoEm = inicioPorExecucao.get(pausa.getExecucaoId());
+            if (!ExecucaoPausaCalculo.daTentativaAtual(pausa, iniciadoEm)) {
+                continue;
+            }
             int atual = totais.getOrDefault(pausa.getExecucaoId(), 0);
             long soma = (long) atual + ExecucaoPausaCalculo.segundosNoIntervalo(pausa, agora);
             totais.put(pausa.getExecucaoId(), (int) Math.min(Integer.MAX_VALUE, soma));

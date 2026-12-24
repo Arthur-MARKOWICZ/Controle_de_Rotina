@@ -7,7 +7,7 @@ import { ToastProvider } from '../feedback/ToastProvider'
 import { XpProgressProvider } from '../xp/XpProgressContext'
 import * as execucaoApi from './api/execucaoApi'
 import type { ItemExecucaoResponse } from './api/execucaoApi'
-import { POMODORO_STORAGE_KEY } from './pomodoroPreference'
+import { POMODORO_CICLO_STORAGE_KEY, POMODORO_STORAGE_KEY } from './pomodoroPreference'
 import { SessaoAtivaProvider, useSessaoAtiva } from './SessaoAtivaContext'
 
 vi.mock('../auth/api/meApi', () => ({
@@ -73,6 +73,10 @@ function wrapper({ children }: { children: ReactNode }) {
 describe('SessaoAtivaContext Pomodoro', () => {
   beforeEach(() => {
     localStorage.clear()
+    localStorage.setItem(
+      POMODORO_CICLO_STORAGE_KEY,
+      JSON.stringify({ execucaoId: 'e-1', ciclosFocoFeitos: 0, focoSegundosInicioCiclo: 0 }),
+    )
     vi.mocked(execucaoApi.buscarSessaoAtiva).mockReset().mockResolvedValue(itemAndamento)
     vi.mocked(execucaoApi.pausarExecucao).mockReset()
     vi.mocked(execucaoApi.retomarExecucao).mockReset()
@@ -142,6 +146,16 @@ describe('SessaoAtivaContext Pomodoro', () => {
     await user.click(await screen.findByRole('button', { name: /pular pausa pomodoro/i }))
     expect(execucaoApi.pausarExecucao).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: /iniciar pausa pomodoro/i })).not.toBeInTheDocument()
+  })
+
+  it('sem ciclo salvo deriva o progresso do foco acumulado', async () => {
+    const user = userEvent.setup()
+    localStorage.removeItem(POMODORO_CICLO_STORAGE_KEY)
+    renderHook(() => useSessaoAtiva(), { wrapper })
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /pomodoro/i })).toBeInTheDocument())
+    await user.click(screen.getByRole('checkbox', { name: /pomodoro/i }))
+    expect(screen.queryByRole('button', { name: /iniciar pausa pomodoro/i })).not.toBeInTheDocument()
+    expect(screen.getByText(/foco ·/i)).toBeInTheDocument()
   })
 
   it('retomar foco chama a API', async () => {

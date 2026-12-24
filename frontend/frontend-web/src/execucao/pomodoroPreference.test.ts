@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   POMODORO_PADRAO,
   POMODORO_STORAGE_KEY,
+  derivarCicloDoFoco,
   duracaoPausaMinutos,
   lerCicloPomodoro,
   lerPreferenciaPomodoro,
@@ -80,5 +81,17 @@ describe('pomodoroPreference', () => {
     expect(duracaoPausaMinutos(1, POMODORO_PADRAO)).toBe(5)
     expect(duracaoPausaMinutos(4, POMODORO_PADRAO)).toBe(15)
     expect(duracaoPausaMinutos(0, POMODORO_PADRAO)).toBe(5)
+  })
+
+  it('deriva ciclo do foco acumulado quando não há estado salvo', () => {
+    expect(derivarCicloDoFoco(0, 25)).toEqual({ ciclosFocoFeitos: 0, focoSegundosInicioCiclo: 0 })
+    expect(derivarCicloDoFoco(25 * 60, 25)).toEqual({
+      ciclosFocoFeitos: 0,
+      focoSegundosInicioCiclo: 0,
+    })
+    expect(derivarCicloDoFoco(25 * 60 + 1, 25)).toEqual({
+      ciclosFocoFeitos: 1,
+      focoSegundosInicioCiclo: 25 * 60,
+    })
   })
 })
