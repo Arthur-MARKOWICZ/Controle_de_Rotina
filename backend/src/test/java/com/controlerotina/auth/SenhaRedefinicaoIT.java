@@ -42,6 +42,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.controlerotina.auth.email.EnviadorEmail;
+import com.controlerotina.auth.email.ResumoDiario;
 import com.controlerotina.auth.entity.SenhaRedefinicaoToken;
 import com.controlerotina.auth.repository.SenhaRedefinicaoTokenRepository;
 import com.controlerotina.auth.service.TokenOpaco;
@@ -65,7 +66,17 @@ class SenhaRedefinicaoIT {
         @Bean
         @Primary
         EnviadorEmail enviadorEmailFalso() {
-            return (para, nome, link) -> ENVIADOS.add(new Enviado(para, nome, link));
+            return new EnviadorEmail() {
+                @Override
+                public void enviarRedefinicaoSenha(String para, String nome, String link) {
+                    ENVIADOS.add(new Enviado(para, nome, link));
+                }
+
+                @Override
+                public void enviarResumoDiario(String para, String nome, ResumoDiario resumo) {
+                    throw new UnsupportedOperationException();
+                }
+            };
         }
     }
 
@@ -105,6 +116,23 @@ class SenhaRedefinicaoIT {
         assertThat(login(email, NOVA).getStatusCode()).isEqualTo(OK);
         assertThat(login(email, SENHA).getStatusCode()).isEqualTo(UNAUTHORIZED);
         assertThat(refresh(refreshAntigo).getStatusCode()).isEqualTo(UNAUTHORIZED);
+    }
+
+    @Test
+    void redefinirDeveDesligarOResumoPorEmail() throws Exception {
+        jdbc.update("update usuario set resumo_email = true where email = ?", email);
+        esqueci(email);
+        String token = tokenDoEmailPara(email);
+        assertThat(redefinir("token-inexistente", NOVA).getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(resumoLigado()).isTrue();
+
+        assertThat(redefinir(token, NOVA).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(resumoLigado()).isFalse();
+    }
+
+    private boolean resumoLigado() {
+        return jdbc.queryForObject("select resumo_email from usuario where email = ?", Boolean.class, email);
     }
 
     @Test

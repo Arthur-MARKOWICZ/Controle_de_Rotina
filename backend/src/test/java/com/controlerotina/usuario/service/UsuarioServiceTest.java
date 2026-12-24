@@ -92,7 +92,7 @@ class UsuarioServiceTest {
         Instant criadoEm = Instant.parse("2026-01-01T00:00:00Z");
         Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", criadoEm, criadoEm);
 
-        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(usuarioRepository.findByIdForUpdate(id)).thenReturn(Optional.of(existente));
         when(passwordEncoder.matches("Senha@123", "hash-atual")).thenReturn(true);
 
         usuarioService.atualizarMe(id, new AtualizarMeRequest("Senha@123", "Ana Silva", null, null));
@@ -122,7 +122,7 @@ class UsuarioServiceTest {
     void atualizarMeDeveRejeitarSenhaAtualIncorretaSemAlterarNome() {
         UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
         Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", AGORA, AGORA);
-        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(usuarioRepository.findByIdForUpdate(id)).thenReturn(Optional.of(existente));
         when(passwordEncoder.matches("errada", "hash-atual")).thenReturn(false);
 
         assertThatThrownBy(() -> usuarioService.atualizarMe(
@@ -136,7 +136,7 @@ class UsuarioServiceTest {
     void atualizarMeDeveRejeitarEmailDeOutroUsuario() {
         UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
         Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", AGORA, AGORA);
-        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(usuarioRepository.findByIdForUpdate(id)).thenReturn(Optional.of(existente));
         when(passwordEncoder.matches("Senha@123", "hash-atual")).thenReturn(true);
         when(usuarioRepository.existsByEmail("outro@email.com")).thenReturn(true);
 
@@ -273,7 +273,7 @@ class UsuarioServiceTest {
     void atualizarMeDeveRevogarSessoesAoTrocarASenha() {
         UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
         Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", AGORA, AGORA);
-        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(usuarioRepository.findByIdForUpdate(id)).thenReturn(Optional.of(existente));
         when(passwordEncoder.matches("Senha@123", "hash-atual")).thenReturn(true);
         when(passwordEncoder.encode("Nova@1234")).thenReturn("hash-novo");
 
@@ -288,7 +288,7 @@ class UsuarioServiceTest {
     void atualizarMeNaoDeveRevogarSessoesAoTrocarSoONome() {
         UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
         Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", AGORA, AGORA);
-        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(usuarioRepository.findByIdForUpdate(id)).thenReturn(Optional.of(existente));
         when(passwordEncoder.matches("Senha@123", "hash-atual")).thenReturn(true);
 
         usuarioService.atualizarMe(id, new AtualizarMeRequest("Senha@123", "Ana Silva", null, null));
@@ -301,7 +301,7 @@ class UsuarioServiceTest {
     void atualizarMeNaoDeveRevogarSessoesComSenhaAtualErrada() {
         UUID id = UUID.fromString("22222222-2222-2222-2222-222222222222");
         Usuario existente = new Usuario(id, "ana@email.com", "hash-atual", "Ana", AGORA, AGORA);
-        when(usuarioRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(usuarioRepository.findByIdForUpdate(id)).thenReturn(Optional.of(existente));
         when(passwordEncoder.matches("errada", "hash-atual")).thenReturn(false);
 
         assertThatThrownBy(() -> usuarioService.atualizarMe(

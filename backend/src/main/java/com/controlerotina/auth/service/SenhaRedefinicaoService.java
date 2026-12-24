@@ -86,9 +86,11 @@ public class SenhaRedefinicaoService {
         }
         SenhaRedefinicaoToken usado = tokenRepository.findByTokenHash(hash)
                 .orElseThrow(TokenRedefinicaoInvalidoException::new);
-        Usuario usuario = usuarioRepository.findById(usado.getUsuarioId())
+        Usuario usuario = usuarioRepository.findByIdForUpdate(usado.getUsuarioId())
                 .orElseThrow(TokenRedefinicaoInvalidoException::new);
         usuario.atualizar(null, null, passwordEncoder.encode(novaSenha), agora);
+        // Quem redefine é o dono do endereço, que pode não ser quem criou a conta.
+        usuario.desligarResumoEmail();
         refreshTokenService.revogarTodos(usuario.getId());
         icalFeedService.desativar(usuario.getId());
     }

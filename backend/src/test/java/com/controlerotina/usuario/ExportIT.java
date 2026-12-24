@@ -398,6 +398,17 @@ class ExportIT {
         assertThat(response.getBody()).containsEntry("title", JwtAuthenticationFilter.TITULO_CONTA_EXCLUIDA);
     }
 
+    @Test
+    void deveExportarAOpcaoDeResumoPorEmailSoDaPropriaConta() {
+        jdbc.update("update usuario set resumo_email = true where id = ?", usuarioBId);
+        Map<String, Object> desligada = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+        jdbc.update("update usuario set resumo_email = true where id = ?", usuarioId);
+        Map<String, Object> ligada = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat((Map<String, Object>) desligada.get("conta")).containsEntry("resumoEmail", false);
+        assertThat((Map<String, Object>) ligada.get("conta")).containsEntry("resumoEmail", true);
+    }
+
     private static List<String> ids(Map<String, Object> body, String secao) {
         return ((List<Map<String, Object>>) body.get(secao)).stream().map(m -> m.get("id").toString()).toList();
     }

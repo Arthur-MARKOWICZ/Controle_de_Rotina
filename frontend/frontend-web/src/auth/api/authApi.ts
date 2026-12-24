@@ -20,6 +20,7 @@ export type UsuarioResponse = {
   nivel: number
   xpNoNivel: number
   xpParaProximoNivel: number
+  resumoEmail: boolean
 }
 
 export class ApiError extends Error {
