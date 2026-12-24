@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes, useLocation } from 'react-router-dom'
 
 import { ProtectedRoute } from './auth/components/ProtectedRoute'
 import { LoginPage } from './auth/pages/LoginPage'
 import { AuthProvider } from './auth/session/AuthContext'
 import { AppShell } from './layout/AppShell'
 import { DocumentTitle } from './layout/DocumentTitle'
+import { LimiteDeErro } from './feedback/LimiteDeErro'
 import { Skeleton } from './feedback/Skeleton'
 import { paginaSobDemanda } from './lazy/paginaSobDemanda'
 import { ThemeProvider } from './theme/ThemeProvider'
@@ -244,15 +245,27 @@ function Rotas() {
   )
 }
 
+// Dentro do router: fora dele o React Router captura antes e mostra a própria página de erro.
+function RotasComLimite() {
+  const { pathname } = useLocation()
+  return (
+    <LimiteDeErro caminho={pathname}>
+      <Rotas />
+    </LimiteDeErro>
+  )
+}
+
 export default function App() {
   // Data router (e não BrowserRouter) porque `useBlocker` só existe nele; as rotas continuam em <Routes>.
   // Criado por montagem: lê a URL atual no momento em que o App sobe (os testes trocam a URL antes).
-  const [router] = useState(() => createBrowserRouter([{ path: '*', element: <Rotas /> }]))
+  const [router] = useState(() => createBrowserRouter([{ path: '*', element: <RotasComLimite /> }]))
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </ThemeProvider>
+    <LimiteDeErro>
+      <ThemeProvider>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </ThemeProvider>
+    </LimiteDeErro>
   )
 }

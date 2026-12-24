@@ -58,7 +58,7 @@ describe('paginaSobDemanda', () => {
     const Tela = paginaSobDemanda(adiado.importar, skeleton)
     expect(adiado.importar).not.toHaveBeenCalled()
 
-    render(<Tela nome="calendário" />)
+    render(<Tela nome="calendário" />, { wrapper: MemoryRouter })
     await adiado.chegar(({ nome }) => <h1>{nome}</h1>)
 
     expect(screen.getByRole('heading', { name: 'calendário' })).toBeInTheDocument()
@@ -133,6 +133,31 @@ describe('paginaSobDemanda', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('deveExibirAMesmaTelaSemOErroAoTrocarSoOParametroDaRota', async () => {
+    const user = userEvent.setup()
+    const adiado = importAdiado<{ servico: string }>()
+    const Tela = paginaSobDemanda(adiado.importar, skeleton)
+    render(
+      <MemoryRouter initialEntries={['/perfil/integracoes/github']}>
+        <Link to="/perfil/integracoes/google">Google</Link>
+        <Routes>
+          <Route path="/perfil/integracoes/github" element={<Tela servico="github" />} />
+          <Route path="/perfil/integracoes/google" element={<Tela servico="google" />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await adiado.chegar(({ servico }) => {
+      if (servico === 'github') throw new Error('github quebrou')
+      return <h1>{servico}</h1>
+    })
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Google' }))
+
+    expect(screen.getByRole('heading', { name: 'google' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   describe('drawer sobre uma lista', () => {
     const montouLista = vi.fn()
 
@@ -180,6 +205,18 @@ describe('paginaSobDemanda', () => {
       await drawer.chegar(() => <div role="dialog" aria-label="Nova" />)
 
       expect(screen.getByRole('dialog', { name: 'Nova' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Filtro')).toHaveValue('tcc')
+      expect(montouLista).toHaveBeenCalledTimes(1)
+    })
+
+    it('deveManterAListaFiltradaQuandoODrawerQuebrarAoRenderizar', async () => {
+      const drawer = await abrirDrawerComListaFiltrada()
+
+      await drawer.chegar(() => {
+        throw new Error('drawer quebrou')
+      })
+
+      expect(screen.getByRole('alert')).toBeInTheDocument()
       expect(screen.getByLabelText('Filtro')).toHaveValue('tcc')
       expect(montouLista).toHaveBeenCalledTimes(1)
     })
