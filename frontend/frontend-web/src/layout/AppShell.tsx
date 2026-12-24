@@ -5,6 +5,7 @@ import {
   FlagIcon,
   FolderSimpleIcon,
   GaugeIcon,
+  MagnifyingGlassIcon,
   PlusIcon,
   RepeatIcon,
   ScalesIcon,
@@ -20,6 +21,7 @@ import { SessaoAtivaProvider } from '../execucao/SessaoAtivaContext'
 import { ToastProvider } from '../feedback/ToastProvider'
 import { SugestoesPendentesProvider } from '../integracao/SugestoesPendentesContext'
 import { AvisoMontagemContext } from '../lazy/avisoMontagem'
+import { paginaSobDemanda } from '../lazy/paginaSobDemanda'
 import { XpBar } from '../xp/XpBar'
 import { XpProgressProvider, useXpProgress } from '../xp/XpProgressContext'
 import { AtalhosAjudaDialog } from './AtalhosAjudaDialog'
@@ -29,6 +31,11 @@ import { MenuIntegracoes } from './MenuIntegracoes'
 import { MenuMais } from './MenuMais'
 import { QuickAddProvider, useQuickAdd } from './QuickAddContext'
 import { useAtalhosTeclado } from './useAtalhosTeclado'
+
+const PaletaComandos = paginaSobDemanda(
+  async () => ({ default: (await import('./PaletaComandos')).PaletaComandos }),
+  null,
+)
 
 type ItemNav = { to: string; label: string; Icon: Icon; end?: boolean }
 
@@ -81,7 +88,7 @@ function XpSlot() {
   )
 }
 
-function BarraSuperior() {
+function BarraSuperior({ onBuscar }: { onBuscar: () => void }) {
   const { pathname } = useLocation()
   const { abrir } = useQuickAdd()
 
@@ -90,6 +97,15 @@ function BarraSuperior() {
       <p className="app-shell__titulo">{rotuloPorRota(pathname)}</p>
       <div className="app-shell__top-acoes">
         <XpSlot />
+        <button
+          type="button"
+          className="btn btn--ghost btn--icon"
+          aria-label="Buscar"
+          title="Buscar (Ctrl+K)"
+          onClick={onBuscar}
+        >
+          <MagnifyingGlassIcon aria-hidden />
+        </button>
         <button
           type="button"
           className="btn btn--primary app-shell__nova"
@@ -173,7 +189,14 @@ function ConteudoRota() {
   )
 }
 
-function ShellAtalhos() {
+type ShellAtalhosProps = {
+  /** `null` até a primeira abertura: o código da paleta só é baixado quando usado. */
+  paletaAberta: boolean | null
+  onAbrirPaleta: () => void
+  onFecharPaleta: () => void
+}
+
+function ShellAtalhos({ paletaAberta, onAbrirPaleta, onFecharPaleta }: ShellAtalhosProps) {
   const { novaTarefa } = useQuickAdd()
   const [ajudaAberta, setAjudaAberta] = useState(false)
 
@@ -182,12 +205,26 @@ function ShellAtalhos() {
   useAtalhosTeclado({
     onNovaTarefa: novaTarefa,
     onAjuda: abrirAjuda,
+    onPaleta: onAbrirPaleta,
+    // Vale desde o Ctrl+K, antes de o código da paleta chegar e o foco ir para a busca.
+    pausado: paletaAberta === true,
   })
 
-  return <AtalhosAjudaDialog open={ajudaAberta} onClose={() => setAjudaAberta(false)} />
+  return (
+    <>
+      <AtalhosAjudaDialog open={ajudaAberta} onClose={() => setAjudaAberta(false)} />
+      {paletaAberta === null ? null : (
+        <PaletaComandos open={paletaAberta} onClose={onFecharPaleta} />
+      )}
+    </>
+  )
 }
 
 export function AppShell() {
+  const [paletaAberta, setPaletaAberta] = useState<boolean | null>(null)
+  const abrirPaleta = useCallback(() => setPaletaAberta(true), [])
+  const fecharPaleta = useCallback(() => setPaletaAberta(false), [])
+
   return (
     <ToastProvider>
       <XpProgressProvider>
@@ -222,7 +259,7 @@ export function AppShell() {
                 </aside>
 
                 <div className="app-shell__main">
-                  <BarraSuperior />
+                  <BarraSuperior onBuscar={abrirPaleta} />
                   <ConteudoRota />
                 </div>
 
@@ -232,7 +269,11 @@ export function AppShell() {
                   ))}
                   <MenuMais />
                 </nav>
-                <ShellAtalhos />
+                <ShellAtalhos
+                  paletaAberta={paletaAberta}
+                  onAbrirPaleta={abrirPaleta}
+                  onFecharPaleta={fecharPaleta}
+                />
               </div>
             </QuickAddProvider>
           </SessaoAtivaProvider>

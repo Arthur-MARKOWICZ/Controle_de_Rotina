@@ -16,6 +16,7 @@ export const LISTA_ATALHOS_AJUDA: { teclas: string; descricao: string }[] = [
   { teclas: 'G O', descricao: 'Ir para Objetivos' },
   { teclas: 'G C', descricao: 'Ir para Capacidade' },
   { teclas: 'G I', descricao: 'Ir para Histórico' },
+  { teclas: 'Ctrl+K', descricao: 'Buscar e executar comandos (Cmd+K no Mac)' },
   { teclas: '?', descricao: 'Abrir esta ajuda' },
 ]
 

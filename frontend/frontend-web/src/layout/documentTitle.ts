@@ -35,6 +35,8 @@ const ROTULOS: [RegExp, string][] = [
   [/^\/perfil\/integracoes\/github$/, 'GitHub'],
   [/^\/perfil\/integracoes\/google$/, 'Google Calendar'],
   [/^\/perfil\/integracoes\/notion$/, 'Notion'],
+  [/^\/perfil\/integracoes\/slack$/, 'Slack'],
+  [/^\/perfil\/integracoes\/mcp$/, 'MCP'],
   [/^\/perfil\/integracoes\/github\/retorno$/, 'Conectando o GitHub'],
   [/^\/privacidade$/, 'Privacidade'],
   [/^\/termos$/, 'Termos de uso'],

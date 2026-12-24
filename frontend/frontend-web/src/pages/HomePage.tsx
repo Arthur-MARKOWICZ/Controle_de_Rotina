@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { tituloDoItemExecucao } from '../execucao/api/execucaoApi'
 import { useSessaoAtiva } from '../execucao/SessaoAtivaContext'
 import { InlineAlert } from '../feedback/InlineAlert'
+import { useToast } from '../feedback/ToastProvider'
 import { Skeleton } from '../feedback/Skeleton'
 import { HabitoDoDiaLista } from '../habito/HabitoDoDiaLista'
 import {
@@ -98,6 +99,34 @@ export function HomePage() {
   }, [itensExecucao, registrarInicio])
 
   const [visao, setVisao] = useState<VisaoHome>('plano')
+  const toast = useToast()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const geracaoTratada = useRef<string | null>(null)
+  const pedirGeracao = (location.state as { gerar?: boolean } | null)?.gerar === true
+
+  // "Gerar plano de hoje" da paleta: mesma geração do botão, uma vez por pedido.
+  useEffect(() => {
+    if (!pedirGeracao || carregando || geracaoTratada.current === location.key) {
+      return
+    }
+    geracaoTratada.current = location.key
+    navigate(location, { replace: true, state: null })
+    setVisao('plano')
+    if (erro) {
+      return
+    }
+    if (podeGerar) {
+      void home.handleGerar()
+    } else {
+      toast.info(
+        propostaPendente
+          ? 'Há uma proposta pendente: aceite ou descarte antes de gerar outra.'
+          : 'Já existe um plano aprovado para hoje.',
+      )
+    }
+  }, [pedirGeracao, carregando, location.key])
+
   const [habitosDoDia, setHabitosDoDia] = useState<HabitoDoDia[]>([])
   const [erroHabitos, setErroHabitos] = useState<string | null>(null)
   const [carregandoHabitos, setCarregandoHabitos] = useState(true)
@@ -130,6 +159,25 @@ export function HomePage() {
       ativo = false
     }
   }, [dataSelecionada])
+
+  // Sessão iniciada ou encerrada fora da lista (paleta, barra do bloco ativo): atualiza os hábitos.
+  const dataDosHabitos = useRef(dataSelecionada)
+  dataDosHabitos.current = dataSelecionada
+  useEffect(() => {
+    function onSessaoAtualizada() {
+      const dia = dataDosHabitos.current
+      listarHabitosDoDia(dia).then(
+        (lista) => {
+          if (dataDosHabitos.current === dia) {
+            setHabitosDoDia(lista)
+          }
+        },
+        () => {},
+      )
+    }
+    window.addEventListener('sessao-ativa:atualizada', onSessaoAtualizada)
+    return () => window.removeEventListener('sessao-ativa:atualizada', onSessaoAtualizada)
+  }, [])
 
   const ehAprovado = plano?.status === 'APROVADO'
   const usados = plano ? minutosUsados(plano.blocos) : 0
