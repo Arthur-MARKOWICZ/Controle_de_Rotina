@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
+import { ControleAvisoBloco } from '../../../aviso/ControleAvisoBloco'
 import { InlineAlert } from '../../../feedback/InlineAlert'
 import { atualizarResumoEmail } from '../../api/meApi'
 import { CampoSenha } from '../../components/CampoSenha'
@@ -96,6 +97,7 @@ export function PerfilContaPage() {
         {avisoResumo?.erro ? <InlineAlert>{avisoResumo.texto}</InlineAlert> : null}
         {avisoResumo && !avisoResumo.erro ? <p className="auth-success" role="status">{avisoResumo.texto}</p> : null}
       </section>
+      <ControleAvisoBloco />
     </PerfilSubpagina>
   )
 }

@@ -5,11 +5,13 @@ import * as apiClient from '../../auth/session/apiClient'
 import {
   aceitarProposta,
   adicionarBloco,
+  adicionarBlocoHabito,
   aprovarPlano,
   buscarPlano,
   descartarProposta,
   dividirBloco,
   gerarPlano,
+  listarDatasDaProposta,
   removerBloco,
   type PlanoResponse,
 } from './planoApi'
@@ -261,5 +263,81 @@ describe('dividirBloco', () => {
     )
 
     await expect(dividirBloco('p-1', 'b-1')).rejects.toBeInstanceOf(ApiError)
+  })
+})
+
+describe('listarDatasDaProposta', () => {
+  const responder = (porData: Record<string, string>) =>
+    vi.mocked(apiClient.apiFetch).mockImplementation(async (url) => {
+      const data = new URL(String(url), 'http://x').searchParams.get('data')!
+      return porData[data]
+        ? new Response(JSON.stringify({ ...plano, data, propostaId: porData[data] }), {
+            headers: { 'Content-Type': 'application/json' },
+          })
+        : new Response(null, { status: 404 })
+    })
+
+  beforeEach(() => {
+    vi.mocked(apiClient.apiFetch).mockReset()
+  })
+
+  it('deveDevolverSoOsDiasDaPropostaAtravessandoAViradaDoAno', async () => {
+    responder({ '2026-12-31': 'pr-1', '2027-01-01': 'pr-2', '2027-01-02': 'pr-1' })
+
+    await expect(listarDatasDaProposta('2026-12-31', 'pr-1', 4)).resolves.toEqual(['2026-12-31', '2027-01-02'])
+    expect(apiClient.apiFetch).toHaveBeenCalledTimes(4)
+  })
+
+  it('deveOlharNoMaximo14DiasPorPadrao', async () => {
+    responder({})
+
+    await expect(listarDatasDaProposta('2026-10-20', 'pr-1')).resolves.toEqual([])
+    expect(apiClient.apiFetch).toHaveBeenCalledTimes(14)
+  })
+
+  it('devePropagarOErroEPararNoPrimeiroDiaQueFalha', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(new Response(null, { status: 500 }))
+
+    await expect(listarDatasDaProposta('2026-10-20', 'pr-1')).rejects.toMatchObject({ status: 500 })
+    expect(apiClient.apiFetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('erros das ações do plano', () => {
+  beforeEach(() => {
+    vi.mocked(apiClient.apiFetch).mockReset()
+  })
+
+  it.each([
+    ['gerar', () => gerarPlano('2026-10-20')],
+    ['aceitar proposta', () => aceitarProposta('pr-1')],
+    ['descartar proposta', () => descartarProposta('pr-1')],
+    ['adicionar tarefa', () => adicionarBloco('p-1', 't-1')],
+    ['adicionar hábito', () => adicionarBlocoHabito('p-1', 'h-1')],
+    ['remover bloco', () => removerBloco('p-1', 'b-1')],
+  ])('deveLancarApiErrorComStatusEDetalheAo %s', async (_nome, acao) => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify({ detail: 'Plano mudou.' }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    )
+
+    const erro = await acao().catch((e: unknown) => e)
+
+    expect(erro).toBeInstanceOf(ApiError)
+    expect(erro).toMatchObject({ status: 409, message: 'Plano mudou.' })
+  })
+
+  it('deveAdicionarHabitoEnviandoSoOHabitoId', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify(plano), { headers: { 'Content-Type': 'application/json' } }),
+    )
+
+    await expect(adicionarBlocoHabito('p-1', 'h-1')).resolves.toEqual(plano)
+    expect(apiClient.apiFetch).toHaveBeenCalledWith(
+      '/planos/p-1/blocos',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ habitoId: 'h-1' }) }),
+    )
   })
 })
