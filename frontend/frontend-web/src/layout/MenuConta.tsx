@@ -1,4 +1,4 @@
-import { CaretUpDownIcon, SignOutIcon, UserCircleIcon } from '@phosphor-icons/react'
+import { CaretUpDownIcon, QuestionIcon, SignOutIcon, UserCircleIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -63,6 +63,10 @@ export function MenuConta() {
             Perfil
           </Link>
           <ThemePreferenceField />
+          <Link to="/ajuda" className="menu-conta__item" onClick={() => fechar(false)}>
+            <QuestionIcon aria-hidden />
+            Ajuda
+          </Link>
           <button
             type="button"
             className="menu-conta__item menu-conta__item--sair"

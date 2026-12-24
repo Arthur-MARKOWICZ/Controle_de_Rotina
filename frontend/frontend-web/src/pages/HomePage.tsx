@@ -179,6 +179,7 @@ export function HomePage() {
         onFechar={home.fecharCapacidadeInicial}
       />
       <PageHeader
+        ajudaSecao="plano"
         title={formatarDataIsoPorExtenso(dataSelecionada)}
         description={descricaoCabecalho(visao, dataSelecionada, dataHoje)}
         actions={

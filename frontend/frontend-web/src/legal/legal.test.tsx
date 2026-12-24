@@ -15,6 +15,7 @@ function renderEm(caminho: string) {
       <Routes>
         <Route path="/privacidade" element={<PrivacidadePage />} />
         <Route path="/termos" element={<TermosPage />} />
+        <Route path="/ajuda" element={<p>Central de ajuda</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -76,6 +77,11 @@ describe('páginas legais públicas', () => {
     renderEm('/termos')
     await user.click(screen.getAllByRole('link', { name: 'Privacidade' })[0])
     expect(screen.getByRole('heading', { level: 1, name: 'Política de privacidade' })).toBeInTheDocument()
+  })
+
+  it('rodape legal inclui Ajuda', () => {
+    renderEm('/termos')
+    expect(screen.getByRole('link', { name: 'Ajuda' })).toHaveAttribute('href', '/ajuda')
   })
 
   it('deveLinkarTermosParaPrivacidadeSemRecarregarAPagina', () => {

@@ -39,6 +39,7 @@ import com.controlerotina.mobile.lembrete.PreferenciasLembretes
 import com.controlerotina.mobile.lembrete.SemNotificacao
 import com.controlerotina.mobile.sessao.PreferenciasLocais
 import com.controlerotina.mobile.sessao.SecureTokenStore
+import com.controlerotina.mobile.ui.urlAjuda
 import com.controlerotina.mobile.ui.urlEsqueciSenha
 import io.ktor.client.engine.HttpClientEngine
 import kotlin.time.Clock
@@ -72,13 +73,16 @@ class AppDependencias(
     clock: Clock = Clock.System,
     fuso: () -> TimeZone = { TimeZone.currentSystemDefault() },
     val escopo: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-    /** Origem do site (WEB_BASE_URL), quando diferente da API. Só alimenta o link "Esqueci a senha". */
-    webBaseUrl: String = "",
+    /** Origem do site (WEB_BASE_URL), quando diferente da API. Alimenta "Esqueci a senha" e a ajuda. */
+    val webBaseUrl: String = "",
     /** `versionName` instalado; vazio desliga o aviso de atualização (debug e testes). */
     versaoInstalada: String = "",
 ) {
     private val http = ApiHttp(engine, baseUrl, tokenStore)
     val urlEsqueciSenha: String = urlEsqueciSenha(baseUrl, webBaseUrl)
+    val urlAjuda: String = urlAjuda(baseUrl, webBaseUrl)
+    fun urlAjudaSecao(secao: String): String =
+        if (secao.isBlank()) urlAjuda else "$urlAjuda#$secao"
     val api: RotinaApi = KtorRotinaApi(http)
     private val hoje: () -> String = { hojeIso() }
 

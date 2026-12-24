@@ -59,6 +59,8 @@ internal fun TelaDetalhe(
     titulo: String,
     onVoltar: () -> Unit,
     modifier: Modifier = Modifier,
+    ajudaSecao: String? = secaoAjudaDaTelaEmpilhada(titulo),
+    urlAjudaGuia: String? = null,
     acoes: @Composable () -> Unit = {},
     conteudo: @Composable () -> Unit,
 ) {
@@ -69,7 +71,12 @@ internal fun TelaDetalhe(
             navigationIcon = {
                 IconButton(onClick = onVoltar) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar") }
             },
-            actions = { acoes() },
+            actions = {
+                if (ajudaSecao != null && urlAjudaGuia != null) {
+                    AjudaContextualBotao(ajudaSecao, titulo, urlAjudaGuia)
+                }
+                acoes()
+            },
         )
         Box(Modifier.fillMaxSize()) { conteudo() }
     }

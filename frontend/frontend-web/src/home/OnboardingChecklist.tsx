@@ -90,7 +90,8 @@ export function OnboardingChecklist({ temPlano, onGerarPlano }: Props) {
         </button>
       </div>
       <p className="onboarding-checklist__intro">
-        Comece pelas tarefas; o plano é uma sugestão sob demanda.
+        Comece pelas tarefas; o plano é uma sugestão sob demanda.{' '}
+        <Link to="/ajuda#primeiros-passos">Ver guia de primeiros passos</Link>
       </p>
       <ol className="onboarding-checklist__lista">
         <li data-ok={passos.tarefa ? 'true' : 'false'}>

@@ -84,6 +84,17 @@ describe('Popover', () => {
     expect(screen.getByRole('button', { name: 'Mais opções' })).toBeInTheDocument()
   })
 
+  it('painel com papel dialog expõe o nome acessível', async () => {
+    const user = userEvent.setup()
+    render(
+      <Popover label="Ajuda" painelRole="dialog" painelAriaLabel="Como funciona: Tarefas">
+        <p>Resumo</p>
+      </Popover>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Ajuda' }))
+    expect(screen.getByRole('dialog', { name: 'Como funciona: Tarefas' })).toBeInTheDocument()
+  })
+
   it('alterna aberto/fechado no segundo clique do gatilho', async () => {
     const user = userEvent.setup()
     render(

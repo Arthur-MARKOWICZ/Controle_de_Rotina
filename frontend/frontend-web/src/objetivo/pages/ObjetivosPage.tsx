@@ -164,6 +164,7 @@ export function ObjetivosPage() {
     <main className="objetivos-page">
       {confirmDialog}
       <PageHeader
+        ajudaSecao="objetivos"
         title="Objetivos"
         description="O que você quer alcançar. Mantenha à vista."
         actions={

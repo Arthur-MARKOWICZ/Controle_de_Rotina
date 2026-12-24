@@ -36,6 +36,7 @@ describe('tituloPorRota (T4)', () => {
     expect(tituloPorRota('/cadastro')).toBe('Cadastro · Controle de Rotina')
     expect(tituloPorRota('/esqueci-senha')).toBe('Esqueci a senha · Controle de Rotina')
     expect(tituloPorRota('/redefinir-senha')).toBe('Redefinir senha · Controle de Rotina')
+    expect(tituloPorRota('/ajuda')).toBe('Ajuda — Rotina')
   })
 
   it('rota desconhecida usa só o sufixo e não tem rótulo', () => {
@@ -67,6 +68,11 @@ describe('tituloPorRota (T4)', () => {
 
   it('não casa /tarefas-arquivo com a lista de tarefas', () => {
     expect(rotuloPorRota('/tarefas-arquivo')).toBeNull()
+  })
+
+  it('não trata subcaminho de /ajuda como a central', () => {
+    expect(tituloPorRota('/ajuda/extra')).toBe('Controle de Rotina')
+    expect(rotuloPorRota('/ajuda')).toBe('Ajuda')
   })
 
   it('trata /decidir/nova como novo item e não como edição', () => {

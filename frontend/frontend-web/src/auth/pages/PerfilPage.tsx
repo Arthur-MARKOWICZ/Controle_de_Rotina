@@ -37,6 +37,7 @@ export function PerfilPage() {
   return (
     <main className="perfil-page">
       <PageHeader
+        ajudaSecao="perfil"
         title="Meu perfil"
         description="Escolha o que quer ver ou ajustar."
         actions={

@@ -45,6 +45,13 @@ describe('LoginPage', () => {
     vi.mocked(authApi.login).mockReset()
   })
 
+  it('rodapé público inclui Ajuda, Privacidade e Termos de uso', () => {
+    renderLogin()
+    expect(screen.getByRole('link', { name: 'Ajuda' })).toHaveAttribute('href', '/ajuda')
+    expect(screen.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacidade')
+    expect(screen.getByRole('link', { name: 'Termos de uso' })).toHaveAttribute('href', '/termos')
+  })
+
   it('mostra o link "Baixar app Android" apontando para o APK do último release', () => {
     renderLogin()
     expect(screen.getByRole('link', { name: 'Baixar app Android' })).toHaveAttribute(

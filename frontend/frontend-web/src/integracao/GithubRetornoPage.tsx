@@ -72,7 +72,7 @@ export function GithubRetornoPage() {
 
   return (
     <main className="integracoes-page">
-      <PageHeader title="Conectando o GitHub" />
+      <PageHeader ajudaSecao="integracoes" title="Conectando o GitHub" />
       {erro ? (
         <div className="integracao-card__acoes">
           <InlineAlert>{erro.mensagem}</InlineAlert>

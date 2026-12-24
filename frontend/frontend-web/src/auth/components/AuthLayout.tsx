@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { LogoRotina } from '../../brand/LogoRotina'
 
@@ -28,6 +29,10 @@ export function AuthLayout({ titulo, subtitulo, rodape, children }: Props) {
           <p className="auth-subtitle">{subtitulo}</p>
           {children}
           <p className="auth-footer">{rodape}</p>
+          <p className="auth-footer auth-footer--legal">
+            <Link to="/ajuda">Ajuda</Link> · <Link to="/privacidade">Privacidade</Link> ·{' '}
+            <Link to="/termos">Termos de uso</Link>
+          </p>
         </section>
       </div>
     </main>

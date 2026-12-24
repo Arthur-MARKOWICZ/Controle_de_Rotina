@@ -48,4 +48,52 @@ class UrlWebTest {
     fun descartaQueryEFragmentoDaBase() {
         assertEquals("https://x.com/esqueci-senha", urlEsqueciSenha("https://x.com?a=1#b"))
     }
+
+    @Test
+    fun urlAjudaSemSecaoTerminaEmAjuda() {
+        assertEquals("https://rotina.exemplo.com/ajuda", urlAjuda("https://rotina.exemplo.com"))
+    }
+
+    @Test
+    fun urlAjudaComSecaoIncluiAncora() {
+        assertEquals("https://x.com/ajuda#tarefas", urlAjuda("https://x.com", secao = "tarefas"))
+    }
+
+    @Test
+    fun urlAjudaUsaWebBaseUrlQuandoDefinida() {
+        assertEquals(
+            "http://10.0.2.2:5173/ajuda#plano",
+            urlAjuda("http://10.0.2.2:8080", "http://10.0.2.2:5173", "plano"),
+        )
+    }
+
+    @Test
+    fun urlAjudaSecaoEmBrancoOmiteFragmento() {
+        assertEquals("https://x.com/ajuda", urlAjuda("https://x.com", secao = "   "))
+    }
+
+    @Test
+    fun urlAjudaIgnoraBarraFinalEQueryDaBase() {
+        assertEquals("https://x.com/ajuda", urlAjuda("https://x.com/?a=1"))
+    }
+
+    @Test
+    fun urlAjudaBaseSemEsquemaNaoDuplicaBarra() {
+        assertEquals("x.com/ajuda#habitos", urlAjuda("x.com/", secao = "habitos"))
+    }
+
+    @Test
+    fun urlEsqueciSenhaContinuaIgualAposExtrairOrigem() {
+        assertEquals("https://x.com/esqueci-senha", urlEsqueciSenha("https://x.com/api"))
+    }
+
+    @Test
+    fun urlAjudaSecaoNulaEquivaleASemAncora() {
+        assertEquals("https://x.com/ajuda", urlAjuda("https://x.com", secao = null))
+    }
+
+    @Test
+    fun urlAjudaRemoveEspacosDaSecao() {
+        assertEquals("https://x.com/ajuda#plano", urlAjuda("https://x.com", secao = "  plano  "))
+    }
 }

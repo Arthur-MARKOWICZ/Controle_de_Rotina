@@ -353,6 +353,7 @@ export function CapacidadePage() {
   return (
     <main className={sujo ? 'capacidade-page capacidade-page--sujo' : 'capacidade-page'}>
       <PageHeader
+        ajudaSecao="capacidade"
         title="Capacidade"
         description={
           <>

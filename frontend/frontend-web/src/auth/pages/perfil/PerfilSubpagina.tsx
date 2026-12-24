@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 
 import { InlineAlert } from '../../../feedback/InlineAlert'
 import { Skeleton } from '../../../feedback/Skeleton'
+import type { AjudaSecaoId } from '../../../ajuda/conteudoAjuda'
 import { PageHeader } from '../../../layout/PageHeader'
 
 type Props = {
@@ -11,16 +12,25 @@ type Props = {
   descricao: string
   carregando?: boolean
   erro?: string | null
+  ajudaSecao?: AjudaSecaoId
   children: ReactNode
 }
 
 /** Moldura das páginas de /perfil/*: título, volta ao hub e estados de carga/erro. */
-export function PerfilSubpagina({ titulo, descricao, carregando = false, erro = null, children }: Props) {
+export function PerfilSubpagina({
+  titulo,
+  descricao,
+  carregando = false,
+  erro = null,
+  ajudaSecao = 'perfil',
+  children,
+}: Props) {
   return (
     <main className="perfil-page perfil-page--sub">
       <PageHeader
         title={titulo}
         description={descricao}
+        ajudaSecao={ajudaSecao}
         actions={
           <Link to="/perfil" className="btn btn--ghost">
             <ArrowLeftIcon aria-hidden />

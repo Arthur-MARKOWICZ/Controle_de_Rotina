@@ -405,6 +405,7 @@ export function HabitoPaginaPage() {
       ) : null}
 
       <PageHeader
+        ajudaSecao="habitos"
         title={habito.titulo}
         voltar={{ onClick: voltar, rotulo: 'Hábitos' }}
         badges={

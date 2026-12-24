@@ -120,6 +120,7 @@ export function TagsPage() {
     <main className="tags-page">
       {confirmDialog}
       <PageHeader
+        ajudaSecao="tags"
         title="Tags"
         description="Organize tarefas, hábitos e projetos com rótulos coloridos."
       />

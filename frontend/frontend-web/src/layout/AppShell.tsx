@@ -6,6 +6,7 @@ import {
   FolderSimpleIcon,
   GaugeIcon,
   PlusIcon,
+  QuestionIcon,
   RepeatIcon,
   ScalesIcon,
   SunHorizonIcon,
@@ -42,11 +43,12 @@ const CAPACIDADE: ItemNav = { to: '/capacidade', label: 'Capacidade', Icon: Gaug
 const CALENDARIO: ItemNav = { to: '/calendario', label: 'Calendário', Icon: CalendarBlankIcon }
 const HISTORICO: ItemNav = { to: '/historico', label: 'Histórico', Icon: ChartLineUpIcon }
 const TAGS: ItemNav = { to: '/tags', label: 'Tags', Icon: TagIcon }
+const AJUDA: ItemNav = { to: '/ajuda', label: 'Ajuda', Icon: QuestionIcon }
 
 /** Primário → secundário → terciário (sidebar). */
 const NAV_SIDEBAR_PRIMARIO = [TAREFAS, DECIDIR, PROJETOS, OBJETIVOS]
 const NAV_SIDEBAR_SECUNDARIO = [PLANO, HABITOS]
-const NAV_SIDEBAR_TERCIARIO = [CAPACIDADE, CALENDARIO, HISTORICO, TAGS]
+const NAV_SIDEBAR_TERCIARIO = [CAPACIDADE, CALENDARIO, HISTORICO, TAGS, AJUDA]
 const NAV_BOTTOM = [TAREFAS, DECIDIR, PROJETOS, PLANO, HABITOS]
 
 function linkClassName({ isActive }: { isActive: boolean }) {

@@ -46,6 +46,7 @@ describe('MenuMais', () => {
     expect(screen.getByRole('link', { name: /capacidade/i })).toHaveAttribute('href', '/capacidade')
     expect(screen.getByRole('link', { name: /histórico/i })).toHaveAttribute('href', '/historico')
     expect(screen.getByRole('link', { name: /revisão da semana/i })).toHaveAttribute('href', '/revisao')
+    expect(screen.getByRole('link', { name: 'Ajuda' })).toHaveAttribute('href', '/ajuda')
   })
 
   it('fecha ao clicar no backdrop', async () => {
@@ -101,6 +102,7 @@ describe('MenuMais', () => {
     expect(screen.getByRole('link', { name: /histórico/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /tags/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /perfil/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ajuda' })).toHaveAttribute('href', '/ajuda')
   })
 
   it('marca o gatilho como fechado depois do backdrop', async () => {

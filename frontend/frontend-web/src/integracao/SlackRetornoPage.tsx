@@ -44,7 +44,7 @@ export function SlackRetornoPage() {
 
   return (
     <main className="integracoes-page">
-      <PageHeader title="Conectando o Slack" />
+      <PageHeader ajudaSecao="integracoes" title="Conectando o Slack" />
       {erro ? (
         <div className="integracao-card__acoes">
           <InlineAlert>{erro}</InlineAlert>

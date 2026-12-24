@@ -39,6 +39,7 @@ export function RevisaoPage({ hojeIso }: Props) {
   return (
     <main className="revisao-page">
       <PageHeader
+        ajudaSecao="revisao"
         title="Revisão da semana"
         description="Uns minutos para fechar a semana e sair com o plano da próxima."
       />

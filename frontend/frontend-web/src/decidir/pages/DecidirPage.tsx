@@ -203,6 +203,7 @@ export function DecidirPage() {
     <main className="decidir-page">
       {confirmDialog}
       <PageHeader
+        ajudaSecao="decidir"
         title="Decidir"
         description="Capture ideias ambíguas e decida depois: promover a tarefa ou descartar."
       />

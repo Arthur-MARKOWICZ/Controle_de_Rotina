@@ -1,0 +1,106 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { AuthProvider } from '../auth/session/AuthContext'
+import { clearAccessToken, setAccessToken } from '../auth/session/tokenStore'
+import App from '../App'
+import { AjudaPage } from './AjudaPage'
+
+function renderAjuda(caminho = '/ajuda', autenticado = false) {
+  if (autenticado) {
+    setAccessToken('token-teste')
+  } else {
+    clearAccessToken()
+  }
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={[caminho]}>
+        <Routes>
+          <Route path="/ajuda" element={<AjudaPage />} />
+          <Route path="/login" element={<p>Tela de login</p>} />
+          <Route path="/tarefas" element={<p>Lista de tarefas</p>} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  )
+}
+
+describe('AjudaPage', () => {
+  beforeEach(() => {
+    clearAccessToken()
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  it('visitante vê a central, o link Entrar e as seções obrigatórias', () => {
+    renderAjuda()
+    expect(screen.getByRole('heading', { level: 1, name: 'Ajuda' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('heading', { level: 2, name: 'Primeiros passos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Capacidade' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'GitHub' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'MCP' })).toBeInTheDocument()
+  })
+
+  it('usuário autenticado vê Voltar ao app', () => {
+    renderAjuda('/ajuda', true)
+    expect(screen.getByRole('link', { name: 'Voltar ao app' })).toHaveAttribute('href', '/tarefas')
+    expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()
+  })
+
+  it('hash da seção move o foco para o título', () => {
+    renderAjuda('/ajuda#capacidade')
+    expect(screen.getByRole('heading', { level: 2, name: 'Capacidade' })).toHaveFocus()
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+  })
+
+  it('hash desconhecido não move o foco e mantém a página', () => {
+    renderAjuda('/ajuda#nao-existe')
+    expect(screen.getByRole('heading', { level: 1, name: 'Ajuda' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Tarefas' })).not.toHaveFocus()
+  })
+
+  it('filtro reduz as seções pelo título', async () => {
+    const user = userEvent.setup()
+    renderAjuda()
+    await user.type(screen.getByPlaceholderText('Filtrar tópicos da ajuda...'), 'capacidade')
+    expect(screen.getByRole('heading', { level: 2, name: 'Capacidade' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Tarefas' })).not.toBeInTheDocument()
+  })
+
+  it('filtro sem resultado mostra vazio e Limpar filtro restaura', async () => {
+    const user = userEvent.setup()
+    renderAjuda()
+    await user.type(screen.getByPlaceholderText('Filtrar tópicos da ajuda...'), 'xyzzy-sem-secao')
+    expect(screen.getByRole('status')).toHaveTextContent(/nenhuma seção/i)
+    expect(screen.queryByRole('heading', { level: 2, name: 'Tarefas' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Limpar filtro' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Tarefas' })).toBeInTheDocument()
+  })
+
+  it('viewport estreita recolhe o índice em Ir para uma seção', () => {
+    window.matchMedia = vi.fn().mockImplementation((consulta: string) => ({
+      matches: consulta.includes('899'),
+      media: consulta,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    renderAjuda()
+    expect(screen.getByText('Ir para uma seção')).toBeInTheDocument()
+  })
+
+  it('capacidade explica o limite do plano e o XP cita tempo de foco', () => {
+    renderAjuda()
+    expect(screen.getByText(/Capacidade não é o plano/)).toBeInTheDocument()
+    expect(screen.getByText(/só o tempo de foco/)).toBeInTheDocument()
+  })
+
+  it('abre /ajuda no App sem login e sem cair no catch-all', async () => {
+    clearAccessToken()
+    window.history.pushState({}, '', '/ajuda')
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ajuda' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/ajuda')
+  })
+})

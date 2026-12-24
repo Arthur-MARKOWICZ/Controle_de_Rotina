@@ -105,6 +105,7 @@ fun HabitoFormTela(id: String?, deps: AppDependencias, modifier: Modifier) {
         titulo = if (id == null) "Novo hábito" else "Editar hábito",
         onVoltar = { if (vm.pedirSaida()) sair() },
         modifier = modifier,
+        urlAjudaGuia = deps.urlAjudaSecao("habitos"),
     ) {
         when {
             estado.carregando -> Carregando()

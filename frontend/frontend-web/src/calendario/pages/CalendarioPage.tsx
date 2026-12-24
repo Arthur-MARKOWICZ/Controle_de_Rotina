@@ -151,6 +151,7 @@ export function CalendarioPage() {
   return (
     <main className="calendario-page">
       <PageHeader
+        ajudaSecao="calendario"
         title="Calendário"
         description="Plano aprovado e prazos no horizonte"
         actions={
