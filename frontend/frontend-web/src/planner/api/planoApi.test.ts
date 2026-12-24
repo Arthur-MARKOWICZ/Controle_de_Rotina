@@ -8,6 +8,7 @@ import {
   aprovarPlano,
   buscarPlano,
   descartarProposta,
+  dividirBloco,
   gerarPlano,
   removerBloco,
   type PlanoResponse,
@@ -229,5 +230,36 @@ describe('planoApi', () => {
       new Response('não-é-json', { status: 200, headers: { 'Content-Type': 'application/json' } }),
     )
     await expect(gerarPlano('2026-10-20')).rejects.toThrow()
+  })
+})
+
+describe('dividirBloco', () => {
+  beforeEach(() => {
+    vi.mocked(apiClient.apiFetch).mockReset()
+  })
+
+  it('faz POST em /planos/{id}/blocos/{blocoId}/dividir e devolve o plano', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify(plano), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    )
+
+    expect(await dividirBloco('p-1', 'b-1')).toEqual(plano)
+    expect(apiClient.apiFetch).toHaveBeenCalledWith('/planos/p-1/blocos/b-1/dividir', { method: 'POST' })
+  })
+
+  it.each([400, 401, 404, 409, 500])('propaga %i como ApiError', async (status) => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify({ title: 'Bloco não pode ser dividido', detail: 'Não dá.' }), { status }),
+    )
+
+    await expect(dividirBloco('p-1', 'b-1')).rejects.toMatchObject({ status, message: 'Não dá.' })
+  })
+
+  it('rejeita HTML do proxy', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    )
+
+    await expect(dividirBloco('p-1', 'b-1')).rejects.toBeInstanceOf(ApiError)
   })
 })

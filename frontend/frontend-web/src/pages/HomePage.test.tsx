@@ -35,6 +35,7 @@ vi.mock('../planner/api/planoApi', () => ({
   descartarProposta: vi.fn(),
   adicionarBloco: vi.fn(),
   removerBloco: vi.fn(),
+  dividirBloco: vi.fn(),
   listarDatasDaProposta: vi.fn().mockResolvedValue([]),
 }))
 
@@ -1995,6 +1996,110 @@ describe('HomePage — plano do dia', () => {
 
       await screen.findByText('Estudar Spring')
       expect(screen.queryByText(/compromissos no Google/i)).not.toBeInTheDocument()
+    })
+  })
+
+  describe('janelas de horário', () => {
+    const base = planoBase.blocos[0]
+    const fora = { ...base, horaInicio: null, foraDaJanela: true, podeDividir: true }
+    const comFora: PlanoResponse = { ...planoBase, blocos: [fora] }
+    const dividido: PlanoResponse = {
+      ...planoBase,
+      blocos: [
+        { ...base, duracaoMinutos: 30, horaInicio: '07:00', foraDaJanela: false, podeDividir: false },
+        { ...base, id: 'b-9', ordem: 2, duracaoMinutos: 30, horaInicio: '19:00', foraDaJanela: false, podeDividir: false },
+      ],
+    }
+
+    beforeEach(() => {
+      vi.mocked(planoApi.dividirBloco).mockReset()
+    })
+
+    it('mostra o horário do bloco no rascunho', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({
+        ...planoBase,
+        blocos: [{ ...base, horaInicio: '19:00', foraDaJanela: false, podeDividir: false }],
+      })
+      renderHome()
+
+      expect(await screen.findByText(/19:00/)).toBeInTheDocument()
+      expect(screen.queryByText(/não coube na janela/i)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /dividir/i })).not.toBeInTheDocument()
+    })
+
+    it('mostra o horário do bloco no plano aprovado', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({
+        ...planoBase,
+        status: 'APROVADO',
+        blocos: [{ ...base, horaInicio: '19:00', foraDaJanela: false }],
+      })
+      vi.mocked(execucaoApi.listarExecucoes).mockResolvedValue({
+        planoAprovado: { id: 'p-1', data: '2026-10-20', versao: 1 },
+        itens: [{ ...itemExecucaoBase, bloco: { ...itemExecucaoBase.bloco, horaInicio: '19:00', foraDaJanela: false } }],
+      } as Awaited<ReturnType<typeof execucaoApi.listarExecucoes>>)
+      renderHome()
+
+      expect(await screen.findByText(/19:00/)).toBeInTheDocument()
+    })
+
+    it('sem janelas não mostra horário, aviso nem botão', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+      renderHome()
+
+      await screen.findByText('Estudar Spring')
+      expect(screen.queryByText(/\d{2}:\d{2}/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/não coube na janela|fora das janelas/i)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /dividir/i })).not.toBeInTheDocument()
+    })
+
+    it('"Dividir" mostra as partes com seus horários', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(comFora)
+      vi.mocked(planoApi.dividirBloco).mockResolvedValue(dividido)
+      const user = userEvent.setup()
+      renderHome()
+
+      expect(await screen.findByText(/não coube na janela/i)).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: /dividir/i }))
+
+      expect(planoApi.dividirBloco).toHaveBeenCalledWith('p-1', 'b-1')
+      expect(await screen.findByText(/07:00/)).toBeInTheDocument()
+      expect(screen.getByText(/19:00/)).toBeInTheDocument()
+      expect(screen.queryByText(/não coube na janela/i)).not.toBeInTheDocument()
+    })
+
+    it.each([
+      [409, 'Este bloco não pode ser dividido.'],
+      [500, 'Erro interno.'],
+    ])('falha %i ao dividir mostra a mensagem e não muda o plano', async (status, mensagem) => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(comFora)
+      vi.mocked(planoApi.dividirBloco).mockRejectedValue(new ApiError(status, mensagem))
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: /dividir/i }))
+
+      expect(await screen.findByText(mensagem)).toBeInTheDocument()
+      expect(screen.getByText(/não coube na janela/i)).toBeInTheDocument()
+      expect(screen.getAllByText('Estudar Spring')).toHaveLength(1)
+    })
+
+    it('plano aprovado não oferece "Dividir"', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...comFora, status: 'APROVADO' })
+      renderHome()
+
+      await screen.findByText('Estudar Spring')
+      expect(screen.queryByRole('button', { name: /dividir/i })).not.toBeInTheDocument()
+    })
+
+    it('informa quanto ficou fora das janelas e desconta da capacidade', async () => {
+      vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
+        { data: '2026-10-20', horas: 4, origem: 'SEMANAL', minutosOcupados: 0, minutosForaDasJanelas: 60 },
+      ])
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+      renderHome()
+
+      expect(await screen.findByText(/1h.*fora das janelas/i)).toBeInTheDocument()
+      expect(screen.getByText(/1h de 3h/i)).toBeInTheDocument()
     })
   })
 })

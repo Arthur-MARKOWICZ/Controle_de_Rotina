@@ -24,6 +24,10 @@ type BlocoCardProps = {
   prazo?: string | null
   projetoNome?: string | null
   horarioPreferencial?: string | null
+  horaInicio?: string | null
+  foraDaJanela?: boolean
+  /** Só no rascunho, em bloco que não coube e pode ser repartido. */
+  onDividir?: () => void
   motivoRecorrencia?: string | null
   mostrarJustificativa?: boolean
   diff?: BlocoDiffMarker | null
@@ -86,6 +90,9 @@ export function BlocoCard({
   prazo,
   projetoNome = null,
   horarioPreferencial = null,
+  horaInicio = null,
+  foraDaJanela = false,
+  onDividir,
   motivoRecorrencia = null,
   mostrarJustificativa = false,
   diff = null,
@@ -136,6 +143,8 @@ export function BlocoCard({
           ) : null}
         </p>
         <p className="plano-bloco-meta">
+          {horaInicio ? <span aria-label="Horário de início">{horaInicio}</span> : null}
+          {foraDaJanela ? <span className="badge status-atrasada">Não coube na janela</span> : null}
           <span className="plano-bloco-duracao">{formatarCapacidadeMinutos(duracaoMinutos)}</span>
           {origem === 'TAREFA' && prioridade ? (
             <span className={`plano-bloco-prioridade plano-bloco-prioridade--${prioridade.toLowerCase()}`}>
@@ -174,6 +183,17 @@ export function BlocoCard({
           </p>
         ) : null}
       </div>
+      {onDividir ? (
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm"
+          onClick={onDividir}
+          disabled={pendente}
+          aria-label={`Dividir ${titulo}`}
+        >
+          Dividir
+        </button>
+      ) : null}
       {onRemover ? (
         <button
           type="button"

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,7 +24,9 @@ import com.controlerotina.capacidade.entity.CapacidadeSemanal;
 import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.capacidade.entity.OrigemCapacidade;
 import com.controlerotina.capacidade.repository.CapacidadeOverrideRepository;
+import com.controlerotina.capacidade.entity.JanelaHorario;
 import com.controlerotina.capacidade.repository.CapacidadeSemanalRepository;
+import com.controlerotina.capacidade.repository.JanelaHorarioRepository;
 import com.controlerotina.shared.exception.IntervaloCapacidadeInvalidoException;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,12 +41,15 @@ class CapacidadeResolvidaServiceTest {
     CapacidadeSemanalRepository semanalRepository;
     @Mock
     GoogleCalendarOcupacaoRepository ocupacaoRepository;
+    @Mock
+    JanelaHorarioRepository janelaRepository;
 
     private CapacidadeResolvidaService service;
 
     @BeforeEach
     void setUp() {
-        service = new CapacidadeResolvidaService(overrideRepository, semanalRepository, ocupacaoRepository);
+        service = new CapacidadeResolvidaService(overrideRepository, semanalRepository, ocupacaoRepository,
+                janelaRepository);
     }
 
     @Test
@@ -153,10 +159,10 @@ class CapacidadeResolvidaServiceTest {
     void minutosDisponiveisNuncaDeveSerNegativoNemExistirSemCapacidade() {
         LocalDate dia = LocalDate.of(2026, 10, 8);
 
-        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 300).minutosDisponiveis()).isZero();
-        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 120).minutosDisponiveis()).isZero();
-        assertThat(new CapacidadeResolvidaResponse(dia, null, OrigemCapacidade.VAZIO, 60).minutosDisponiveis()).isZero();
-        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 0).minutosDisponiveis())
+        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 300, 0).minutosDisponiveis()).isZero();
+        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 120, 0).minutosDisponiveis()).isZero();
+        assertThat(new CapacidadeResolvidaResponse(dia, null, OrigemCapacidade.VAZIO, 60, 0).minutosDisponiveis()).isZero();
+        assertThat(new CapacidadeResolvidaResponse(dia, 2, OrigemCapacidade.SEMANAL, 0, 0).minutosDisponiveis())
                 .isEqualTo(120);
     }
 
@@ -176,5 +182,108 @@ class CapacidadeResolvidaServiceTest {
         // Sem capacidade declarada não há o que descontar.
         assertThat(resultado.get(1).origem()).isEqualTo(OrigemCapacidade.VAZIO);
         assertThat(resultado.get(1).minutosOcupados()).isZero();
+    }
+
+    // ---------- janelas de horário (2026-10-05 é segunda) ----------
+
+    private static final LocalDate SEGUNDA = LocalDate.of(2026, 10, 5);
+
+    private void cenario(int horas, int ocupados, String... janelas) {
+        when(overrideRepository.findByUsuarioIdAndAtivoTrueAndDataBetweenOrderByDataAsc(USUARIO, SEGUNDA, SEGUNDA))
+                .thenReturn(List.of(new CapacidadeOverride(
+                        UUID.randomUUID(), USUARIO, SEGUNDA, horas, true, AGORA, AGORA)));
+        if (ocupados > 0) {
+            when(ocupacaoRepository.buscarAtivasDoUsuario(USUARIO, SEGUNDA, SEGUNDA))
+                    .thenReturn(List.of(new GoogleCalendarOcupacao(UUID.randomUUID(), SEGUNDA, ocupados)));
+        }
+        when(janelaRepository.findByUsuarioId(USUARIO)).thenReturn(java.util.Arrays.stream(janelas)
+                .map(j -> new JanelaHorario(UUID.randomUUID(), USUARIO, DiaSemana.SEGUNDA,
+                        LocalTime.parse(j.split("-")[0]), LocalTime.parse(j.split("-")[1])))
+                .toList());
+    }
+
+    private CapacidadeResolvidaResponse segunda() {
+        return service.resolver(USUARIO, SEGUNDA, SEGUNDA).getFirst();
+    }
+
+    @Test
+    void janelaMenorQueACapacidadeDeveLimitarEInformarOQueFicouFora() {
+        cenario(4, 0, "19:00-22:00");
+
+        var dia = segunda();
+
+        assertThat(dia.horas()).isEqualTo(4);
+        assertThat(dia.minutosDisponiveis()).isEqualTo(180);
+        assertThat(dia.minutosForaDasJanelas()).isEqualTo(60);
+        assertThat(dia.minutosOcupados()).isZero();
+    }
+
+    @Test
+    void capacidadeMenorQueAsJanelasNaoDeveReduzirNada() {
+        cenario(2, 0, "07:00-09:00", "19:00-22:00");
+
+        var dia = segunda();
+
+        assertThat(dia.minutosDisponiveis()).isEqualTo(120);
+        assertThat(dia.minutosForaDasJanelas()).isZero();
+    }
+
+    @Test
+    void compromissoDeveConsumirAsJanelasENaoAsHorasDeclaradas() {
+        cenario(2, 60, "07:00-09:00", "19:00-22:00");
+
+        var dia = segunda();
+
+        assertThat(dia.minutosDisponiveis()).isEqualTo(120);
+        assertThat(dia.minutosOcupados()).isZero();
+    }
+
+    @Test
+    void ocupadosDeveSerSoOQuePassouDoLimiteDasJanelas() {
+        cenario(4, 60, "19:00-22:00");
+
+        var dia = segunda();
+
+        assertThat(dia.minutosForaDasJanelas()).isEqualTo(60);
+        assertThat(dia.minutosOcupados()).isEqualTo(60);
+        assertThat(dia.minutosDisponiveis()).isEqualTo(120);
+    }
+
+    @Test
+    void compromissoMaiorQueAsJanelasDeveZerarSemFicarNegativo() {
+        cenario(4, 600, "19:00-22:00");
+
+        var dia = segunda();
+
+        assertThat(dia.minutosDisponiveis()).isZero();
+        assertThat(dia.minutosOcupados()).isEqualTo(180);
+        assertThat(dia.minutosForaDasJanelas()).isEqualTo(60);
+    }
+
+    @Test
+    void janelaNaoDeveCriarCapacidadeSemHorasDeclaradas() {
+        when(janelaRepository.findByUsuarioId(USUARIO)).thenReturn(List.of(new JanelaHorario(
+                UUID.randomUUID(), USUARIO, DiaSemana.SEGUNDA, LocalTime.of(19, 0), LocalTime.of(22, 0))));
+
+        var dia = segunda();
+
+        assertThat(dia.origem()).isEqualTo(OrigemCapacidade.VAZIO);
+        assertThat(dia.minutosDisponiveis()).isZero();
+        assertThat(dia.minutosForaDasJanelas()).isZero();
+    }
+
+    @Test
+    void diaDaSemanaSemJanelaDeveManterACapacidadeDeclarada() {
+        LocalDate terca = SEGUNDA.plusDays(1);
+        when(overrideRepository.findByUsuarioIdAndAtivoTrueAndDataBetweenOrderByDataAsc(USUARIO, terca, terca))
+                .thenReturn(List.of(new CapacidadeOverride(
+                        UUID.randomUUID(), USUARIO, terca, 4, true, AGORA, AGORA)));
+        when(janelaRepository.findByUsuarioId(USUARIO)).thenReturn(List.of(new JanelaHorario(
+                UUID.randomUUID(), USUARIO, DiaSemana.SEGUNDA, LocalTime.of(19, 0), LocalTime.of(20, 0))));
+
+        var dia = service.resolver(USUARIO, terca, terca).getFirst();
+
+        assertThat(dia.minutosDisponiveis()).isEqualTo(240);
+        assertThat(dia.minutosForaDasJanelas()).isZero();
     }
 }

@@ -25,6 +25,8 @@ export type BlocoExecucaoResponse = {
   id: string
   duracaoMinutos: number
   ordem: number
+  horaInicio?: string | null
+  foraDaJanela?: boolean
 }
 
 export type ExecucaoResponse = {

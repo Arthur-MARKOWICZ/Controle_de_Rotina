@@ -14,6 +14,11 @@ import * as resolvidaApi from '../api/capacidadeResolvidaApi'
 import * as capacidadeApi from '../api/capacidadeSemanalApi'
 import { CapacidadePage } from './CapacidadePage'
 
+vi.mock('../api/janelaHorarioApi', () => ({
+  listarJanelas: vi.fn().mockResolvedValue([]),
+  salvarJanelas: vi.fn(),
+}))
+
 vi.mock('../api/capacidadeSemanalApi', () => ({
   listarCapacidadesSemanais: vi.fn(),
   criarCapacidadeSemanal: vi.fn(),

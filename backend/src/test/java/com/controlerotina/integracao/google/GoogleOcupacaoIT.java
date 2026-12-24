@@ -429,6 +429,20 @@ class GoogleOcupacaoIT {
                 .containsExactlyInAnyOrder("conexao_id", "data_dia", "minutos");
     }
 
+    @Test
+    void emDiaComJanelaOCompromissoDeveConsumirAJanelaENaoAsHorasDeclaradas() {
+        capacidadeHoje(tokenA, 2);
+        ativarComReuniaoDe1h(tokenA);
+        // HOJE é terça
+        assertThat(restTemplate.exchange("/capacidades/janelas", HttpMethod.PUT,
+                new HttpEntity<>(List.of(Map.of("diaSemana", "TERCA", "inicio", "18:00", "fim", "23:00")),
+                        headers(tokenA)), String.class).getStatusCode()).isEqualTo(OK);
+
+        assertThat(resolvidaHoje(tokenA))
+                .containsEntry("minutosOcupados", 0).containsEntry("minutosForaDasJanelas", 0);
+        assertThat(calendarioHoje(tokenA)).containsEntry("capacidadeMinutos", 120);
+    }
+
     // ---------- concorrência ----------
 
     @Test

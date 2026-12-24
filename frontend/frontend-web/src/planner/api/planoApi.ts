@@ -42,6 +42,10 @@ export type BlocoPlanoResponse = {
   habitoId?: string | null
   tarefa?: TarefaResumoResponse | null
   habito?: HabitoResumoResponse | null
+  /** HH:mm; só em dia com janela de horário. */
+  horaInicio?: string | null
+  foraDaJanela?: boolean
+  podeDividir?: boolean
 }
 
 export type PlanoResponse = {
@@ -176,4 +180,14 @@ export async function removerBloco(planoId: string, blocoId: string): Promise<vo
   if (!response.ok) {
     throw await lerErroApi(response, 'Não foi possível remover o bloco.')
   }
+}
+
+export async function dividirBloco(planoId: string, blocoId: string): Promise<PlanoResponse> {
+  const response = await apiFetch(`/planos/${planoId}/blocos/${blocoId}/dividir`, {
+    method: 'POST',
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível dividir o bloco.')
+  }
+  return readApiJson<PlanoResponse>(response)
 }

@@ -1,6 +1,7 @@
 package com.controlerotina.planner.service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.controlerotina.capacidade.dto.CapacidadeResolvidaResponse;
 import com.controlerotina.capacidade.entity.DiaSemana;
+import com.controlerotina.capacidade.repository.JanelaHorarioRepository;
 import com.controlerotina.capacidade.service.CapacidadeResolvidaService;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
@@ -30,9 +32,12 @@ import com.controlerotina.planner.entity.StatusPlano;
 import com.controlerotina.planner.motor.ItemNaoAlocado;
 import com.controlerotina.planner.motor.MotivoNaoAlocado;
 import com.controlerotina.planner.motor.MotorAlocacao;
+import com.controlerotina.planner.motor.PosicionadorJanelas;
+import com.controlerotina.planner.motor.PosicionadorJanelas.Trecho;
 import com.controlerotina.planner.motor.TipoOrigemAlocacao;
 import com.controlerotina.planner.repository.BlocoPlanoRepository;
 import com.controlerotina.planner.repository.PlanoRepository;
+import com.controlerotina.shared.exception.BlocoNaoDivisivelException;
 import com.controlerotina.shared.exception.BlocoPlanoNaoEncontradoException;
 import com.controlerotina.shared.exception.HabitoJaNoPlanoException;
 import com.controlerotina.shared.exception.HabitoNaoElegivelException;
@@ -67,6 +72,7 @@ public class PlanoAjusteService {
     private final PlanoConsultaService planoConsultaService;
     private final ExecucaoRepository execucaoRepository;
     private final EsperaService esperaService;
+    private final JanelaHorarioRepository janelaHorarioRepository;
     private final Clock clock;
 
     public PlanoAjusteService(
@@ -78,6 +84,7 @@ public class PlanoAjusteService {
             PlanoConsultaService planoConsultaService,
             ExecucaoRepository execucaoRepository,
             EsperaService esperaService,
+            JanelaHorarioRepository janelaHorarioRepository,
             Clock clock
     ) {
         this.planoRepository = planoRepository;
@@ -88,6 +95,7 @@ public class PlanoAjusteService {
         this.planoConsultaService = planoConsultaService;
         this.execucaoRepository = execucaoRepository;
         this.esperaService = esperaService;
+        this.janelaHorarioRepository = janelaHorarioRepository;
         this.clock = clock;
     }
 
@@ -109,7 +117,7 @@ public class PlanoAjusteService {
     }
 
     private PlanoResponse adicionarBlocoTarefa(UUID usuarioId, UUID planoId, UUID tarefaId) {
-        Plano plano = planoRepository.findByIdAndUsuarioId(planoId, usuarioId)
+        Plano plano = planoRepository.travarPorId(planoId, usuarioId)
                 .orElseThrow(PlanoNaoEncontradoException::new);
         garantirRascunhoCorrente(plano);
 
@@ -127,7 +135,7 @@ public class PlanoAjusteService {
         int proximaOrdem = proximaOrdem(blocosAtuais);
         int duracaoMinutos = tarefa.getDuracaoMinutos();
 
-        blocoPlanoRepository.save(new BlocoPlano(
+        salvarPosicionado(usuarioId, plano, blocosAtuais, new BlocoPlano(
                 UUID.randomUUID(),
                 plano.getId(),
                 tarefa.getId(),
@@ -144,7 +152,7 @@ public class PlanoAjusteService {
     }
 
     private PlanoResponse adicionarBlocoHabito(UUID usuarioId, UUID planoId, UUID habitoId) {
-        Plano plano = planoRepository.findByIdAndUsuarioId(planoId, usuarioId)
+        Plano plano = planoRepository.travarPorId(planoId, usuarioId)
                 .orElseThrow(PlanoNaoEncontradoException::new);
         garantirRascunhoCorrente(plano);
 
@@ -161,7 +169,7 @@ public class PlanoAjusteService {
         int proximaOrdem = proximaOrdem(blocosAtuais);
         int duracaoMinutos = habito.getDuracaoMinutos();
 
-        blocoPlanoRepository.save(new BlocoPlano(
+        salvarPosicionado(usuarioId, plano, blocosAtuais, new BlocoPlano(
                 UUID.randomUUID(),
                 plano.getId(),
                 null,
@@ -179,7 +187,7 @@ public class PlanoAjusteService {
 
     @Transactional
     public void removerBloco(UUID usuarioId, UUID planoId, UUID blocoId) {
-        Plano plano = planoRepository.findByIdAndUsuarioId(planoId, usuarioId)
+        Plano plano = planoRepository.travarPorId(planoId, usuarioId)
                 .orElseThrow(PlanoNaoEncontradoException::new);
         garantirRascunhoCorrente(plano);
 
@@ -187,9 +195,74 @@ public class PlanoAjusteService {
                 .orElseThrow(BlocoPlanoNaoEncontradoException::new);
 
         blocoPlanoRepository.delete(bloco);
+        List<BlocoPlano> restantes = blocoPlanoRepository.findByPlanoIdOrderByOrdemAsc(plano.getId());
+        BlocosNasJanelas.posicionar(
+                janelasDoDia(usuarioId, plano),
+                BlocosNasJanelas.ocupados(restantes, concluidos(usuarioId, plano)),
+                restantes.stream().filter(BlocoPlano::isForaJanela).toList());
 
         Instant agora = clock.instant();
         atualizarConflitoEOmitidos(plano, usuarioId, agora);
+    }
+
+    /** Reparte um bloco de tarefa que não coube; a primeira parte fica no bloco original. */
+    @Transactional
+    public PlanoResponse dividirBloco(UUID usuarioId, UUID planoId, UUID blocoId) {
+        Plano plano = planoRepository.travarPorId(planoId, usuarioId)
+                .orElseThrow(PlanoNaoEncontradoException::new);
+        garantirRascunhoCorrente(plano);
+
+        List<BlocoPlano> blocos = blocoPlanoRepository.findByPlanoIdOrderByOrdemAsc(plano.getId());
+        BlocoPlano bloco = blocos.stream()
+                .filter(b -> b.getId().equals(blocoId))
+                .findFirst()
+                .orElseThrow(BlocoPlanoNaoEncontradoException::new);
+        List<Trecho> partes = bloco.getTarefaId() == null || !bloco.isForaJanela()
+                ? List.of()
+                : PosicionadorJanelas.dividir(
+                        janelasDoDia(usuarioId, plano),
+                        BlocosNasJanelas.ocupados(blocos, concluidos(usuarioId, plano)),
+                        bloco.getDuracaoMinutos());
+        if (partes.isEmpty()) {
+            throw new BlocoNaoDivisivelException();
+        }
+
+        Instant agora = clock.instant();
+        blocos.stream()
+                .filter(b -> b.getOrdem() > bloco.getOrdem())
+                .forEach(b -> b.atualizarOrdem(b.getOrdem() + partes.size() - 1, agora));
+        for (int i = 0; i < partes.size(); i++) {
+            Trecho parte = partes.get(i);
+            int minutos = (int) Duration.between(parte.inicio(), parte.fim()).toMinutes();
+            BlocoPlano destino = i == 0 ? bloco : new BlocoPlano(
+                    UUID.randomUUID(), plano.getId(), bloco.getTarefaId(), minutos, bloco.getOrdem() + i,
+                    agora, agora);
+            destino.atualizarDuracao(minutos, agora);
+            destino.posicionar(parte.inicio());
+            blocoPlanoRepository.save(destino);
+        }
+        return planoConsultaService.buscarPorId(usuarioId, plano.getId())
+                .orElseThrow(PlanoNaoEncontradoException::new);
+    }
+
+    private void salvarPosicionado(UUID usuarioId, Plano plano, List<BlocoPlano> atuais, BlocoPlano novo) {
+        List<BlocoPlano> concluidos = concluidos(usuarioId, plano);
+        if (!BlocosNasJanelas.repete(novo, concluidos)) {
+            BlocosNasJanelas.posicionar(
+                    janelasDoDia(usuarioId, plano),
+                    BlocosNasJanelas.ocupados(atuais, concluidos),
+                    List.of(novo));
+        }
+        blocoPlanoRepository.save(novo);
+    }
+
+    private List<BlocoPlano> concluidos(UUID usuarioId, Plano plano) {
+        return BlocosNasJanelas.concluidos(
+                planoRepository, blocoPlanoRepository, execucaoRepository, usuarioId, plano.getData());
+    }
+
+    private List<Trecho> janelasDoDia(UUID usuarioId, Plano plano) {
+        return BlocosNasJanelas.janelasDoDia(janelaHorarioRepository.findByUsuarioId(usuarioId), plano.getData());
     }
 
     /**

@@ -13,6 +13,7 @@ import {
 import { useMinutosHabito } from '../habito/useMinutosHabito'
 import { AdicionarTarefaForm } from '../home/AdicionarTarefaForm'
 import { AjustarCapacidadeHoje } from '../home/AjustarCapacidadeHoje'
+import { AvisoJanelas } from '../home/AvisoJanelas'
 import { AvisoOcupacao } from '../home/AvisoOcupacao'
 import { BlocoCard } from '../home/BlocoCard'
 import { BlocoExecucaoItem } from '../home/BlocoExecucaoItem'
@@ -134,7 +135,8 @@ export function HomePage() {
   const usados = plano ? minutosUsados(plano.blocos) : 0
   const declarados = minutosDisponiveis(capacidade?.horas, capacidade?.origem)
   const ocupados = declarados > 0 ? (capacidade?.minutosOcupados ?? 0) : 0
-  const disponiveis = Math.max(0, declarados - ocupados)
+  const foraDasJanelas = declarados > 0 ? (capacidade?.minutosForaDasJanelas ?? 0) : 0
+  const disponiveis = Math.max(0, declarados - ocupados - foraDasJanelas)
   const concluidos = itensExecucao.filter((item) => item.execucao.status === 'CONCLUIDO').length
   const diaCompleto = ehAprovado && itensExecucao.length > 0 && concluidos === itensExecucao.length
   const mostrarBannerConflito =
@@ -261,6 +263,9 @@ export function HomePage() {
           {erro ? <InlineAlert>{erro}</InlineAlert> : null}
 
           {!carregando && !erro && ocupados > 0 ? <AvisoOcupacao minutos={ocupados} /> : null}
+          {!carregando && !erro && foraDasJanelas > 0 ? (
+            <AvisoJanelas minutos={foraDasJanelas} />
+          ) : null}
 
           {!carregando && !erro && !plano ? (
             <>
@@ -410,6 +415,14 @@ export function HomePage() {
                         prazo={bloco.tarefa?.prazo}
                         projetoNome={bloco.tarefa?.projetoNome}
                         horarioPreferencial={bloco.habito?.horarioPreferencial}
+                        horaInicio={bloco.horaInicio}
+                        foraDaJanela={bloco.foraDaJanela}
+                        pendente={pendentes.has(bloco.id)}
+                        onDividir={
+                          ehRascunho && bloco.podeDividir
+                            ? () => void home.handleDividir(bloco.id)
+                            : undefined
+                        }
                         motivoRecorrencia={
                           ehBlocoHabito(bloco) ? 'Recorrente · dias do hábito' : null
                         }

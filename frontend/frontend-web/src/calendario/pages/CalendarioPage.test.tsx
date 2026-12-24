@@ -375,6 +375,49 @@ describe('CalendarioPage', () => {
       expect(within(painel).queryByText(/compromissos no Google/i)).not.toBeInTheDocument()
     })
 
+    const comBlocos = (...blocos: Array<{ horaInicio: string | null; foraDaJanela: boolean }>) => ({
+      plano: {
+        ...semanaResposta.dias[0].plano!,
+        blocos: blocos.map((extra, i) => ({
+          ...semanaResposta.dias[0].plano!.blocos[0],
+          id: `bj-${i}`,
+          // títulos distintos: `abrirSegunda` espera um único "Estudar Spring"
+          ...(i > 0 && { titulo: `Outro bloco ${i}` }),
+          ...extra,
+        })),
+      },
+    })
+
+    it('mostra o horário e o aviso de quem não coube', async () => {
+      const painel = await abrirSegunda(
+        comBlocos(
+          { horaInicio: '19:00', foraDaJanela: false },
+          { horaInicio: null, foraDaJanela: true },
+        ),
+      )
+
+      expect(within(painel).getByText(/19:00/)).toBeInTheDocument()
+      expect(within(painel).getByText(/não coube na janela/i)).toBeInTheDocument()
+    })
+
+    it('bloco sem horário fica como antes', async () => {
+      const painel = await abrirSegunda(comBlocos({ horaInicio: null, foraDaJanela: false }))
+
+      expect(within(painel).queryByText(/\d{2}:\d{2}|não coube na janela/i)).not.toBeInTheDocument()
+    })
+
+    it('informa quanto da capacidade ficou fora das janelas', async () => {
+      const painel = await abrirSegunda({ capacidadeMinutos: 180, minutosForaDasJanelas: 60 })
+
+      expect(within(painel).getByText(/1h.*fora das janelas/i)).toBeInTheDocument()
+    })
+
+    it('sem redução não fala em janelas', async () => {
+      const painel = await abrirSegunda({ minutosForaDasJanelas: 0 })
+
+      expect(within(painel).queryByText(/fora das janelas/i)).not.toBeInTheDocument()
+    })
+
     it('dia sem capacidade declarada não mostra aviso', async () => {
       const painel = await abrirSegunda({
         capacidadeMinutos: 0,

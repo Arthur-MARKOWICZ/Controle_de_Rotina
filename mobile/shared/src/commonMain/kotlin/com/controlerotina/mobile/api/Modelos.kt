@@ -75,6 +75,9 @@ data class BlocoPlano(
     val habitoId: String? = null,
     val tarefa: TarefaResumo? = null,
     val habito: HabitoResumo? = null,
+    /** HH:mm; só em dia com janela de horário. */
+    val horaInicio: String? = null,
+    val foraDaJanela: Boolean = false,
 ) {
     val titulo: String get() = tarefa?.titulo ?: habito?.titulo ?: "Bloco"
 }
@@ -408,6 +411,7 @@ data class CapacidadeResolvida(
     val horas: Int?,
     val origem: OrigemCapacidade,
     val minutosOcupados: Int = 0,
+    val minutosForaDasJanelas: Int = 0,
 )
 
 @Serializable

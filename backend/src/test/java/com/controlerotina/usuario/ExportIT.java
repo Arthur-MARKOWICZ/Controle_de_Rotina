@@ -128,6 +128,11 @@ class ExportIT {
         assertThat(ids(body, "objetivos")).hasSize(2);
         assertThat((List<?>) body.get("vinculosObjetivo")).hasSize(3);
         assertThat(ids(body, "capacidadeOverrides")).containsExactly(idsA.get("capacidadeOverride").toString());
+        assertThat(ids(body, "janelasHorario")).containsExactly(idsA.get("janelaHorario").toString());
+        assertThat(item(body, "janelasHorario", idsA.get("janelaHorario")))
+                .containsEntry("diaSemana", "SEGUNDA")
+                .containsEntry("inicio", "19:00")
+                .containsEntry("fim", "22:00");
         assertThat(ids(body, "planos")).containsExactly(idsA.get("plano").toString());
         assertThat(ids(body, "blocosPlano")).containsExactlyInAnyOrder(
                 idsA.get("blocoTarefa").toString(), idsA.get("blocoHabito").toString());
@@ -331,6 +336,7 @@ class ExportIT {
         assertThat((List<?>) body.get("planos")).isEmpty();
         assertThat((List<?>) body.get("vinculosTag")).isEmpty();
         assertThat((List<?>) body.get("blocosPlano")).isEmpty();
+        assertThat((List<?>) body.get("janelasHorario")).isEmpty();
         assertThat(capacidadePadrao).isPositive();
         assertThat((List<?>) body.get("capacidadeSemanal")).hasSize((int) capacidadePadrao);
     }

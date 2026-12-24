@@ -26,6 +26,7 @@ import com.controlerotina.tarefa.entity.Prioridade;
 import com.controlerotina.tarefa.entity.Recorrencia;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.xp.entity.TipoXpEvento;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 /**
  * Todos os dados do titular (LGPD, `GET /me/export`). Formato próprio, desacoplado dos DTOs de tela:
@@ -49,6 +50,7 @@ public record ExportResponse(
         List<VinculoObjetivoExport> vinculosObjetivo,
         List<CapacidadeSemanalExport> capacidadeSemanal,
         List<CapacidadeOverrideExport> capacidadeOverrides,
+        List<JanelaHorarioExport> janelasHorario,
         List<PlanoExport> planos,
         List<BlocoPlanoExport> blocosPlano,
         List<ExecucaoExport> execucoes,
@@ -255,6 +257,14 @@ public record ExportResponse(
     ) {
     }
 
+    public record JanelaHorarioExport(
+            UUID id,
+            DiaSemana diaSemana,
+            @JsonFormat(pattern = "HH:mm") LocalTime inicio,
+            @JsonFormat(pattern = "HH:mm") LocalTime fim
+    ) {
+    }
+
     public record PlanoExport(
             UUID id,
             LocalDate data,
@@ -277,6 +287,8 @@ public record ExportResponse(
             @Nullable UUID habitoId,
             int duracaoMinutos,
             int ordem,
+            @Nullable @JsonFormat(pattern = "HH:mm") LocalTime horaInicio,
+            boolean foraDaJanela,
             Instant createdAt,
             Instant updatedAt
     ) {

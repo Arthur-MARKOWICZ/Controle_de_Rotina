@@ -7,15 +7,23 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.controlerotina.planner.entity.Plano;
 import com.controlerotina.planner.entity.StatusPlano;
 
+import jakarta.persistence.LockModeType;
+
 public interface PlanoRepository extends JpaRepository<Plano, UUID> {
 
     Optional<Plano> findByIdAndUsuarioId(UUID id, UUID usuarioId);
+
+    /** Trava o plano até o fim da transação: ajustes que posicionam blocos entram em fila. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Plano p where p.id = :id and p.usuarioId = :usuarioId")
+    Optional<Plano> travarPorId(@Param("id") UUID id, @Param("usuarioId") UUID usuarioId);
 
     Optional<Plano> findByUsuarioIdAndDataAndVersao(UUID usuarioId, LocalDate data, int versao);
 

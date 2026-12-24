@@ -15,6 +15,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.controlerotina.capacidade.repository.JanelaHorarioRepository;
+import com.controlerotina.execucao.repository.ExecucaoRepository;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.planner.dto.BlocoPlanoResponse;
@@ -23,6 +25,7 @@ import com.controlerotina.planner.dto.PlanoResponse;
 import com.controlerotina.planner.entity.BlocoPlano;
 import com.controlerotina.planner.entity.Plano;
 import com.controlerotina.planner.entity.StatusPlano;
+import com.controlerotina.planner.motor.PosicionadorJanelas;
 import com.controlerotina.planner.repository.BlocoPlanoRepository;
 import com.controlerotina.planner.repository.PlanoRepository;
 import com.controlerotina.projeto.entity.Projeto;
@@ -44,19 +47,25 @@ public class PlanoConsultaService {
     private final TarefaRepository tarefaRepository;
     private final HabitoRepository habitoRepository;
     private final ProjetoRepository projetoRepository;
+    private final JanelaHorarioRepository janelaHorarioRepository;
+    private final ExecucaoRepository execucaoRepository;
 
     public PlanoConsultaService(
             PlanoRepository planoRepository,
             BlocoPlanoRepository blocoPlanoRepository,
             TarefaRepository tarefaRepository,
             HabitoRepository habitoRepository,
-            ProjetoRepository projetoRepository
+            ProjetoRepository projetoRepository,
+            JanelaHorarioRepository janelaHorarioRepository,
+            ExecucaoRepository execucaoRepository
     ) {
         this.planoRepository = planoRepository;
         this.blocoPlanoRepository = blocoPlanoRepository;
         this.tarefaRepository = tarefaRepository;
         this.habitoRepository = habitoRepository;
         this.projetoRepository = projetoRepository;
+        this.janelaHorarioRepository = janelaHorarioRepository;
+        this.execucaoRepository = execucaoRepository;
     }
 
     @Transactional(readOnly = true)
@@ -100,8 +109,9 @@ public class PlanoConsultaService {
 
         Map<UUID, String> nomesProjeto = nomesDosProjetos(tarefas.values());
 
+        Set<UUID> divisiveis = blocosDivisiveis(plano, blocos);
         List<BlocoPlanoResponse> blocosResponse = blocos.stream()
-                .map(bloco -> mapearBloco(bloco, tarefas, habitos, nomesProjeto))
+                .map(bloco -> mapearBloco(bloco, tarefas, habitos, nomesProjeto, divisiveis))
                 .toList();
 
         boolean propostaPendente = plano.getStatus() == StatusPlano.RASCUNHO
@@ -116,11 +126,29 @@ public class PlanoConsultaService {
         return PlanoResponse.from(plano, blocosResponse, propostaPendente, omitidos);
     }
 
+    private Set<UUID> blocosDivisiveis(Plano plano, List<BlocoPlano> blocos) {
+        List<BlocoPlano> fora = blocos.stream()
+                .filter(b -> b.isForaJanela() && b.getTarefaId() != null)
+                .toList();
+        if (fora.isEmpty() || plano.getStatus() != StatusPlano.RASCUNHO) {
+            return Set.of();
+        }
+        var janelas = BlocosNasJanelas.janelasDoDia(
+                janelaHorarioRepository.findByUsuarioId(plano.getUsuarioId()), plano.getData());
+        var ocupados = BlocosNasJanelas.ocupados(blocos, BlocosNasJanelas.concluidos(
+                planoRepository, blocoPlanoRepository, execucaoRepository, plano.getUsuarioId(), plano.getData()));
+        return fora.stream()
+                .filter(b -> !PosicionadorJanelas.dividir(janelas, ocupados, b.getDuracaoMinutos()).isEmpty())
+                .map(BlocoPlano::getId)
+                .collect(Collectors.toSet());
+    }
+
     private BlocoPlanoResponse mapearBloco(
             BlocoPlano bloco,
             Map<UUID, Tarefa> tarefas,
             Map<UUID, Habito> habitos,
-            Map<UUID, String> nomesProjeto
+            Map<UUID, String> nomesProjeto,
+            Set<UUID> divisiveis
     ) {
         if (bloco.getHabitoId() != null) {
             Habito habito = habitos.get(bloco.getHabitoId());
@@ -136,7 +164,7 @@ public class PlanoConsultaService {
         String projetoNome = tarefa.getProjetoId() == null
                 ? null
                 : nomesProjeto.get(tarefa.getProjetoId());
-        return BlocoPlanoResponse.from(bloco, tarefa, projetoNome);
+        return BlocoPlanoResponse.from(bloco, tarefa, projetoNome, divisiveis.contains(bloco.getId()));
     }
 
     private Map<UUID, String> nomesDosProjetos(Collection<Tarefa> tarefas) {

@@ -18,6 +18,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.controlerotina.capacidade.dto.CapacidadeResolvidaResponse;
 import com.controlerotina.capacidade.entity.DiaSemana;
+import com.controlerotina.capacidade.entity.JanelaHorario;
+import com.controlerotina.capacidade.repository.JanelaHorarioRepository;
 import com.controlerotina.capacidade.service.CapacidadeResolvidaService;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
@@ -27,7 +29,6 @@ import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.planner.entity.BlocoPlano;
 import com.controlerotina.planner.entity.Plano;
 import com.controlerotina.planner.entity.StatusPlano;
-import com.controlerotina.planner.motor.BlocoAlocado;
 import com.controlerotina.planner.motor.MotorAlocacao;
 import com.controlerotina.planner.motor.ResultadoAlocacao;
 import com.controlerotina.planner.repository.BlocoPlanoRepository;
@@ -58,6 +59,7 @@ public class PlannerGeracaoService {
     private final ExecucaoRepository execucaoRepository;
     private final ReservaProjetoSemanalRepository reservaProjetoSemanalRepository;
     private final EsperaService esperaService;
+    private final JanelaHorarioRepository janelaHorarioRepository;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
 
@@ -70,6 +72,7 @@ public class PlannerGeracaoService {
             ExecucaoRepository execucaoRepository,
             ReservaProjetoSemanalRepository reservaProjetoSemanalRepository,
             EsperaService esperaService,
+            JanelaHorarioRepository janelaHorarioRepository,
             Clock clock,
             PlatformTransactionManager transactionManager
     ) {
@@ -81,6 +84,7 @@ public class PlannerGeracaoService {
         this.execucaoRepository = execucaoRepository;
         this.reservaProjetoSemanalRepository = reservaProjetoSemanalRepository;
         this.esperaService = esperaService;
+        this.janelaHorarioRepository = janelaHorarioRepository;
         this.clock = clock;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
@@ -200,6 +204,7 @@ public class PlannerGeracaoService {
                 habitosAtivos
         );
 
+        List<JanelaHorario> janelas = janelaHorarioRepository.findByUsuarioId(usuarioId);
         Instant agora = clock.instant();
         UUID propostaId = UUID.randomUUID();
         Plano planoInicio = null;
@@ -232,18 +237,29 @@ public class PlannerGeracaoService {
                     agora
             ));
 
-            for (BlocoAlocado bloco : alocacao.blocos()) {
-                blocoPlanoRepository.save(new BlocoPlano(
-                        UUID.randomUUID(),
-                        plano.getId(),
-                        bloco.tarefaId(),
-                        bloco.habitoId(),
-                        bloco.duracaoMinutos(),
-                        bloco.ordem(),
-                        agora,
-                        agora
-                ));
-            }
+            UUID planoId = plano.getId();
+            List<BlocoPlano> concluidos = diaAprovado
+                    ? BlocosNasJanelas.concluidos(
+                            planoRepository, blocoPlanoRepository, execucaoRepository, usuarioId, dia.data())
+                    : List.of();
+            List<BlocoPlano> blocos = alocacao.blocos().stream()
+                    .map(bloco -> new BlocoPlano(
+                            UUID.randomUUID(),
+                            planoId,
+                            bloco.tarefaId(),
+                            bloco.habitoId(),
+                            bloco.duracaoMinutos(),
+                            bloco.ordem(),
+                            agora,
+                            agora
+                    ))
+                    .toList();
+            BlocosNasJanelas.posicionar(
+                    BlocosNasJanelas.janelasDoDia(janelas, dia.data()),
+                    BlocosNasJanelas.ocupados(concluidos),
+                    blocos.stream().filter(b -> !BlocosNasJanelas.repete(b, concluidos)).toList()
+            );
+            blocoPlanoRepository.saveAll(blocos);
 
             if (dia.data().equals(inicio)) {
                 planoInicio = plano;

@@ -12,6 +12,8 @@ export type CalendarioBloco = {
   duracaoMinutos: number
   ordem: number
   prioridade: Prioridade
+  horaInicio?: string | null
+  foraDaJanela?: boolean
 }
 
 export type CalendarioPlano = {
@@ -34,6 +36,7 @@ export type CalendarioDia = {
   data: string
   capacidadeMinutos: number
   minutosOcupados: number
+  minutosForaDasJanelas?: number
   origemCapacidade: OrigemCapacidade
   minutosAlocados: number
   sobrecarga: boolean

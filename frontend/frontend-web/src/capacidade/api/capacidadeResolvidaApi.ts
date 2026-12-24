@@ -9,6 +9,8 @@ export type CapacidadeResolvidaResponse = {
   origem: OrigemCapacidade
   /** Minutos tomados por compromissos do Google; `horas` continua sendo a capacidade declarada. */
   minutosOcupados: number
+  /** Minutos da capacidade declarada que não cabem nas janelas de horário do dia. */
+  minutosForaDasJanelas?: number
 }
 
 export type ConsultarCapacidadeResolvidaParams = {

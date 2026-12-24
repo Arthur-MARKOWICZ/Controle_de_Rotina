@@ -56,6 +56,7 @@ import com.controlerotina.mobile.api.StatusExecucao
 import com.controlerotina.mobile.api.StatusPlano
 import com.controlerotina.mobile.dominio.AcaoBloco
 import com.controlerotina.mobile.dominio.formatarMinutos
+import com.controlerotina.mobile.dominio.rotuloHorario
 import com.controlerotina.mobile.estado.BlocoNaTela
 import com.controlerotina.mobile.estado.EstadoHoje
 import com.controlerotina.mobile.estado.HORAS_MAX_DIA
@@ -261,6 +262,7 @@ private fun BlocoCard(
                         )
                         Text(
                             listOfNotNull(
+                                rotuloHorario(item.bloco),
                                 formatarMinutos(item.bloco.duracaoMinutos),
                                 if (item.bloco.origem == OrigemBloco.HABITO) "hábito" else null,
                                 item.bloco.habito?.horarioPreferencial?.take(5),

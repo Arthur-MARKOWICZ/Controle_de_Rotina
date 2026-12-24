@@ -1,5 +1,6 @@
 package com.controlerotina.capacidade.service;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -16,9 +17,11 @@ import com.controlerotina.capacidade.dto.CapacidadeResolvidaResponse;
 import com.controlerotina.capacidade.entity.CapacidadeOverride;
 import com.controlerotina.capacidade.entity.CapacidadeSemanal;
 import com.controlerotina.capacidade.entity.DiaSemana;
+import com.controlerotina.capacidade.entity.JanelaHorario;
 import com.controlerotina.capacidade.entity.OrigemCapacidade;
 import com.controlerotina.capacidade.repository.CapacidadeOverrideRepository;
 import com.controlerotina.capacidade.repository.CapacidadeSemanalRepository;
+import com.controlerotina.capacidade.repository.JanelaHorarioRepository;
 import com.controlerotina.integracao.google.entity.GoogleCalendarOcupacao;
 import com.controlerotina.integracao.google.repository.GoogleCalendarOcupacaoRepository;
 import com.controlerotina.shared.exception.IntervaloCapacidadeInvalidoException;
@@ -33,14 +36,18 @@ public class CapacidadeResolvidaService {
 
     private final GoogleCalendarOcupacaoRepository ocupacaoRepository;
 
+    private final JanelaHorarioRepository janelaHorarioRepository;
+
     public CapacidadeResolvidaService(
             CapacidadeOverrideRepository capacidadeOverrideRepository,
             CapacidadeSemanalRepository capacidadeSemanalRepository,
-            GoogleCalendarOcupacaoRepository ocupacaoRepository
+            GoogleCalendarOcupacaoRepository ocupacaoRepository,
+            JanelaHorarioRepository janelaHorarioRepository
     ) {
         this.capacidadeOverrideRepository = capacidadeOverrideRepository;
         this.capacidadeSemanalRepository = capacidadeSemanalRepository;
         this.ocupacaoRepository = ocupacaoRepository;
+        this.janelaHorarioRepository = janelaHorarioRepository;
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +78,11 @@ public class CapacidadeResolvidaService {
                 .stream()
                 .collect(Collectors.toMap(GoogleCalendarOcupacao::getData, GoogleCalendarOcupacao::getMinutos));
 
+        Map<DiaSemana, Integer> minutosDeJanela = janelaHorarioRepository.findByUsuarioId(usuarioId)
+                .stream()
+                .collect(Collectors.groupingBy(JanelaHorario::getDiaSemana, Collectors.summingInt(
+                        j -> (int) Duration.between(j.getInicio(), j.getFim()).toMinutes())));
+
         List<CapacidadeResolvidaResponse> resultado = new ArrayList<>();
         for (LocalDate data = dataDe; !data.isAfter(dataAte); data = data.plusDays(1)) {
             CapacidadeOverride override = overrides.get(data);
@@ -85,8 +97,22 @@ public class CapacidadeResolvidaService {
                 origem = OrigemCapacidade.SEMANAL;
             }
             // Informa o que de fato saiu do dia: nunca mais que a capacidade declarada.
-            int descontados = horas == null ? 0 : Math.min(ocupados.getOrDefault(data, 0), horas * 60);
-            resultado.add(new CapacidadeResolvidaResponse(data, horas, origem, descontados));
+            int descontados = 0;
+            int foraDasJanelas = 0;
+            if (horas != null) {
+                int declarados = horas * 60;
+                int ocupado = ocupados.getOrDefault(data, 0);
+                Integer janelas = minutosDeJanela.get(DiaSemana.de(data));
+                if (janelas == null) {
+                    descontados = Math.min(ocupado, declarados);
+                } else {
+                    // Em dia com janela, o compromisso consome as janelas, não as horas declaradas.
+                    int semOcupacao = Math.min(declarados, janelas);
+                    descontados = semOcupacao - Math.min(declarados, Math.max(0, janelas - ocupado));
+                    foraDasJanelas = declarados - semOcupacao;
+                }
+            }
+            resultado.add(new CapacidadeResolvidaResponse(data, horas, origem, descontados, foraDasJanelas));
         }
         return resultado;
     }

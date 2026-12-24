@@ -131,7 +131,9 @@ public class CalendarioService {
                                     titulo,
                                     bloco.getDuracaoMinutos(),
                                     bloco.getOrdem(),
-                                    prioridade
+                                    prioridade,
+                                    bloco.getHoraInicio(),
+                                    bloco.isForaJanela()
                             );
                         })
                         .toList();
@@ -154,6 +156,7 @@ public class CalendarioService {
             dias.add(CalendarioDiaResponse.from(
                     montado,
                     capacidade == null ? 0 : capacidade.minutosOcupados(),
+                    capacidade == null ? 0 : capacidade.minutosForaDasJanelas(),
                     habitosPorDia.getOrDefault(data, List.of())
             ));
         }

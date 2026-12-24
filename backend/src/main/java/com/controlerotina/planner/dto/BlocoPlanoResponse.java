@@ -2,11 +2,13 @@ package com.controlerotina.planner.dto;
 
 import org.jspecify.annotations.Nullable;
 
+import java.time.LocalTime;
 import java.util.UUID;
 
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.planner.entity.BlocoPlano;
 import com.controlerotina.tarefa.entity.Tarefa;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 public record BlocoPlanoResponse(
         UUID id,
@@ -16,13 +18,17 @@ public record BlocoPlanoResponse(
         @Nullable UUID tarefaId,
         @Nullable UUID habitoId,
         @Nullable TarefaResumoResponse tarefa,
-        @Nullable HabitoResumoResponse habito
+        @Nullable HabitoResumoResponse habito,
+        @Nullable @JsonFormat(pattern = "HH:mm") LocalTime horaInicio,
+        boolean foraDaJanela,
+        boolean podeDividir
 ) {
     public static BlocoPlanoResponse from(BlocoPlano bloco, Tarefa tarefa) {
-        return from(bloco, tarefa, null);
+        return from(bloco, tarefa, null, false);
     }
 
-    public static BlocoPlanoResponse from(BlocoPlano bloco, Tarefa tarefa, String projetoNome) {
+    public static BlocoPlanoResponse from(
+            BlocoPlano bloco, Tarefa tarefa, String projetoNome, boolean podeDividir) {
         return new BlocoPlanoResponse(
                 bloco.getId(),
                 bloco.getDuracaoMinutos(),
@@ -31,7 +37,10 @@ public record BlocoPlanoResponse(
                 bloco.getTarefaId(),
                 null,
                 TarefaResumoResponse.from(tarefa, projetoNome),
-                null
+                null,
+                bloco.getHoraInicio(),
+                bloco.isForaJanela(),
+                podeDividir
         );
     }
 
@@ -44,7 +53,10 @@ public record BlocoPlanoResponse(
                 null,
                 bloco.getHabitoId(),
                 null,
-                HabitoResumoResponse.from(habito)
+                HabitoResumoResponse.from(habito),
+                bloco.getHoraInicio(),
+                bloco.isForaJanela(),
+                false
         );
     }
 }

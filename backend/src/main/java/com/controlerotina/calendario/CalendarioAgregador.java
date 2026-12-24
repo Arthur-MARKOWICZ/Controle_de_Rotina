@@ -2,6 +2,7 @@ package com.controlerotina.calendario;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -86,8 +87,14 @@ public final class CalendarioAgregador {
             String titulo,
             int duracaoMinutos,
             int ordem,
-            Prioridade prioridade
+            Prioridade prioridade,
+            LocalTime horaInicio,
+            boolean foraDaJanela
     ) {
+        public BlocoInput(
+                UUID id, UUID tarefaId, String titulo, int duracaoMinutos, int ordem, Prioridade prioridade) {
+            this(id, tarefaId, titulo, duracaoMinutos, ordem, prioridade, null, false);
+        }
     }
 
     public record PlanoCandidato(

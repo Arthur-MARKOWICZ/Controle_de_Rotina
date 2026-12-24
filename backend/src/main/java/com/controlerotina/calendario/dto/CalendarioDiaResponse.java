@@ -14,6 +14,7 @@ public record CalendarioDiaResponse(
         LocalDate data,
         int capacidadeMinutos,
         int minutosOcupados,
+        int minutosForaDasJanelas,
         OrigemCapacidade origemCapacidade,
         int minutosAlocados,
         boolean sobrecarga,
@@ -25,12 +26,14 @@ public record CalendarioDiaResponse(
     public static CalendarioDiaResponse from(
             CalendarioAgregador.DiaMontado dia,
             int minutosOcupados,
+            int minutosForaDasJanelas,
             List<HabitoDoDiaResponse> habitosDoDia
     ) {
         return new CalendarioDiaResponse(
                 dia.data(),
                 dia.capacidadeMinutos(),
                 minutosOcupados,
+                minutosForaDasJanelas,
                 dia.origemCapacidade(),
                 dia.minutosAlocados(),
                 dia.sobrecarga(),

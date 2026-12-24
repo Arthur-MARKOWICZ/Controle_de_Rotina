@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -74,6 +75,27 @@ public class PropostaGeracaoService {
                             usuarioId, dia, StatusPlano.APROVADO)) {
                 tentarGerarProposta(usuarioId, dia);
                 return;
+            }
+        }
+    }
+
+    /** Cobre toda data aprovada desses dias, sem duas propostas sobre o mesmo dia. */
+    public void gerarParaDiasSemanaAprovados(UUID usuarioId, Set<DiaSemana> diasSemana) {
+        LocalDate hoje = LocalDate.now(clock.withZone(PeriodoBRT.ZONE));
+        LocalDate alcancado = hoje.minusDays(1);
+        for (int i = 0; i < 14; i++) {
+            LocalDate dia = hoje.plusDays(i);
+            if (dia.isAfter(alcancado)
+                    && diasSemana.contains(DiaSemana.de(dia))
+                    && planoRepository.existsByUsuarioIdAndDataAndStatus(
+                            usuarioId, dia, StatusPlano.APROVADO)) {
+                UUID propostaId = plannerGeracaoService.gerarProposta(usuarioId, dia).getPropostaId();
+                alcancado = planoRepository
+                        .findByUsuarioIdAndPropostaIdAndStatus(usuarioId, propostaId, StatusPlano.RASCUNHO)
+                        .stream()
+                        .map(Plano::getData)
+                        .max(LocalDate::compareTo)
+                        .orElse(dia);
             }
         }
     }

@@ -244,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/capacidades/janelas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar"];
+        put: operations["substituir"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capacidades/overrides": {
         parameters: {
             query?: never;
@@ -251,7 +267,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_7"];
+        get: operations["listar_8"];
         put?: never;
         post: operations["criar_8"];
         delete?: never;
@@ -315,7 +331,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_6"];
+        get: operations["listar_7"];
         put?: never;
         post: operations["criar_7"];
         delete?: never;
@@ -363,7 +379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_5"];
+        get: operations["listar_6"];
         put?: never;
         post: operations["criar_6"];
         delete?: never;
@@ -411,7 +427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_9"];
+        get: operations["listar_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -491,7 +507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_4"];
+        get: operations["listar_5"];
         put?: never;
         post: operations["criar_5"];
         delete?: never;
@@ -859,7 +875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_8"];
+        get: operations["listar_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1083,7 +1099,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_3"];
+        get: operations["listar_4"];
         put?: never;
         post: operations["criar_4"];
         delete?: never;
@@ -1316,6 +1332,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/planos/{id}/blocos/{blocoId}/dividir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dividirBloco"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projetos": {
         parameters: {
             query?: never;
@@ -1323,7 +1355,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_2"];
+        get: operations["listar_3"];
         put?: never;
         post: operations["criar_2"];
         delete?: never;
@@ -1483,7 +1515,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_1"];
+        get: operations["listar_2"];
         put?: never;
         post: operations["criar_1"];
         delete?: never;
@@ -1515,7 +1547,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar"];
+        get: operations["listar_1"];
         put?: never;
         post: operations["criar"];
         delete?: never;
@@ -1815,6 +1847,9 @@ export interface components {
         BlocoExecucaoResponse: {
             /** Format: int32 */
             duracaoMinutos: number;
+            foraDaJanela: boolean;
+            /** Format: time-local */
+            horaInicio: null | string;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
@@ -1825,8 +1860,11 @@ export interface components {
             createdAt: string;
             /** Format: int32 */
             duracaoMinutos: number;
+            foraDaJanela: boolean;
             /** Format: uuid */
             habitoId: null | string;
+            /** Format: time-local */
+            horaInicio: null | string;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
@@ -1841,15 +1879,19 @@ export interface components {
         BlocoPlanoResponse: {
             /** Format: int32 */
             duracaoMinutos: number;
+            foraDaJanela: boolean;
             habito: components["schemas"]["HabitoResumoResponse"] | null;
             /** Format: uuid */
             habitoId: null | string;
+            /** Format: time-local */
+            horaInicio: null | string;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
             ordem: number;
             /** @enum {string} */
             origem: "HABITO" | "TAREFA";
+            podeDividir: boolean;
             tarefa: components["schemas"]["TarefaResumoResponse"] | null;
             /** Format: uuid */
             tarefaId: null | string;
@@ -1863,6 +1905,9 @@ export interface components {
         CalendarioBlocoResponse: {
             /** Format: int32 */
             duracaoMinutos: number;
+            foraDaJanela: boolean;
+            /** Format: time-local */
+            horaInicio: null | string;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
@@ -1881,6 +1926,8 @@ export interface components {
             habitosDoDia: components["schemas"]["HabitoDoDiaResponse"][];
             /** Format: int32 */
             minutosAlocados: number;
+            /** Format: int32 */
+            minutosForaDasJanelas: number;
             /** Format: int32 */
             minutosOcupados: number;
             /** @enum {string} */
@@ -1955,6 +2002,8 @@ export interface components {
             data: string;
             /** Format: int32 */
             horas: number | null;
+            /** Format: int32 */
+            minutosForaDasJanelas: number;
             /** Format: int32 */
             minutosOcupados: number;
             /** @enum {string} */
@@ -2223,6 +2272,7 @@ export interface components {
             habitoMetricaDias: components["schemas"]["HabitoMetricaDiaExport"][];
             habitos: components["schemas"]["HabitoExport"][];
             itensDecidir: components["schemas"]["ItemDecidirExport"][];
+            janelasHorario: components["schemas"]["JanelaHorarioExport"][];
             objetivos: components["schemas"]["ObjetivoExport"][];
             pendencias: components["schemas"]["PendenciaExport"][];
             planos: components["schemas"]["PlanoExport"][];
@@ -2520,6 +2570,24 @@ export interface components {
             /** Format: date */
             fim: string;
             /** Format: date */
+            inicio: string;
+        };
+        JanelaHorarioExport: {
+            /** @enum {string} */
+            diaSemana: "DOMINGO" | "QUARTA" | "QUINTA" | "SABADO" | "SEGUNDA" | "SEXTA" | "TERCA";
+            /** Format: time-local */
+            fim: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: time-local */
+            inicio: string;
+        };
+        JanelaHorarioItem: {
+            /** @enum {string} */
+            diaSemana: "DOMINGO" | "QUARTA" | "QUINTA" | "SABADO" | "SEGUNDA" | "SEXTA" | "TERCA";
+            /** Format: time-local */
+            fim: string;
+            /** Format: time-local */
             inicio: string;
         };
         JanelaOcupacaoRequest: {
@@ -3569,7 +3637,51 @@ export interface operations {
             };
         };
     };
-    listar_7: {
+    listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JanelaHorarioItem"][];
+                };
+            };
+        };
+    };
+    substituir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JanelaHorarioItem"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JanelaHorarioItem"][];
+                };
+            };
+        };
+    };
+    listar_8: {
         parameters: {
             query?: {
                 incluirDeletadas?: boolean;
@@ -3731,7 +3843,7 @@ export interface operations {
             };
         };
     };
-    listar_6: {
+    listar_7: {
         parameters: {
             query?: {
                 incluirDeletadas?: boolean;
@@ -3868,7 +3980,7 @@ export interface operations {
             };
         };
     };
-    listar_5: {
+    listar_6: {
         parameters: {
             query: {
                 promovidos?: boolean;
@@ -4010,7 +4122,7 @@ export interface operations {
             };
         };
     };
-    listar_9: {
+    listar_10: {
         parameters: {
             query?: {
                 data?: string;
@@ -4120,7 +4232,7 @@ export interface operations {
             };
         };
     };
-    listar_4: {
+    listar_5: {
         parameters: {
             query: {
                 status?: "ATIVO" | "PAUSADO";
@@ -4730,7 +4842,7 @@ export interface operations {
             };
         };
     };
-    listar_8: {
+    listar_9: {
         parameters: {
             query?: {
                 projetoId?: string;
@@ -5144,7 +5256,7 @@ export interface operations {
             };
         };
     };
-    listar_3: {
+    listar_4: {
         parameters: {
             query: {
                 status?: ("ARQUIVADO" | "ATIVO" | "CONCLUIDO")[];
@@ -5527,7 +5639,30 @@ export interface operations {
             };
         };
     };
-    listar_2: {
+    dividirBloco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                blocoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlanoResponse"];
+                };
+            };
+        };
+    };
+    listar_3: {
         parameters: {
             query: {
                 status?: "ARQUIVADO" | "ATIVO";
@@ -5877,7 +6012,7 @@ export interface operations {
             };
         };
     };
-    listar_1: {
+    listar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5967,7 +6102,7 @@ export interface operations {
             };
         };
     };
-    listar: {
+    listar_1: {
         parameters: {
             query: {
                 status?: ("ATRASADA" | "CANCELADA" | "EM_PROGRESSO" | "FINALIZADA" | "PENDENTE")[];

@@ -126,6 +126,11 @@ public final class DadosUsuarioSeeder {
                 VALUES (?, ?, ?, 4, true, ?, ?)
                 """, novo(ids, "capacidadeOverride"), usuarioId, LocalDate.of(2026, 12, 1), agora, agora);
 
+        jdbc.update("""
+                INSERT INTO janela_horario (id, usuario_id, dia_semana, inicio, fim)
+                VALUES (?, ?, 'SEGUNDA', '19:00', '22:00')
+                """, novo(ids, "janelaHorario"), usuarioId);
+
         UUID plano = novo(ids, "plano");
         jdbc.update("""
                 INSERT INTO plano (id, usuario_id, data, versao, status, tem_conflito, gerado_em, created_at, updated_at)
