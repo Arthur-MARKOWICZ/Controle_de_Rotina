@@ -73,8 +73,8 @@ function renderCard(tarefa: TarefaResponse = pendente) {
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter>
+        <MemoryRouter>
+          <SessaoAtivaProvider>
             <TarefaCard
               tarefa={tarefa}
               visao="todas"
@@ -83,8 +83,8 @@ function renderCard(tarefa: TarefaResponse = pendente) {
               onRestaurar={onRestaurar}
               onSessaoAlterada={onSessaoAlterada}
             />
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

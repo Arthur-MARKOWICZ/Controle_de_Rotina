@@ -1,13 +1,14 @@
-import { renderHook, screen, waitFor } from '@testing-library/react'
+import { renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ToastProvider } from '../feedback/ToastProvider'
 import { XpProgressProvider } from '../xp/XpProgressContext'
 import * as execucaoApi from './api/execucaoApi'
 import type { ItemExecucaoResponse } from './api/execucaoApi'
-import { POMODORO_CICLO_STORAGE_KEY, POMODORO_STORAGE_KEY } from './pomodoroPreference'
+import { POMODORO_CICLO_STORAGE_KEY, POMODORO_PADRAO, POMODORO_STORAGE_KEY } from './pomodoroPreference'
 import { SessaoAtivaProvider, useSessaoAtiva } from './SessaoAtivaContext'
 
 vi.mock('../auth/api/meApi', () => ({
@@ -62,15 +63,21 @@ const itemAndamento: ItemExecucaoResponse = {
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
-    <ToastProvider>
-      <XpProgressProvider>
-        <SessaoAtivaProvider>{children}</SessaoAtivaProvider>
-      </XpProgressProvider>
-    </ToastProvider>
+    <MemoryRouter>
+      <ToastProvider>
+        <XpProgressProvider>
+          <SessaoAtivaProvider>{children}</SessaoAtivaProvider>
+        </XpProgressProvider>
+      </ToastProvider>
+    </MemoryRouter>
   )
 }
 
 describe('SessaoAtivaContext Pomodoro', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
     localStorage.clear()
     localStorage.setItem(
@@ -114,6 +121,7 @@ describe('SessaoAtivaContext Pomodoro', () => {
   })
 
   it('restaura pausa ativa a partir da sessão do servidor', async () => {
+    localStorage.setItem(POMODORO_STORAGE_KEY, JSON.stringify({ ...POMODORO_PADRAO, ligado: true }))
     vi.mocked(execucaoApi.buscarSessaoAtiva).mockResolvedValue({
       ...itemAndamento,
       execucao: {
@@ -159,6 +167,7 @@ describe('SessaoAtivaContext Pomodoro', () => {
   })
 
   it('retomar foco chama a API', async () => {
+    localStorage.setItem(POMODORO_STORAGE_KEY, JSON.stringify({ ...POMODORO_PADRAO, ligado: true }))
     const user = userEvent.setup()
     vi.mocked(execucaoApi.buscarSessaoAtiva).mockResolvedValue({
       ...itemAndamento,
@@ -177,5 +186,105 @@ describe('SessaoAtivaContext Pomodoro', () => {
     renderHook(() => useSessaoAtiva(), { wrapper })
     await user.click(await screen.findByRole('button', { name: /retomar foco pomodoro/i }))
     expect(execucaoApi.retomarExecucao).toHaveBeenCalledWith('e-1')
+  })
+
+  function sessaoComFoco(segundos: number, pausada: boolean): ItemExecucaoResponse {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-10-20T15:00:00.000Z'))
+    localStorage.setItem(POMODORO_STORAGE_KEY, JSON.stringify({ ...POMODORO_PADRAO, ligado: true }))
+    return {
+      ...itemAndamento,
+      execucao: {
+        ...itemAndamento.execucao,
+        iniciadoEm: new Date(Date.now() - segundos * 1000).toISOString(),
+        pausaAtiva: pausada,
+        pausaIniciadaEm: pausada ? new Date().toISOString() : null,
+      },
+    }
+  }
+
+  const ciclosSalvos = () =>
+    JSON.parse(localStorage.getItem(POMODORO_CICLO_STORAGE_KEY) ?? '{}').ciclosFocoFeitos
+
+  it('deveNaoContarCicloQuandoPausaNoMeioDoFoco', async () => {
+    const item = sessaoComFoco(10 * 60, false)
+    vi.mocked(execucaoApi.buscarSessaoAtiva).mockResolvedValue(item)
+    vi.mocked(execucaoApi.pausarExecucao).mockResolvedValue({
+      ...item.execucao,
+      pausaAtiva: true,
+      pausaIniciadaEm: new Date().toISOString(),
+    })
+    vi.mocked(execucaoApi.retomarExecucao).mockResolvedValue(item.execucao)
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    renderHook(() => useSessaoAtiva(), { wrapper })
+    await user.click(await screen.findByRole('button', { name: /modo foco/i }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^pausar/i }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^retomar/i }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^sair/i }))
+    expect(screen.getByText(/foco · 15 min restantes/i)).toBeInTheDocument()
+    expect(ciclosSalvos()).toBe(0)
+  })
+
+  it.each([
+    [25 * 60 - 1, 0],
+    [25 * 60, 1],
+  ])('deveContarCicloSoQuandoFocoTerminou: %s s de foco → %s', async (segundos, ciclos) => {
+    const item = sessaoComFoco(segundos, true)
+    vi.mocked(execucaoApi.buscarSessaoAtiva).mockResolvedValue(item)
+    vi.mocked(execucaoApi.retomarExecucao).mockResolvedValue({
+      ...item.execucao,
+      pausaAtiva: false,
+      pausaIniciadaEm: null,
+    })
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    renderHook(() => useSessaoAtiva(), { wrapper })
+    await user.click(await screen.findByRole('button', { name: /retomar foco pomodoro/i }))
+    expect(execucaoApi.retomarExecucao).toHaveBeenCalledWith('e-1')
+    expect(ciclosSalvos()).toBe(ciclos)
+  })
+
+  it('deveContarCicloQuandoRelogioDoServidorAtrasadoEFocoCompleto', async () => {
+    const item = sessaoComFoco(25 * 60, false)
+    vi.mocked(execucaoApi.buscarSessaoAtiva).mockResolvedValue(item)
+    vi.mocked(execucaoApi.pausarExecucao).mockResolvedValue({
+      ...item.execucao,
+      pausaAtiva: true,
+      pausaIniciadaEm: new Date(Date.now() - 5000).toISOString(),
+    })
+    vi.mocked(execucaoApi.retomarExecucao).mockResolvedValue(item.execucao)
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    renderHook(() => useSessaoAtiva(), { wrapper })
+    await user.click(await screen.findByRole('button', { name: /iniciar pausa pomodoro/i }))
+    await user.click(await screen.findByRole('button', { name: /retomar foco pomodoro/i }))
+    await waitFor(() => expect(ciclosSalvos()).toBe(1))
+  })
+
+  it.each([
+    ['a mesma pausa', 0, 1],
+    ['outra pausa', 1000, 0],
+  ])('deveUsarAnotacaoDoReloadSoQuandoFor %s', async (_caso, deslocamento, ciclos) => {
+    const item = sessaoComFoco(25 * 60 - 5, true)
+    const iniciadaEm = new Date(
+      Date.parse(item.execucao.pausaIniciadaEm!) - deslocamento,
+    ).toISOString()
+    localStorage.setItem(
+      POMODORO_CICLO_STORAGE_KEY,
+      JSON.stringify({
+        execucaoId: 'e-1',
+        ciclosFocoFeitos: 0,
+        focoSegundosInicioCiclo: 0,
+        pausa: { iniciadaEm, fechaCiclo: true },
+      }),
+    )
+    vi.mocked(execucaoApi.buscarSessaoAtiva).mockResolvedValue(item)
+    vi.mocked(execucaoApi.retomarExecucao).mockResolvedValue({
+      ...item.execucao,
+      pausaAtiva: false,
+      pausaIniciadaEm: null,
+    })
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+    renderHook(() => useSessaoAtiva(), { wrapper })
+    await user.click(await screen.findByRole('button', { name: /retomar foco pomodoro/i }))
+    await waitFor(() => expect(ciclosSalvos()).toBe(ciclos))
   })
 })

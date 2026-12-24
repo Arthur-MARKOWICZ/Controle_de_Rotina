@@ -64,8 +64,8 @@ function renderCard() {
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter>
+        <MemoryRouter>
+          <SessaoAtivaProvider>
             <ul>
               <HabitoCard
                 habito={habito}
@@ -76,8 +76,8 @@ function renderCard() {
                 onRestaurar={vi.fn()}
               />
             </ul>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

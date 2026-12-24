@@ -1,5 +1,6 @@
 import { act, renderHook, screen, waitFor } from '@testing-library/react'
 import { type ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../auth/api/authApi'
@@ -83,11 +84,13 @@ function adiada<T>() {
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
-    <ToastProvider>
-      <XpProgressProvider>
-        <SessaoAtivaProvider>{children}</SessaoAtivaProvider>
-      </XpProgressProvider>
-    </ToastProvider>
+    <MemoryRouter>
+      <ToastProvider>
+        <XpProgressProvider>
+          <SessaoAtivaProvider>{children}</SessaoAtivaProvider>
+        </XpProgressProvider>
+      </ToastProvider>
+    </MemoryRouter>
   )
 }
 

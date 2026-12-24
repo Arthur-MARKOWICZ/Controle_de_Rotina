@@ -91,16 +91,16 @@ function renderLista(path = '/habitos') {
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter initialEntries={[path]}>
+        <MemoryRouter initialEntries={[path]}>
+          <SessaoAtivaProvider>
             <Routes>
               <Route path="/habitos" element={<HabitosPage />}>
                 <Route path="nova" element={<HabitoDrawer />} />
                 <Route path=":id" element={<HabitoDrawer />} />
               </Route>
             </Routes>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

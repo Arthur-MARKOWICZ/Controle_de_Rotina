@@ -28,6 +28,8 @@ export type CicloPomodoroSalvo = {
   execucaoId: string
   ciclosFocoFeitos: number
   focoSegundosInicioCiclo: number
+  /** Anotado ao pausar, com o relógio local (o do servidor pode divergir). */
+  pausa?: { iniciadaEm: string; fechaCiclo: boolean }
 }
 
 function inteiroNoLimite(valor: unknown, min: number, max: number, padrao: number): number {

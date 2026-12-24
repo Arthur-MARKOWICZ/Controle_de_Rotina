@@ -286,4 +286,23 @@ describe('PomodoroControles', () => {
       'false',
     )
   })
+
+  it('deveUsarRotulosNeutrosQuandoPausadoComPomodoroDesligado', async () => {
+    const user = userEvent.setup()
+    const onRetomarFoco = vi.fn()
+    render(<PomodoroControles {...base} fase="pausa" onRetomarFoco={onRetomarFoco} />)
+    expect(screen.getByRole('status')).toHaveTextContent(/pausado/i)
+    expect(screen.getByRole('status')).not.toHaveTextContent(/pomodoro/i)
+    expect(screen.queryByRole('button', { name: /pomodoro/i })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^retomar$/i }))
+    expect(onRetomarFoco).toHaveBeenCalledOnce()
+  })
+
+  it('deveFocarOInterruptorQuandoRetomaComPomodoroDesligado', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<PomodoroControles {...base} fase="pausa" />)
+    await user.click(screen.getByRole('button', { name: /^retomar$/i }))
+    rerender(<PomodoroControles {...base} fase="foco" />)
+    expect(screen.getByRole('checkbox', { name: /pomodoro/i })).toHaveFocus()
+  })
 })

@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../auth/api/authApi'
@@ -43,13 +44,15 @@ const itemHabito: ItemExecucaoResponse = {
 
 function renderProvider() {
   render(
-    <ToastProvider>
-      <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <p>filho</p>
-        </SessaoAtivaProvider>
-      </XpProgressProvider>
-    </ToastProvider>,
+    <MemoryRouter>
+      <ToastProvider>
+        <XpProgressProvider>
+          <SessaoAtivaProvider>
+            <p>filho</p>
+          </SessaoAtivaProvider>
+        </XpProgressProvider>
+      </ToastProvider>
+    </MemoryRouter>,
   )
 }
 

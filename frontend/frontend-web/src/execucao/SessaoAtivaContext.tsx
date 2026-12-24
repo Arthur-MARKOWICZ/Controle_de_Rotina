@@ -28,6 +28,7 @@ import {
   type ExecucaoResponse,
   type ItemExecucaoResponse,
 } from './api/execucaoApi'
+import { ModoFoco } from './ModoFoco'
 import { segundosFocoDecorridos } from './data'
 import {
   derivarCicloDoFoco,
@@ -36,6 +37,7 @@ import {
   preferenciaPomodoroValida,
   salvarCicloPomodoro,
   salvarPreferenciaPomodoro,
+  type CicloPomodoroSalvo,
   type PreferenciaPomodoro,
 } from './pomodoroPreference'
 import { tocarSinalPomodoro } from './pomodoroSom'
@@ -115,6 +117,8 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
   const { progresso, aplicarProgresso } = useXpProgress()
   const [sessao, setSessao] = useState<SessaoAtiva | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  /** Execução aberta no modo foco: some sozinho se a sessão acabar ou mudar. */
+  const [execucaoEmFoco, setExecucaoEmFoco] = useState<string | null>(null)
   const [ganhoXp, setGanhoXp] = useState<number | null>(null)
   const [preferencia, setPreferencia] = useState<PreferenciaPomodoro>(() => lerPreferenciaPomodoro())
   const [ciclosFocoFeitos, setCiclosFocoFeitos] = useState(0)
@@ -143,21 +147,44 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
   })
   const animando = estado !== 'ocioso'
 
-  const refrescarDoDia = useCallback(async () => {
+  /** Devolve a sessão relida, ou `undefined` se a leitura falhou ou ficou velha. */
+  const lerDoDia = useCallback(async () => {
     const versao = ++versaoRef.current
     try {
       const ativo = await buscarSessaoAtiva()
       if (versao !== versaoRef.current) {
         return
       }
-      setSessao(ativo ? itemParaSessao(ativo) : null)
+      const lida = ativo ? itemParaSessao(ativo) : null
+      setSessao(lida)
+      return lida
     } catch {
       // Mantém a sessão já exibida se a consulta falhar (rede, 5xx, HTML do proxy).
     }
   }, [])
 
+  const refrescarDoDia = useCallback(async () => {
+    await lerDoDia()
+  }, [lerDoDia])
+
   useEffect(() => {
     void refrescarDoDia()
+  }, [refrescarDoDia])
+
+  /** Ação em curso ou início otimista: uma releitura agora desfaria a tela. */
+  const acaoEmCursoRef = useRef(false)
+  useEffect(() => {
+    acaoEmCursoRef.current = ocupado || animando || sessao?.execucaoId === null
+  }, [animando, ocupado, sessao?.execucaoId])
+
+  useEffect(() => {
+    function aoVoltarParaAba() {
+      if (document.visibilityState === 'visible' && !acaoEmCursoRef.current) {
+        void refrescarDoDia()
+      }
+    }
+    document.addEventListener('visibilitychange', aoVoltarParaAba)
+    return () => document.removeEventListener('visibilitychange', aoVoltarParaAba)
   }, [refrescarDoDia])
 
   useEffect(() => {
@@ -235,13 +262,14 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
   }, [fase])
 
   const persistirCiclo = useCallback(
-    (execucaoId: string, ciclos: number, inicio: number) => {
+    (execucaoId: string, ciclos: number, inicio: number, pausa?: CicloPomodoroSalvo['pausa']) => {
       setCiclosFocoFeitos(ciclos)
       setFocoSegundosInicioCiclo(inicio)
       salvarCicloPomodoro({
         execucaoId,
         ciclosFocoFeitos: ciclos,
         focoSegundosInicioCiclo: inicio,
+        pausa,
       })
     },
     [],
@@ -355,20 +383,57 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
     return true
   }, [toast])
 
+  /** Relê após pausar/retomar falhar: pode ter mudado em outro lugar. */
+  const tratarFalhaDePausa = useCallback(
+    async (execucaoId: string, mensagem: string) => {
+      const lida = await lerDoDia()
+      // Sessão sumiu: o modo foco fecha antes de poder mostrar a mensagem.
+      if (lida !== undefined && lida?.execucaoId !== execucaoId) {
+        toast.error(mensagem)
+        return null
+      }
+      return mensagem
+    },
+    [lerDoDia, toast],
+  )
+
   const handleIniciarPausa = useCallback(async () => {
     if (!sessao?.execucaoId) {
-      return
+      return null
     }
     setOcupado(true)
+    // Relógio lido agora: com o Pomodoro desligado, `agoraTick` está parado.
+    const fechaCiclo =
+      sessao.iniciadoEm != null &&
+      segundosFocoDecorridos(sessao.iniciadoEm, new Date(), sessao) - focoSegundosInicioCiclo >=
+        preferencia.focoMin * 60
     try {
       const resultado = await pausarExecucao(sessao.execucaoId)
       aplicarLocal(sessaoDaExecucao(sessao, resultado))
+      if (resultado.pausaIniciadaEm) {
+        persistirCiclo(sessao.execucaoId, ciclosFocoFeitos, focoSegundosInicioCiclo, {
+          iniciadaEm: resultado.pausaIniciadaEm,
+          fechaCiclo,
+        })
+      }
+      return null
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível iniciar a pausa Pomodoro.')
+      return await tratarFalhaDePausa(
+        sessao.execucaoId,
+        error instanceof Error ? error.message : 'Não foi possível pausar a sessão.',
+      )
     } finally {
       setOcupado(false)
     }
-  }, [aplicarLocal, sessao, toast])
+  }, [
+    aplicarLocal,
+    ciclosFocoFeitos,
+    focoSegundosInicioCiclo,
+    persistirCiclo,
+    preferencia.focoMin,
+    sessao,
+    tratarFalhaDePausa,
+  ])
 
   const handlePularPausa = useCallback(() => {
     if (!sessao?.execucaoId) {
@@ -381,21 +446,52 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
 
   const handleRetomarFoco = useCallback(async () => {
     if (!sessao?.execucaoId) {
-      return
+      return null
     }
     setOcupado(true)
     try {
       const resultado = await retomarExecucao(sessao.execucaoId)
       aplicarLocal(sessaoDaExecucao(sessao, resultado))
-      const ciclos = ciclosFocoFeitos + 1
-      persistirCiclo(sessao.execucaoId, ciclos, segundosFoco)
+      // Pausa antes de o foco terminar não fecha ciclo. Sem anotação (pausa feita em outro
+      // lugar), vale o foco medido até o início da pausa.
+      const anotada = lerCicloPomodoro(sessao.execucaoId)?.pausa
+      const fechaCiclo =
+        anotada && anotada.iniciadaEm === sessao.pausaIniciadaEm
+          ? anotada.fechaCiclo
+          : segundosFocoNoCiclo >= preferencia.focoMin * 60
+      if (fechaCiclo) {
+        persistirCiclo(sessao.execucaoId, ciclosFocoFeitos + 1, segundosFoco)
+      } else {
+        persistirCiclo(sessao.execucaoId, ciclosFocoFeitos, focoSegundosInicioCiclo)
+      }
       setPularOferta(false)
+      return null
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível retomar o foco Pomodoro.')
+      return await tratarFalhaDePausa(
+        sessao.execucaoId,
+        error instanceof Error ? error.message : 'Não foi possível retomar a sessão.',
+      )
     } finally {
       setOcupado(false)
     }
-  }, [aplicarLocal, ciclosFocoFeitos, persistirCiclo, segundosFoco, sessao, toast])
+  }, [
+    aplicarLocal,
+    ciclosFocoFeitos,
+    focoSegundosInicioCiclo,
+    persistirCiclo,
+    preferencia.focoMin,
+    segundosFoco,
+    segundosFocoNoCiclo,
+    sessao,
+    tratarFalhaDePausa,
+  ])
+
+  async function avisarFalha(acao: Promise<string | null>) {
+    const erro = await acao
+    if (erro) {
+      toast.error(erro)
+    }
+  }
 
   const value = useMemo(
     () => ({
@@ -437,14 +533,31 @@ export function SessaoAtivaProvider({ children }: { children: ReactNode }) {
               segundosPausaDecorridos,
               onAlternar: handleAlternarPomodoro,
               onSalvarPreferencia: handleSalvarPreferencia,
-              onIniciarPausa: () => void handleIniciarPausa(),
+              onIniciarPausa: () => void avisarFalha(handleIniciarPausa()),
               onPularPausa: handlePularPausa,
-              onRetomarFoco: () => void handleRetomarFoco(),
+              onRetomarFoco: () => void avisarFalha(handleRetomarFoco()),
             }}
             onConcluir={() => void handleConcluir()}
             onAbortar={() => void handleAbortar()}
+            onModoFoco={
+              sessao.execucaoId ? () => setExecucaoEmFoco(sessao.execucaoId) : undefined
+            }
           />
         </div>
+      ) : null}
+      {sessao?.execucaoId && sessao.execucaoId === execucaoEmFoco ? (
+        <ModoFoco
+          sessao={sessao}
+          ocupado={ocupado || animando}
+          onSair={() => setExecucaoEmFoco(null)}
+          onConcluir={() => {
+            setExecucaoEmFoco(null)
+            void handleConcluir()
+          }}
+          onPausar={handleIniciarPausa}
+          onRetomar={handleRetomarFoco}
+          onDesatualizada={() => void refrescarDoDia()}
+        />
       ) : null}
     </SessaoAtivaContext.Provider>
   )

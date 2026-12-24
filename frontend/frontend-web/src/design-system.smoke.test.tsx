@@ -185,13 +185,13 @@ describe('design system smoke (T1)', () => {
       <AuthProvider>
         <ToastProvider>
           <XpProgressProvider>
-            <SessaoAtivaProvider>
-              <MemoryRouter>
+            <MemoryRouter>
+              <SessaoAtivaProvider>
                 <QuickAddProvider>
                   <HomePage />
                 </QuickAddProvider>
-              </MemoryRouter>
-            </SessaoAtivaProvider>
+              </SessaoAtivaProvider>
+            </MemoryRouter>
           </XpProgressProvider>
         </ToastProvider>
       </AuthProvider>,
@@ -215,15 +215,15 @@ describe('design system smoke (T1)', () => {
     render(
       <ToastProvider>
         <XpProgressProvider>
-          <SessaoAtivaProvider>
-            <MemoryRouter initialEntries={['/tarefas']}>
+          <MemoryRouter initialEntries={['/tarefas']}>
+            <SessaoAtivaProvider>
               <QuickAddProvider>
                 <Routes>
                   <Route path="/tarefas" element={<TarefasPage />} />
                 </Routes>
               </QuickAddProvider>
-            </MemoryRouter>
-          </SessaoAtivaProvider>
+            </SessaoAtivaProvider>
+          </MemoryRouter>
         </XpProgressProvider>
       </ToastProvider>,
     )

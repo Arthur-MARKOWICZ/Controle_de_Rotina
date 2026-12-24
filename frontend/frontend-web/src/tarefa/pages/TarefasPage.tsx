@@ -237,6 +237,27 @@ export function TarefasPage() {
 
   useEffect(() => () => controllerRef.current?.abort(), [])
 
+  const filhosRef = useRef(filhosPorPai)
+  useEffect(() => {
+    filhosRef.current = filhosPorPai
+  }, [filhosPorPai])
+
+  // Sessão concluída/abortada ou subtarefa marcada no modo foco.
+  useEffect(() => {
+    function recarregar() {
+      lerSilenciosamente()
+      for (const id of Object.keys(filhosRef.current)) {
+        listarTarefas({ parentId: id, size: 100, sort: 'ordem' })
+          .then((page) =>
+            setFilhosPorPai((atual) => (atual[id] ? { ...atual, [id]: page.content } : atual)),
+          )
+          .catch(() => {})
+      }
+    }
+    window.addEventListener('sessao-ativa:atualizada', recarregar)
+    return () => window.removeEventListener('sessao-ativa:atualizada', recarregar)
+  }, [lerSilenciosamente])
+
   useEffect(() => assinarCriada(lerSilenciosamente), [assinarCriada, lerSilenciosamente])
 
   useEffect(() => {

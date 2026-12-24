@@ -133,7 +133,7 @@ export async function pausarExecucao(id: string): Promise<ExecucaoResponse> {
     method: 'POST',
   })
   if (!response.ok) {
-    throw await lerErroApi(response, 'Não foi possível iniciar a pausa Pomodoro.')
+    throw await lerErroApi(response, 'Não foi possível pausar a sessão.')
   }
   return readApiJson<ExecucaoResponse>(response)
 }
@@ -143,7 +143,7 @@ export async function retomarExecucao(id: string): Promise<ExecucaoResponse> {
     method: 'POST',
   })
   if (!response.ok) {
-    throw await lerErroApi(response, 'Não foi possível retomar o foco Pomodoro.')
+    throw await lerErroApi(response, 'Não foi possível retomar a sessão.')
   }
   return readApiJson<ExecucaoResponse>(response)
 }

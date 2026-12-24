@@ -1,13 +1,18 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render as renderizar, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { type ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { POMODORO_PADRAO } from '../execucao/pomodoroPreference'
 import { BLOCO_ATIVO_ALTURA_VAR, limparAlturaBlocoAtivo } from './blocoAtivoAltura'
 import { BlocoAtivo } from './BlocoAtivo'
 
 function iniciadoHa(minutos: number): string {
   return new Date(Date.now() - minutos * 60_000).toISOString()
 }
+
+const render = (ui: ReactElement) => renderizar(ui, { wrapper: MemoryRouter })
 
 describe('BlocoAtivo (T3)', () => {
   afterEach(() => {
@@ -177,5 +182,38 @@ describe('BlocoAtivo (T3)', () => {
     expect(document.documentElement.style.getPropertyValue(BLOCO_ATIVO_ALTURA_VAR)).toMatch(/px$/)
     unmount()
     expect(document.documentElement.style.getPropertyValue(BLOCO_ATIVO_ALTURA_VAR)).toBe('')
+  })
+})
+
+describe('BlocoAtivo pausado', () => {
+  it.each([
+    [false, 1, 0],
+    [true, 0, 1],
+  ])('deveNaoRepetirRotuloQuandoPomodoroLigado=%s', (ligado, pausados, pausaPomodoro) => {
+    render(
+      <BlocoAtivo
+        titulo="Estudar"
+        duracaoMinutos={60}
+        iniciadoEm={iniciadoHa(5)}
+        ocupado={false}
+        onConcluir={vi.fn()}
+        onAbortar={vi.fn()}
+        pausa={{ pausaAtiva: true, pausaIniciadaEm: new Date().toISOString() }}
+        pomodoro={{
+          preferencia: { ...POMODORO_PADRAO, ligado },
+          fase: 'pausa',
+          ciclosFocoFeitos: 0,
+          segundosFocoNoCiclo: 0,
+          segundosPausaDecorridos: 0,
+          onAlternar: vi.fn(),
+          onSalvarPreferencia: vi.fn(() => true),
+          onIniciarPausa: vi.fn(),
+          onPularPausa: vi.fn(),
+          onRetomarFoco: vi.fn(),
+        }}
+      />,
+    )
+    expect(screen.queryAllByText('Pausado')).toHaveLength(pausados)
+    expect(screen.queryAllByText('Pausa Pomodoro')).toHaveLength(pausaPomodoro)
   })
 })

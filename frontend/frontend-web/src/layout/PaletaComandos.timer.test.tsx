@@ -69,13 +69,13 @@ async function abrirModoTimer() {
   render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter>
+        <MemoryRouter>
+          <SessaoAtivaProvider>
             <QuickAddProvider>
               <Harness />
             </QuickAddProvider>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

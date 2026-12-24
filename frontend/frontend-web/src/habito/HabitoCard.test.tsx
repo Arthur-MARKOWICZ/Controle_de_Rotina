@@ -104,13 +104,13 @@ function renderCard(habito: HabitoResponse = ativo, acaoId: string | null = null
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter>
+        <MemoryRouter>
+          <SessaoAtivaProvider>
             <ul>
               <HabitoCard habito={habito} acaoId={acaoId} {...callbacks} />
             </ul>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

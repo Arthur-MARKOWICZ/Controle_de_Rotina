@@ -101,6 +101,7 @@ export function PomodoroControles({
   const [rascunho, setRascunho] = useState<RascunhoPomodoro>(() => rascunhoDe(preferencia))
   const [erro, setErro] = useState<string | null>(null)
   const configurarRef = useRef<HTMLButtonElement>(null)
+  const alternarRef = useRef<HTMLInputElement>(null)
   const iniciarPausaRef = useRef<HTMLButtonElement>(null)
   const retomarRef = useRef<HTMLButtonElement>(null)
   const focoPendente = useRef<'configurar' | 'iniciar' | 'retomar' | null>(null)
@@ -123,7 +124,8 @@ export function PomodoroControles({
       return
     }
     if (alvo === 'configurar' && fase === 'foco' && !aberto) {
-      configurarRef.current?.focus()
+      // Com o Pomodoro desligado não há "Configurar".
+      ;(configurarRef.current ?? alternarRef.current)?.focus()
       focoPendente.current = null
       return
     }
@@ -184,6 +186,7 @@ export function PomodoroControles({
       <div className="pomodoro__linha">
         <label className="pomodoro__toggle">
           <input
+            ref={alternarRef}
             type="checkbox"
             checked={preferencia.ligado}
             onChange={(e) => onAlternar(e.target.checked)}
@@ -315,7 +318,9 @@ export function PomodoroControles({
       {fase === 'pausa' ? (
         <div className="pomodoro__oferta" role="status">
           <p className="pomodoro__status">
-            Pomodoro: pausa · {Math.ceil(restantePausa / 60)} min restantes
+            {preferencia.ligado
+              ? `Pomodoro: pausa · ${Math.ceil(restantePausa / 60)} min restantes`
+              : 'Pausado'}
           </p>
           <div className="bloco-ativo__acoes">
             <button
@@ -328,19 +333,21 @@ export function PomodoroControles({
               }}
               disabled={ocupado}
             >
-              Retomar foco Pomodoro
+              {preferencia.ligado ? 'Retomar foco Pomodoro' : 'Retomar'}
             </button>
-            <button
-              type="button"
-              className="btn btn--ghost btn--touch"
-              onClick={() => {
-                focoPendente.current = 'configurar'
-                onRetomarFoco()
-              }}
-              disabled={ocupado}
-            >
-              Encerrar pausa Pomodoro
-            </button>
+            {preferencia.ligado ? (
+              <button
+                type="button"
+                className="btn btn--ghost btn--touch"
+                onClick={() => {
+                  focoPendente.current = 'configurar'
+                  onRetomarFoco()
+                }}
+                disabled={ocupado}
+              >
+                Encerrar pausa Pomodoro
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

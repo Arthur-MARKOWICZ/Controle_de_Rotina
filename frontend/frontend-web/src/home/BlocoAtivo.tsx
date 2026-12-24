@@ -1,13 +1,11 @@
-import { CheckIcon, StopIcon } from '@phosphor-icons/react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowsOutIcon, CheckIcon, StopIcon } from '@phosphor-icons/react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 
-import {
-  formatarTempoRestante,
-  minutosExcedidos,
-  minutosRestantes,
-  type RelogioPausa,
-} from '../execucao/data'
+import { formatarTempoRestante, type RelogioPausa } from '../execucao/data'
 import type { PreferenciaPomodoro } from '../execucao/pomodoroPreference'
+import { useTempoBloco } from '../execucao/useTempoBloco'
+import { tituloPorRota } from '../layout/documentTitle'
 import { observarAlturaBlocoAtivo } from './blocoAtivoAltura'
 import { PomodoroControles, type FasePomodoro } from './PomodoroControles'
 
@@ -19,6 +17,7 @@ type BlocoAtivoProps = {
   ocupado: boolean
   onConcluir: () => void
   onAbortar: () => void
+  onModoFoco?: () => void
   /** Classes da animação de conclusão (`classesConclusao`). */
   classeConclusao?: string
   /** Camadas visuais da conclusão (`ConclusaoEfeitos`). */
@@ -46,19 +45,6 @@ function percentualDecorrido(duracaoMinutos: number, restantes: number): number 
   return Math.min(100, Math.round((decorrido / duracaoMinutos) * 100))
 }
 
-/** Relógio local: só este componente re-renderiza a cada segundo. */
-function useAgora(ativo: boolean): Date {
-  const [agora, setAgora] = useState(() => new Date())
-  useEffect(() => {
-    if (!ativo) {
-      return
-    }
-    const id = window.setInterval(() => setAgora(new Date()), 1000)
-    return () => window.clearInterval(id)
-  }, [ativo])
-  return agora
-}
-
 export function BlocoAtivo({
   titulo,
   duracaoMinutos,
@@ -66,19 +52,36 @@ export function BlocoAtivo({
   ocupado,
   onConcluir,
   onAbortar,
+  onModoFoco,
   classeConclusao = '',
   efeitosConclusao = null,
   pausa = {},
   pomodoro,
 }: BlocoAtivoProps) {
-  const agora = useAgora(iniciadoEm != null)
-  const restantes = iniciadoEm
-    ? minutosRestantes(iniciadoEm, duracaoMinutos, agora, pausa)
-    : duracaoMinutos
-  const excedidos = iniciadoEm ? minutosExcedidos(iniciadoEm, duracaoMinutos, agora, pausa) : 0
+  const { restantes, excedidos } = useTempoBloco(iniciadoEm, duracaoMinutos, pausa)
   const pct = percentualDecorrido(duracaoMinutos, restantes)
   const emPausa = Boolean(pausa.pausaAtiva)
+  // Com o Pomodoro desligado, quem diz "Pausado" é a linha `role="status"` dos controles.
+  const pausaPomodoro = emPausa && pomodoro?.preferencia.ligado !== false
   const barraRef = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  const tempoAba = emPausa
+    ? 'Pausado'
+    : excedidos > 0
+      ? `+${excedidos} min`
+      : formatarTempoRestante(restantes)
+  const tituloAba = iniciadoEm ? `${tempoAba} · ${titulo}` : null
+
+  // `pathname` nas deps: reaplica depois do `DocumentTitle` a cada troca de rota.
+  useEffect(() => {
+    if (!tituloAba) {
+      return
+    }
+    document.title = tituloAba
+    return () => {
+      document.title = tituloPorRota(pathname)
+    }
+  }, [tituloAba, pathname])
 
   useLayoutEffect(() => {
     const barra = barraRef.current
@@ -98,7 +101,7 @@ export function BlocoAtivo({
       {efeitosConclusao}
       <div className="bloco-ativo__cabecalho">
         <div className="bloco-ativo__texto">
-          <p className="bloco-ativo__rotulo">{emPausa ? 'Pausa Pomodoro' : 'Agora'}</p>
+          <p className="bloco-ativo__rotulo">{pausaPomodoro ? 'Pausa Pomodoro' : 'Agora'}</p>
           <p className="bloco-ativo__titulo">{titulo}</p>
         </div>
         {excedidos > 0 ? (
@@ -159,6 +162,20 @@ export function BlocoAtivo({
           <StopIcon aria-hidden />
           Abortar
         </button>
+        {onModoFoco ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--touch"
+            onClick={(event) => {
+              // Safari não foca botão no clique; o modo foco devolve o foco a quem o tinha.
+              event.currentTarget.focus()
+              onModoFoco()
+            }}
+          >
+            <ArrowsOutIcon aria-hidden />
+            Modo foco
+          </button>
+        ) : null}
       </div>
     </section>
   )
