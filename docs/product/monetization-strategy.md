@@ -55,11 +55,22 @@ Para cada modelo: funcionamento, público pagante, valor adicional, recursos mon
 
 ### Modelo 1 — Freemium + Assinatura Individual (Mensal e Anual) — **RECOMENDADO COMO MODELO PRINCIPAL, APÓS VALIDAÇÃO**
 
-1. **Funcionamento no produto:** Plano **Grátis** com o loop central completo (tarefas, capacidade semanal, geração e aprovação de plano, execução com timer, XP, hábitos e calendário básico). Plano **Rotina Pro** (mensal/anual) para automações, integrações contínuas, histórico estendido e recursos de *power user*. Trial Pro de 14 dias sem cartão no cadastro, conforme DEC-003.
+**Fronteira Free vs. Pro — Opção B aprovada na `#284` (alinhada a `PRODUCT.md`).** Preços e conversão desta fronteira são **[Hipótese]**, sujeitos aos gates de validação da seção 3 antes de implementar `#271`.
+
+| Recurso | Free | Pro (hipótese) |
+|---|---|---|
+| Núcleo de planejamento utilizável (tarefas, capacidade, gerar/aprovar plano, execução, XP, hábitos) | Sim | Sim |
+| 1 calendário Google somente-leitura | Sim (para não derrubar a ativação no Dia 0) | Sim |
+| Sincronização completa de calendários | Não | Sim |
+| GitHub, Notion, Slack | Não | Sim |
+| MCP de escrita | Não | Sim |
+| Preço e conversão | — | **[Hipótese]**; validar antes de `#271` |
+
+1. **Funcionamento no produto:** Plano **Free** com núcleo de planejamento utilizável + **1 calendário Google somente-leitura** (Opção B, para não derrubar a ativação no Dia 0). Plano **Rotina Pro** (**[Hipótese]**) com sincronização completa de calendários + demais integrações técnicas avançadas (GitHub, Notion, Slack e MCP de escrita). O trial Pro de 14 dias da DEC-003 permanece só no histórico; o desenho vigente é a Opção B.
 2. **Público pagante (hipotético):** ICP inicial da `#284`: desenvolvedores, profissionais de tecnologia e estudantes de TI no Brasil que misturam trabalho, estudo e projetos. Expansão posterior para estudantes de alta carga e autônomos. **[Hipótese]** sobre disposição de pagar.
 3. **Valor adicional entregue:** Menos trabalho manual de replanejamento e de sincronização (Google Calendar, GitHub, Notion, Slack), planejamento de longo prazo com reservas de projeto e janelas, histórico/relatórios mais longos.
 4. **Recursos monetizáveis candidatos (Pro), conectados à `#271`:**
-   - Integrações contínuas: Google Calendar (sincronização + desconto de ocupação, respeitando o trial e o compromisso da DEC-003), GitHub sync automática + webhooks, resumo no Slack, feed iCal. A importação do Notion hoje é pontual, sem sincronização contínua **[Fato verificado no repositório]**; "importação contínua" seria recurso futuro.
+   - Integrações contínuas no Pro (**[Hipótese]**): sincronização completa de calendários, GitHub, Notion, Slack e MCP de escrita. No Free, o compromisso aprovado é 1 calendário Google somente-leitura. A importação do Notion hoje é pontual, sem sincronização contínua **[Fato verificado no repositório]**; "importação contínua" seria recurso futuro.
    - **MCP com ferramentas de escrita/planejamento** — ideia registrada na `#271` (Free: consulta limitada; Pro: escrita e planejamento). **Não vender o MCP como diferencial exclusivo:** Akiflow (MCP hospedado desde jun/2026) e Sunsama (MCP incluído no Pro) também oferecem MCP, segundo reviews secundárias [R31, R42] **[Fato verificado — secundária]**. O MCP pode ser item do pacote Pro, mas não o argumento central de venda.
    - Histórico completo de execução/XP e relatórios avançados.
    - Múltiplos projetos ativos com reserva de capacidade, modelos de tarefas (`#240`) e ações em lote (`#239`).
@@ -119,6 +130,7 @@ Para cada modelo: funcionamento, público pagante, valor adicional, recursos mon
 ---
 
 ### Modelo 4 — Planos Familiares ou Compartilhados
+**Disponibilidade:** contas compartilhadas/equipes ficam **atualmente indisponíveis, mantidas como opção futura**. O lançamento inicial é focado em **B2C individual**.
 1. **Funcionamento:** 2 a 5 contas com preço conjunto, ou compartilhamento de rotinas.
 2. **Público pagante:** Casais, famílias, duplas de estudo ou pequenos grupos.
 3. **Valor adicional:** Visibilidade conjunta.
@@ -133,6 +145,7 @@ Para cada modelo: funcionamento, público pagante, valor adicional, recursos mon
 ---
 
 ### Modelo 5 — B2B / Times
+**Disponibilidade:** o modelo B2B fica **atualmente indisponível, mantido como opção futura**. O lançamento inicial é focado em **B2C individual**.
 1. **Funcionamento:** Licenças por assento para pequenas equipes ou empresas de tecnologia.
 2. **Público pagante:** Pequenas equipes de TI, agências, squads.
 3. **Valor adicional:** Gestão de licenças; eventualmente visão de equipe.
@@ -142,7 +155,7 @@ Para cada modelo: funcionamento, público pagante, valor adicional, recursos mon
 7. **Custos:** Vendas, contrato, nota fiscal, suporte, administração de contas.
 8. **Prós e contras:** Receita maior por contrato, mas ciclo de venda lento e produto ainda sem validação individual.
 9. **Complexidade:** **Alta.**
-10. **Escalabilidade:** **Incerta.** **[Recomendação]** Fora do escopo até haver retenção e receita B2C.
+10. **Escalabilidade:** **Incerta.** **[Recomendação]** Atualmente indisponível; mantido como opção futura, fora do lançamento inicial B2C individual, até haver retenção e receita B2C.
 
 ---
 
@@ -166,8 +179,8 @@ Para cada modelo: funcionamento, público pagante, valor adicional, recursos mon
 >
 > - **Posição do Analista de Mercado:** Sugeriu colocar a integração com **Google Calendar (desconto de compromissos)** atrás do paywall Pro desde o dia 1, por ser o recurso de maior valor percebido e maior potencial de conversão.
 > - **Posição do PO:** Discordou de bloquear 100% o Google Calendar no plano gratuito. Argumentou que o Google Calendar é o que faz o motor de planejamento parecer útil para quem já tem reuniões/aulas; bloquear totalmente impede o usuário de sentir o valor antes de pagar.
-> - **Decisão conjunta recomendada:** Oferecer **trial Pro completo de 14 dias sem cartão de crédito** no cadastro para o usuário experimentar o desconto de compromissos, manter o **loop central 100% gratuito** e cobrar no **Pro** pela **sincronização contínua de Google Calendar + GitHub + Slack + MCP de escrita**.
-> - **Revisão de 24/12/2026:** o valor de R$ 19,90–24,90/mês citado na DEC-003 é **[Hipótese]**; a divisão Grátis/Pro será revista com dados de uso das integrações no beta (ver `decision-log.md`).
+> - **Decisão conjunta original (DEC-003, histórico):** Oferecer **trial Pro completo de 14 dias sem cartão de crédito** no cadastro para o usuário experimentar o desconto de compromissos, manter o **loop central 100% gratuito** e cobrar no **Pro** pela **sincronização contínua de Google Calendar + GitHub + Slack + MCP de escrita**.
+> - **Desenho aprovado na `#284` (Opção B):** **Free** com núcleo de planejamento utilizável + **1 calendário Google somente-leitura** (para não derrubar a ativação no Dia 0); **Pro (hipótese)** com sincronização completa de calendários + GitHub, Notion, Slack e MCP de escrita. Preços e conversão são **[Hipótese]**, sujeitos aos gates de validação antes de implementar `#271` (ver `decision-log.md`, REV-002).
 
 **Regras inegociáveis de UX para monetização (PO):**
 1. **Nunca bloquear o loop central** (criar tarefas, definir capacidade, gerar/aprovar plano e executar com timer).
