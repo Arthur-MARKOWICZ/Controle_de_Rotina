@@ -133,6 +133,8 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <!-- Duas JVMs, cada classe IT com seu Postgres. -->
+                    <forkCount>2</forkCount>
                     <includes>
                         <include>**/*Test.java</include>
                         <include>**/*IT.java</include>
