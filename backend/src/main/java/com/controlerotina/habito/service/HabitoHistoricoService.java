@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.CumprimentoHabitoLinha;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
+import com.controlerotina.execucao.service.ExecucaoPausaLeitura;
 import com.controlerotina.habito.dto.HabitoHistoricoDiaResponse;
 import com.controlerotina.habito.dto.OrigemTempo;
 import com.controlerotina.habito.repository.HabitoRepository;
@@ -33,15 +34,18 @@ public class HabitoHistoricoService {
 
     private final HabitoRepository habitoRepository;
     private final ExecucaoRepository execucaoRepository;
+    private final ExecucaoPausaLeitura pausaLeitura;
     private final Clock clock;
 
     public HabitoHistoricoService(
             HabitoRepository habitoRepository,
             ExecucaoRepository execucaoRepository,
+            ExecucaoPausaLeitura pausaLeitura,
             Clock clock
     ) {
         this.habitoRepository = habitoRepository;
         this.execucaoRepository = execucaoRepository;
+        this.pausaLeitura = pausaLeitura;
         this.clock = clock;
     }
 
@@ -60,8 +64,9 @@ public class HabitoHistoricoService {
         habitoRepository.findByIdAndUsuarioId(habitoId, usuarioId)
                 .orElseThrow(HabitoNaoEncontradoException::new);
 
-        List<CumprimentoHabitoLinha> linhas = execucaoRepository.listarCumprimentosHabitoNoIntervalo(
-                usuarioId, habitoId, dataDe, dataAte, StatusExecucao.CONCLUIDO);
+        List<CumprimentoHabitoLinha> linhas = pausaLeitura.aplicar(
+                execucaoRepository.listarCumprimentosHabitoNoIntervalo(
+                        usuarioId, habitoId, dataDe, dataAte, StatusExecucao.CONCLUIDO));
         return agrupar(linhas);
     }
 

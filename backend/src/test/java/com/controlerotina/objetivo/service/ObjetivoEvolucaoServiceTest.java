@@ -441,11 +441,22 @@ class ObjetivoEvolucaoServiceTest {
     private ObjetivoEvolucaoService serviceCom(Instant instante) {
         return new ObjetivoEvolucaoService(
                 objetivoRepository, objetivoVinculoService, tarefaRepository, execucaoRepository,
+                pausaLeituraIdentidade(),
                 Clock.fixed(instante, ZoneOffset.UTC));
     }
 
+    private static com.controlerotina.execucao.service.ExecucaoPausaLeitura pausaLeituraIdentidade() {
+        com.controlerotina.execucao.service.ExecucaoPausaLeitura pausaLeitura =
+                org.mockito.Mockito.mock(com.controlerotina.execucao.service.ExecucaoPausaLeitura.class);
+        org.mockito.Mockito.lenient().when(pausaLeitura.aplicar(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+        return pausaLeitura;
+    }
+
     private ObjetivoProgressoService progressoCom(Instant instante) {
-        return new ObjetivoProgressoService(tarefaRepository, execucaoRepository, Clock.fixed(instante, ZoneOffset.UTC));
+        return new ObjetivoProgressoService(
+                tarefaRepository, execucaoRepository, pausaLeituraIdentidade(),
+                Clock.fixed(instante, ZoneOffset.UTC));
     }
 
     private void stubLinhas(MinutoTarefaLinha... linhas) {

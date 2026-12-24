@@ -218,6 +218,70 @@
   gap: var(--space-2);
 }
 
+.pomodoro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.pomodoro__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pomodoro__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.pomodoro__config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.pomodoro__config[hidden] {
+  display: none;
+}
+
+.pomodoro__config .field {
+  min-width: 5.5rem;
+}
+
+.pomodoro__config .field input {
+  width: 5.5rem;
+}
+
+.pomodoro__status {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.pomodoro__status--alerta {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.pomodoro__erro {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.pomodoro__oferta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .dia-concluido {
   display: flex;
   align-items: center;
@@ -656,6 +720,12 @@
     z-index: 18;
     margin: 0;
     padding: var(--space-3) var(--space-4);
+    max-height: calc(100vh - 1rem);
+    max-height: calc(
+      100dvh - var(--app-shell-top-height, 3.5rem) - var(--app-shell-bottom-height, 4rem) -
+        env(safe-area-inset-bottom, 0px) - var(--space-2) - 4rem
+    );
+    overflow-y: auto;
   }
 
   .app-shell__sessao-ativa .bloco-ativo__titulo {
@@ -676,11 +746,15 @@
   /* Espaço para o card fixo não cobrir o fim da lista nem o foco */
   .app-shell__content:has(+ *),
   :root:has(.app-shell__sessao-ativa) .app-shell__content > * {
-    padding-bottom: 11rem;
+    padding-bottom: calc(var(--bloco-ativo-altura, 11rem) + var(--space-2) + var(--space-4));
   }
 
   :root:has(.app-shell__sessao-ativa) {
-    scroll-padding-bottom: 15rem;
+    scroll-padding-top: calc(var(--app-shell-top-height, 3.5rem) + var(--space-2));
+    scroll-padding-bottom: calc(
+      var(--bloco-ativo-altura, 11rem) + var(--app-shell-bottom-height, 4rem) +
+        env(safe-area-inset-bottom, 0px) + var(--space-2) + var(--space-4)
+    );
   }
 }
 

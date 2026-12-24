@@ -57,7 +57,7 @@ public class ExecucaoController {
     ) {
         ResultadoInicio resultado = execucaoService.iniciar(usuarioId, request.blocoId());
         HttpStatus status = resultado.criada() ? HttpStatus.CREATED : HttpStatus.OK;
-        return ResponseEntity.status(status).body(ExecucaoResponse.from(resultado.execucao()));
+        return ResponseEntity.status(status).body(execucaoService.paraResposta(resultado.execucao()));
     }
 
     @PostMapping("/{id}/concluir")
@@ -66,7 +66,7 @@ public class ExecucaoController {
             @PathVariable UUID id
     ) {
         ResultadoConclusao resultado = execucaoService.concluir(usuarioId, id);
-        return ExecucaoResponse.from(resultado.execucao(), XpConclusaoResponse.from(resultado.xp()));
+        return execucaoService.paraResposta(resultado.execucao(), XpConclusaoResponse.from(resultado.xp()));
     }
 
     @PostMapping("/{id}/abortar")
@@ -74,6 +74,22 @@ public class ExecucaoController {
             @AuthenticationPrincipal UUID usuarioId,
             @PathVariable UUID id
     ) {
-        return ExecucaoResponse.from(execucaoService.abortar(usuarioId, id));
+        return execucaoService.paraResposta(execucaoService.abortar(usuarioId, id));
+    }
+
+    @PostMapping("/{id}/pausar")
+    public ExecucaoResponse pausar(
+            @AuthenticationPrincipal UUID usuarioId,
+            @PathVariable UUID id
+    ) {
+        return execucaoService.paraResposta(execucaoService.pausar(usuarioId, id));
+    }
+
+    @PostMapping("/{id}/retomar")
+    public ExecucaoResponse retomar(
+            @AuthenticationPrincipal UUID usuarioId,
+            @PathVariable UUID id
+    ) {
+        return execucaoService.paraResposta(execucaoService.retomar(usuarioId, id));
     }
 }

@@ -88,7 +88,9 @@ class ExecucaoServiceCaracterizacaoTest {
 
     @BeforeEach
     void setUp() {
-        service = new ExecucaoService(execucaoRepository, blocoPlanoRepository, planoRepository,
+        service = new ExecucaoService(execucaoRepository,
+                org.mockito.Mockito.mock(com.controlerotina.execucao.repository.ExecucaoPausaRepository.class),
+                blocoPlanoRepository, planoRepository,
                 tarefaRepository, habitoRepository, projetoRepository, xpConcessaoService,
                 habitoStreakService, esperaService,
                 org.mockito.Mockito.mock(com.controlerotina.tarefa.service.TarefaRecorrenciaService.class),
@@ -342,15 +344,19 @@ class ExecucaoServiceCaracterizacaoTest {
                         m -> m.getName() + "/" + m.getParameterCount(),
                         m -> m.getAnnotation(Transactional.class).readOnly()));
 
-        assertThat(readOnly).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "iniciar/2", false,
-                "iniciarOuRetomar/2", false,
-                "abortar/2", false,
-                "concluir/2", false,
-                "concluirTarefaDiretoNoBloco/3", false,
-                "concluirHabitoDiretoNoBloco/5", false,
-                "listar/2", true,
-                "buscarAtiva/1", true));
+        assertThat(readOnly).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+                Map.entry("iniciar/2", false),
+                Map.entry("iniciarOuRetomar/2", false),
+                Map.entry("abortar/2", false),
+                Map.entry("concluir/2", false),
+                Map.entry("concluirTarefaDiretoNoBloco/3", false),
+                Map.entry("concluirHabitoDiretoNoBloco/5", false),
+                Map.entry("listar/2", true),
+                Map.entry("buscarAtiva/1", true),
+                Map.entry("pausar/2", false),
+                Map.entry("retomar/2", false),
+                Map.entry("paraResposta/1", true),
+                Map.entry("paraResposta/2", true)));
     }
 
     // ---- apoio

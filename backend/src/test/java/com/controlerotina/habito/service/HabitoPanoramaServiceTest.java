@@ -55,8 +55,12 @@ class HabitoPanoramaServiceTest {
 
     @BeforeEach
     void setUp() {
+        com.controlerotina.execucao.service.ExecucaoPausaLeitura pausaLeitura =
+                org.mockito.Mockito.mock(com.controlerotina.execucao.service.ExecucaoPausaLeitura.class);
+        org.mockito.Mockito.lenient().when(pausaLeitura.aplicar(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(inv -> inv.getArgument(0));
         service = new HabitoPanoramaService(habitoRepository, execucaoRepository, metricaDiaRepository,
-                Clock.fixed(AGORA, ZoneOffset.UTC));
+                pausaLeitura, Clock.fixed(AGORA, ZoneOffset.UTC));
     }
 
     @Test

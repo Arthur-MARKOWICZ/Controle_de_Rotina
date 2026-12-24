@@ -500,6 +500,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/execucoes/{id}/pausar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pausar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/execucoes/{id}/retomar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retomar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/habitos": {
         parameters: {
             query?: never;
@@ -2335,6 +2367,20 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        ExecucaoPausaExport: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            encerradoEm: null | string;
+            /** Format: uuid */
+            execucaoId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            iniciadoEm: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         ExecucaoResponse: {
             /** Format: date-time */
             abortadoEm: null | string;
@@ -2346,6 +2392,11 @@ export interface components {
             id: null | string;
             /** Format: date-time */
             iniciadoEm: null | string;
+            pausaAtiva: boolean;
+            /** Format: date-time */
+            pausaIniciadaEm: null | string;
+            /** Format: int32 */
+            segundosPausaAcumulados: number;
             /** @enum {string} */
             status: "ABORTADO" | "CONCLUIDO" | "EM_ANDAMENTO" | "NAO_INICIADO";
             xp: components["schemas"]["XpConclusaoResponse"] | null;
@@ -2372,6 +2423,7 @@ export interface components {
             janelasHorario: components["schemas"]["JanelaHorarioExport"][];
             notion: components["schemas"]["NotionExport"] | null;
             objetivos: components["schemas"]["ObjetivoExport"][];
+            pausasExecucao: components["schemas"]["ExecucaoPausaExport"][];
             pendencias: components["schemas"]["PendenciaExport"][];
             planos: components["schemas"]["PlanoExport"][];
             projetos: components["schemas"]["ProjetoExport"][];
@@ -4357,6 +4409,50 @@ export interface operations {
         };
     };
     concluir_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExecucaoResponse"];
+                };
+            };
+        };
+    };
+    pausar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExecucaoResponse"];
+                };
+            };
+        };
+    };
+    retomar: {
         parameters: {
             query?: never;
             header?: never;

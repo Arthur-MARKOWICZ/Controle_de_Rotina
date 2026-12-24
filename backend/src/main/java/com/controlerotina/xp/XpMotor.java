@@ -23,10 +23,20 @@ public final class XpMotor {
     }
 
     public static int minutosEfetivos(int duracaoBlocoMinutos, Instant iniciadoEm, Instant concluidoEm) {
+        return minutosEfetivos(duracaoBlocoMinutos, iniciadoEm, concluidoEm, 0);
+    }
+
+    /** Mesma regra do timer, descontando pausas (Pomodoro) do intervalo bruto. */
+    public static int minutosEfetivos(
+            int duracaoBlocoMinutos,
+            Instant iniciadoEm,
+            Instant concluidoEm,
+            long segundosPausa
+    ) {
         if (duracaoBlocoMinutos <= 0 || iniciadoEm == null || concluidoEm == null) {
             return 0;
         }
-        long millis = Duration.between(iniciadoEm, concluidoEm).toMillis();
+        long millis = Duration.between(iniciadoEm, concluidoEm).toMillis() - Math.max(0, segundosPausa) * 1000L;
         if (millis <= 0) {
             return 0;
         }

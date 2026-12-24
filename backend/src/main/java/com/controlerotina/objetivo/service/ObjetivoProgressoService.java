@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.CumprimentoHabitoLinha;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
+import com.controlerotina.execucao.service.ExecucaoPausaLeitura;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.objetivo.dto.ObjetivoProgressoResponse;
@@ -33,15 +34,18 @@ public class ObjetivoProgressoService {
 
     private final TarefaRepository tarefaRepository;
     private final ExecucaoRepository execucaoRepository;
+    private final ExecucaoPausaLeitura pausaLeitura;
     private final Clock clock;
 
     public ObjetivoProgressoService(
             TarefaRepository tarefaRepository,
             ExecucaoRepository execucaoRepository,
+            ExecucaoPausaLeitura pausaLeitura,
             Clock clock
     ) {
         this.tarefaRepository = tarefaRepository;
         this.execucaoRepository = execucaoRepository;
+        this.pausaLeitura = pausaLeitura;
         this.clock = clock;
     }
 
@@ -201,8 +205,8 @@ public class ObjetivoProgressoService {
                 maxFim = janela.fim();
             }
         }
-        return execucaoRepository.listarCumprimentosHabitosNoIntervalo(
-                        usuarioId, habitoIds, minInicio, maxFim, StatusExecucao.CONCLUIDO)
+        return pausaLeitura.aplicar(execucaoRepository.listarCumprimentosHabitosNoIntervalo(
+                        usuarioId, habitoIds, minInicio, maxFim, StatusExecucao.CONCLUIDO))
                 .stream()
                 .collect(Collectors.groupingBy(CumprimentoHabitoLinha::habitoId));
     }

@@ -12,6 +12,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +43,8 @@ class HistoricoServiceTest {
     @Mock
     ExecucaoRepository execucaoRepository;
     @Mock
+    com.controlerotina.execucao.service.ExecucaoPausaLeitura pausaLeitura;
+    @Mock
     TarefaTagRepository tarefaTagRepository;
     @Mock
     TagRepository tagRepository;
@@ -54,6 +58,7 @@ class HistoricoServiceTest {
         service = new HistoricoService(
                 xpEventoRepository,
                 execucaoRepository,
+                pausaLeitura,
                 tarefaTagRepository,
                 tagRepository,
                 projetoRepository,
@@ -170,11 +175,28 @@ class HistoricoServiceTest {
     }
 
     @Test
+    void calibrarPassaInicioDaTentativaAtualParaLeituraDePausas() {
+        UUID execucaoId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        UUID tarefaId = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        Instant inicio = Instant.parse("2026-10-27T14:00:00Z");
+        Instant fim = Instant.parse("2026-10-27T14:40:00Z");
+        when(execucaoRepository.listarAmostrasCalibracao(eq(USUARIO), eq(StatusExecucao.CONCLUIDO), any(), any()))
+                .thenReturn(List.<Object[]>of(new Object[] {execucaoId, inicio, fim, 30, tarefaId, null}));
+        when(pausaLeitura.segundosPorExecucao(any())).thenReturn(Map.of());
+        when(tarefaTagRepository.findByTarefaIdIn(any())).thenReturn(List.of());
+
+        service.calibrar(USUARIO);
+
+        verify(pausaLeitura).segundosPorExecucao(Map.of(execucaoId, inicio));
+    }
+
+    @Test
     void viradaDeMesUsaFronteiraBrtDoClock() {
         Instant quaseNovembro = Instant.parse("2026-11-01T02:59:59Z");
         HistoricoService noLimite = new HistoricoService(
                 xpEventoRepository,
                 execucaoRepository,
+                pausaLeitura,
                 tarefaTagRepository,
                 tagRepository,
                 projetoRepository,
@@ -221,6 +243,7 @@ class HistoricoServiceTest {
         return new HistoricoService(
                 xpEventoRepository,
                 execucaoRepository,
+                pausaLeitura,
                 tarefaTagRepository,
                 tagRepository,
                 projetoRepository,

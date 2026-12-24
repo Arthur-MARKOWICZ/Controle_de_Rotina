@@ -151,6 +151,10 @@ public final class DadosUsuarioSeeder {
                 VALUES (?, ?, ?, 'CONCLUIDO', ?, ?, ?, ?)
                 """, novo(ids, "execucao"), usuarioId, blocoTarefa, agora, agora, agora, agora);
         jdbc.update("""
+                INSERT INTO execucao_pausa (id, execucao_id, usuario_id, iniciado_em, encerrado_em, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, novo(ids, "execucaoPausa"), ids.get("execucao"), usuarioId, agora, agora, agora, agora);
+        jdbc.update("""
                 INSERT INTO xp_evento (id, usuario_id, tipo, origem_id, quantidade, created_at)
                 VALUES (?, ?, 'BLOCO_CONCLUIDO', ?, 10, ?)
                 """, novo(ids, "xpEvento"), usuarioId, blocoTarefa, agora);

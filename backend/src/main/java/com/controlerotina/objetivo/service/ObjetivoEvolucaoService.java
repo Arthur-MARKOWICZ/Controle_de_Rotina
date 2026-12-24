@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.CumprimentoHabitoLinha;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
+import com.controlerotina.execucao.service.ExecucaoPausaLeitura;
 import com.controlerotina.execucao.repository.MinutoTarefaLinha;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.historico.PeriodoBRT;
@@ -47,6 +48,7 @@ public class ObjetivoEvolucaoService {
     private final ObjetivoVinculoService objetivoVinculoService;
     private final TarefaRepository tarefaRepository;
     private final ExecucaoRepository execucaoRepository;
+    private final ExecucaoPausaLeitura pausaLeitura;
     private final Clock clock;
 
     public ObjetivoEvolucaoService(
@@ -54,12 +56,14 @@ public class ObjetivoEvolucaoService {
             ObjetivoVinculoService objetivoVinculoService,
             TarefaRepository tarefaRepository,
             ExecucaoRepository execucaoRepository,
+            ExecucaoPausaLeitura pausaLeitura,
             Clock clock
     ) {
         this.objetivoRepository = objetivoRepository;
         this.objetivoVinculoService = objetivoVinculoService;
         this.tarefaRepository = tarefaRepository;
         this.execucaoRepository = execucaoRepository;
+        this.pausaLeitura = pausaLeitura;
         this.clock = clock;
     }
 
@@ -175,9 +179,9 @@ public class ObjetivoEvolucaoService {
         }
         LocalDate minInicio = janelaPorHabito.values().stream().map(Janela::inicio).min(Comparator.naturalOrder()).orElseThrow();
         LocalDate maxFim = janelaPorHabito.values().stream().map(Janela::fim).max(Comparator.naturalOrder()).orElseThrow();
-        Map<UUID, List<CumprimentoHabitoLinha>> cumprimentos = execucaoRepository
+        Map<UUID, List<CumprimentoHabitoLinha>> cumprimentos = pausaLeitura.aplicar(execucaoRepository
                 .listarCumprimentosHabitosNoIntervalo(
-                        objetivo.getUsuarioId(), janelaPorHabito.keySet(), minInicio, maxFim, StatusExecucao.CONCLUIDO)
+                        objetivo.getUsuarioId(), janelaPorHabito.keySet(), minInicio, maxFim, StatusExecucao.CONCLUIDO))
                 .stream()
                 .collect(Collectors.groupingBy(CumprimentoHabitoLinha::habitoId));
 

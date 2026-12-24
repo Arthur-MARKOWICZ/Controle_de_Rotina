@@ -1504,6 +1504,36 @@
         "required" : [ "abortadoEm", "blocoPlanoId", "concluidoEm", "createdAt", "id", "iniciadoEm", "minutosInformados", "status", "updatedAt" ],
         "type" : "object"
       },
+      "ExecucaoPausaExport" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "encerradoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "execucaoId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "iniciadoEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "encerradoEm", "execucaoId", "id", "iniciadoEm", "updatedAt" ],
+        "type" : "object"
+      },
       "ExecucaoResponse" : {
         "properties" : {
           "abortadoEm" : {
@@ -1526,6 +1556,17 @@
             "format" : "date-time",
             "type" : [ "null", "string" ]
           },
+          "pausaAtiva" : {
+            "type" : "boolean"
+          },
+          "pausaIniciadaEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "segundosPausaAcumulados" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "status" : {
             "enum" : [ "ABORTADO", "CONCLUIDO", "EM_ANDAMENTO", "NAO_INICIADO" ],
             "type" : "string"
@@ -1538,7 +1579,7 @@
             } ]
           }
         },
-        "required" : [ "abortadoEm", "blocoPlanoId", "concluidoEm", "id", "iniciadoEm", "status", "xp" ],
+        "required" : [ "abortadoEm", "blocoPlanoId", "concluidoEm", "id", "iniciadoEm", "pausaAtiva", "pausaIniciadaEm", "segundosPausaAcumulados", "status", "xp" ],
         "type" : "object"
       },
       "ExecucoesDoDiaResponse" : {
@@ -1656,6 +1697,12 @@
             },
             "type" : "array"
           },
+          "pausasExecucao" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExecucaoPausaExport"
+            },
+            "type" : "array"
+          },
           "pendencias" : {
             "items" : {
               "$ref" : "#/components/schemas/PendenciaExport"
@@ -1716,7 +1763,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "notion", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "notion", "objetivos", "pausasExecucao", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -5429,6 +5476,60 @@
     "/execucoes/{id}/concluir" : {
       "post" : {
         "operationId" : "concluir_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExecucaoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "execucao-controller" ]
+      }
+    },
+    "/execucoes/{id}/pausar" : {
+      "post" : {
+        "operationId" : "pausar_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExecucaoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "execucao-controller" ]
+      }
+    },
+    "/execucoes/{id}/retomar" : {
+      "post" : {
+        "operationId" : "retomar",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",

@@ -19,6 +19,7 @@ import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.CumprimentoHabitoLinha;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
+import com.controlerotina.execucao.service.ExecucaoPausaLeitura;
 import com.controlerotina.habito.dto.ClassificacaoHabito;
 import com.controlerotina.habito.dto.HabitoHistoricoDiaResponse;
 import com.controlerotina.habito.dto.HabitoPanoramaResponse;
@@ -45,17 +46,20 @@ public class HabitoPanoramaService {
     private final HabitoRepository habitoRepository;
     private final ExecucaoRepository execucaoRepository;
     private final HabitoMetricaDiaRepository metricaDiaRepository;
+    private final ExecucaoPausaLeitura pausaLeitura;
     private final Clock clock;
 
     public HabitoPanoramaService(
             HabitoRepository habitoRepository,
             ExecucaoRepository execucaoRepository,
             HabitoMetricaDiaRepository metricaDiaRepository,
+            ExecucaoPausaLeitura pausaLeitura,
             Clock clock
     ) {
         this.habitoRepository = habitoRepository;
         this.execucaoRepository = execucaoRepository;
         this.metricaDiaRepository = metricaDiaRepository;
+        this.pausaLeitura = pausaLeitura;
         this.clock = clock;
     }
 
@@ -84,9 +88,9 @@ public class HabitoPanoramaService {
         Map<UUID, Set<LocalDate>> resultado = new HashMap<>();
 
         if (!idsTempo.isEmpty()) {
-            Map<UUID, List<CumprimentoHabitoLinha>> porHabito = execucaoRepository
+            Map<UUID, List<CumprimentoHabitoLinha>> porHabito = pausaLeitura.aplicar(execucaoRepository
                     .listarCumprimentosHabitosNoIntervalo(
-                            usuarioId, idsTempo, inicio, hoje, StatusExecucao.CONCLUIDO)
+                            usuarioId, idsTempo, inicio, hoje, StatusExecucao.CONCLUIDO))
                     .stream().collect(Collectors.groupingBy(CumprimentoHabitoLinha::habitoId));
             porHabito.forEach((id, linhas) -> resultado.put(id, HabitoHistoricoService.agrupar(linhas).stream()
                     .filter(HabitoHistoricoDiaResponse::suficiente)
