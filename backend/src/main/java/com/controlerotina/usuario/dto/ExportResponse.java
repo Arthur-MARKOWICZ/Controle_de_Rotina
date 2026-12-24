@@ -58,7 +58,8 @@ public record ExportResponse(
         List<GithubSugestaoExport> githubSugestoes,
         @Nullable GithubInstalacaoExport githubInstalacao,
         @Nullable GoogleCalendarExport googleCalendar,
-        @Nullable SlackExport slack
+        @Nullable SlackExport slack,
+        @Nullable NotionExport notion
 ) {
 
     public static final int VERSAO_ATUAL = 1;
@@ -79,6 +80,10 @@ public record ExportResponse(
     }
 
     public record OcupacaoDiaExport(LocalDate data, int minutos) {
+    }
+
+    /** Conexão com o Notion. Sem token. */
+    public record NotionExport(Instant conectadoEm) {
     }
 
     /** Conexão com o Slack. Sem token nem IDs do Slack. */
@@ -133,7 +138,8 @@ public record ExportResponse(
             @Nullable String githubIssueUrl,
             @Nullable Long githubIssueId,
             @Nullable Recorrencia recorrencia,
-            boolean recorrenciaCopiarSubtarefas
+            boolean recorrenciaCopiarSubtarefas,
+            @Nullable String notionPageId
     ) {
     }
 

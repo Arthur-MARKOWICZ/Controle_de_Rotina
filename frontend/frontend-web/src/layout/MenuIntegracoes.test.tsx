@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as github from '../integracao/integracaoGithubApi'
 import * as google from '../integracao/integracaoGoogleApi'
+import * as notion from '../integracao/integracaoNotionApi'
 import * as slack from '../integracao/integracaoSlackApi'
 import { MenuIntegracoes } from './MenuIntegracoes'
 
 vi.mock('../integracao/integracaoGithubApi')
 vi.mock('../integracao/integracaoGoogleApi')
+vi.mock('../integracao/integracaoNotionApi')
 vi.mock('../integracao/integracaoSlackApi')
 
 const ghStatus = (conectado: boolean) =>
@@ -20,6 +22,8 @@ const slStatus = (conectado: boolean) =>
   ({ conectado, conectadoEm: null, disponivel: true, situacao: null, canal: null, erroEnvio: null }) as Awaited<
     ReturnType<typeof slack.buscarStatusSlack>
   >
+
+const noStatus = (conectado: boolean) => ({ conectado, conectadoEm: null, disponivel: true })
 
 function renderizar(rota = '/tarefas') {
   return render(
@@ -34,6 +38,7 @@ describe('MenuIntegracoes', () => {
     vi.mocked(github.buscarStatusGithub).mockResolvedValue(ghStatus(true))
     vi.mocked(google.buscarStatusGoogle).mockResolvedValue(goStatus(false))
     vi.mocked(slack.buscarStatusSlack).mockResolvedValue(slStatus(false))
+    vi.mocked(notion.buscarStatusNotion).mockResolvedValue(noStatus(false))
   })
 
   it('deveIniciarRecolhidoForaDaSecao', () => {
@@ -56,6 +61,23 @@ describe('MenuIntegracoes', () => {
     expect(screen.getByRole('link', { name: /slack/i })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('deveMostrarOLinkDoNotion', () => {
+    renderizar('/perfil/integracoes/notion')
+    expect(screen.getByRole('link', { name: /notion/i })).toHaveAttribute('href', '/perfil/integracoes/notion')
+    expect(screen.getByRole('link', { name: /notion/i })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('deveIndicarONotionConectado', async () => {
+    vi.mocked(notion.buscarStatusNotion).mockResolvedValue(noStatus(true))
+    renderizar('/perfil/integracoes')
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: /notion/i }).querySelector('[role="img"]')).toHaveAttribute(
+        'aria-label',
+        'Conectado',
+      ),
+    )
+  })
+
   it('deveRecolherNoSegundoClique', async () => {
     renderizar()
     const botao = screen.getByRole('button', { name: /integrações/i })
@@ -72,16 +94,17 @@ describe('MenuIntegracoes', () => {
   it('deveMostrarConectadoParaGithubENaoConectadoParaGoogle', async () => {
     renderizar('/perfil/integracoes')
     await waitFor(() => expect(screen.getByRole('img', { name: 'Conectado' })).toBeInTheDocument())
-    expect(screen.getAllByRole('img', { name: 'Não conectado' })).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: 'Não conectado' })).toHaveLength(3)
   })
 
   it('deveMostrarNaoConectadoQuandoStatusFalha', async () => {
     vi.mocked(github.buscarStatusGithub).mockRejectedValue(new Error('500'))
     vi.mocked(google.buscarStatusGoogle).mockRejectedValue(new Error('500'))
     vi.mocked(slack.buscarStatusSlack).mockRejectedValue(new Error('500'))
+    vi.mocked(notion.buscarStatusNotion).mockRejectedValue(new Error('500'))
     renderizar('/perfil/integracoes')
     await waitFor(() => expect(github.buscarStatusGithub).toHaveBeenCalled())
-    expect(screen.getAllByRole('img', { name: 'Não conectado' })).toHaveLength(3)
+    expect(screen.getAllByRole('img', { name: 'Não conectado' })).toHaveLength(4)
   })
 
   it('deveMarcarLinkAtivoNaRotaDoServico', () => {

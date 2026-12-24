@@ -8,7 +8,9 @@ import * as apiGithub from './integracaoGithubApi'
 import * as apiGoogle from './integracaoGoogleApi'
 import * as apiSlack from './integracaoSlackApi'
 import { IntegracoesPage } from './IntegracoesPage'
+import * as apiNotion from './integracaoNotionApi'
 
+vi.mock('./integracaoNotionApi')
 vi.mock('./icalFeedApi')
 vi.mock('./integracaoGithubApi')
 vi.mock('./integracaoGoogleApi')
@@ -24,6 +26,7 @@ function renderizar(servico?: 'github' | 'google' | 'slack') {
 
 describe('IntegracoesPage: card do iCal', () => {
   beforeEach(() => {
+    vi.mocked(apiNotion.buscarStatusNotion).mockResolvedValue({ disponivel: false, conectado: false, conectadoEm: null })
     vi.mocked(apiIcal.buscarStatusIcalFeed).mockReset().mockResolvedValue({ ativo: false, inicioDia: null, criadoEm: null })
     vi.mocked(apiSlack.buscarStatusSlack).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, canal: null, erroEnvio: null, conectadoEm: null })
     vi.mocked(apiGoogle.buscarStatusGoogle).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, conectadoEm: null, permissaoAgenda: false, janelaOcupacao: null })

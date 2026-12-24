@@ -90,6 +90,10 @@ app:
     token-encryption-key: ${APP_SLACK_TOKEN_ENCRYPTION_KEY:}
     authorize-url: https://slack.com/oauth/v2/authorize
     api-url: https://slack.com/api
+  notion:
+    # Importação de uma base do Notion (o usuário cola o token da própria integração). Sem a chave, indisponível.
+    token-encryption-key: ${APP_NOTION_TOKEN_ENCRYPTION_KEY:}
+    api-url: ${APP_NOTION_API_URL:https://api.notion.com/v1}
   mail:
     # Recuperação de senha. Sem RESEND_API_KEY o link só é logado (local/CI). Com a chave, MAIL_FROM e
     # APP_BASE_URL (origem web, ex.: https://app.exemplo.com) são obrigatórios. O Resend só entrega a terceiros

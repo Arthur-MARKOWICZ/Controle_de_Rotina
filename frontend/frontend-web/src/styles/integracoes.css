@@ -263,3 +263,60 @@
   margin: 0;
   font-size: var(--text-sm);
 }
+
+/* ——— Notion: mapeamento e prévia (a tabela rola dentro do card) ——— */
+
+.integracao-notion {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.integracao-notion__token {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.integracao-notion__colunas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.integracao-notion__rolagem {
+  max-height: 24rem;
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
+.integracao-notion__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.integracao-notion__tabela th,
+.integracao-notion__tabela td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.integracao-notion__tabela th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.integracao-notion__tabela td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.integracao-notion__aviso {
+  display: block;
+  color: var(--warning);
+}
+
+.integracao-notion__fora td,
+.integracao-notion__fora .integracao-notion__aviso {
+  color: var(--muted);
+}

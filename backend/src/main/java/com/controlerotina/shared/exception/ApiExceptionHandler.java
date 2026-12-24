@@ -124,6 +124,9 @@ public class ApiExceptionHandler {
         if (contem(mensagem, "uk_slack_conexao_usuario")) {
             return new SlackJaConectadoException();
         }
+        if (contem(mensagem, "uk_tarefa_usuario_notion_page")) {
+            return new NotionImportacaoConcorrenteException();
+        }
         if (contem(mensagem, "uk_projeto_github_repo")) {
             return new RepositorioJaLigadoException(null);
         }

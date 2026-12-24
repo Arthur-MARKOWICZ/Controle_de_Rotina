@@ -37,6 +37,10 @@ export function PrivacidadePage() {
           <strong>Integração com o Slack</strong> (opcional): o identificador do workspace e do seu
           usuário no Slack, a credencial do bot (guardada cifrada) e o destino que você escolheu.
         </li>
+        <li>
+          <strong>Integração com o Notion</strong> (opcional): o token da sua integração interna
+          (guardado cifrado) e o identificador de cada página importada, para não duplicar tarefas.
+        </li>
       </ul>
 
       <h2>Como usamos os dados</h2>
@@ -90,6 +94,14 @@ export function PrivacidadePage() {
         participa do canal consegue ler o resumo. Sem a conexão, nada é enviado.
       </p>
 
+      <h2>Notion</h2>
+      <p>
+        Se você conectar o Notion, o token que você colar é guardado cifrado. Quando você pede uma
+        prévia ou importação, o Rotina lê as bases compartilhadas com a sua integração e, da base
+        escolhida, o título, o prazo, a estimativa e a conclusão de cada linha, conforme as colunas
+        que você indicar. O Rotina não escreve no Notion nem lê o corpo das páginas.
+      </p>
+
       <h2>Relatórios de falha do app Android</h2>
       <p>
         O app Android envia relatórios de falha ao Sentry (Functional Software, Inc.) quando fecha
@@ -124,6 +136,10 @@ export function PrivacidadePage() {
         <li>
           Desconectar o Slack apaga a credencial guardada e para os envios. O app continua instalado
           no workspace e pode ser removido lá.
+        </li>
+        <li>
+          Desconectar o Notion apaga o token guardado. As tarefas já importadas continuam na sua
+          conta; a integração pode ser removida no Notion.
         </li>
       </ul>
 

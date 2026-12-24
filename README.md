@@ -90,6 +90,12 @@ Convidar o bot para um canal permite que qualquer usuário do Rotina do mesmo wo
 
 Para usuários de outros workspaces, ative a distribuição pública em **Manage Distribution**. Desconectar pelo Rotina apaga a credencial, mas o app continua instalado no workspace (pode ser removido no Slack). Rollback: remover as variáveis desliga a integração.
 
+## Notion (opcional)
+
+Importa uma base do Notion como tarefas, por ação manual (sem sincronização). Sem `APP_NOTION_TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`, cifra o token no banco) a API sobe normalmente e o card aparece como indisponível. Em produção, defina o secret no GitHub e rode o `sincronizar-env`.
+
+Cada usuário cria uma conexão interna em [app.notion.com/developers/connections](https://app.notion.com/developers/connections) ("New connection", só leitura de conteúdo), compartilha a base com ela ("•••" → "Connections") e cola o token em **Perfil → Integrações → Notion**. Para apontar o backend local para um Notion simulado, use `APP_NOTION_API_URL` (padrão `https://api.notion.com/v1`).
+
 ## Desenvolvimento local (sem Docker completo)
 
 **Backend** (com Postgres acessível):

@@ -195,4 +195,8 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
             @Param("usuarioId") UUID usuarioId,
             @Param("codigo") String codigo
     );
+
+    /** Páginas do Notion já importadas, inclusive em tarefas apagadas. */
+    @Query("SELECT t.notionPageId FROM Tarefa t WHERE t.usuarioId = :usuarioId AND t.notionPageId IS NOT NULL")
+    Set<String> findNotionPageIds(@Param("usuarioId") UUID usuarioId);
 }

@@ -53,6 +53,7 @@ Em **Settings → Environments → production**:
 | `APP_GOOGLE_REDIRECT_URI` | Secret | opcional; `https://<DOMINIO>/perfil/integracoes/google/retorno` |
 | `APP_GOOGLE_TOKEN_ENCRYPTION_KEY` | Secret | opcional; chave AES de 32 bytes em base64 (`openssl rand -base64 32`) que cifra os tokens no banco |
 | `APP_SLACK_CLIENT_ID`, `APP_SLACK_CLIENT_SECRET`, `APP_SLACK_REDIRECT_URI`, `APP_SLACK_TOKEN_ENCRYPTION_KEY` | Secret | opcionais, os quatro juntos; ver "Slack" no [`README.md`](../../README.md) |
+| `APP_NOTION_TOKEN_ENCRYPTION_KEY` | Secret | opcional; `openssl rand -base64 32`; ver "Notion" no [`README.md`](../../README.md) |
 | `RESEND_API_KEY` | Secret | opcional; chave do Resend para o e-mail de recuperação de senha. Vazio: o backend só loga o link. Exige domínio verificado no Resend (SPF/DKIM) |
 | `MAIL_FROM` | Secret | obrigatório com `RESEND_API_KEY`; remetente no domínio verificado (ex.: `Rotina <no-reply@<DOMINIO>>`) |
 

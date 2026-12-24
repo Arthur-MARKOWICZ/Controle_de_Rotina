@@ -7,7 +7,9 @@ import * as api from './integracaoGithubApi'
 import * as apiGoogle from './integracaoGoogleApi'
 import * as apiSlack from './integracaoSlackApi'
 import * as apiIcal from './icalFeedApi'
+import * as apiNotion from './integracaoNotionApi'
 
+vi.mock('./integracaoNotionApi')
 vi.mock('./integracaoGithubApi')
 vi.mock('./integracaoGoogleApi')
 vi.mock('./integracaoSlackApi')
@@ -15,6 +17,7 @@ vi.mock('./icalFeedApi')
 
 describe('IntegracoesPage', () => {
   beforeEach(() => {
+    vi.mocked(apiNotion.buscarStatusNotion).mockResolvedValue({ disponivel: false, conectado: false, conectadoEm: null })
     vi.mocked(apiIcal.buscarStatusIcalFeed).mockResolvedValue({ ativo: false, inicioDia: null, criadoEm: null })
     vi.mocked(apiSlack.buscarStatusSlack).mockResolvedValue({ disponivel: false, conectado: false, situacao: null, canal: null, erroEnvio: null, conectadoEm: null })
     vi.mocked(apiGoogle.buscarStatusGoogle).mockResolvedValue({
@@ -159,5 +162,29 @@ describe('IntegracoesPage', () => {
     )
 
     expect(screen.getByText('Slack conectado.')).toBeInTheDocument()
+  })
+
+  it('mostra o card do Notion junto dos outros', async () => {
+    render(
+      <MemoryRouter initialEntries={['/perfil/integracoes']}>
+        <IntegracoesPage />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Notion' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Conectar GitHub' })).toBeInTheDocument()
+  })
+
+  it('na rota do Notion mostra só o card do Notion', async () => {
+    render(
+      <MemoryRouter initialEntries={['/perfil/integracoes/notion']}>
+        <IntegracoesPage servico="notion" />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Notion' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'GitHub' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Slack' })).not.toBeInTheDocument()
+    expect(await screen.findByText(/não está disponível/i)).toBeInTheDocument()
   })
 })
