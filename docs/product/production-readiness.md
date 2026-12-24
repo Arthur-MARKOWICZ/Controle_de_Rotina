@@ -1,0 +1,72 @@
+# Auditoria de Preparação para Produção — Controle de Rotina
+
+**Data da auditoria:** 24 de dezembro de 2026  
+**Escopo:** Repositório `Arthur-MARKOWICZ/Controle_de_Rotina` (branch `main`, commit `4adf75e`)  
+**Responsáveis:** Product Owner (PO) + Analista de Mercado | Controle de Rotina
+
+> **Critério rigoroso:** Uma funcionalidade não é classificada como **Pronto** apenas por existir no código. Quando não houve execução prática ou acesso ao ambiente real de produção (VPS, banco ativo, DNS, Google Play, e-mail Resend), o status reflete exatamente o que foi verificado no código e indica o teste prático obrigatório.
+
+---
+
+## 1. Preparação Técnica (16 itens)
+
+| # | Dimensão | Classificação | Justificativa baseada no código | Ações necessárias |
+|---|---|---|---|---|
+| 1 | **Arquitetura** | **Pronto** | Separação clara por domínio no backend (18 domínios, 27 controllers), contrato OpenAPI 3.1 versionado (`contract/openapi.json`) com tipos gerados no web e MCP, cliente REST direto no mobile KMP. | Manter disciplina de contrato; documentar diagrama resumido no README (`#232`). |
+| 2 | **Qualidade e organização do código** | **Pronto** | Spotless, SpotBugs, JaCoCo no Maven; `oxlint` e TypeScript 6 no frontend; refatoração recente quebrou os 5 maiores arquivos (`#213`/`#264`) e adicionou code-splitting por rota (`#211`/`#265`). | Manter gates de lint/qualidade no CI. |
+| 3 | **Segurança** | **Precisa de melhorias** | JWT HS256 (mín. 32 bytes validado por `JwtSecretValidator`), cookies HttpOnly + Secure fora de `local`, rate limit por IP (`AuthRateLimitFilter`), tokens OAuth cifrados no banco (Google, Slack, Notion), Nginx com TLS 1.2/1.3, HSTS, `X-Content-Type-Options` e log sem query string (protege token iCal). Porém: falta verificação de e-mail (`#236`), falta gestão de sessões ativas (`#237`), e webhooks/MCP precisam de revisão contínua quando houver tiers. | Implementar verificação de e-mail (`#236`), tela de sessões ativas (`#237`) e executar revisão prática de headers CSP/CORS em produção. |
+| 4 | **Proteção dos dados** | **Precisa de melhorias** | Senhas com hash, tokens de terceiros cifrados, exportação e exclusão de conta LGPD implementados (`PerfilDadosPage`), Google Calendar lê só minutos ocupados sem salvar título/participantes. | Validar em teste prático se a exclusão de conta apaga/anonimiza integralmente registros em todas as 46 tabelas/migrações (incluindo Slack, Notion, iCal e logs). |
+| 5 | **Autenticação e autorização** | **Bloqueador para produção** | Fluxo JWT + refresh rotativo e recuperação de senha via Resend existem, mas **não há verificação de e-mail no cadastro (`#236`)** (qualquer pessoa pode cadastrar o e-mail de terceiros ou perder acesso por erro de digitação) e **não há verificação prática do domínio SPF/DKIM no Resend** (sem isso, Resend só entrega ao dono da conta, conforme `.env.example`). | 1) Implementar verificação de e-mail no cadastro (`#236`); 2) Validar envio real via Resend com domínio verificado (SPF/DKIM) para contas externas; 3) Implementar revogação de sessões (`#237`). |
+| 6 | **Tratamento de erros** | **Bloqueador para produção** | Backend possui `ApiExceptionHandler` padronizado com `ProblemDetail` (RFC 7807). Porém, **o frontend web não tem Error Boundary (`#234`)**: qualquer exceção de renderização gera tela branca irreversível. Além disso, existe bug funcional aberto em hábitos não temporais (`#274`). | Implementar Error Boundary por rota (`#234`) com recuperação limpa e corrigir `#274` antes de abrir ao público. |
+| 7 | **Testes automatizados** | **Precisa de melhorias** | Volume excelente de arquivos: 234 backend (com Testcontainers/PostgreSQL), 242 frontend (Vitest), 70 mobile, 15 MCP e 2 specs Playwright E2E. CI paralelizado recentemente (`#279`). Porém, **cobertura real e execução atual não foram verificadas localmente** e faltam testes automatizados de acessibilidade (`#243`) e mais cenários E2E (ex.: integrações, hábitos, LGPD). | Validar green build completo em `main`, checar relatório JaCoCo/Vitest e adicionar testes a11y (`#243`) e E2E do onboarding + hábitos. |
+| 8 | **Integridade do banco de dados** | **Pronto** | PostgreSQL 16 gerenciado por 46 migrações Flyway versionadas e incrementais (`V1` a `V46`), com `spring-boot-starter-flyway-test`. | Manter política de migrações retrocompatíveis para suportar rollback seguro (`docs/deploy/rollback.md`). |
+| 9 | **Performance** | **Precisa de melhorias** | Code-splitting por rota implementado no front (`#265`) e existe pasta `infra/benchmark/`. Porém, há issue aberta específica para **medir consultas e investigar problemas de N+1 nas listagens (`#235`)** antes de escalar para múltiplos usuários. | Executar profiling de SQL/Hibernate (`#235`), adicionar índices onde necessário e rodar benchmark simulando 50–100 usuários concorrentes. |
+| 10 | **Escalabilidade** | **Precisa de melhorias** | Aplicação stateless via JWT (fácil escalar horizontalmente no futuro), porém **o rate limiter (`IpRateLimiter`) é em memória** e a hospedagem atual é uma **VPS única compartilhada** (conforme `docs/deploy/https-producao.md`). Suficiente para os primeiros centenas de usuários, mas ponto único de falha. | Aceitável para o beta inicial; monitorar CPU/RAM da VPS e planejar isolamento de banco/instância antes de ultrapassar ~500 usuários ativos. |
+| 11 | **Infraestrutura** | **Não foi possível verificar** | Existem templates completos de Docker Compose, Nginx HTTPS (`infra/nginx/`) e documentação de deploy em VPS compartilhada (`docs/deploy/https-producao.md`), mas **não foi possível verificar o estado ao vivo da VPS**, DNS, certificado Let's Encrypt e firewall. | Executar checklist de smoke test no domínio público HTTPS real antes do anúncio externo. |
+| 12 | **Deploy** | **Pronto** | Pipeline automatizado via GitHub Actions (`.github/workflows/deploy.yml`), publicação de imagens versionadas no GHCR, scripts de deploy/env (`infra/deploy/`) e procedimento documentado de rollback rápido em segundos (`docs/deploy/rollback.md`). | Fazer um ensaio prático de rollback em janela controlada para validar o procedimento na VPS real. |
+| 13 | **Logs e monitoramento** | **Precisa de melhorias** | Nginx gera logs sanitizados sem query string; backend expõe Actuator `health` e `prometheus` em porta separada (`8081`) em `application-prod.properties`; app Android envia crashes ao Sentry. Porém, **o frontend web não possui Sentry/monitoramento de erros JS verificado**. | Adicionar captura de erros no frontend web (ligada ao Error Boundary `#234`) e validar rotação de logs na VPS. |
+| 14 | **Backups** | **Não foi possível verificar** | Existe automação excelente no código (`infra/backup/backup.sh`, `restore.sh`, `test.sh`, timer systemd diário às 03:00 BRT com envio ao Google Drive via rclone e retenção de 15 dias). Porém, `docs/deploy/backup-restore.md` registra que o workflow `instalar-backup.yml` **não ativa o timer nem configura `.rclone.conf` automaticamente**, logo **não é possível confirmar se o backup está realmente rodando na VPS**. | Confirmar `systemctl --user status controle-rotina-backup.timer`, verificar presença do dump de hoje no Google Drive e executar 1 teste real de `restore.sh` em ambiente isolado. |
+| 15 | **CI/CD** | **Pronto** | 5 workflows ativos no GitHub Actions (`deploy.yml`, `mobile.yml`, `android-release.yml`, `instalar-backup.yml`, `sincronizar-env.yml`), Dependabot configurado e execução paralela de testes (`#279`). | Manter status checks obrigatórios em PRs para `main`. |
+| 16 | **Manutenção e observabilidade** | **Precisa de melhorias** | Regras Prometheus (`controle-rotina.yml`), testes `promtool` no CI e dashboard Grafana existem em `infra/observabilidade/`. Ponto fraco: a instalação depende de cópia manual para um repositório externo (`vps-infra`) a cada mudança, criando risco de drift. | Verificar em produção se as regras atuais estão carregadas em `/rules` no Prometheus e se os alertas chegam de fato ao responsável. |
+
+---
+
+## 2. Preparação Comercial e Operacional (14 itens)
+
+| # | Dimensão | Classificação | Justificativa | Ações necessárias |
+|---|---|---|---|---|
+| 1 | **Proposta de valor** | **Precisa de melhorias** | Muito bem definida internamente em `PRODUCT.md` ("o plano é o produto; sugerir, nunca impor"), mas **não está comunicada ao visitante externo** antes do login. | Criar landing page clara em português mostrando o fluxo em 3 passos (Lista → Capacidade → Plano Aprovado) com demonstração visual. |
+| 2 | **Público-alvo** | **Bloqueador para produção** | `PRODUCT.md` declara literalmente: *"Uso pessoal: o próprio autor do projeto é o usuário principal, sem público externo previsto por enquanto."* | Oficializar o público-alvo inicial (beachhead: devs/tech/estudantes de TI e alta carga no Brasil) e alinhar copy, onboarding e canais. |
+| 3 | **Posicionamento** | **Precisa de melhorias** | O código já diferencia o app de "Todoist com XP", mas o nome genérico "Controle de Rotina" pode soar como app simples de checklist/hábito se não vier acompanhado de subtítulo claro. | Adotar posicionamento explícito: **"Rotina — Planejamento automático do seu dia pela sua capacidade real"**. |
+| 4 | **Diferenciais competitivos** | **Pronto** | Motor determinístico transparente por capacidade + desconto automático do Google Calendar + janelas de horário + integrações GitHub/Notion/Slack + MCP + preço em reais. | Adicionar explicabilidade dos blocos (`#231`) para tornar o diferencial óbvio na interface. |
+| 5 | **Experiência inicial** | **Bloqueador para produção** | O usuário cai direto em login/cadastro e depois em uma tela de tarefas vazia com 12 seções no menu, sem contexto nem dados de exemplo. | Criar tela inicial/landing + opção de "Começar com 3 tarefas de exemplo" ou wizard rápido de 60 segundos. |
+| 6 | **Onboarding** | **Precisa de melhorias** | `OnboardingChecklist.tsx` já existe com 3 passos (capacidade, tarefa, plano), o que é um bom começo, mas ainda falta contexto visual e simplificação do menu até o 1º plano aprovado. | Evoluir checklist para fluxo guiado de < 3 minutos até o 1º plano aprovado + esconder módulos avançados inicialmente. |
+| 7 | **Suporte aos usuários** | **Bloqueador para produção** | Não existe página de ajuda (`#273`), FAQ, canal visível de suporte (e-mail/formulário in-app) nem fluxo de relato de bugs para usuários externos. | Criar central de ajuda básica (`#273`) + link direto de contato/feedback no menu/rodapé. |
+| 8 | **Modelo de monetização** | **Bloqueador para produção** *(para lançamento comercial; opcional no beta fechado)* | Não existe `tier` no usuário, nem página de preços, nem gateway de pagamento; apenas rascunho de ideias na issue `#271`. | Validar disposição de pagamento no beta fechado (experimentos da `monetization-strategy.md`) antes de implementar billing completo. |
+| 9 | **Termos de uso** | **Bloqueador para produção** | `TermosPage.tsx` existe (atualizado em 02/12/2026), mas **está desatualizado**: cita apenas Google Calendar e GitHub (omite Slack, Notion e MCP), não identifica pessoa física/jurídica responsável e não traz cláusulas de assinatura/cancelamento/CDC (7 dias). | Atualizar `TermosPage.tsx` cobrindo todas as integrações atuais, identificação do responsável e (quando cobrar) regras de assinatura/reembolso CDC. |
+| 10 | **Política de privacidade** | **Precisa de melhorias** | `PrivacidadePage.tsx` (23/12/2026) está surpreendentemente completa e transparente (cobre Google API Limited Use, GitHub, Slack, Notion, Sentry Android). | Verificar se inclui identificação formal do Controlador e canal do Encarregado (DPO) conforme art. 41 da LGPD, além de mencionar MCP e Resend (e-mail). |
+| 11 | **Adequação à LGPD** | **Precisa de melhorias** | Exportação de dados e exclusão de conta existem no código (`PerfilDadosPage.tsx`). Excelente base. | Testar exclusão completa ponta a ponta (incluindo backups — documentar prazo de 15 dias de retenção dos dumps na Política) e publicar canal de contato do Encarregado/titular. |
+| 12 | **Aquisição de usuários** | **Bloqueador para produção** | Não há landing page, SEO básico, materiais de demonstração ou plano de distribuição nos canais do público-alvo. | Construir landing page + plano de lançamento em comunidades tech/produtividade brasileiras (TabNews, Reddit r/brdev, LinkedIn, X, Discord de estudos). |
+| 13 | **Retenção** | **Precisa de melhorias** | Existe XP e resumo opcional no Slack, mas quem não usa Slack **não recebe nenhum lembrete diário** (nem e-mail `#227`, nem PWA push `#228`). Além disso, não há telemetria de retenção (D1/D7/D30). | Implementar resumo diário por e-mail (`#227`) ou PWA com lembretes (`#228`) + instrumentar eventos básicos de ativação/retenção. |
+| 14 | **Estratégia de lançamento** | **Bloqueador para produção** | Nenhum plano estruturado de beta fechado → lançamento público → validação comercial existia até este documento. | Seguir o plano 30/60/90 dias em `product-roadmap.md` e `business-strategy.md`. |
+
+---
+
+## 3. Indispensável para o Lançamento Inicial vs. O Que Pode Ficar para Depois
+
+### Indispensável ANTES de abrir para os primeiros usuários externos (Beta Fechado — Etapa 1)
+1. Corrigir bug de hábitos não temporais (`#274`).
+2. Implementar Error Boundary por rota no frontend (`#234`) + captura de erros JS.
+3. Implementar verificação de e-mail no cadastro (`#236`) e confirmar envio real via Resend com domínio verificado (SPF/DKIM).
+4. Verificar na VPS real: HTTPS ativo, backup diário rodando no Google Drive + 1 teste real de restore, alertas Prometheus ativos.
+5. Atualizar `TermosPage.tsx` e `PrivacidadePage.tsx` (Slack, Notion, MCP, Resend, retenção de backups de 15 dias, contato do Controlador/DPO).
+6. Criar página de ajuda básica (`#273`) + botão simples de feedback/suporte in-app.
+7. Criar Landing Page mínima explicando o diferencial + melhorar onboarding inicial até o 1º plano aprovado.
+8. Adicionar telemetria mínima de produto (cadastro → 1º plano gerado → 1º plano aprovado → 1º bloco executado).
+
+### Pode ficar para DEPOIS do lançamento inicial (Etapas 2, 3 e 4)
+- Gateway de pagamento completo (Stripe/Mercado Pago/Asaas) — só após validar retenção D14 e WTP no beta.
+- Publicação na Google Play Store, widget Android (`#244`) e modo offline mobile (`#245`).
+- App iOS nativo (cobrir iPhone via PWA responsivo primeiro).
+- Paleta Ctrl+K (`#229`), ações em lote (`#239`), templates (`#240`), bot Telegram (`#247`).
+- Isolamento da VPS / Redis para rate limit distribuído (só quando o tráfego justificar).
