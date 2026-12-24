@@ -4,19 +4,29 @@
 
 ## Platform
 
-web
+web (React/Vite), Android (Compose Multiplatform / APK via GitHub Releases; iOS fora de escopo nesta fase) e servidor MCP (para agentes).
 
 ## Users
 
-Uso pessoal: o próprio autor do projeto é o usuário principal, sem público externo previsto por enquanto. Ele tem estudos, trabalho e projetos pessoais misturados e usa o app para decidir quando cada coisa vai ser feita.
+**Estágio atual:** transição de uso pessoal para beta externo com público inicial no Brasil.
+
+**ICP inicial (Brasil):** devs, profissionais de tecnologia e estudantes de TI no Brasil que conciliam trabalho, estudos, projetos pessoais e hábitos na mesma semana e já utilizam ferramentas técnicas (Google Calendar, GitHub, Notion, Slack ou agentes via MCP).
+
+**Problema prioritário:** o atrito e a culpa do replanejamento manual constante quando tarefas acumulam e a capacidade real da semana não fecha.
 
 ## Product Purpose
 
 Rotina é um assistente de planejamento automático de rotina. O usuário informa o que precisa fazer, quanto tempo estima e até quando precisa estar pronto; o sistema monta um plano executável para os próximos dias, e o usuário aprova ou ajusta, executa os blocos e acompanha o progresso. Sucesso é sair de uma lista de tarefas para um dia planejado sem precisar decidir manualmente quando fazer cada coisa.
 
+O momento de ativação é **gerar e aprovar o primeiro plano com base na capacidade real**.
+
 ## Positioning
 
 O diferencial é o motor de planejamento (capacidade + prazos + prioridade → plano por dia, com revisão e aprovação). Não é "um Todoist com XP" nem um RPG de produtividade. A gamificação por XP é feedback leve de progresso, não o núcleo.
+
+**Posicionamento:** assistente brasileiro de planejamento automático unificado da rotina (trabalho + estudo + projetos + hábitos), com motor de planejamento por capacidade/prazos/prioridades, propostas de replanejamento sob aprovação explícita do usuário, integrações técnicas (Google Calendar, GitHub, Notion, Slack, iCal e MCP), gamificação leve por XP e preço em reais — alternativa transparente e acessível frente aos auto-schedulers em dólar (como Motion, Sunsama e Akiflow).
+
+**Anti-escopo explícito:** não competir como app genérico de hábitos (Loop, HabitNow, Mini Hábitos), nem como planejador exclusivo de concursos/estudos (Estudaqui, Estudei, AprovAÇÃO), nem como RPG de produtividade (Habitica).
 
 ## Operating Context
 
@@ -27,9 +37,10 @@ O diferencial é o motor de planejamento (capacidade + prazos + prioridade → p
 
 ## Capabilities and Constraints
 
-- Capacidade semanal por dia + exceções por data; contas novas nascem com seg–sex 4h.
-- Plano multi-dia com conflito "não coube até o prazo", propostas de replanejamento e aprovação explícita.
-- XP por bloco/tarefa concluída, nível e histórico; hábitos leves por dia da semana.
+- Motor de planejamento com capacidade semanal por dia, exceções por data, janelas de horário, recorrência, desconto de compromissos do Google Calendar na capacidade, conflitos explícitos e propostas de replanejamento com aprovação do usuário. Contas novas nascem com seg–sex 4h.
+- Execução com timer, XP leve, hábitos, projetos, objetivos, revisão semanal e calibração de estimativas.
+- Integrações: Google Calendar, GitHub, Notion (importação pontual), Slack, feed iCal e servidor MCP.
+- Restrições reais atuais: ainda sem cobrança/tiers de conta (`#271`) e sem telemetria/métricas de ativação e retenção instrumentadas (`#285`).
 - Contrato OpenAPI (`contract/openapi.json`) é a fonte dos formatos da API.
 
 ## Brand Commitments
@@ -39,7 +50,14 @@ O diferencial é o motor de planejamento (capacidade + prazos + prioridade → p
 
 ## Evidence on Hand
 
-Sem depoimentos, clientes ou métricas de uso: não inventar.
+Ainda não há clientes externos nem métricas próprias de uso ou retenção. Isso fica destravado pela instrumentação (`#285`) e por um beta fechado. Sem depoimentos. Não inventar dados.
+
+## Monetization Hypothesis
+
+Hipótese sujeita à validação (entrevistas, beta com `#285`, fake door e pré-venda manual antes de implementar `#271`):
+
+- **Free:** núcleo de planejamento utilizável + 1 calendário Google somente-leitura (Opção B aprovada, para não derrubar ativação no Dia 0).
+- **Pro (hipótese):** sincronização completa de calendários + demais integrações técnicas avançadas (GitHub, Notion, Slack e MCP de escrita), com faixa de preço em reais ainda a ser validada antes de construir cobrança.
 
 ## Product Principles
 
