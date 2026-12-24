@@ -33,6 +33,8 @@ export function tarefa(parcial: Partial<TarefaResponse> & { id: string }): Taref
     githubIssueNumero: null,
     githubIssueUrl: null,
     githubIssueAutoErro: null,
+    recorrencia: null,
+    recorrenciaCopiarSubtarefas: false,
     ...parcial,
   }
 }

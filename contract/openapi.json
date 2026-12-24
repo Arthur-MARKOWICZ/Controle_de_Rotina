@@ -326,6 +326,16 @@
             "format" : "uuid",
             "type" : [ "null", "string" ]
           },
+          "proximaOcorrencia" : {
+            "type" : "boolean"
+          },
+          "recorrencia" : {
+            "enum" : [ "DIARIA", "MENSAL", "SEMANAL" ],
+            "type" : [ "null", "string" ]
+          },
+          "recorrenciaCopiarSubtarefas" : {
+            "type" : "boolean"
+          },
           "status" : {
             "enum" : [ "ATRASADA", "CANCELADA", "EM_PROGRESSO", "FINALIZADA", "PENDENTE" ],
             "type" : "string"
@@ -1217,6 +1227,13 @@
           "projetoId" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "recorrencia" : {
+            "enum" : [ "DIARIA", "MENSAL", "SEMANAL" ],
+            "type" : "string"
+          },
+          "recorrenciaCopiarSubtarefas" : {
+            "type" : "boolean"
           },
           "tagIds" : {
             "items" : {
@@ -3567,6 +3584,13 @@
             "format" : "uuid",
             "type" : [ "null", "string" ]
           },
+          "recorrencia" : {
+            "enum" : [ "DIARIA", "MENSAL", "SEMANAL" ],
+            "type" : [ "null", "string" ]
+          },
+          "recorrenciaCopiarSubtarefas" : {
+            "type" : "boolean"
+          },
           "status" : {
             "enum" : [ "ATRASADA", "CANCELADA", "EM_PROGRESSO", "FINALIZADA", "PENDENTE" ],
             "type" : "string"
@@ -3579,7 +3603,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "status", "titulo", "updatedAt" ],
+        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "recorrencia", "recorrenciaCopiarSubtarefas", "status", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResponse" : {
@@ -3664,6 +3688,13 @@
           "projetoNome" : {
             "type" : [ "null", "string" ]
           },
+          "recorrencia" : {
+            "enum" : [ "DIARIA", "MENSAL", "SEMANAL" ],
+            "type" : [ "null", "string" ]
+          },
+          "recorrenciaCopiarSubtarefas" : {
+            "type" : "boolean"
+          },
           "restanteMinutos" : {
             "format" : "int32",
             "type" : "integer"
@@ -3693,7 +3724,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "githubIssueAutoErro", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
+        "required" : [ "bloqueada", "createdAt", "deletada", "deletedAt", "descricao", "duracaoMinutos", "esperas", "githubIssueAutoErro", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "objetivos", "ordem", "parentId", "parentTitulo", "prazo", "prioridade", "projetoId", "projetoNome", "recorrencia", "recorrenciaCopiarSubtarefas", "restanteMinutos", "status", "tagMatchScore", "tags", "temFilhos", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResumoResponse" : {

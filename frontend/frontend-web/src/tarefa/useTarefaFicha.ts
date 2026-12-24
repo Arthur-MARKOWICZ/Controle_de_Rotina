@@ -24,6 +24,8 @@ const VAZIO: TarefaFormValues = {
   prazo: '',
   duracaoMinutos: '',
   status: '',
+  recorrencia: '',
+  recorrenciaCopiarSubtarefas: true,
 }
 
 function valoresDaTarefa(tarefa: TarefaResponse): TarefaFormValues {
@@ -34,6 +36,9 @@ function valoresDaTarefa(tarefa: TarefaResponse): TarefaFormValues {
     prazo: instantParaDatetimeLocal(tarefa.prazo),
     duracaoMinutos: tarefa.duracaoMinutos,
     status: tarefa.status,
+    recorrencia: tarefa.recorrencia ?? '',
+    // Sem regra o servidor devolve false; ao ligar a repetição a caixa começa marcada.
+    recorrenciaCopiarSubtarefas: tarefa.recorrencia ? tarefa.recorrenciaCopiarSubtarefas : true,
   }
 }
 

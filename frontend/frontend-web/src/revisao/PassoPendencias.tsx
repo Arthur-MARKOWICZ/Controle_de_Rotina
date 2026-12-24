@@ -13,6 +13,7 @@ import {
   listarTarefas,
   type TarefaResponse,
 } from '../tarefa/api/tarefaApi'
+import { confirmacaoCancelarRecorrente } from '../tarefa/cascataConfirmacao'
 import { mensagemErro } from './mensagemErro'
 
 type Props = {
@@ -90,15 +91,24 @@ export function PassoPendencias({ onTratou }: Props) {
   }
 
   async function descartar(tarefa: TarefaResponse) {
-    const ok = await confirm({
-      title: 'Descartar tarefa?',
-      message: `“${tarefa.titulo}” será cancelada e sai do planejamento.`,
-      confirmLabel: 'Descartar',
-    })
-    if (!ok) return
+    const escolha = await confirm(
+      tarefa.recorrencia
+        ? confirmacaoCancelarRecorrente(tarefa.titulo, Boolean(tarefa.temFilhos))
+        : {
+            title: 'Descartar tarefa?',
+            message: `“${tarefa.titulo}” será cancelada e sai do planejamento.`,
+            confirmLabel: 'Descartar',
+          },
+    )
+    if (!escolha) return
+    const pular = Boolean(tarefa.recorrencia) && escolha === true
     await executar(
       tarefa.id,
-      () => atualizarTarefa(tarefa.id, { status: 'CANCELADA' }),
+      () =>
+        atualizarTarefa(tarefa.id, {
+          status: 'CANCELADA',
+          ...(pular ? { proximaOcorrencia: true } : {}),
+        }),
       'Não foi possível descartar a tarefa.',
     )
   }

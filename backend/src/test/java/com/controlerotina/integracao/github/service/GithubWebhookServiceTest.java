@@ -593,6 +593,7 @@ class GithubWebhookServiceTest {
                 objetivoVinculoService,
                 Mockito.mock(com.controlerotina.decidir.repository.ItemDecidirRepository.class),
                 esperaService,
+                Mockito.mock(com.controlerotina.tarefa.service.TarefaRecorrenciaService.class),
                 Clock.fixed(AGORA, ZoneOffset.UTC),
                 e -> { }
         );

@@ -201,6 +201,8 @@ public class DecidirService {
                         item.getProjetoId(),
                         tagIds,
                         null,
+                        null,
+                        null,
                         null
                 )
         );

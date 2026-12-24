@@ -71,6 +71,7 @@ class TarefaServiceProcessarAtrasosTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
+                org.mockito.Mockito.mock(TarefaRecorrenciaService.class),
                 Clock.fixed(AGORA, ZoneOffset.UTC),
                 e -> { }
         );
@@ -145,6 +146,7 @@ class TarefaServiceProcessarAtrasosTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
+                org.mockito.Mockito.mock(TarefaRecorrenciaService.class),
                 Clock.fixed(meiaNoite, ZoneOffset.UTC),
                 e -> { }
         );
@@ -170,6 +172,7 @@ class TarefaServiceProcessarAtrasosTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
+                org.mockito.Mockito.mock(TarefaRecorrenciaService.class),
                 Clock.fixed(quaseMeiaNoite, ZoneOffset.UTC),
                 e -> { }
         );

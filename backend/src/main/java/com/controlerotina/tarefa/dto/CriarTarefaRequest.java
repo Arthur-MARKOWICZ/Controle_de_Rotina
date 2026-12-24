@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.controlerotina.tarefa.entity.Prioridade;
+import com.controlerotina.tarefa.entity.Recorrencia;
 import com.controlerotina.tarefa.validation.DuracaoMinutosValida;
 
 import jakarta.validation.constraints.NotBlank;
@@ -31,7 +32,11 @@ public record CriarTarefaRequest(
 
         List<UUID> objetivoIds,
 
-        UUID parentId
+        UUID parentId,
+
+        Recorrencia recorrencia,
+
+        Boolean recorrenciaCopiarSubtarefas
 ) {
     public CriarTarefaRequest {
         if (titulo != null) {

@@ -79,7 +79,7 @@ class TarefaServiceCaracterizacaoTest {
     void setUp() {
         service = new TarefaService(tarefaRepository, projetoRepository, propostaGeracaoService,
                 execucaoRepository, tagVinculoService, objetivoVinculoService, itemDecidirRepository,
-                esperaService, Clock.fixed(AGORA, ZoneOffset.UTC), e -> { });
+                esperaService, org.mockito.Mockito.mock(TarefaRecorrenciaService.class), Clock.fixed(AGORA, ZoneOffset.UTC), e -> { });
         when(esperaService.enriquecerTarefas(eq(USUARIO), any())).thenReturn(EsperasDeOrigem.vazio());
     }
 
@@ -268,6 +268,7 @@ class TarefaServiceCaracterizacaoTest {
 
     private static AtualizarTarefaRequest patch(Instant prazo, StatusTarefa status) {
         return new AtualizarTarefaRequest(
-                null, null, null, prazo, status, null, null, false, null, false, null, false);
+                null, null, null, prazo, status, null, null, false, null, false, null, false,
+                null, false, null, null);
     }
 }

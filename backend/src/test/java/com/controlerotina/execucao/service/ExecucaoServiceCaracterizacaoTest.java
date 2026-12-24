@@ -90,7 +90,9 @@ class ExecucaoServiceCaracterizacaoTest {
     void setUp() {
         service = new ExecucaoService(execucaoRepository, blocoPlanoRepository, planoRepository,
                 tarefaRepository, habitoRepository, projetoRepository, xpConcessaoService,
-                habitoStreakService, esperaService, Clock.fixed(AGORA, ZoneOffset.UTC));
+                habitoStreakService, esperaService,
+                org.mockito.Mockito.mock(com.controlerotina.tarefa.service.TarefaRecorrenciaService.class),
+                Clock.fixed(AGORA, ZoneOffset.UTC));
         when(esperaService.enriquecerTarefas(eq(USUARIO), any())).thenReturn(EsperasDeOrigem.vazio());
         when(execucaoRepository.save(any(Execucao.class))).thenAnswer(inv -> inv.getArgument(0));
         when(execucaoRepository.saveAndFlush(any(Execucao.class))).thenAnswer(inv -> inv.getArgument(0));

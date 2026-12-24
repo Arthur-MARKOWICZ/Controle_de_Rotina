@@ -221,3 +221,36 @@ describe('TarefaCard', () => {
     })
   })
 })
+
+describe('TarefaCard — recorrência', () => {
+  it.each([
+    ['DIARIA', /repete diariamente/i],
+    ['SEMANAL', /repete semanalmente/i],
+    ['MENSAL', /repete mensalmente/i],
+  ] as const)('deve indicar a frequência quando recorrência é %s', (recorrencia, texto) => {
+    renderCard({ ...pendente, recorrencia })
+
+    expect(screen.getByText(texto)).toBeInTheDocument()
+  })
+
+  it.each(['FINALIZADA', 'CANCELADA'] as const)(
+    'não deve indicar repetição em tarefa %s',
+    (status) => {
+      renderCard({ ...pendente, status, recorrencia: 'SEMANAL' })
+
+      expect(screen.queryByText(/repete/i)).not.toBeInTheDocument()
+    },
+  )
+
+  it('não deve indicar repetição em tarefa excluída', () => {
+    renderCard({ ...pendente, deletada: true, recorrencia: 'SEMANAL' })
+
+    expect(screen.queryByText(/repete/i)).not.toBeInTheDocument()
+  })
+
+  it('não deve indicar repetição em tarefa sem recorrência', () => {
+    renderCard({ ...pendente, recorrencia: null })
+
+    expect(screen.queryByText(/repete/i)).not.toBeInTheDocument()
+  })
+})

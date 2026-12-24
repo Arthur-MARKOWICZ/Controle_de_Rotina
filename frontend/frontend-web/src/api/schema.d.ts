@@ -1795,6 +1795,10 @@ export interface components {
             prioridade?: "ALTA" | "BAIXA" | "MEDIA";
             /** Format: uuid */
             projetoId?: null | string;
+            proximaOcorrencia?: boolean;
+            /** @enum {null|string} */
+            recorrencia?: "DIARIA" | "MENSAL" | "SEMANAL" | null;
+            recorrenciaCopiarSubtarefas?: boolean;
             /** @enum {string} */
             status?: "ATRASADA" | "CANCELADA" | "EM_PROGRESSO" | "FINALIZADA" | "PENDENTE";
             tagIds?: string[] | null;
@@ -2116,6 +2120,9 @@ export interface components {
             prioridade?: "ALTA" | "BAIXA" | "MEDIA";
             /** Format: uuid */
             projetoId?: string;
+            /** @enum {string} */
+            recorrencia?: "DIARIA" | "MENSAL" | "SEMANAL";
+            recorrenciaCopiarSubtarefas?: boolean;
             tagIds?: string[];
             titulo: string;
         };
@@ -3010,6 +3017,9 @@ export interface components {
             prioridade: "ALTA" | "BAIXA" | "MEDIA";
             /** Format: uuid */
             projetoId: null | string;
+            /** @enum {null|string} */
+            recorrencia: "DIARIA" | "MENSAL" | "SEMANAL" | null;
+            recorrenciaCopiarSubtarefas: boolean;
             /** @enum {string} */
             status: "ATRASADA" | "CANCELADA" | "EM_PROGRESSO" | "FINALIZADA" | "PENDENTE";
             titulo: string;
@@ -3049,6 +3059,9 @@ export interface components {
             /** Format: uuid */
             projetoId: null | string;
             projetoNome: null | string;
+            /** @enum {null|string} */
+            recorrencia: "DIARIA" | "MENSAL" | "SEMANAL" | null;
+            recorrenciaCopiarSubtarefas: boolean;
             /** Format: int32 */
             restanteMinutos: number;
             /** @enum {string} */

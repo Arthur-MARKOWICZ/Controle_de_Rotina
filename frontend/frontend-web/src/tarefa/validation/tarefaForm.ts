@@ -7,6 +7,8 @@ export type StatusTarefa =
   | 'ATRASADA'
   | 'CANCELADA'
 
+export type Recorrencia = 'DIARIA' | 'SEMANAL' | 'MENSAL'
+
 export type TarefaFormValues = {
   titulo: string
   descricao: string
@@ -14,6 +16,8 @@ export type TarefaFormValues = {
   prazo: string
   duracaoMinutos: number | ''
   status?: StatusTarefa | ''
+  recorrencia?: Recorrencia | ''
+  recorrenciaCopiarSubtarefas?: boolean
 }
 
 export type TarefaFormErros = {
@@ -28,6 +32,8 @@ export type TarefaFormErros = {
 type ValidarOpcoes = {
   modo?: 'criar' | 'editar'
   agora?: Date
+  /** Prazo igual ao salvo não vai no PATCH: uma tarefa vencida continua podendo ser salva. */
+  prazoInalterado?: boolean
 }
 
 export function validarTarefaFormCampos(
@@ -54,7 +60,9 @@ export function validarTarefaFormCampos(
     erros.prioridade = 'Selecione a prioridade.'
   }
 
-  if (values.prazo) {
+  if (values.recorrencia && !values.prazo) {
+    erros.prazo = 'A repetição exige um prazo.'
+  } else if (values.prazo && !opcoes.prazoInalterado) {
     const prazoDate = new Date(values.prazo)
     if (Number.isNaN(prazoDate.getTime())) {
       erros.prazo = 'Informe um prazo válido.'

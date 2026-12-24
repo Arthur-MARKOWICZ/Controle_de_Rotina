@@ -78,6 +78,21 @@ public class Tarefa {
     @Column(name = "github_issue_auto_erro", length = 30)
     private String githubIssueAutoErro;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private Recorrencia recorrencia;
+
+    @Column(name = "recorrencia_copiar_subtarefas", nullable = false)
+    private boolean recorrenciaCopiarSubtarefas;
+
+    /** Dia do mês pretendido pela recorrência mensal. */
+    @Column(name = "recorrencia_dia_mes")
+    private Short recorrenciaDiaMes;
+
+    /** Ocorrência que gerou esta; única no banco. */
+    @Column(name = "recorrencia_anterior_id")
+    private UUID recorrenciaAnteriorId;
+
     protected Tarefa() {
     }
 
@@ -206,6 +221,29 @@ public class Tarefa {
         this.githubIssueId = vinculo.issueId();
         this.githubIssueAutoErro = null;
         this.updatedAt = updatedAt;
+    }
+
+    public Recorrencia getRecorrencia() {
+        return recorrencia;
+    }
+
+    public boolean isRecorrenciaCopiarSubtarefas() {
+        return recorrenciaCopiarSubtarefas;
+    }
+
+    public Integer getRecorrenciaDiaMes() {
+        return recorrenciaDiaMes == null ? null : recorrenciaDiaMes.intValue();
+    }
+
+    /** Sem regra, a opção de copiar e o dia âncora são limpos. */
+    public void definirRecorrencia(Recorrencia recorrencia, boolean copiarSubtarefas, Integer diaMes) {
+        this.recorrencia = recorrencia;
+        this.recorrenciaCopiarSubtarefas = recorrencia != null && copiarSubtarefas;
+        this.recorrenciaDiaMes = recorrencia == null || diaMes == null ? null : diaMes.shortValue();
+    }
+
+    public void definirRecorrenciaAnterior(UUID recorrenciaAnteriorId) {
+        this.recorrenciaAnteriorId = recorrenciaAnteriorId;
     }
 
     public void atualizar(

@@ -47,6 +47,22 @@ class AtualizarTarefaRequestTest {
         assertThat(request.objetivoIds()).containsExactly(OBJETIVO, outro);
     }
 
+    @Test
+    void recorrenciaAusenteNaoMarcaPresente() {
+        AtualizarTarefaRequest request = ler("{\"titulo\":\"Novo\"}");
+
+        assertThat(request.recorrenciaPresente()).isFalse();
+        assertThat(request.recorrencia()).isNull();
+    }
+
+    @Test
+    void recorrenciaNulaMarcaPresenteParaRemoverARegra() {
+        AtualizarTarefaRequest request = ler("{\"recorrencia\":null}");
+
+        assertThat(request.recorrenciaPresente()).isTrue();
+        assertThat(request.recorrencia()).isNull();
+    }
+
     private static AtualizarTarefaRequest ler(String json) {
         return JSON.readValue(json, AtualizarTarefaRequest.class);
     }
