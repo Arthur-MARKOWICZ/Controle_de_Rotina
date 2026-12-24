@@ -6,22 +6,29 @@ import { focoEmCampoEditavel, rotaPorAtalhoGo } from './atalhos'
 type Options = {
   onNovaTarefa: () => void
   onAjuda: () => void
+  onPaleta?: () => void
   enabled?: boolean
+  /** Só o Ctrl/Cmd+K segue tratado (ex.: paleta aberta ou ainda carregando). */
+  pausado?: boolean
 }
 
 const GO_TIMEOUT_MS = 1200
 
-export function useAtalhosTeclado({ onNovaTarefa, onAjuda, enabled = true }: Options) {
+export function useAtalhosTeclado({ onNovaTarefa, onAjuda, onPaleta, enabled = true, pausado = false }: Options) {
   const navigate = useNavigate()
   const aguardandoGo = useRef(false)
   const goTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const onNovaTarefaRef = useRef(onNovaTarefa)
   const onAjudaRef = useRef(onAjuda)
+  const onPaletaRef = useRef(onPaleta)
+  const pausadoRef = useRef(pausado)
 
   useEffect(() => {
     onNovaTarefaRef.current = onNovaTarefa
     onAjudaRef.current = onAjuda
-  }, [onNovaTarefa, onAjuda])
+    onPaletaRef.current = onPaleta
+    pausadoRef.current = pausado
+  }, [onNovaTarefa, onAjuda, onPaleta, pausado])
 
   useEffect(() => {
     if (!enabled) {
@@ -37,7 +44,23 @@ export function useAtalhosTeclado({ onNovaTarefa, onAjuda, enabled = true }: Opt
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) {
+      if (event.defaultPrevented) {
+        return
+      }
+      // Ctrl/Cmd+K vale também em campo editável; só não empilha sobre outro modal.
+      const atalhoPaleta =
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'k'
+      if (atalhoPaleta && onPaletaRef.current) {
+        event.preventDefault()
+        if (!document.querySelector('dialog[open]')) {
+          onPaletaRef.current()
+        }
+        return
+      }
+      if (pausadoRef.current || event.ctrlKey || event.metaKey || event.altKey) {
         return
       }
       if (focoEmCampoEditavel(event.target)) {

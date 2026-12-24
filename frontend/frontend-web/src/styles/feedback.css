@@ -235,7 +235,8 @@
 
 .confirm-dialog[open],
 .quick-add-dialog[open],
-.atalhos-ajuda-dialog[open] {
+.atalhos-ajuda-dialog[open],
+.paleta[open] {
   animation: dialog-in var(--dur-base) var(--ease-out);
 }
 
@@ -253,7 +254,8 @@
 @media (prefers-reduced-motion: reduce) {
   .confirm-dialog[open],
   .quick-add-dialog[open],
-  .atalhos-ajuda-dialog[open] {
+  .atalhos-ajuda-dialog[open],
+  .paleta[open] {
     animation: none;
   }
 }
@@ -698,4 +700,54 @@
   color: inherit;
   font-size: var(--text-lg);
   cursor: pointer;
+}
+
+/* ——— Paleta de comandos ——— */
+
+.paleta {
+  box-sizing: border-box;
+  width: min(100% - 2rem, 36rem);
+  margin-top: 10vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.paleta::backdrop {
+  background: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.paleta__corpo {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.paleta__topo {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.paleta__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.paleta__lista {
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.paleta__grupo-titulo {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
 }

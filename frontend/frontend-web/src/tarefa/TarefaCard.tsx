@@ -17,7 +17,6 @@ import { classesConclusao, useConclusaoAnimada } from '../conclusao/useConclusao
 import { Popover } from '../feedback/Popover'
 import { useToast } from '../feedback/ToastProvider'
 import { useSessaoAtiva } from '../execucao/SessaoAtivaContext'
-import { listarExecucoes } from '../execucao/api/execucaoApi'
 import { PRIORIDADE_LABEL, RECORRENCIA_LABEL, STATUS_TAREFA_LABEL } from '../home/labels'
 import { PrioridadeIcone } from './PrioridadeIcone'
 import { rotuloEspera } from '../pendencia/api/espera'
@@ -35,6 +34,7 @@ import { TagChipList } from '../tag/TagChip'
 import { formatarPrazoLista } from './listaGrupos'
 import type { VisaoLista } from './listaUrl'
 import { SessaoDuracaoDialog } from './SessaoDuracaoDialog'
+import { blocoAbertoNoAprovado, podeSessaoTarefa, STATUS_SESSAO } from './sessaoTarefa'
 import type { TarefaDrawerState } from './TarefaDrawer'
 import type { StatusTarefa } from './validation/tarefaForm'
 
@@ -45,8 +45,6 @@ const STATUS_PADRAO_DA_VISAO: Record<VisaoLista, StatusTarefa | null> = {
   finalizadas: 'FINALIZADA',
   excluidas: null,
 }
-
-const STATUS_SESSAO: StatusTarefa[] = ['PENDENTE', 'EM_PROGRESSO', 'ATRASADA']
 
 const DRAWER_STATE: TarefaDrawerState = { daLista: true }
 
@@ -65,16 +63,6 @@ type Props = {
 }
 
 type PickerState = { acao: 'iniciar' | 'concluir' } | null
-
-async function blocoAbertoNoAprovado(tarefaId: string): Promise<string | null> {
-  const dia = await listarExecucoes(dataHojeIso())
-  const aberto = dia.itens.find(
-    (item) =>
-      item.tarefaResumo?.id === tarefaId &&
-      item.execucao.status !== 'CONCLUIDO',
-  )
-  return aberto?.bloco.id ?? null
-}
 
 export function TarefaCard({
   tarefa,
@@ -99,12 +87,7 @@ export function TarefaCard({
   const restante = tarefa.restanteMinutos ?? tarefa.duracaoMinutos
   const bloqueada = tarefa.bloqueada ?? false
   const espera = rotuloEspera(tarefa.esperas)
-  const podeSessao =
-    !tarefa.deletada &&
-    restante > 0 &&
-    STATUS_SESSAO.includes(tarefa.status) &&
-    !tarefa.temFilhos &&
-    !bloqueada
+  const podeSessao = podeSessaoTarefa(tarefa)
 
   const [picker, setPicker] = useState<PickerState>(null)
   const [ocupado, setOcupado] = useState(false)
