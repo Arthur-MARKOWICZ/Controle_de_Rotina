@@ -4,7 +4,7 @@ Toda unidade com lógica segue a regra 1 + 3 + 3 (AGENTS.md).
 
 ## 1. Janelas e capacidade (backend)
 
-- [x] 1.1 Migration `V44` (tabela `janela_horario`; `bloco_plano.hora_inicio` e `fora_janela`) e entidade/repositório; verificar com `mvn test` subindo o schema
+- [x] 1.1 Migration `V45` (tabela `janela_horario`; `bloco_plano.hora_inicio` e `fora_janela`) e entidade/repositório; verificar com `mvn test` subindo o schema
 - [x] 1.2 `GET`/`PUT /capacidades/janelas` com validações, trava por usuário e nova proposta para dia aprovado; IT cobrindo os cenários de cadastro, isolamento e concorrência
 - [x] 1.3 Export e exclusão de conta incluem as janelas; estender os testes de export/exclusão
 - [x] 1.4 `CapacidadeResolvidaService` aplica o limite das janelas e devolve `minutosForaDasJanelas`; testes com os cenários de capacidade e de Google, e calendário usando o mesmo valor

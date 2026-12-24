@@ -29,4 +29,4 @@
 
 ## Migration Plan
 
-Migration `V44` só adiciona tabela e colunas; rollback do app é seguro com o schema novo.
+Migration `V45` só adiciona tabela e colunas; rollback do app é seguro com o schema novo.
