@@ -92,6 +92,14 @@ fun Shell(deps: AppDependencias) {
                 TopAppBar(
                     title = { Text(aba.rotulo) },
                     actions = {
+                        val secao = secaoAjudaDaAba(aba.rotulo)
+                        if (secao != null) {
+                            AjudaContextualBotao(
+                                secao = secao,
+                                tituloTela = aba.rotulo,
+                                urlGuia = deps.urlAjudaSecao(secao),
+                            )
+                        }
                         IconButton(onClick = { nav.abrir(Destino.Perfil) }) {
                             Icon(Icons.Filled.AccountCircle, contentDescription = "Perfil")
                         }

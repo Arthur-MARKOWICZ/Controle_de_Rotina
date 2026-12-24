@@ -45,6 +45,7 @@ describe('MenuConta', () => {
     await user.click(screen.getByRole('button', { name: /menu da conta/i }))
 
     expect(screen.getByRole('link', { name: /perfil/i })).toHaveAttribute('href', '/perfil')
+    expect(screen.getByRole('link', { name: 'Ajuda' })).toHaveAttribute('href', '/ajuda')
     expect(screen.getByRole('button', { name: /sair/i })).toBeInTheDocument()
   })
 

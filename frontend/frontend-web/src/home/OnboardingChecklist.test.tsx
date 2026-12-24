@@ -58,6 +58,10 @@ describe('OnboardingChecklist (T4)', () => {
       'href',
       '/tarefas',
     )
+    expect(screen.getByRole('link', { name: /ver guia de primeiros passos/i })).toHaveAttribute(
+      'href',
+      '/ajuda#primeiros-passos',
+    )
     expect(screen.getByRole('link', { name: /definir capacidade semanal/i })).toHaveAttribute(
       'href',
       '/capacidade',

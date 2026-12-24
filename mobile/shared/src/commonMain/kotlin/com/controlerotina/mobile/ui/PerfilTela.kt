@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -47,7 +48,12 @@ fun PerfilTela(deps: AppDependencias, modifier: Modifier) {
             null
         }
     }
-    TelaDetalhe("Perfil", onVoltar = { deps.navegacao.voltar() }, modifier = modifier) {
+    TelaDetalhe(
+        "Perfil",
+        onVoltar = { deps.navegacao.voltar() },
+        modifier = modifier,
+        urlAjudaGuia = deps.urlAjudaSecao("perfil"),
+    ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -63,6 +69,10 @@ fun PerfilTela(deps: AppDependencias, modifier: Modifier) {
             }
             OutlinedButton(onClick = { deps.navegacao.abrir(Destino.SugestoesGithub) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Sugestões do GitHub")
+            }
+            val uriHandler = LocalUriHandler.current
+            OutlinedButton(onClick = { uriHandler.openUri(deps.urlAjuda) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Central de ajuda")
             }
             OutlinedButton(
                 onClick = {

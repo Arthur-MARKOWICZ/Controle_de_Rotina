@@ -200,6 +200,7 @@ fun ProjetoDetalheTela(id: String, deps: AppDependencias, modifier: Modifier) {
         titulo = "Projeto",
         onVoltar = { if (estado.alterado) confirmarSaida = true else deps.navegacao.voltar() },
         modifier = modifier,
+        urlAjudaGuia = deps.urlAjudaSecao("projetos"),
         acoes = {
             TextButton(
                 onClick = { lancar { vm.salvar() } },

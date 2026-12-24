@@ -224,6 +224,7 @@ describe('AppShell', () => {
       'Calendário',
       'Histórico',
       'Tags',
+      'Ajuda',
     ])
     expect(within(bottom).getAllByRole('link').map((l) => l.textContent)).toEqual([
       'Tarefas',
@@ -529,6 +530,7 @@ describe('AppShell', () => {
     expect(dialog).toHaveTextContent(/nova tarefa/i)
     expect(dialog).toHaveTextContent(/G H/i)
     expect(dialog).toHaveTextContent(/Ir para Plano/i)
+    expect(dialog).toHaveTextContent(/Abrir Central de Ajuda/i)
   })
 
   it('define document.title conforme a rota', async () => {

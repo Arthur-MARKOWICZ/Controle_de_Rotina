@@ -10,6 +10,10 @@ type PopoverProps = {
   align?: 'start' | 'end'
   /** Fecha ao clicar num botão ou link do painel (menus de ação). */
   fecharAoEscolher?: boolean
+  /** Papel do painel; a ajuda contextual usa `dialog`. */
+  painelRole?: 'dialog'
+  /** Nome acessível do painel quando `painelRole` está definido. */
+  painelAriaLabel?: string
   children: ReactNode
 }
 
@@ -20,6 +24,8 @@ export function Popover({
   triggerClassName = 'btn btn--secondary btn--sm',
   align = 'start',
   fecharAoEscolher = false,
+  painelRole,
+  painelAriaLabel,
   children,
 }: PopoverProps) {
   const [aberto, setAberto] = useState(false)
@@ -72,6 +78,8 @@ export function Popover({
         <div
           id={painelId}
           className={`popover__painel popover__painel--${align}`}
+          role={painelRole}
+          aria-label={painelRole ? painelAriaLabel : undefined}
           onClick={(event) => {
             if (fecharAoEscolher && (event.target as Element).closest('a, button')) {
               setAberto(false)

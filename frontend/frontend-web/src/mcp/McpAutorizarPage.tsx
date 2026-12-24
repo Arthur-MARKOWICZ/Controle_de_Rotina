@@ -100,7 +100,7 @@ export function McpAutorizarPage() {
 
   return (
     <main className="integracoes-page">
-      <PageHeader title="Autorizar agente MCP" description="Confira o código mostrado no terminal." />
+      <PageHeader ajudaSecao="integracoes" title="Autorizar agente MCP" description="Confira o código mostrado no terminal." />
       {!autorizacao && (!codigoDaUrl || erro) ? (
         <form className="card mcp-codigo" onSubmit={continuar}>
           <label htmlFor="mcp-codigo">Código</label>

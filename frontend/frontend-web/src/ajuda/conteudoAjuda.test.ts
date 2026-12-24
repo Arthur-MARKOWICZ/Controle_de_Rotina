@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  AJUDA_SECAO_IDS,
+  SECOES_AJUDA,
+  ehAjudaSecaoId,
+  filtrarSecoesAjuda,
+  secaoAjudaPorId,
+} from './conteudoAjuda'
+
+describe('conteudoAjuda', () => {
+  it('lista as seções obrigatórias com ids únicos e âncoras estáveis', () => {
+    expect(SECOES_AJUDA.map((secao) => secao.id)).toEqual([...AJUDA_SECAO_IDS])
+    expect(new Set(SECOES_AJUDA.map((secao) => secao.id)).size).toBe(AJUDA_SECAO_IDS.length)
+    expect(secaoAjudaPorId('integracoes')?.subtopicos?.map((sub) => sub.id)).toEqual([
+      'github',
+      'google',
+      'slack',
+      'notion',
+      'ical',
+      'mcp',
+    ])
+  })
+
+  it('filtra por título ignorando acento', () => {
+    expect(filtrarSecoesAjuda('habitos').map((secao) => secao.id)).toEqual(['habitos'])
+    expect(filtrarSecoesAjuda('Capacidade').map((secao) => secao.id)).toEqual(['capacidade'])
+  })
+
+  it('filtra por palavra-chave', () => {
+    expect(filtrarSecoesAjuda('pomodoro').some((secao) => secao.id === 'plano')).toBe(true)
+  })
+
+  it('consulta vazia ou só espaços devolve todas as seções', () => {
+    expect(filtrarSecoesAjuda('')).toHaveLength(SECOES_AJUDA.length)
+    expect(filtrarSecoesAjuda('   ')).toHaveLength(SECOES_AJUDA.length)
+  })
+
+  it('consulta sem correspondência devolve lista vazia e não altera o catálogo', () => {
+    const antes = SECOES_AJUDA.length
+    expect(filtrarSecoesAjuda('xyzzy-sem-secao')).toEqual([])
+    expect(SECOES_AJUDA).toHaveLength(antes)
+  })
+
+  it('seção inexistente não é id válido', () => {
+    expect(secaoAjudaPorId('videos')).toBeUndefined()
+    expect(ehAjudaSecaoId('videos')).toBe(false)
+    expect(ehAjudaSecaoId('capacidade')).toBe(true)
+  })
+
+  it('capacidade explica o limite do plano', () => {
+    const capacidade = secaoAjudaPorId('capacidade')
+    expect(capacidade?.atencao).toMatch(/não é o plano/i)
+    expect(capacidade?.atencao).toMatch(/limita o que o plano consegue encaixar/i)
+  })
+
+  it('plano e perfil dizem que XP usa só o tempo de foco', () => {
+    expect(secaoAjudaPorId('plano')?.atencao).toMatch(/só o tempo de foco/i)
+    expect(secaoAjudaPorId('perfil')?.atencao).toMatch(/tempo de foco/i)
+  })
+
+  it('cada seção tem o que é, 3 a 5 dicas e recorte contextual com 2 ou 3 bullets', () => {
+    for (const secao of SECOES_AJUDA) {
+      expect(secao.oQueE.length).toBeGreaterThan(20)
+      expect(secao.comoUsar.length).toBeGreaterThanOrEqual(3)
+      expect(secao.comoUsar.length).toBeLessThanOrEqual(5)
+      expect(secao.contextual.dicas.length).toBeGreaterThanOrEqual(2)
+      expect(secao.contextual.dicas.length).toBeLessThanOrEqual(3)
+    }
+  })
+})

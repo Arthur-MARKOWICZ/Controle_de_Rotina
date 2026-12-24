@@ -301,6 +301,7 @@ export function HistoricoPage() {
   return (
     <main className="historico-page">
       <PageHeader
+        ajudaSecao="historico"
         title="Histórico"
         description="Progresso do dia e da semana"
         actions={

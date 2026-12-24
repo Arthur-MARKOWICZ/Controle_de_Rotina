@@ -294,6 +294,7 @@ export function HabitosPage() {
     <main className="habitos-page">
       {confirmDialog}
       <PageHeader
+        ajudaSecao="habitos"
         title="Hábitos"
         description="Recorrências do dia a dia que disputam capacidade com as tarefas."
         actions={

@@ -56,8 +56,11 @@ fun SugestoesGithubTela(deps: AppDependencias, modifier: Modifier) {
     val lancar: (suspend () -> Unit) -> Unit = { vm.escopo.launch { it() } }
 
     LaunchedEffect(retornos) { vm.recarregar() }
-
-    TelaDetalhe("Sugestões do GitHub", onVoltar = { deps.navegacao.voltar() }, modifier = modifier) {
+    TelaDetalhe(
+        "Sugestões do GitHub",
+        onVoltar = { deps.navegacao.voltar() },
+        modifier = modifier, urlAjudaGuia = deps.urlAjudaSecao("sugestoes"),
+    ) {
         PullToRefreshBox(
             isRefreshing = estado.atualizando,
             onRefresh = { lancar { vm.recarregar(puxando = true) } },

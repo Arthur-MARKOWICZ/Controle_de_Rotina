@@ -25,7 +25,8 @@ export function PaginaLegal({ titulo, atualizadoEm, children }: Props) {
         {children}
       </article>
       <footer className="legal-page__rodape">
-        <Link to="/privacidade">Privacidade</Link> · <Link to="/termos">Termos de uso</Link>
+        <Link to="/ajuda">Ajuda</Link> · <Link to="/privacidade">Privacidade</Link> ·{' '}
+        <Link to="/termos">Termos de uso</Link>
       </footer>
     </main>
   )

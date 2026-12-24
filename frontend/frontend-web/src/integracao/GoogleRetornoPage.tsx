@@ -44,7 +44,7 @@ export function GoogleRetornoPage() {
 
   return (
     <main className="integracoes-page">
-      <PageHeader title="Conectando o Google Calendar" />
+      <PageHeader ajudaSecao="integracoes" title="Conectando o Google Calendar" />
       {erro ? (
         <div className="integracao-card__acoes">
           <InlineAlert>{erro}</InlineAlert>

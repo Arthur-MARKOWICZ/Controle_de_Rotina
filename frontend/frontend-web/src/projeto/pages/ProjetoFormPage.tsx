@@ -299,6 +299,7 @@ export function ProjetoFormPage() {
       {confirmDialog}
       {dialogAlteracoes}
       <PageHeader
+        ajudaSecao="projetos"
         title={projeto.nome}
         voltar={{ to: '/projetos', rotulo: 'Voltar aos projetos' }}
         badges={<span className={`badge status-${projeto.status.toLowerCase()}`}>{STATUS_LABEL[projeto.status]}</span>}

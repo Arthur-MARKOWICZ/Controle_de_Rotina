@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { Link } from 'react-router-dom'
 
 import { LISTA_ATALHOS_AJUDA } from './atalhos'
 
@@ -56,6 +57,9 @@ export function AtalhosAjudaDialog({ open, onClose }: Props) {
             </li>
           ))}
         </ul>
+        <Link to="/ajuda" className="atalhos-ajuda-dialog__central" onClick={onClose}>
+          Abrir Central de Ajuda
+        </Link>
         <button type="button" className="btn btn--secondary" onClick={onClose}>
           Fechar
         </button>

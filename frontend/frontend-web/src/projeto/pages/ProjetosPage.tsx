@@ -278,6 +278,7 @@ export function ProjetosPage() {
     <main className="projetos-page">
       {confirmDialog}
       <PageHeader
+        ajudaSecao="projetos"
         title="Projetos"
         description="Agrupe tarefas do mesmo esforço e reserve tempo na capacidade."
         actions={

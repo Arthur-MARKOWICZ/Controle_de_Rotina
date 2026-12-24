@@ -25,6 +25,7 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' | '
   return (
     <main className="integracoes-page">
       <PageHeader
+        ajudaSecao="integracoes"
         title="Integrações"
         description="Conecte o app a outros serviços."
         actions={
