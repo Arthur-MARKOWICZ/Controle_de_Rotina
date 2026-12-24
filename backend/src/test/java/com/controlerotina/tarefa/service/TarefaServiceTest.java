@@ -92,6 +92,7 @@ class TarefaServiceTest {
                 objetivoVinculoService,
                 itemDecidirRepository,
                 esperaService,
+                org.mockito.Mockito.mock(TarefaRecorrenciaService.class),
                 Clock.fixed(AGORA, ZoneOffset.UTC),
                 e -> { }
         );
@@ -226,6 +227,7 @@ class TarefaServiceTest {
     private TarefaService serviceCapturando(List<Object> eventos) {
         return new TarefaService(tarefaRepository, projetoRepository, propostaGeracaoService, execucaoRepository,
                 tagVinculoService, objetivoVinculoService, itemDecidirRepository, esperaService,
+                org.mockito.Mockito.mock(TarefaRecorrenciaService.class),
                 Clock.fixed(AGORA, ZoneOffset.UTC), eventos::add);
     }
 
@@ -271,17 +273,17 @@ class TarefaServiceTest {
 
     private static CriarTarefaRequest criarRaiz(List<UUID> objetivoIds) {
         return new CriarTarefaRequest(
-                "Raiz", "", null, null, null, null, List.of(), objetivoIds, null);
+                "Raiz", "", null, null, null, null, List.of(), objetivoIds, null, null, null);
     }
 
     private static CriarTarefaRequest criarFilho(UUID parentId, List<UUID> objetivoIds) {
         return new CriarTarefaRequest(
-                "Filha", "", null, null, null, null, List.of(), objetivoIds, parentId);
+                "Filha", "", null, null, null, null, List.of(), objetivoIds, parentId, null, null);
     }
 
     private static AtualizarTarefaRequest patchObjetivos(List<UUID> objetivoIds, boolean presente) {
         return new AtualizarTarefaRequest(
-                "Novo", null, null, null, null, null, null, false, null, false, objetivoIds, presente);
+                "Novo", null, null, null, null, null, null, false, null, false, objetivoIds, presente, null, false, null, null);
     }
 
     private static Tarefa raiz() {

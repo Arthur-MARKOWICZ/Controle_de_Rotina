@@ -362,6 +362,27 @@ class GithubWebhookIT {
     }
 
     @Test
+    void issuesClosedDeTarefaRecorrenteDeveCriarUmaUnicaSucessoraSemVinculo() {
+        UUID tarefaId = tarefaVinculada(usuario, projetoId, "dono/app", 54, 5400L, "PENDENTE");
+        jdbc.update("""
+                UPDATE tarefa SET prazo = ?, recorrencia = 'SEMANAL', recorrencia_copiar_subtarefas = true,
+                       recorrencia_dia_mes = 4
+                 WHERE id = ?
+                """, Timestamp.from(AGORA.plusSeconds(3 * 86_400)), tarefaId);
+        String body = issuesClosed(5400L, 54, "dono/app", 10L);
+
+        assertThat(postar("d-" + UUID.randomUUID(), "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+        assertThat(postar("d-" + UUID.randomUUID(), "issues", body).getStatusCode()).isEqualTo(NO_CONTENT);
+
+        assertThat(jdbc.queryForList(
+                "SELECT status, github_issue_id FROM tarefa WHERE recorrencia_anterior_id = ?", tarefaId))
+                .singleElement()
+                .satisfies(s -> assertThat(s)
+                        .containsEntry("status", "PENDENTE")
+                        .containsEntry("github_issue_id", null));
+    }
+
+    @Test
     void redeliveryDeIssuesClosedNaoDeveAlterarDeNovo() {
         long issueId = 5200L;
         int numero = 52;

@@ -23,6 +23,7 @@ import com.controlerotina.planner.dto.ItemNaoAlocadoResponse;
 import com.controlerotina.planner.entity.StatusPlano;
 import com.controlerotina.projeto.entity.StatusProjeto;
 import com.controlerotina.tarefa.entity.Prioridade;
+import com.controlerotina.tarefa.entity.Recorrencia;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.xp.entity.TipoXpEvento;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -130,7 +131,9 @@ public record ExportResponse(
             @Nullable String githubRepo,
             @Nullable Integer githubIssueNumero,
             @Nullable String githubIssueUrl,
-            @Nullable Long githubIssueId
+            @Nullable Long githubIssueId,
+            @Nullable Recorrencia recorrencia,
+            boolean recorrenciaCopiarSubtarefas
     ) {
     }
 

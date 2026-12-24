@@ -10,6 +10,7 @@ import com.controlerotina.objetivo.dto.ObjetivoResumoResponse;
 import com.controlerotina.pendencia.dto.EsperaResumo;
 import com.controlerotina.tag.dto.TagResumoResponse;
 import com.controlerotina.tarefa.entity.Prioridade;
+import com.controlerotina.tarefa.entity.Recorrencia;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
 
@@ -41,7 +42,9 @@ public record TarefaResponse(
         @Nullable Integer githubIssueNumero,
         @Nullable String githubIssueUrl,
         @Nullable Long githubIssueId,
-        @Nullable String githubIssueAutoErro
+        @Nullable String githubIssueAutoErro,
+        @Nullable Recorrencia recorrencia,
+        boolean recorrenciaCopiarSubtarefas
 ) {
     public static TarefaResponse from(Tarefa tarefa) {
         return from(tarefa, null, tarefa.getDuracaoMinutos(), List.of(), null);
@@ -155,7 +158,9 @@ public record TarefaResponse(
                 tarefa.getGithubIssueNumero(),
                 tarefa.getGithubIssueUrl(),
                 tarefa.getGithubIssueId(),
-                tarefa.getGithubIssueAutoErro()
+                tarefa.getGithubIssueAutoErro(),
+                tarefa.getRecorrencia(),
+                tarefa.isRecorrenciaCopiarSubtarefas()
         );
     }
 }

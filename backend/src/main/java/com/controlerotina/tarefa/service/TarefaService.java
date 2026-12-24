@@ -12,10 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
 
-import com.controlerotina.auth.jwt.JwtAuthenticationFilter;
 import com.controlerotina.decidir.repository.ItemDecidirRepository;
 import com.controlerotina.pendencia.dto.EsperasDeOrigem;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
@@ -32,6 +29,9 @@ import com.controlerotina.shared.exception.DuracaoPaiComFilhosException;
 import com.controlerotina.shared.exception.PrazoNoPassadoException;
 import com.controlerotina.shared.exception.ProjetoArquivadoException;
 import com.controlerotina.shared.exception.ProjetoNaoEncontradoException;
+import com.controlerotina.shared.exception.ProximaOcorrenciaInvalidaException;
+import com.controlerotina.shared.exception.RecorrenciaSemPrazoException;
+import com.controlerotina.shared.exception.SubtarefaRecorrenteException;
 import com.controlerotina.shared.exception.ReordenacaoInvalidaException;
 import com.controlerotina.objetivo.dto.ObjetivoResumoResponse;
 import com.controlerotina.objetivo.service.ObjetivoVinculoService;
@@ -46,6 +46,7 @@ import com.controlerotina.tarefa.dto.CriarTarefaRequest;
 import com.controlerotina.tarefa.dto.TarefaFiltro;
 import com.controlerotina.tarefa.dto.TarefaResponse;
 import com.controlerotina.tarefa.entity.Prioridade;
+import com.controlerotina.tarefa.entity.Recorrencia;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
@@ -66,6 +67,7 @@ public class TarefaService {
     private final ObjetivoVinculoService objetivoVinculoService;
     private final ItemDecidirRepository itemDecidirRepository;
     private final EsperaService esperaService;
+    private final TarefaRecorrenciaService recorrenciaService;
     private final Clock clock;
     private final ApplicationEventPublisher eventos;
 
@@ -78,6 +80,7 @@ public class TarefaService {
             ObjetivoVinculoService objetivoVinculoService,
             ItemDecidirRepository itemDecidirRepository,
             EsperaService esperaService,
+            TarefaRecorrenciaService recorrenciaService,
             Clock clock,
             ApplicationEventPublisher eventos
     ) {
@@ -89,13 +92,15 @@ public class TarefaService {
         this.objetivoVinculoService = objetivoVinculoService;
         this.itemDecidirRepository = itemDecidirRepository;
         this.esperaService = esperaService;
+        this.recorrenciaService = recorrenciaService;
         this.clock = clock;
         this.eventos = eventos;
         this.leitura = new TarefaLeitura(
                 tarefaRepository, projetoRepository, execucaoRepository,
                 tagVinculoService, objetivoVinculoService, esperaService);
         this.hierarquia = new TarefaHierarquia(
-                tarefaRepository, execucaoRepository, itemDecidirRepository, esperaService, clock);
+                tarefaRepository, execucaoRepository, itemDecidirRepository, esperaService,
+                recorrenciaService, clock);
     }
 
     @Transactional
@@ -104,6 +109,9 @@ public class TarefaService {
         Instant agora = clock.instant();
         if (request.prazo() != null && request.prazo().isBefore(agora)) {
             throw new PrazoNoPassadoException();
+        }
+        if (request.recorrencia() != null) {
+            validarRecorrencia(request.parentId(), request.prazo());
         }
 
         Tarefa pai = request.parentId() == null
@@ -142,6 +150,12 @@ public class TarefaService {
         if (pai != null) {
             tarefa.definirParentId(pai.getId());
         }
+        if (request.recorrencia() != null) {
+            tarefa.definirRecorrencia(
+                    request.recorrencia(),
+                    !Boolean.FALSE.equals(request.recorrenciaCopiarSubtarefas()),
+                    diaDoMes(request.prazo()));
+        }
         tarefa.definirOrdem(
                 tarefaRepository.findMaxOrdemIrmaos(usuarioId, pai == null ? null : pai.getId()) + 1,
                 agora
@@ -167,10 +181,7 @@ public class TarefaService {
                 request.objetivoIds()
         );
         propostaGeracaoService.gerarSeTarefaNaJanelaAprovada(usuarioId, salva.getPrazo());
-        // Agente MCP não usa o GitHub do usuário: tarefa criada por ele não vira issue automática.
-        if (!requisicaoDeAgente()) {
-            eventos.publishEvent(new TarefaCriadaEvent(usuarioId, salva.getId()));
-        }
+        TarefaCriadaEvent.publicar(eventos, usuarioId, salva.getId());
         EsperasDeOrigem esperas = esperaService.enriquecerTarefas(usuarioId, List.of(salva));
         return TarefaResponse.from(
                 salva,
@@ -246,6 +257,21 @@ public class TarefaService {
             esperaService.garantirTarefaNaoBloqueada(usuarioId, tarefa);
         }
 
+        Recorrencia recorrencia = request.recorrenciaPresente() ? request.recorrencia() : tarefa.getRecorrencia();
+        if (request.recorrenciaPresente() && recorrencia != null) {
+            validarRecorrencia(tarefa.getParentId(), prazoFinal);
+        }
+        boolean pular = Boolean.TRUE.equals(request.proximaOcorrencia());
+        if (pular && (request.status() != StatusTarefa.CANCELADA || recorrencia == null)) {
+            throw new ProximaOcorrenciaInvalidaException();
+        }
+        // Cancelar sem pular encerra a série: sem a regra, reabrir ou concluir depois não a retoma.
+        if (request.status() == StatusTarefa.CANCELADA && !pular) {
+            recorrencia = null;
+        }
+        StatusTarefa statusAntes = tarefa.getStatus();
+        aplicarRecorrencia(tarefa, request, recorrencia, prazoFinal);
+
         tarefa.atualizar(
                 request.titulo(),
                 request.descricao(),
@@ -255,8 +281,6 @@ public class TarefaService {
                 request.duracaoMinutos(),
                 agora
         );
-        hierarquia.aplicarCascataDeStatus(tarefa, request.status(), agora);
-
         if (request.projetoIdPresente()) {
             aplicarVinculoProjeto(usuarioId, tarefa, request.projetoId(), agora);
         }
@@ -274,7 +298,52 @@ public class TarefaService {
             hierarquia.recomputarDuracaoPaiPorId(tarefa.getParentId());
         }
 
+        // Depois de projeto e tags: finalizar o pai copia as subtarefas, que já precisam estar como o pedido deixou.
+        hierarquia.aplicarCascataDeStatus(tarefa, request.status(), agora);
+
+        boolean concluiu = statusAntes != StatusTarefa.FINALIZADA && tarefa.getStatus() == StatusTarefa.FINALIZADA;
+        if (concluiu || pular) {
+            recorrenciaService.gerarProxima(tarefa);
+        }
+
         return leitura.toResponse(usuarioId, tarefa, tags, objetivos);
+    }
+
+    private static void validarRecorrencia(UUID parentId, Instant prazo) {
+        if (parentId != null) {
+            throw new SubtarefaRecorrenteException();
+        }
+        if (prazo == null) {
+            throw new RecorrenciaSemPrazoException();
+        }
+    }
+
+    /** O dia âncora só é redefinido quando muda a regra ou a data do prazo (a web reenvia os dois a cada salvar). */
+    private static void aplicarRecorrencia(
+            Tarefa tarefa,
+            AtualizarTarefaRequest request,
+            Recorrencia recorrencia,
+            Instant prazoFinal
+    ) {
+        if (recorrencia == null) {
+            tarefa.definirRecorrencia(null, false, null);
+            return;
+        }
+        boolean copiar = request.recorrenciaCopiarSubtarefas() != null
+                ? request.recorrenciaCopiarSubtarefas()
+                : tarefa.getRecorrencia() == null || tarefa.isRecorrenciaCopiarSubtarefas();
+        boolean redefinirDia = recorrencia != tarefa.getRecorrencia()
+                || !dataBrt(prazoFinal).equals(dataBrt(tarefa.getPrazo()));
+        tarefa.definirRecorrencia(
+                recorrencia, copiar, redefinirDia ? diaDoMes(prazoFinal) : tarefa.getRecorrenciaDiaMes());
+    }
+
+    private static LocalDate dataBrt(Instant instante) {
+        return instante.atZone(PeriodoBRT.ZONE).toLocalDate();
+    }
+
+    private static int diaDoMes(Instant prazo) {
+        return dataBrt(prazo).getDayOfMonth();
     }
 
     private void aplicarVinculoProjeto(UUID usuarioId, Tarefa tarefa, UUID novoProjetoId, Instant agora) {
@@ -417,10 +486,4 @@ public class TarefaService {
             throw new CampoTextoTarefaInvalidoException("Título não pode ser vazio.");
         }
     }
-    private static boolean requisicaoDeAgente() {
-        RequestAttributes requisicao = RequestContextHolder.getRequestAttributes();
-        return requisicao != null && requisicao.getAttribute(
-                JwtAuthenticationFilter.ATRIBUTO_AGENTE, RequestAttributes.SCOPE_REQUEST) != null;
-    }
-
 }

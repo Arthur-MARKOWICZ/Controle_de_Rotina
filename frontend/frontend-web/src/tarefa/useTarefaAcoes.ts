@@ -15,8 +15,8 @@ import {
   restaurarTarefa,
   type TarefaResponse,
 } from './api/tarefaApi'
-import { confirmacaoCascataPai } from './cascataConfirmacao'
-import { datetimeLocalParaInstant } from './datetime'
+import { confirmacaoCancelarRecorrente, confirmacaoCascataPai } from './cascataConfirmacao'
+import { datetimeLocalParaInstant, instantParaDatetimeLocal } from './datetime'
 import type { TarefaFicha } from './useTarefaFicha'
 import { validarTarefaForm, type Prioridade, type StatusTarefa } from './validation/tarefaForm'
 
@@ -75,20 +75,33 @@ export function useTarefaAcoes({
       return
     }
 
-    const validacao = validarTarefaForm(values, { modo })
+    const prazoInalterado =
+      modo === 'editar' && values.prazo === instantParaDatetimeLocal(tarefa?.prazo)
+    const validacao = validarTarefaForm(values, { modo, prazoInalterado })
     if (validacao) {
       setErro(validacao)
       return
     }
 
-    if (modo === 'editar' && tarefa?.temFilhos) {
+    const cancelando =
+      modo === 'editar' && values.status === 'CANCELADA' && tarefa?.status !== 'CANCELADA'
+    let proximaOcorrencia = false
+    if (cancelando && tarefa?.recorrencia && values.recorrencia) {
+      const escolha = await confirm(
+        confirmacaoCancelarRecorrente(tarefa.titulo, Boolean(tarefa.temFilhos)),
+      )
+      if (!escolha) {
+        return
+      }
+      proximaOcorrencia = escolha === true
+    } else if (modo === 'editar' && tarefa?.temFilhos) {
       const novoStatus = values.status as StatusTarefa
       if (novoStatus === 'FINALIZADA' && tarefa.status !== 'FINALIZADA') {
         const confirmado = await confirm(confirmacaoCascataPai('finalizar'))
         if (!confirmado) {
           return
         }
-      } else if (novoStatus === 'CANCELADA' && tarefa.status !== 'CANCELADA') {
+      } else if (cancelando) {
         const confirmado = await confirm(confirmacaoCascataPai('cancelar'))
         if (!confirmado) {
           return
@@ -101,15 +114,23 @@ export function useTarefaAcoes({
       descricao: values.descricao.trim(),
       prioridade: values.prioridade as Prioridade,
       // PATCH: o backend trata prazo nulo como "não alterar"; ausente e nulo têm o mesmo efeito.
-      prazo: datetimeLocalParaInstant(values.prazo) ?? undefined,
+      // Reenviar o prazo salvo seria recusado (vencida) e deslocaria a base da série.
+      prazo: prazoInalterado ? undefined : (datetimeLocalParaInstant(values.prazo) ?? undefined),
       ...(tarefa?.temFilhos ? {} : { duracaoMinutos: values.duracaoMinutos as number }),
     }
+    const regra = values.recorrencia
+      ? {
+          recorrencia: values.recorrencia,
+          recorrenciaCopiarSubtarefas: values.recorrenciaCopiarSubtarefas ?? true,
+        }
+      : null
 
     setEnviando(true)
     try {
       if (modo === 'criar') {
         const criada = await criarTarefa({
           ...corpo,
+          ...regra,
           projetoId: projetoId || undefined,
           tagIds,
           objetivoIds,
@@ -122,6 +143,8 @@ export function useTarefaAcoes({
         const atualizada = await atualizarTarefa(id, {
           ...corpo,
           status: values.status as StatusTarefa,
+          ...(regra ?? (tarefa?.recorrencia ? { recorrencia: null } : {})),
+          ...(proximaOcorrencia ? { proximaOcorrencia } : {}),
           ...(projetoId ? { projetoId } : {}),
           tagIds,
           // Subtarefa não tem objetivo: o backend recusa; omitir não mexe nos vínculos.

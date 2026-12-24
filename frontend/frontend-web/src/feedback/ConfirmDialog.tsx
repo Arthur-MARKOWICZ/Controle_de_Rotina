@@ -8,6 +8,9 @@ type ConfirmDialogProps = {
   cancelLabel?: string
   onConfirm: () => void
   onCancel: () => void
+  /** Terceira escolha opcional, entre cancelar e confirmar. */
+  altLabel?: string
+  onAlt?: () => void
 }
 
 export function ConfirmDialog({
@@ -18,6 +21,8 @@ export function ConfirmDialog({
   cancelLabel = 'Cancelar',
   onConfirm,
   onCancel,
+  altLabel,
+  onAlt,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -79,6 +84,11 @@ export function ConfirmDialog({
           <button type="button" className="btn btn--secondary" onClick={onCancel}>
             {cancelLabel}
           </button>
+          {altLabel ? (
+            <button type="button" className="btn btn--secondary" onClick={onAlt}>
+              {altLabel}
+            </button>
+          ) : null}
           <button type="submit" className="btn btn--primary">
             {confirmLabel}
           </button>

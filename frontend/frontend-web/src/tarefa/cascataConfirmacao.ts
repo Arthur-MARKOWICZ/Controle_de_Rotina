@@ -25,3 +25,15 @@ export function confirmacaoCascataPai(acao: AcaoCascataPai) {
       }
   }
 }
+
+/** Confirmar pula para a próxima ocorrência; a alternativa só cancela. */
+export function confirmacaoCancelarRecorrente(titulo: string, temFilhos: boolean) {
+  const subtarefas = temFilhos ? ' As subtarefas desta ocorrência também serão canceladas.' : ''
+  return {
+    title: 'Cancelar tarefa recorrente?',
+    message: `Encerre a repetição de “${titulo}” ou pule para a próxima ocorrência.${subtarefas}`,
+    confirmLabel: 'Pular para a próxima',
+    altLabel: 'Encerrar repetição',
+    cancelLabel: 'Voltar',
+  }
+}

@@ -39,6 +39,7 @@ import com.controlerotina.shared.exception.TarefaNaoEncontradaException;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
+import com.controlerotina.tarefa.service.TarefaRecorrenciaService;
 import com.controlerotina.xp.XpMotor;
 import com.controlerotina.xp.service.XpConcessaoService;
 
@@ -60,6 +61,7 @@ public class ExecucaoService {
     private final XpConcessaoService xpConcessaoService;
     private final HabitoStreakService habitoStreakService;
     private final EsperaService esperaService;
+    private final TarefaRecorrenciaService recorrenciaService;
     private final Clock clock;
 
     public ExecucaoService(
@@ -72,6 +74,7 @@ public class ExecucaoService {
             XpConcessaoService xpConcessaoService,
             HabitoStreakService habitoStreakService,
             EsperaService esperaService,
+            TarefaRecorrenciaService recorrenciaService,
             Clock clock
     ) {
         this.execucaoRepository = execucaoRepository;
@@ -83,6 +86,7 @@ public class ExecucaoService {
         this.xpConcessaoService = xpConcessaoService;
         this.habitoStreakService = habitoStreakService;
         this.esperaService = esperaService;
+        this.recorrenciaService = recorrenciaService;
         this.clock = clock;
         this.consulta = new ExecucaoConsulta(
                 execucaoRepository, blocoPlanoRepository, planoRepository, tarefaRepository,
@@ -424,6 +428,7 @@ public class ExecucaoService {
         Tarefa tarefa = tarefaRepository.findByIdAndUsuarioId(tarefaId, usuarioId)
                 .orElseThrow(TarefaNaoEncontradaException::new);
 
+        StatusTarefa statusAntes = tarefa.getStatus();
         if (STATUS_PARA_EM_PROGRESSO.contains(tarefa.getStatus())) {
             tarefa.atualizar(null, null, null, null, StatusTarefa.EM_PROGRESSO, null, agora);
         }
@@ -440,6 +445,9 @@ public class ExecucaoService {
         }
 
         Tarefa salva = tarefaRepository.save(tarefa);
+        if (statusAntes != StatusTarefa.FINALIZADA && salva.getStatus() == StatusTarefa.FINALIZADA) {
+            recorrenciaService.gerarProxima(salva);
+        }
         if (salva.getStatus() == StatusTarefa.FINALIZADA && salva.getParentId() != null) {
             finalizarPaiSeTodosFilhosFinalizados(salva.getParentId(), agora);
         }
@@ -457,6 +465,7 @@ public class ExecucaoService {
         }
         pai.atualizar(null, null, null, null, StatusTarefa.FINALIZADA, null, agora);
         tarefaRepository.save(pai);
+        recorrenciaService.gerarProxima(pai);
     }
 
     private void marcarTarefaEmProgressoSeAplicavel(BlocoPlano bloco, UUID usuarioId, Instant agora) {

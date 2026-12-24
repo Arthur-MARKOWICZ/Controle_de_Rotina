@@ -151,3 +151,36 @@ describe('validarTarefaForm', () => {
     ).toMatch(/ATRASADA/i)
   })
 })
+
+describe('validarTarefaFormCampos — recorrência', () => {
+  const agora = new Date('2027-01-12T12:00:00-03:00')
+  const base = {
+    titulo: 'Relatório',
+    descricao: '',
+    prioridade: 'MEDIA' as const,
+    prazo: '2027-01-15T18:00',
+    duracaoMinutos: 60,
+    recorrencia: 'SEMANAL' as const,
+  }
+
+  it('deve aceitar recorrência com prazo', () => {
+    expect(validarTarefaFormCampos(base, { agora })).toEqual({})
+  })
+
+  it('deve exigir prazo quando há recorrência', () => {
+    expect(validarTarefaFormCampos({ ...base, prazo: '' }, { agora }).prazo).toMatch(
+      /repetição exige (um )?prazo/i,
+    )
+  })
+
+  it('deve aceitar prazo vencido inalterado e recusá-lo quando alterado', () => {
+    const vencido = { ...base, prazo: '2027-01-08T18:00' }
+
+    expect(validarTarefaFormCampos(vencido, { agora, prazoInalterado: true })).toEqual({})
+    expect(validarTarefaFormCampos(vencido, { agora }).prazo).toMatch(/passado/i)
+  })
+
+  it('não deve exigir prazo quando não repete', () => {
+    expect(validarTarefaFormCampos({ ...base, prazo: '', recorrencia: '' }, { agora })).toEqual({})
+  })
+})

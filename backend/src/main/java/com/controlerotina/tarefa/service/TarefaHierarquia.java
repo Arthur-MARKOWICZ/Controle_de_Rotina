@@ -24,6 +24,7 @@ class TarefaHierarquia {
     private final ExecucaoRepository execucaoRepository;
     private final ItemDecidirRepository itemDecidirRepository;
     private final EsperaService esperaService;
+    private final TarefaRecorrenciaService recorrenciaService;
     private final Clock clock;
 
     TarefaHierarquia(
@@ -31,12 +32,14 @@ class TarefaHierarquia {
             ExecucaoRepository execucaoRepository,
             ItemDecidirRepository itemDecidirRepository,
             EsperaService esperaService,
+            TarefaRecorrenciaService recorrenciaService,
             Clock clock
     ) {
         this.tarefaRepository = tarefaRepository;
         this.execucaoRepository = execucaoRepository;
         this.itemDecidirRepository = itemDecidirRepository;
         this.esperaService = esperaService;
+        this.recorrenciaService = recorrenciaService;
         this.clock = clock;
     }
 
@@ -91,6 +94,7 @@ class TarefaHierarquia {
             return;
         }
         pai.atualizar(null, null, null, null, StatusTarefa.FINALIZADA, null, agora);
+        recorrenciaService.gerarProxima(pai);
     }
 
     void excluirFilhosAtivos(UUID usuarioId, UUID parentId, Instant agora) {

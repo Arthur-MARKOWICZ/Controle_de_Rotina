@@ -25,9 +25,18 @@ public interface TarefaRepository extends JpaRepository<Tarefa, UUID>, JpaSpecif
     List<Tarefa> findByUsuarioIdAndDeletedAtIsNullAndPrazoIsNotNullAndStatusIn(
             UUID usuarioId, Collection<StatusTarefa> status);
 
+    /** Trava a linha até o commit: serializa a geração da próxima ocorrência. */
+    @Query(value = "SELECT id FROM tarefa WHERE id = :id FOR UPDATE", nativeQuery = true)
+    UUID travar(@Param("id") UUID id);
+
+    /** Inclui soft-deleted: sucessora excluída não é recriada. */
+    boolean existsByRecorrenciaAnteriorId(UUID recorrenciaAnteriorId);
+
     boolean existsByParentIdAndDeletedAtIsNull(UUID parentId);
 
     List<Tarefa> findByParentIdAndDeletedAtIsNull(UUID parentId);
+
+    List<Tarefa> findByParentIdAndDeletedAtIsNullOrderByOrdemAscCreatedAtAsc(UUID parentId);
 
     List<Tarefa> findByParentIdInAndDeletedAtIsNull(Collection<UUID> parentIds);
 
