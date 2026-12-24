@@ -56,6 +56,15 @@ describe('páginas legais públicas', () => {
     expect(screen.getByText(/títulos.*(enviados|enviadas).*Slack/i)).toBeInTheDocument()
   })
 
+  it('deveDizerOQueELidoDoNotionEComoOTokenEGuardado', () => {
+    renderEm('/privacidade')
+    const titulo = screen.getByRole('heading', { level: 2, name: 'Notion' })
+    const texto = titulo.nextElementSibling
+    expect(texto).toHaveTextContent(/token.*cifrado/i)
+    expect(texto).toHaveTextContent(/título.*prazo.*estimativa.*conclusão/i)
+    expect(screen.getByText(/desconectar o notion apaga o token/i)).toBeInTheDocument()
+  })
+
   it('deveExibirTermosDeUso', () => {
     renderEm('/termos')
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument()

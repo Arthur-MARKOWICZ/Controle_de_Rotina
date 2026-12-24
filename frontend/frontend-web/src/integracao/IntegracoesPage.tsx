@@ -7,12 +7,13 @@ import { PageHeader } from '../layout/PageHeader'
 import { GithubIntegracaoCard } from './GithubIntegracaoCard'
 import { GoogleIntegracaoCard } from './GoogleIntegracaoCard'
 import { IcalFeedCard } from './IcalFeedCard'
+import { NotionIntegracaoCard } from './NotionIntegracaoCard'
 import { SlackIntegracaoCard } from './SlackIntegracaoCard'
 
 type EstadoNavegacao = { conectado?: boolean; atualizado?: boolean; googleConectado?: boolean; slackConectado?: boolean } | null
 
 /** /perfil/integracoes: um card por serviço externo. */
-export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' | 'slack' }) {
+export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' | 'slack' | 'notion' }) {
   const location = useLocation()
   const estado = location.state as EstadoNavegacao
   const conectado = estado?.conectado === true
@@ -49,6 +50,7 @@ export function IntegracoesPage({ servico }: { servico?: 'github' | 'google' | '
         {servico === undefined || servico === 'github' ? <GithubIntegracaoCard /> : null}
         {servico === undefined || servico === 'google' ? <GoogleIntegracaoCard /> : null}
         {servico === undefined || servico === 'slack' ? <SlackIntegracaoCard /> : null}
+        {servico === undefined || servico === 'notion' ? <NotionIntegracaoCard /> : null}
         {servico === undefined ? <IcalFeedCard /> : null}
         {servico === undefined ? (
           <section className="card integracao-card" aria-labelledby="integracao-mcp-titulo">

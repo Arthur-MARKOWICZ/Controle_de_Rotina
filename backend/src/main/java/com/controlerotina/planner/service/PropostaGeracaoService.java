@@ -3,6 +3,8 @@ package com.controlerotina.planner.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -114,6 +116,20 @@ public class PropostaGeracaoService {
                 return;
             }
         }
+    }
+
+    /** Para um lote de tarefas novas: uma única proposta, se alguma delas cair numa janela aprovada. */
+    public void gerarSeAlgumaNaJanelaAprovada(UUID usuarioId, Collection<Instant> prazos) {
+        if (prazos.isEmpty()) {
+            return;
+        }
+        // As janelas começam todas em hoje: basta a do prazo mais distante (sem prazo = o teto da janela).
+        LocalDate hoje = LocalDate.now(clock.withZone(PeriodoBRT.ZONE));
+        Instant teto = hoje.plusDays(MotorAlocacao.TETO_JANELA_DIAS - 1L).atStartOfDay(PeriodoBRT.ZONE).toInstant();
+        gerarSeTarefaNaJanelaAprovada(usuarioId, prazos.stream()
+                .map(prazo -> prazo == null ? teto : prazo)
+                .max(Comparator.naturalOrder())
+                .orElseThrow());
     }
 
     public boolean gerarSeDiaAnteriorIncompleto(UUID usuarioId, LocalDate dataCorrente) {

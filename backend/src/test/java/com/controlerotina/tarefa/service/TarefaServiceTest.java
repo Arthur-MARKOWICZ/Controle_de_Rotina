@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -20,6 +21,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -102,6 +105,31 @@ class TarefaServiceTest {
         when(esperaService.enriquecerTarefas(eq(USUARIO), anyCollection()))
                 .thenReturn(EsperasDeOrigem.vazio());
         when(objetivoVinculoService.mapearObjetivosPorTarefa(any())).thenReturn(Map.of());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,true", "0,false", "1,false"})
+    void criarImportadaDeveDescartarOPrazoQueVenceuSemFalhar(long segundos, boolean descartado) {
+        when(objetivoVinculoService.substituirObjetivosTarefa(eq(USUARIO), any(), any())).thenReturn(List.of());
+
+        TarefaResponse response = service.criarImportada(USUARIO, "A", AGORA.plusSeconds(segundos), 30);
+
+        assertThat(response.prazo()).isEqualTo(descartado ? null : AGORA.plusSeconds(segundos));
+        verifyNoInteractions(propostaGeracaoService);
+    }
+
+    @Test
+    void criarImportadaNaoDevePublicarEventosPorLinha() {
+        List<Object> eventos = new java.util.ArrayList<>();
+        TarefaService comEventos = new TarefaService(tarefaRepository, projetoRepository, propostaGeracaoService,
+                execucaoRepository, tagVinculoService, objetivoVinculoService, itemDecidirRepository, esperaService,
+                org.mockito.Mockito.mock(TarefaRecorrenciaService.class), Clock.fixed(AGORA, ZoneOffset.UTC),
+                eventos::add);
+        when(objetivoVinculoService.substituirObjetivosTarefa(eq(USUARIO), any(), any())).thenReturn(List.of());
+
+        comEventos.criarImportada(USUARIO, "A", null, 30);
+
+        assertThat(eventos).isEmpty();
     }
 
     @Test

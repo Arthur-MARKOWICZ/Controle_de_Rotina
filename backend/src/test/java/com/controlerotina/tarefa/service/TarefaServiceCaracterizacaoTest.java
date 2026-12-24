@@ -221,6 +221,7 @@ class TarefaServiceCaracterizacaoTest {
 
         assertThat(readOnly).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "criar", false,
+                "criarImportada", false,
                 "listar", true,
                 "buscarPorId", true,
                 "atualizar", false,

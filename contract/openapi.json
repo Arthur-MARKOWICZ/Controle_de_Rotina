@@ -375,6 +375,18 @@
         "required" : [ "criadoEm", "expiraEm", "rotulo", "status" ],
         "type" : "object"
       },
+      "BaseNotionResponse" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nome" ],
+        "type" : "object"
+      },
       "BlocoExecucaoResponse" : {
         "properties" : {
           "duracaoMinutos" : {
@@ -877,6 +889,45 @@
         "required" : [ "deviceCode", "expiraEmSegundos", "intervaloSegundos", "userCode" ],
         "type" : "object"
       },
+      "ColunaNotion" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nome" ],
+        "type" : "object"
+      },
+      "ColunasNotionResponse" : {
+        "properties" : {
+          "conclusao" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ColunaNotion"
+            },
+            "type" : "array"
+          },
+          "estimativa" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ColunaNotion"
+            },
+            "type" : "array"
+          },
+          "prazo" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ColunaNotion"
+            },
+            "type" : "array"
+          },
+          "titulo" : {
+            "$ref" : "#/components/schemas/ColunaNotion"
+          }
+        },
+        "required" : [ "conclusao", "estimativa", "prazo", "titulo" ],
+        "type" : "object"
+      },
       "ConcluirHabitoDiretoRequest" : {
         "properties" : {
           "minutos" : {
@@ -884,6 +935,17 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "ConectarNotionRequest" : {
+        "properties" : {
+          "token" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "token" ],
         "type" : "object"
       },
       "ConfigurarIcalFeedRequest" : {
@@ -1581,6 +1643,13 @@
             },
             "type" : "array"
           },
+          "notion" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/NotionExport"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "objetivos" : {
             "items" : {
               "$ref" : "#/components/schemas/ObjetivoExport"
@@ -1647,7 +1716,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "notion", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -2444,6 +2513,43 @@
         "required" : [ "delta" ],
         "type" : "object"
       },
+      "LinhaIgnorada" : {
+        "properties" : {
+          "motivo" : {
+            "enum" : [ "CONCLUIDA", "JA_IMPORTADA", "SEM_TITULO" ],
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "motivo", "titulo" ],
+        "type" : "object"
+      },
+      "LinhaNova" : {
+        "properties" : {
+          "avisos" : {
+            "items" : {
+              "enum" : [ "ESTIMATIVA_ARREDONDADA", "ESTIMATIVA_INVALIDA", "PRAZO_PASSADO", "SEM_ESTIMATIVA", "TITULO_CORTADO" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "duracaoMinutos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "prazo" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "titulo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "avisos", "duracaoMinutos", "prazo", "titulo" ],
+        "type" : "object"
+      },
       "LoginRequest" : {
         "properties" : {
           "email" : {
@@ -2528,6 +2634,16 @@
           }
         },
         "required" : [ "amostras", "desvioMedioMinutos", "razao", "suficiente" ],
+        "type" : "object"
+      },
+      "NotionExport" : {
+        "properties" : {
+          "conectadoEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "conectadoEm" ],
         "type" : "object"
       },
       "ObjetivoEvolucaoResponse" : {
@@ -2894,6 +3010,36 @@
         "required" : [ "content", "page" ],
         "type" : "object"
       },
+      "PedidoImportacaoNotionRequest" : {
+        "properties" : {
+          "baseId" : {
+            "maxLength" : 36,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "conclusao" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "null", "string" ]
+          },
+          "estimativa" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "null", "string" ]
+          },
+          "prazo" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : [ "null", "string" ]
+          },
+          "unidade" : {
+            "enum" : [ "HORAS", "MINUTOS" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "baseId", "unidade" ],
+        "type" : "object"
+      },
       "PendenciaExport" : {
         "properties" : {
           "alvoId" : {
@@ -3116,6 +3262,31 @@
           }
         },
         "required" : [ "corpo", "privado", "repo", "titulo" ],
+        "type" : "object"
+      },
+      "PreviaNotionResponse" : {
+        "properties" : {
+          "ignoradas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinhaIgnorada"
+            },
+            "type" : "array"
+          },
+          "leituraParcial" : {
+            "type" : "boolean"
+          },
+          "novas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinhaNova"
+            },
+            "type" : "array"
+          },
+          "restantes" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "ignoradas", "leituraParcial", "novas", "restantes" ],
         "type" : "object"
       },
       "ProjetoExport" : {
@@ -3415,6 +3586,27 @@
         "required" : [ "createdAt", "diaSemana", "id", "minutosReservados", "projetoId", "updatedAt" ],
         "type" : "object"
       },
+      "ResultadoImportacaoNotionResponse" : {
+        "properties" : {
+          "criadas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ignoradas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "leituraParcial" : {
+            "type" : "boolean"
+          },
+          "restantes" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "criadas", "ignoradas", "leituraParcial", "restantes" ],
+        "type" : "object"
+      },
       "SessaoTarefaRequest" : {
         "properties" : {
           "blocoId" : {
@@ -3518,6 +3710,22 @@
           }
         },
         "required" : [ "conectado", "conectadoEm", "disponivel", "janelaOcupacao", "permissaoAgenda", "situacao" ],
+        "type" : "object"
+      },
+      "StatusIntegracaoNotionResponse" : {
+        "properties" : {
+          "conectado" : {
+            "type" : "boolean"
+          },
+          "conectadoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "disponivel" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "conectado", "conectadoEm", "disponivel" ],
         "type" : "object"
       },
       "StatusIntegracaoSlackResponse" : {
@@ -3649,6 +3857,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "notionPageId" : {
+            "type" : [ "null", "string" ]
+          },
           "ordem" : {
             "format" : "int32",
             "type" : "integer"
@@ -3688,7 +3899,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "ordem", "parentId", "prazo", "prioridade", "projetoId", "recorrencia", "recorrenciaCopiarSubtarefas", "status", "titulo", "updatedAt" ],
+        "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "notionPageId", "ordem", "parentId", "prazo", "prioridade", "projetoId", "recorrencia", "recorrenciaCopiarSubtarefas", "status", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "TarefaResponse" : {
@@ -5911,7 +6122,7 @@
     },
     "/integracoes/github" : {
       "delete" : {
-        "operationId" : "desconectar_2",
+        "operationId" : "desconectar_3",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -5920,7 +6131,7 @@
         "tags" : [ "integracao-github-controller" ]
       },
       "get" : {
-        "operationId" : "status_2",
+        "operationId" : "status_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -6153,7 +6364,7 @@
     },
     "/integracoes/google" : {
       "delete" : {
-        "operationId" : "desconectar_1",
+        "operationId" : "desconectar_2",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -6162,7 +6373,7 @@
         "tags" : [ "integracao-google-controller" ]
       },
       "get" : {
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -6270,9 +6481,165 @@
         "tags" : [ "integracao-google-controller" ]
       }
     },
-    "/integracoes/slack" : {
+    "/integracoes/notion" : {
       "delete" : {
         "operationId" : "desconectar",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "integracao-notion-controller" ]
+      },
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoNotionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-notion-controller" ]
+      },
+      "put" : {
+        "operationId" : "conectar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConectarNotionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusIntegracaoNotionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-notion-controller" ]
+      }
+    },
+    "/integracoes/notion/bases" : {
+      "get" : {
+        "operationId" : "bases",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BaseNotionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-notion-controller" ]
+      }
+    },
+    "/integracoes/notion/bases/{baseId}/colunas" : {
+      "get" : {
+        "operationId" : "colunas",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "baseId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ColunasNotionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-notion-controller" ]
+      }
+    },
+    "/integracoes/notion/importacoes" : {
+      "post" : {
+        "operationId" : "importar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PedidoImportacaoNotionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResultadoImportacaoNotionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "integracao-notion-controller" ]
+      }
+    },
+    "/integracoes/notion/previa" : {
+      "post" : {
+        "operationId" : "previa",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PedidoImportacaoNotionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviaNotionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "integracao-notion-controller" ]
+      }
+    },
+    "/integracoes/slack" : {
+      "delete" : {
+        "operationId" : "desconectar_1",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -6281,7 +6648,7 @@
         "tags" : [ "integracao-slack-controller" ]
       },
       "get" : {
-        "operationId" : "status",
+        "operationId" : "status_1",
         "responses" : {
           "200" : {
             "content" : {

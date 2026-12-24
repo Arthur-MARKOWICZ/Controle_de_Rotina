@@ -110,6 +110,23 @@ public class TarefaService {
         if (request.prazo() != null && request.prazo().isBefore(agora)) {
             throw new PrazoNoPassadoException();
         }
+        return inserir(usuarioId, request, agora, true);
+    }
+
+    /**
+     * Uma linha de importação: prazo que venceu durante o lote é descartado. Não replaneja nem publica eventos:
+     * quem chama publica um {@link TarefaAlteradaEvent} e replaneja uma vez no fim
+     * ({@link PropostaGeracaoService#gerarSeAlgumaNaJanelaAprovada}). Sem projeto, não há issue automática.
+     */
+    @Transactional
+    public TarefaResponse criarImportada(UUID usuarioId, String titulo, Instant prazo, int duracaoMinutos) {
+        Instant agora = clock.instant();
+        return inserir(usuarioId, new CriarTarefaRequest(titulo, null, null,
+                prazo != null && prazo.isBefore(agora) ? null : prazo, duracaoMinutos,
+                null, null, null, null, null, null), agora, false);
+    }
+
+    private TarefaResponse inserir(UUID usuarioId, CriarTarefaRequest request, Instant agora, boolean avulsa) {
         if (request.recorrencia() != null) {
             validarRecorrencia(request.parentId(), request.prazo());
         }
@@ -180,8 +197,10 @@ public class TarefaService {
                 salva.getId(),
                 request.objetivoIds()
         );
-        propostaGeracaoService.gerarSeTarefaNaJanelaAprovada(usuarioId, salva.getPrazo());
-        TarefaCriadaEvent.publicar(eventos, usuarioId, salva.getId());
+        if (avulsa) {
+            propostaGeracaoService.gerarSeTarefaNaJanelaAprovada(usuarioId, salva.getPrazo());
+            TarefaCriadaEvent.publicar(eventos, usuarioId, salva.getId());
+        }
         EsperasDeOrigem esperas = esperaService.enriquecerTarefas(usuarioId, List.of(salva));
         return TarefaResponse.from(
                 salva,

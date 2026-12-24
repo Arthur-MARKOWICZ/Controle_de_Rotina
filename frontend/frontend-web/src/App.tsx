@@ -197,6 +197,7 @@ function Rotas() {
           <Route path="/perfil/integracoes/github" element={<IntegracoesPage servico="github" />} />
           <Route path="/perfil/integracoes/google" element={<IntegracoesPage servico="google" />} />
           <Route path="/perfil/integracoes/slack" element={<IntegracoesPage servico="slack" />} />
+          <Route path="/perfil/integracoes/notion" element={<IntegracoesPage servico="notion" />} />
           <Route path="/perfil/integracoes/github/retorno" element={<GithubRetornoPage />} />
           <Route path="/perfil/integracoes/google/retorno" element={<GoogleRetornoPage />} />
           <Route path="/perfil/integracoes/slack/retorno" element={<SlackRetornoPage />} />

@@ -795,10 +795,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_2"];
+        get: operations["status_3"];
         put?: never;
         post?: never;
-        delete: operations["desconectar_2"];
+        delete: operations["desconectar_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -939,10 +939,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_1"];
+        get: operations["status_2"];
         put?: never;
         post?: never;
-        delete: operations["desconectar_1"];
+        delete: operations["desconectar_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -996,7 +996,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integracoes/slack": {
+    "/integracoes/notion": {
         parameters: {
             query?: never;
             header?: never;
@@ -1004,9 +1004,89 @@ export interface paths {
             cookie?: never;
         };
         get: operations["status"];
-        put?: never;
+        put: operations["conectar"];
         post?: never;
         delete: operations["desconectar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/notion/bases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/notion/bases/{baseId}/colunas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["colunas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/notion/importacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/notion/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integracoes/slack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_1"];
+        put?: never;
+        post?: never;
+        delete: operations["desconectar_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1844,6 +1924,10 @@ export interface components {
             rotulo: string;
             status: string;
         };
+        BaseNotionResponse: {
+            id: string;
+            nome: string;
+        };
         BlocoExecucaoResponse: {
             /** Format: int32 */
             duracaoMinutos: number;
@@ -2046,9 +2130,22 @@ export interface components {
             intervaloSegundos: number;
             userCode: string;
         };
+        ColunaNotion: {
+            id: string;
+            nome: string;
+        };
+        ColunasNotionResponse: {
+            conclusao: components["schemas"]["ColunaNotion"][];
+            estimativa: components["schemas"]["ColunaNotion"][];
+            prazo: components["schemas"]["ColunaNotion"][];
+            titulo: components["schemas"]["ColunaNotion"];
+        };
         ConcluirHabitoDiretoRequest: {
             /** Format: int32 */
             minutos?: number;
+        };
+        ConectarNotionRequest: {
+            token: string;
         };
         ConfigurarIcalFeedRequest: {
             inicioDia?: null | string;
@@ -2273,6 +2370,7 @@ export interface components {
             habitos: components["schemas"]["HabitoExport"][];
             itensDecidir: components["schemas"]["ItemDecidirExport"][];
             janelasHorario: components["schemas"]["JanelaHorarioExport"][];
+            notion: components["schemas"]["NotionExport"] | null;
             objetivos: components["schemas"]["ObjetivoExport"][];
             pendencias: components["schemas"]["PendenciaExport"][];
             planos: components["schemas"]["PlanoExport"][];
@@ -2602,6 +2700,19 @@ export interface components {
             /** Format: int32 */
             delta: number;
         };
+        LinhaIgnorada: {
+            /** @enum {string} */
+            motivo: "CONCLUIDA" | "JA_IMPORTADA" | "SEM_TITULO";
+            titulo: string;
+        };
+        LinhaNova: {
+            avisos: ("ESTIMATIVA_ARREDONDADA" | "ESTIMATIVA_INVALIDA" | "PRAZO_PASSADO" | "SEM_ESTIMATIVA" | "TITULO_CORTADO")[];
+            /** Format: int32 */
+            duracaoMinutos: number;
+            /** Format: date-time */
+            prazo: null | string;
+            titulo: string;
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -2636,6 +2747,10 @@ export interface components {
             desvioMedioMinutos: null | number;
             razao: null | number;
             suficiente: boolean;
+        };
+        NotionExport: {
+            /** Format: date-time */
+            conectadoEm: string;
         };
         ObjetivoEvolucaoResponse: {
             /** Format: int32 */
@@ -2772,6 +2887,14 @@ export interface components {
             content: components["schemas"]["TarefaResponse"][];
             page: components["schemas"]["PageMetadata"];
         };
+        PedidoImportacaoNotionRequest: {
+            baseId: string;
+            conclusao?: null | string;
+            estimativa?: null | string;
+            prazo?: null | string;
+            /** @enum {string} */
+            unidade: "HORAS" | "MINUTOS";
+        };
         PendenciaExport: {
             /** Format: uuid */
             alvoId: string;
@@ -2864,6 +2987,13 @@ export interface components {
             privado: boolean;
             repo: string;
             titulo: string;
+        };
+        PreviaNotionResponse: {
+            ignoradas: components["schemas"]["LinhaIgnorada"][];
+            leituraParcial: boolean;
+            novas: components["schemas"]["LinhaNova"][];
+            /** Format: int32 */
+            restantes: number;
         };
         ProjetoExport: {
             /** Format: date-time */
@@ -2979,6 +3109,15 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        ResultadoImportacaoNotionResponse: {
+            /** Format: int32 */
+            criadas: number;
+            /** Format: int32 */
+            ignoradas: number;
+            leituraParcial: boolean;
+            /** Format: int32 */
+            restantes: number;
+        };
         SessaoTarefaRequest: {
             /** Format: uuid */
             blocoId?: string;
@@ -3020,6 +3159,12 @@ export interface components {
             permissaoAgenda: boolean;
             /** @enum {null|string} */
             situacao: "ATIVA" | "REVOGADA" | null;
+        };
+        StatusIntegracaoNotionResponse: {
+            conectado: boolean;
+            /** Format: date-time */
+            conectadoEm: null | string;
+            disponivel: boolean;
         };
         StatusIntegracaoSlackResponse: {
             canal: null | string;
@@ -3075,6 +3220,7 @@ export interface components {
             githubRepo: null | string;
             /** Format: uuid */
             id: string;
+            notionPageId: null | string;
             /** Format: int32 */
             ordem: number;
             /** Format: uuid */
@@ -4720,7 +4866,7 @@ export interface operations {
             };
         };
     };
-    status_2: {
+    status_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4740,7 +4886,7 @@ export interface operations {
             };
         };
     };
-    desconectar_2: {
+    desconectar_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -4936,7 +5082,7 @@ export interface operations {
             };
         };
     };
-    status_1: {
+    status_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4956,7 +5102,7 @@ export interface operations {
             };
         };
     };
-    desconectar_1: {
+    desconectar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5077,12 +5223,164 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["StatusIntegracaoSlackResponse"];
+                    "*/*": components["schemas"]["StatusIntegracaoNotionResponse"];
+                };
+            };
+        };
+    };
+    conectar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConectarNotionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoNotionResponse"];
                 };
             };
         };
     };
     desconectar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BaseNotionResponse"][];
+                };
+            };
+        };
+    };
+    colunas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                baseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ColunasNotionResponse"];
+                };
+            };
+        };
+    };
+    importar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoImportacaoNotionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultadoImportacaoNotionResponse"];
+                };
+            };
+        };
+    };
+    previa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoImportacaoNotionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviaNotionResponse"];
+                };
+            };
+        };
+    };
+    status_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusIntegracaoSlackResponse"];
+                };
+            };
+        };
+    };
+    desconectar_1: {
         parameters: {
             query?: never;
             header?: never;

@@ -93,6 +93,10 @@ public class Tarefa {
     @Column(name = "recorrencia_anterior_id")
     private UUID recorrenciaAnteriorId;
 
+    /** Página de origem no Notion; nula fora da importação. */
+    @Column(name = "notion_page_id", length = 64)
+    private String notionPageId;
+
     protected Tarefa() {
     }
 
@@ -244,6 +248,14 @@ public class Tarefa {
 
     public void definirRecorrenciaAnterior(UUID recorrenciaAnteriorId) {
         this.recorrenciaAnteriorId = recorrenciaAnteriorId;
+    }
+
+    public String getNotionPageId() {
+        return notionPageId;
+    }
+
+    public void vincularPaginaNotion(String pageId) {
+        this.notionPageId = pageId;
     }
 
     public void atualizar(

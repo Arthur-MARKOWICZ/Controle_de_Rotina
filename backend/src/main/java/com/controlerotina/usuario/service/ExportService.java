@@ -27,6 +27,7 @@ import com.controlerotina.integracao.github.entity.GithubSugestao;
 import com.controlerotina.integracao.google.dto.JanelaOcupacaoResponse;
 import com.controlerotina.integracao.google.entity.GoogleCalendarConexao;
 import com.controlerotina.integracao.google.entity.GoogleCalendarOcupacao;
+import com.controlerotina.integracao.notion.entity.NotionConexao;
 import com.controlerotina.integracao.slack.entity.SlackConexao;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.objetivo.entity.Objetivo;
@@ -101,7 +102,7 @@ public class ExportService {
                         t.getProjetoId(), t.getParentId(), t.getOrdem(), t.getFinalizadaEm(), t.getCreatedAt(),
                         t.getUpdatedAt(), t.getDeletedAt(), t.getGithubRepo(), t.getGithubIssueNumero(),
                         t.getGithubIssueUrl(), t.getGithubIssueId(), t.getRecorrencia(),
-                        t.isRecorrenciaCopiarSubtarefas())).toList(),
+                        t.isRecorrenciaCopiarSubtarefas(), t.getNotionPageId())).toList(),
                 projetos.stream().map(p -> new ExportResponse.ProjetoExport(p.getId(), p.getNome(),
                         p.getDescricao(), p.getStatus(), p.getOrdem(), p.getCreatedAt(), p.getUpdatedAt(),
                         p.getGithubRepoId(), p.getGithubRepo())).toList(),
@@ -194,6 +195,9 @@ public class ExportService {
                         .findFirst().orElse(null),
                 doUsuario(SlackConexao.class, usuarioId).stream()
                         .map(s -> new ExportResponse.SlackExport(s.getSituacao(), s.getCanal(), s.getCreatedAt()))
+                        .findFirst().orElse(null),
+                doUsuario(NotionConexao.class, usuarioId).stream()
+                        .map(n -> new ExportResponse.NotionExport(n.getCreatedAt()))
                         .findFirst().orElse(null)
         );
     }
