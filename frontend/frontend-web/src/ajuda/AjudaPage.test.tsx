@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -145,18 +145,56 @@ describe('AjudaPage', () => {
     })
   })
 
-  it('Tab depois do índice continua a partir do h2 da seção', async () => {
+  it('Tab imediato depois do índice não volta o foco para o h2', async () => {
     const user = userEvent.setup()
     renderAjuda()
     await user.click(screen.getByRole('link', { name: 'Capacidade' }))
     const titulo = screen.getByRole('heading', { level: 2, name: 'Capacidade' })
-    await waitFor(() => {
-      expect(titulo).toHaveFocus()
-    })
+    expect(titulo).toHaveFocus()
     await user.tab()
+    const depoisDoTab = document.activeElement
     expect(titulo).not.toHaveFocus()
-    expect(document.activeElement).not.toBe(document.body)
-    expect(screen.getByRole('link', { name: 'Privacidade' })).not.toHaveFocus()
+    expect(depoisDoTab).not.toBe(document.body)
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50)
+    })
+    expect(document.activeElement).toBe(depoisDoTab)
+    expect(titulo).not.toHaveFocus()
+  })
+
+  it('Tab imediato depois de Enter no índice não volta o foco para o h2', async () => {
+    const user = userEvent.setup()
+    renderAjuda()
+    const link = screen.getByRole('link', { name: 'Tarefas' })
+    link.focus()
+    await user.keyboard('{Enter}')
+    const titulo = screen.getByRole('heading', { level: 2, name: 'Tarefas' })
+    expect(titulo).toHaveFocus()
+    await user.tab()
+    const depoisDoTab = document.activeElement
+    expect(titulo).not.toHaveFocus()
+    expect(depoisDoTab).not.toBe(document.body)
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50)
+    })
+    expect(document.activeElement).toBe(depoisDoTab)
+    expect(titulo).not.toHaveFocus()
+  })
+
+  it('ctrl+clique no índice não intercepta a abertura nativa da âncora', () => {
+    renderAjuda()
+    const link = screen.getByRole('link', { name: 'Capacidade' })
+    const evento = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+      button: 0,
+    })
+    act(() => {
+      link.dispatchEvent(evento)
+    })
+    expect(evento.defaultPrevented).toBe(false)
+    expect(screen.getByRole('heading', { level: 2, name: 'Capacidade' })).not.toHaveFocus()
   })
 
   it('abre /ajuda no App sem login e sem cair no catch-all', async () => {

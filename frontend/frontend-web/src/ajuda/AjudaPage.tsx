@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/session/AuthContext'
@@ -55,10 +55,6 @@ function focarSecaoAjuda(id: string) {
   }
 }
 
-function agendarFocoSecao(id: string): number {
-  return requestAnimationFrame(() => focarSecaoAjuda(id))
-}
-
 function IndiceAjuda({
   secoes,
   recolhido,
@@ -68,26 +64,16 @@ function IndiceAjuda({
 }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const quadroFoco = useRef<number | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (quadroFoco.current != null) {
-        cancelAnimationFrame(quadroFoco.current)
-      }
-    }
-  }, [])
 
   function irParaSecao(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return
+    }
     event.preventDefault()
     if (idDoHash(location.hash) !== id) {
       navigate({ pathname: '/ajuda', hash: id })
     }
     focarSecaoAjuda(id)
-    if (quadroFoco.current != null) {
-      cancelAnimationFrame(quadroFoco.current)
-    }
-    quadroFoco.current = agendarFocoSecao(id)
   }
 
   const lista = (
@@ -132,8 +118,14 @@ export function AjudaPage() {
     if (!id) {
       return
     }
-    focarSecaoAjuda(id)
-    const quadro = requestAnimationFrame(() => focarSecaoAjuda(id))
+    if (document.activeElement === document.body) {
+      focarSecaoAjuda(id)
+    }
+    const quadro = requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        focarSecaoAjuda(id)
+      }
+    })
     return () => cancelAnimationFrame(quadro)
   }, [location.hash])
 
