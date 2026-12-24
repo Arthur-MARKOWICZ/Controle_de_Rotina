@@ -32,6 +32,7 @@ const TELAS = [
   '/perfil/integracoes/slack',
   '/perfil/integracoes/notion',
   '/perfil/integracoes/mcp',
+  '/ajuda',
 ]
 
 type Props = {

@@ -1,13 +1,18 @@
 package com.controlerotina.usuario.entity;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
+
+import org.hibernate.annotations.DynamicUpdate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+// Só as colunas alteradas: salvar a conta não pode desfazer a marca de envio feita pelo job.
+@DynamicUpdate
 @Entity
 @Table(name = "usuario")
 public class Usuario {
@@ -29,6 +34,12 @@ public class Usuario {
 
     @Column(nullable = false)
     private int nivel;
+
+    @Column(name = "resumo_email", nullable = false)
+    private boolean resumoEmail;
+
+    @Column(name = "resumo_email_enviado_em")
+    private LocalDate resumoEmailEnviadoEm;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -55,12 +66,20 @@ public class Usuario {
             this.nome = nome;
         }
         if (email != null) {
+            // O endereço novo nunca é verificado: um erro de digitação mandaria tarefas a um estranho.
+            if (!email.equals(this.email)) {
+                this.resumoEmail = false;
+            }
             this.email = email;
         }
         if (senhaHash != null) {
             this.senhaHash = senhaHash;
         }
         this.updatedAt = updatedAt;
+    }
+
+    public void desligarResumoEmail() {
+        this.resumoEmail = false;
     }
 
     public void atualizarProgressoXp(int xpTotal, int nivel, Instant updatedAt) {
@@ -91,6 +110,10 @@ public class Usuario {
 
     public int getNivel() {
         return nivel;
+    }
+
+    public boolean isResumoEmail() {
+        return resumoEmail;
     }
 
     public Instant getCreatedAt() {

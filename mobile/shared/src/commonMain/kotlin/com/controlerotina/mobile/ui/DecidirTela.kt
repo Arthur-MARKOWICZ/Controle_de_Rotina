@@ -200,6 +200,7 @@ fun DecidirDetalheTela(id: String, deps: AppDependencias, modifier: Modifier) {
         titulo = if (estado.somenteLeitura) "Decidido" else "Para decidir",
         onVoltar = { if (estado.alterado) confirmarSaida = true else deps.navegacao.voltar() },
         modifier = modifier,
+        urlAjudaGuia = deps.urlAjudaSecao("decidir"),
         acoes = {
             if (!estado.somenteLeitura) {
                 TextButton(

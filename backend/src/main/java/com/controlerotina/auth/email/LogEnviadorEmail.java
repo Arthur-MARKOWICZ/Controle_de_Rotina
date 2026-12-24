@@ -25,4 +25,9 @@ public class LogEnviadorEmail implements EnviadorEmail {
             log.warn("E-mail de redefinição NÃO enviado para {}: defina RESEND_API_KEY, MAIL_FROM e APP_BASE_URL.", para);
         }
     }
+
+    @Override
+    public void enviarResumoDiario(String para, String nome, ResumoDiario resumo) {
+        log.warn("Resumo diário NÃO enviado: defina RESEND_API_KEY, MAIL_FROM e APP_BASE_URL.");
+    }
 }

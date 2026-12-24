@@ -1,5 +1,7 @@
 package com.controlerotina.usuario.repository;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -8,6 +10,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.controlerotina.usuario.entity.Usuario;
 
@@ -18,6 +21,24 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     boolean existsByEmail(String email);
 
     Optional<Usuario> findByEmail(String email);
+
+    List<Usuario> findByResumoEmailTrue();
+
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Usuario u set u.resumoEmail = :ativo where u.id = :id")
+    int alterarResumoEmail(@Param("id") UUID id, @Param("ativo") boolean ativo);
+
+    /** Reserva o envio do dia: devolve 0 se desligado ou se o dia (ou um posterior) já foi reservado. */
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Usuario u
+               set u.resumoEmailEnviadoEm = :dia
+             where u.id = :id and u.resumoEmail = true
+               and (u.resumoEmailEnviadoEm is null or u.resumoEmailEnviadoEm < :dia)
+            """)
+    int marcarResumoEmail(@Param("id") UUID id, @Param("dia") LocalDate dia);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.id = :id")

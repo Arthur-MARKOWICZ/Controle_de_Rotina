@@ -178,6 +178,7 @@ export function SugestoesPage() {
     <main className="sugestoes-page">
       {confirmDialog}
       <PageHeader
+        ajudaSecao="sugestoes"
         title="Sugestões"
         description="Issues novas do GitHub aparecem aqui para você aceitar ou descartar."
       />

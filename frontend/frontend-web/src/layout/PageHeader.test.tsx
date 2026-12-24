@@ -62,6 +62,23 @@ describe('PageHeader', () => {
     expect(container.querySelector('.page-header__titulo-linha')).toBeNull()
   })
 
+  it('ajudaSecao coloca o gatilho ao lado do título e não nas ações', () => {
+    const { container } = renderHeader({
+      title: 'Tarefas',
+      ajudaSecao: 'tarefas',
+      actions: <button type="button">Nova</button>,
+    })
+
+    const linha = container.querySelector('.page-header__titulo-linha') as HTMLElement
+    expect(within(linha).getByRole('heading', { name: 'Tarefas' })).toBeInTheDocument()
+    expect(within(linha).getByRole('button', { name: 'Ajuda sobre Tarefas' })).toBeInTheDocument()
+    expect(
+      within(container.querySelector('.page-header__acoes') as HTMLElement).queryByRole('button', {
+        name: 'Ajuda sobre Tarefas',
+      }),
+    ).toBeNull()
+  })
+
   it('combina voltar, badge, destaque, ação e menu sem duplicar o título', () => {
     renderHeader({
       title: 'Meta',

@@ -91,7 +91,9 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse atualizarMe(UUID usuarioId, AtualizarMeRequest request) {
-        Usuario usuario = buscarPorId(usuarioId);
+        // Lock na linha: sem ele, um PUT /me/resumo-email no meio da troca de e-mail deixaria o resumo ligado.
+        Usuario usuario = usuarioRepository.findByIdForUpdate(usuarioId)
+                .orElseThrow(CredenciaisInvalidasException::new);
 
         if (!passwordEncoder.matches(request.senhaAtual(), usuario.getSenhaHash())) {
             throw new CredenciaisInvalidasException();
@@ -122,6 +124,12 @@ public class UsuarioService {
             icalFeedService.desativar(usuarioId);
         }
         return UsuarioResponse.from(usuario);
+    }
+
+    @Transactional
+    public UsuarioResponse alterarResumoEmail(UUID usuarioId, boolean ativo) {
+        usuarioRepository.alterarResumoEmail(usuarioId, ativo);
+        return buscarMe(usuarioId);
     }
 
     /**

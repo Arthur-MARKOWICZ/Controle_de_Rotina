@@ -7,6 +7,7 @@ import {
   GaugeIcon,
   MagnifyingGlassIcon,
   PlusIcon,
+  QuestionIcon,
   RepeatIcon,
   ScalesIcon,
   SunHorizonIcon,
@@ -16,6 +17,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
+import { useAvisoBloco } from '../aviso/useAvisoBloco'
 import { LogoRotina } from '../brand/LogoRotina'
 import { SessaoAtivaProvider } from '../execucao/SessaoAtivaContext'
 import { ToastProvider } from '../feedback/ToastProvider'
@@ -24,6 +26,7 @@ import { AvisoMontagemContext } from '../lazy/avisoMontagem'
 import { paginaSobDemanda } from '../lazy/paginaSobDemanda'
 import { XpBar } from '../xp/XpBar'
 import { XpProgressProvider, useXpProgress } from '../xp/XpProgressContext'
+import { fecharAjudaContextualAberta } from '../ajuda/ajudaContextualEvento'
 import { AtalhosAjudaDialog } from './AtalhosAjudaDialog'
 import { rotuloPorRota } from './documentTitle'
 import { MenuConta } from './MenuConta'
@@ -49,11 +52,12 @@ const CAPACIDADE: ItemNav = { to: '/capacidade', label: 'Capacidade', Icon: Gaug
 const CALENDARIO: ItemNav = { to: '/calendario', label: 'Calendário', Icon: CalendarBlankIcon }
 const HISTORICO: ItemNav = { to: '/historico', label: 'Histórico', Icon: ChartLineUpIcon }
 const TAGS: ItemNav = { to: '/tags', label: 'Tags', Icon: TagIcon }
+const AJUDA: ItemNav = { to: '/ajuda', label: 'Ajuda', Icon: QuestionIcon }
 
 /** Primário → secundário → terciário (sidebar). */
 const NAV_SIDEBAR_PRIMARIO = [TAREFAS, DECIDIR, PROJETOS, OBJETIVOS]
 const NAV_SIDEBAR_SECUNDARIO = [PLANO, HABITOS]
-const NAV_SIDEBAR_TERCIARIO = [CAPACIDADE, CALENDARIO, HISTORICO, TAGS]
+const NAV_SIDEBAR_TERCIARIO = [CAPACIDADE, CALENDARIO, HISTORICO, TAGS, AJUDA]
 const NAV_BOTTOM = [TAREFAS, DECIDIR, PROJETOS, PLANO, HABITOS]
 
 function linkClassName({ isActive }: { isActive: boolean }) {
@@ -200,7 +204,10 @@ function ShellAtalhos({ paletaAberta, onAbrirPaleta, onFecharPaleta }: ShellAtal
   const { novaTarefa } = useQuickAdd()
   const [ajudaAberta, setAjudaAberta] = useState(false)
 
-  const abrirAjuda = useCallback(() => setAjudaAberta(true), [])
+  const abrirAjuda = useCallback(() => {
+    fecharAjudaContextualAberta()
+    setAjudaAberta(true)
+  }, [])
 
   useAtalhosTeclado({
     onNovaTarefa: novaTarefa,
@@ -221,6 +228,7 @@ function ShellAtalhos({ paletaAberta, onAbrirPaleta, onFecharPaleta }: ShellAtal
 }
 
 export function AppShell() {
+  useAvisoBloco()
   const [paletaAberta, setPaletaAberta] = useState<boolean | null>(null)
   const abrirPaleta = useCallback(() => setPaletaAberta(true), [])
   const fecharPaleta = useCallback(() => setPaletaAberta(false), [])

@@ -38,6 +38,7 @@ const ROTULOS: [RegExp, string][] = [
   [/^\/perfil\/integracoes\/slack$/, 'Slack'],
   [/^\/perfil\/integracoes\/mcp$/, 'MCP'],
   [/^\/perfil\/integracoes\/github\/retorno$/, 'Conectando o GitHub'],
+  [/^\/ajuda$/, 'Ajuda'],
   [/^\/privacidade$/, 'Privacidade'],
   [/^\/termos$/, 'Termos de uso'],
   [/^\/login$/, 'Login'],
@@ -56,6 +57,9 @@ export function rotuloPorRota(pathname: string): string | null {
  * Ex.: "Tarefas · Controle de Rotina"
  */
 export function tituloPorRota(pathname: string): string {
+  if (pathname === '/ajuda') {
+    return 'Ajuda — Rotina'
+  }
   const rotulo = rotuloPorRota(pathname)
   return rotulo ? `${rotulo} · ${SUFIXO}` : SUFIXO
 }

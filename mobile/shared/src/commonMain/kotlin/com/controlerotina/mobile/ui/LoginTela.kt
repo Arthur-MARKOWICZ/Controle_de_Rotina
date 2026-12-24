@@ -35,7 +35,7 @@ import com.controlerotina.mobile.estado.SessaoViewModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginTela(vm: SessaoViewModel, aviso: String?, urlEsqueciSenha: String) {
+fun LoginTela(vm: SessaoViewModel, aviso: String?, urlEsqueciSenha: String, urlAjuda: String) {
     val uriHandler = LocalUriHandler.current
     val form by vm.form.collectAsState()
     val entrar = { vm.escopo.launch { vm.entrar() } }
@@ -85,6 +85,9 @@ fun LoginTela(vm: SessaoViewModel, aviso: String?, urlEsqueciSenha: String) {
         }
         TextButton(onClick = { uriHandler.openUri(urlEsqueciSenha) }, modifier = Modifier.fillMaxWidth()) {
             Text("Esqueci a senha")
+        }
+        TextButton(onClick = { uriHandler.openUri(urlAjuda) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Ajuda")
         }
         Text(
             "O cadastro está na versão web.",

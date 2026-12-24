@@ -49,6 +49,7 @@ export function McpIntegracaoPage() {
   return (
     <main className="integracoes-page">
       <PageHeader
+        ajudaSecao="integracoes"
         title="Assistentes de IA (MCP)"
         description="Conecte Cursor, Claude Code ou Claude Desktop à sua rotina."
         actions={

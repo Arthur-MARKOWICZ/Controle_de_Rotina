@@ -75,7 +75,12 @@ fun LembretesTela(deps: AppDependencias, modifier: Modifier) {
     var novoHorarioHabitos by remember { mutableStateOf(false) }
     var avisoHabitos by remember { mutableStateOf<String?>(null) }
 
-    TelaDetalhe("Lembretes", onVoltar = { deps.navegacao.voltar() }, modifier = modifier) {
+    TelaDetalhe(
+        "Lembretes",
+        onVoltar = { deps.navegacao.voltar() },
+        modifier = modifier,
+        urlAjudaGuia = deps.urlAjudaSecao("habitos"),
+    ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

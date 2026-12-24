@@ -37,7 +37,7 @@ fun App(deps: AppDependencias) {
                     Text(MSG_SEM_CONEXAO, textAlign = TextAlign.Center)
                     Button(onClick = { deps.escopo.launch { deps.sessao.iniciar() } }) { Text("Tentar de novo") }
                 }
-                is EstadoApp.Login -> LoginTela(deps.sessao, e.aviso, deps.urlEsqueciSenha)
+                is EstadoApp.Login -> LoginTela(deps.sessao, e.aviso, deps.urlEsqueciSenha, deps.urlAjuda)
                 EstadoApp.Autenticado -> Shell(deps)
             }
         }

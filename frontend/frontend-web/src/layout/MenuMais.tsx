@@ -5,6 +5,7 @@ import {
   DotsThreeIcon,
   FlagIcon,
   GaugeIcon,
+  QuestionIcon,
   SignOutIcon,
   TagIcon,
   TrayIcon,
@@ -26,6 +27,7 @@ const ITENS = [
   { to: '/revisao', label: 'Revisão da semana', Icon: ClipboardTextIcon },
   { to: '/tags', label: 'Tags', Icon: TagIcon },
   { to: '/perfil', label: 'Perfil', Icon: UserCircleIcon },
+  { to: '/ajuda', label: 'Ajuda', Icon: QuestionIcon },
 ]
 
 /** Bottom bar (< 640px): destinos que não cabem nela, em sheet ancorado embaixo. */

@@ -121,6 +121,10 @@ const TermosPage = paginaSobDemanda(
   async () => ({ default: (await import('./legal/TermosPage')).TermosPage }),
   carregando,
 )
+const AjudaPage = paginaSobDemanda(
+  async () => ({ default: (await import('./ajuda/AjudaPage')).AjudaPage }),
+  carregando,
+)
 const ObjetivoDrawer = paginaSobDemanda(
   async () => ({ default: (await import('./objetivo/ObjetivoDrawer')).ObjetivoDrawer }),
   null,
@@ -178,6 +182,7 @@ function Rotas() {
         <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
         <Route path="/privacidade" element={<PrivacidadePage />} />
         <Route path="/termos" element={<TermosPage />} />
+        <Route path="/ajuda" element={<AjudaPage />} />
         <Route
           element={
             <ProtectedRoute>

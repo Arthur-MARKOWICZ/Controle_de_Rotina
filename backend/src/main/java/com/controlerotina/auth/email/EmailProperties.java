@@ -36,11 +36,20 @@ public record EmailProperties(
 
     /** Link da tela web; o token vai no fragmento para não aparecer em log de acesso nem em Referer. */
     public String linkRedefinicao(String token) {
+        return base() + "/redefinir-senha#token=" + token;
+    }
+
+    /** Tela onde se desliga o resumo diário. */
+    public String linkConta() {
+        return base() + "/perfil/conta";
+    }
+
+    private String base() {
         String base = preenchido(appBaseUrl) ? appBaseUrl.trim() : "http://localhost:5173";
         while (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }
-        return base + "/redefinir-senha#token=" + token;
+        return base;
     }
 
     private static boolean preenchido(@Nullable String valor) {

@@ -33,6 +33,20 @@ export async function atualizarMe(body: AtualizarMeRequest): Promise<UsuarioResp
   return (await response.json()) as UsuarioResponse
 }
 
+export async function atualizarResumoEmail(ativo: boolean): Promise<UsuarioResponse> {
+  const response = await apiFetch('/me/resumo-email', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ativo }),
+  })
+
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível salvar o resumo por e-mail.')
+  }
+
+  return (await response.json()) as UsuarioResponse
+}
+
 export type ArquivoExportado = { blob: Blob; nomeArquivo: string }
 
 const NOME_EXPORT_PADRAO = 'controle-rotina-export.json'

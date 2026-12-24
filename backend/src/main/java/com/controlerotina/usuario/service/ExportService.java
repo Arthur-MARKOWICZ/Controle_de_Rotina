@@ -97,7 +97,7 @@ public class ExportService {
                 ExportResponse.VERSAO_ATUAL,
                 clock.instant(),
                 new ExportResponse.Conta(usuario.getId(), usuario.getEmail(), usuario.getNome(),
-                        usuario.getXpTotal(), usuario.getNivel(), usuario.getCreatedAt(), usuario.getUpdatedAt()),
+                        usuario.getXpTotal(), usuario.getNivel(), usuario.isResumoEmail(), usuario.getCreatedAt(), usuario.getUpdatedAt()),
                 tarefas.stream().map(t -> new ExportResponse.TarefaExport(t.getId(), t.getTitulo(),
                         t.getDescricao(), t.getPrioridade(), t.getPrazo(), t.getStatus(), t.getDuracaoMinutos(),
                         t.getProjetoId(), t.getParentId(), t.getOrdem(), t.getFinalizadaEm(), t.getCreatedAt(),

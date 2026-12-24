@@ -2,7 +2,7 @@ import { PaginaLegal } from './PaginaLegal'
 
 export function PrivacidadePage() {
   return (
-    <PaginaLegal titulo="Política de privacidade" atualizadoEm="23 de dezembro de 2026">
+    <PaginaLegal titulo="Política de privacidade" atualizadoEm="24 de dezembro de 2026">
       <p>
         O Controle de Rotina (&quot;Rotina&quot;) é um assistente que monta o plano do seu dia a partir das
         tarefas, prazos e hábitos que você cadastra. Esta página explica quais dados o Rotina guarda,
@@ -92,6 +92,14 @@ export function PrivacidadePage() {
         Se você conectar o Slack, os títulos e as durações das tarefas e hábitos do plano do dia são
         enviados ao Slack, uma vez por dia, por mensagem direta ou no canal que você escolher. Quem
         participa do canal consegue ler o resumo. Sem a conexão, nada é enviado.
+      </p>
+
+      <h2>Resumo diário por e-mail</h2>
+      <p>
+        O resumo diário por e-mail é opcional e começa desligado. Se você ligar em Perfil → Conta, os
+        títulos e as durações do plano do dia e os títulos das tarefas atrasadas são enviados ao e-mail
+        da sua conta, pelo provedor de envio Resend. Você pode desligar na mesma tela; trocar o e-mail
+        da conta ou redefinir a senha pelo link também desliga.
       </p>
 
       <h2>Notion</h2>

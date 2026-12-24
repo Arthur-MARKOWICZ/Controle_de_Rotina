@@ -249,6 +249,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
       {objetivo ? (
         <>
           <PageHeader
+            ajudaSecao="objetivos"
             title={objetivo.titulo}
             voltar={{ to: voltar, rotulo: 'Voltar a Objetivos' }}
             badges={

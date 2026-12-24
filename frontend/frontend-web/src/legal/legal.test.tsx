@@ -15,6 +15,7 @@ function renderEm(caminho: string) {
       <Routes>
         <Route path="/privacidade" element={<PrivacidadePage />} />
         <Route path="/termos" element={<TermosPage />} />
+        <Route path="/ajuda" element={<p>Central de ajuda</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -39,7 +40,7 @@ describe('páginas legais públicas', () => {
     expect(screen.getByText('Desativar o desconto').closest('li')).toHaveTextContent(
       /apaga a janela e os minutos.*desconecte/,
     )
-    expect(screen.getByText('23 de dezembro de 2026', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('24 de dezembro de 2026', { exact: false })).toBeInTheDocument()
   })
 
   it('deveCitarSentryENvioDeRelatoriosDeFalhaDoAppAndroid', () => {
@@ -65,6 +66,13 @@ describe('páginas legais públicas', () => {
     expect(screen.getByText(/desconectar o notion apaga o token/i)).toBeInTheDocument()
   })
 
+  it('deveCitarOResumoDiarioPorEmailOpcional', () => {
+    renderEm('/privacidade')
+    const trecho = screen.getAllByText(/resumo (diário )?por e-mail/i)[0]
+    expect(trecho.closest('li, p, h2')).toBeInTheDocument()
+    expect(document.body).toHaveTextContent(/resumo (diário )?por e-mail.*(opcional|desligad|se você (ligar|ativar))|(opcional|se você (ligar|ativar)).*resumo (diário )?por e-mail/i)
+  })
+
   it('deveExibirTermosDeUso', () => {
     renderEm('/termos')
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument()
@@ -76,6 +84,11 @@ describe('páginas legais públicas', () => {
     renderEm('/termos')
     await user.click(screen.getAllByRole('link', { name: 'Privacidade' })[0])
     expect(screen.getByRole('heading', { level: 1, name: 'Política de privacidade' })).toBeInTheDocument()
+  })
+
+  it('rodape legal inclui Ajuda', () => {
+    renderEm('/termos')
+    expect(screen.getByRole('link', { name: 'Ajuda' })).toHaveAttribute('href', '/ajuda')
   })
 
   it('deveLinkarTermosParaPrivacidadeSemRecarregarAPagina', () => {

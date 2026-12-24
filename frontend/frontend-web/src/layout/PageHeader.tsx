@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { Link, type To } from 'react-router-dom'
 
+import { AjudaContextual } from '../ajuda/AjudaContextual'
+import type { AjudaSecaoId } from '../ajuda/conteudoAjuda'
+
 type Props = {
   title: string
   description?: ReactNode
@@ -13,10 +16,23 @@ type Props = {
   destaque?: ReactNode
   /** Menu ⋯ com as ações secundárias (ver `MenuAcoes`). */
   menu?: ReactNode
+  /** Seção da central de ajuda; o gatilho fica ao lado do título. */
+  ajudaSecao?: AjudaSecaoId
 }
 
-export function PageHeader({ title, description, actions, voltar, badges, destaque, menu }: Props) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  voltar,
+  badges,
+  destaque,
+  menu,
+  ajudaSecao,
+}: Props) {
   const temAcoes = Boolean(actions || menu)
+  const ajuda = ajudaSecao ? <AjudaContextual secao={ajudaSecao} tituloTela={title} /> : null
+  const tituloNaLinha = Boolean(badges || ajuda)
   return (
     <header className={destaque ? 'page-header page-header--detalhe' : 'page-header'}>
       {voltar && 'to' in voltar ? (
@@ -30,10 +46,11 @@ export function PageHeader({ title, description, actions, voltar, badges, destaq
         </button>
       ) : null}
       <div className="page-header__texto">
-        {badges ? (
+        {tituloNaLinha ? (
           <div className="page-header__titulo-linha">
             <h1 className="page-header__titulo">{title}</h1>
-            <div className="page-header__badges">{badges}</div>
+            {ajuda}
+            {badges ? <div className="page-header__badges">{badges}</div> : null}
           </div>
         ) : (
           <h1 className="page-header__titulo">{title}</h1>

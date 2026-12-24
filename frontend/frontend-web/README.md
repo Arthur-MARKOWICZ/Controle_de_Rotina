@@ -26,6 +26,13 @@ docker compose up -d --build frontend
 - `npm run build` — build de produção
 - `npm run gerar:contrato` — regenera `src/api/schema.d.ts` a partir de `../../contract/openapi.json` (commitar o resultado; o CI confere)
 
+## App instalável e aviso de bloco
+
+- **Instalar:** servido em HTTPS (ou `localhost`), o Chrome oferece instalar; no iPhone, Safari → Compartilhar → Adicionar à Tela de Início.
+- **Aviso:** opcional, ligado por aparelho em Perfil → Conta. Dispara no início de um bloco não iniciado do plano aprovado de hoje (BRT), com tolerância de 5 min.
+- **Limite:** só com o app aberto e logado (não há Web Push). Aba em segundo plano pode ser suspensa pelo navegador; no iPhone, na prática, só em primeiro plano.
+- **`public/sw.js` não pode ter handler de `fetch` nem usar a Cache API:** sem cache, um deploy novo nunca fica preso no aparelho.
+
 ## Tipos gerados do contrato
 
 `src/api/schema.d.ts` é gerado pelo `openapi-typescript` e **não deve ser editado à mão**. Os `*Api.ts` de tag e tarefa expõem aliases com os nomes de sempre (`export type TarefaResponse = Schemas['TarefaResponse']`), então quem importa não muda nada. Os demais domínios continuam tipados à mão, mas a página usa `Pagina<T>` (`src/api/pagina.ts`): `{ content, page: { size, number, totalElements, totalPages } }`.

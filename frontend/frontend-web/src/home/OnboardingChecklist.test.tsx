@@ -35,6 +35,7 @@ describe('OnboardingChecklist (T4)', () => {
       nivel: 1,
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
+      resumoEmail: false,
     })
     vi.mocked(capacidadeApi.listarCapacidadesSemanais).mockResolvedValue([])
     vi.mocked(tarefaApi.listarTarefas).mockResolvedValue({
@@ -56,6 +57,10 @@ describe('OnboardingChecklist (T4)', () => {
     expect(screen.getByRole('link', { name: /criar primeira tarefa/i })).toHaveAttribute(
       'href',
       '/tarefas',
+    )
+    expect(screen.getByRole('link', { name: /ver guia de primeiros passos/i })).toHaveAttribute(
+      'href',
+      '/ajuda#primeiros-passos',
     )
     expect(screen.getByRole('link', { name: /definir capacidade semanal/i })).toHaveAttribute(
       'href',

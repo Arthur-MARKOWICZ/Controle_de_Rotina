@@ -61,6 +61,7 @@ fun TarefaDetalheTela(id: String, deps: AppDependencias, modifier: Modifier) {
         titulo = if (estado.original?.parentId != null) "Subtarefa" else "Tarefa",
         onVoltar = { voltar() },
         modifier = modifier,
+        urlAjudaGuia = deps.urlAjudaSecao("tarefas"),
         acoes = {
             TextButton(
                 onClick = { lancar { if (vm.salvar()) deps.navegacao.voltar() } },

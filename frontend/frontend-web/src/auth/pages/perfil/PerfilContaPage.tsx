@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 
+import { ControleAvisoBloco } from '../../../aviso/ControleAvisoBloco'
 import { InlineAlert } from '../../../feedback/InlineAlert'
+import { atualizarResumoEmail } from '../../api/meApi'
 import { CampoSenha } from '../../components/CampoSenha'
 import { isEmailValido } from '../../validation/email'
 import { PerfilSubpagina } from './PerfilSubpagina'
@@ -17,7 +19,25 @@ export function PerfilContaPage() {
     setNome(atualizado.nome)
     setEmail(atualizado.email)
     setSenhaAtual('')
+    // Salvar a conta pode desligar o resumo: o aviso anterior ficaria mentindo.
+    setAvisoResumo(null)
   })
+
+  const [salvandoResumo, setSalvandoResumo] = useState(false)
+  const [avisoResumo, setAvisoResumo] = useState<{ erro: boolean; texto: string } | null>(null)
+
+  async function alternarResumo(ativo: boolean) {
+    setAvisoResumo(null)
+    setSalvandoResumo(true)
+    try {
+      setMe(await atualizarResumoEmail(ativo))
+      setAvisoResumo({ erro: false, texto: ativo ? 'Resumo diário ligado.' : 'Resumo diário desligado.' })
+    } catch {
+      setAvisoResumo({ erro: true, texto: 'Não foi possível salvar. Tente novamente.' })
+    } finally {
+      setSalvandoResumo(false)
+    }
+  }
 
   const nomeAtual = nome ?? me?.nome ?? ''
   const emailAtual = email ?? me?.email ?? ''
@@ -56,6 +76,28 @@ export function PerfilContaPage() {
           </button>
         </form>
       </section>
+      <section className="card perfil-card perfil-card--estreito" aria-labelledby="perfil-resumo-titulo">
+        <h2 id="perfil-resumo-titulo" className="perfil-card__titulo">
+          E-mail
+        </h2>
+        <p id="perfil-resumo-dica" className="perfil-card__descricao">
+          Plano do dia e tarefas atrasadas, enviados às 07:00 (horário de Brasília) para {me?.email}.
+        </p>
+        <label className="perfil-resumo__opcao">
+          <input
+            type="checkbox"
+            role="switch"
+            aria-describedby="perfil-resumo-dica"
+            checked={me?.resumoEmail ?? false}
+            disabled={salvandoResumo}
+            onChange={(e) => void alternarResumo(e.target.checked)}
+          />
+          <span>Resumo diário por e-mail</span>
+        </label>
+        {avisoResumo?.erro ? <InlineAlert>{avisoResumo.texto}</InlineAlert> : null}
+        {avisoResumo && !avisoResumo.erro ? <p className="auth-success" role="status">{avisoResumo.texto}</p> : null}
+      </section>
+      <ControleAvisoBloco />
     </PerfilSubpagina>
   )
 }

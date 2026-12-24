@@ -1204,6 +1204,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/resumo-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["alterarResumoEmail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/objetivos": {
         parameters: {
             query?: never;
@@ -2204,6 +2220,7 @@ export interface components {
             /** Format: int32 */
             nivel: number;
             nome: string;
+            resumoEmail: boolean;
             /** Format: date-time */
             updatedAt: string;
             /** Format: int32 */
@@ -3170,6 +3187,9 @@ export interface components {
             /** Format: int32 */
             restantes: number;
         };
+        ResumoEmailRequest: {
+            ativo: boolean;
+        };
         SessaoTarefaRequest: {
             /** Format: uuid */
             blocoId?: string;
@@ -3380,6 +3400,7 @@ export interface components {
             /** Format: int32 */
             nivel: number;
             nome: string;
+            resumoEmail: boolean;
             /** Format: int32 */
             xpNoNivel: number;
             /** Format: int32 */
@@ -5646,6 +5667,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExportResponse"];
+                };
+            };
+        };
+    };
+    alterarResumoEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumoEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsuarioResponse"];
                 };
             };
         };

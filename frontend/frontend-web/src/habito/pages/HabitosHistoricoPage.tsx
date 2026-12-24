@@ -61,6 +61,7 @@ export function HabitosHistoricoPage() {
   return (
     <main className="habitos-page">
       <PageHeader
+        ajudaSecao="habitos"
         title="Histórico dos hábitos"
         description="Como você está indo nas últimas duas semanas, do que mais precisa de atenção ao que está em dia."
         actions={

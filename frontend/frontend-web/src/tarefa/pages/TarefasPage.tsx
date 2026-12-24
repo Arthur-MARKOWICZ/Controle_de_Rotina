@@ -427,6 +427,7 @@ export function TarefasPage() {
       ) : (
         <>
       <PageHeader
+        ajudaSecao="tarefas"
         title="Tarefas"
         description="Liste, filtre e ordene o que precisa ser planejado."
         actions={
