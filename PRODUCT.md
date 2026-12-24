@@ -28,6 +28,10 @@ O diferencial é o motor de planejamento (capacidade + prazos + prioridade → p
 
 **Anti-escopo explícito:** não competir como app genérico de hábitos (Loop, HabitNow, Mini Hábitos), nem como planejador exclusivo de concursos/estudos (Estudaqui, Estudei, AprovAÇÃO), nem como RPG de produtividade (Habitica).
 
+**Lançamento inicial:** estritamente **B2C individual**. B2B e contas compartilhadas/equipes ficam **atualmente indisponíveis, mas como opção futura**.
+
+**Dados de saúde:** o produto fica **fora do escopo de dados clínicos ou sensíveis de saúde** (LGPD).
+
 ## Operating Context
 
 - Fluxo: cadastrar tarefas → duração, prazo e prioridade → gerar plano → revisar e aprovar → executar blocos com timer → concluir e ganhar XP → histórico.
