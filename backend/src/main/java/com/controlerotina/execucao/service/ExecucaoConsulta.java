@@ -1,6 +1,7 @@
 package com.controlerotina.execucao.service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -12,12 +13,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.controlerotina.execucao.dto.BlocoExecucaoResponse;
+import com.controlerotina.execucao.dto.EstadoPausa;
 import com.controlerotina.execucao.dto.ExecucaoResponse;
 import com.controlerotina.execucao.dto.ExecucoesDoDiaResponse;
 import com.controlerotina.execucao.dto.ItemExecucaoResponse;
 import com.controlerotina.execucao.dto.PlanoAprovadoResumoResponse;
 import com.controlerotina.execucao.entity.Execucao;
+import com.controlerotina.execucao.entity.ExecucaoPausa;
 import com.controlerotina.execucao.entity.StatusExecucao;
+import com.controlerotina.execucao.repository.ExecucaoPausaRepository;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.repository.HabitoRepository;
@@ -48,6 +52,7 @@ class ExecucaoConsulta {
     );
 
     private final ExecucaoRepository execucaoRepository;
+    private final ExecucaoPausaRepository pausaRepository;
     private final BlocoPlanoRepository blocoPlanoRepository;
     private final PlanoRepository planoRepository;
     private final TarefaRepository tarefaRepository;
@@ -58,6 +63,7 @@ class ExecucaoConsulta {
 
     ExecucaoConsulta(
             ExecucaoRepository execucaoRepository,
+            ExecucaoPausaRepository pausaRepository,
             BlocoPlanoRepository blocoPlanoRepository,
             PlanoRepository planoRepository,
             TarefaRepository tarefaRepository,
@@ -67,6 +73,7 @@ class ExecucaoConsulta {
             Clock clock
     ) {
         this.execucaoRepository = execucaoRepository;
+        this.pausaRepository = pausaRepository;
         this.blocoPlanoRepository = blocoPlanoRepository;
         this.planoRepository = planoRepository;
         this.tarefaRepository = tarefaRepository;
@@ -129,9 +136,10 @@ class ExecucaoConsulta {
                         .collect(Collectors.toMap(Projeto::getId, Projeto::getNome));
 
         EsperasDeOrigem esperas = esperaService.enriquecerTarefas(usuarioId, tarefas.values());
+        Map<UUID, EstadoPausa> pausas = estadosPausa(execucoes.values());
 
         List<ItemExecucaoResponse> itens = blocos.stream()
-                .map(bloco -> mapearItem(bloco, tarefas, habitos, nomesProjeto, execucoes, esperas))
+                .map(bloco -> mapearItem(bloco, tarefas, habitos, nomesProjeto, execucoes, esperas, pausas))
                 .toList();
 
         return new ExecucoesDoDiaResponse(
@@ -187,7 +195,8 @@ class ExecucaoConsulta {
                 .map(p -> Map.of(p.getId(), p.getNome()))
                 .orElse(Map.of());
         EsperasDeOrigem esperas = esperaService.enriquecerTarefas(usuarioId, tarefas.values());
-        return mapearItem(bloco, tarefas, habitos, nomesProjeto, Map.of(bloco.getId(), execucao), esperas);
+        Map<UUID, EstadoPausa> pausas = estadosPausa(List.of(execucao));
+        return mapearItem(bloco, tarefas, habitos, nomesProjeto, Map.of(bloco.getId(), execucao), esperas, pausas);
     }
 
     private ItemExecucaoResponse mapearItem(
@@ -196,9 +205,13 @@ class ExecucaoConsulta {
             Map<UUID, Habito> habitos,
             Map<UUID, String> nomesProjeto,
             Map<UUID, Execucao> execucoes,
-            EsperasDeOrigem esperas
+            EsperasDeOrigem esperas,
+            Map<UUID, EstadoPausa> pausas
     ) {
         Execucao execucao = execucoes.get(bloco.getId());
+        EstadoPausa pausa = execucao == null
+                ? EstadoPausa.nenhuma()
+                : pausas.getOrDefault(execucao.getId(), EstadoPausa.nenhuma());
         if (bloco.getHabitoId() != null) {
             Habito habito = habitos.get(bloco.getHabitoId());
             if (habito == null) {
@@ -208,7 +221,7 @@ class ExecucaoConsulta {
                     BlocoExecucaoResponse.from(bloco),
                     null,
                     HabitoResumoResponse.from(habito),
-                    ExecucaoResponse.efetiva(execucao)
+                    ExecucaoResponse.efetiva(execucao, pausa)
             );
         }
         Tarefa tarefa = tarefas.get(bloco.getTarefaId());
@@ -226,7 +239,7 @@ class ExecucaoConsulta {
                         esperas.de(tarefa.getId()),
                         esperas.bloqueada(tarefa.getId())
                 ),
-                ExecucaoResponse.efetiva(execucao)
+                ExecucaoResponse.efetiva(execucao, pausa)
         );
     }
 
@@ -261,8 +274,48 @@ class ExecucaoConsulta {
         for (Object[] linha : linhas) {
             Execucao e = (Execucao) linha[0];
             int duracaoBloco = ((Number) linha[1]).intValue();
-            soma += XpMotor.minutosEfetivos(duracaoBloco, e.getIniciadoEm(), e.getConcluidoEm());
+            soma += XpMotor.minutosEfetivos(
+                    duracaoBloco, e.getIniciadoEm(), e.getConcluidoEm(), segundosPausa(e));
         }
         return soma;
+    }
+
+    EstadoPausa estadoPausa(Execucao execucao) {
+        if (execucao == null || execucao.getId() == null) {
+            return EstadoPausa.nenhuma();
+        }
+        return ExecucaoPausaCalculo.estado(
+                execucao, pausaRepository.findByExecucaoIdOrderByIniciadoEmAsc(execucao.getId()));
+    }
+
+    int segundosPausa(Execucao execucao) {
+        Instant fim = execucao.getConcluidoEm() != null
+                ? execucao.getConcluidoEm()
+                : execucao.getAbortadoEm() != null ? execucao.getAbortadoEm() : clock.instant();
+        return segundosPausaAposFechar(execucao, fim);
+    }
+
+    int segundosPausaAposFechar(Execucao execucao, Instant fim) {
+        return ExecucaoPausaCalculo.segundosTotais(
+                pausaRepository.findByExecucaoIdOrderByIniciadoEmAsc(execucao.getId()),
+                execucao.getIniciadoEm(),
+                fim);
+    }
+
+    private Map<UUID, EstadoPausa> estadosPausa(java.util.Collection<Execucao> execucoes) {
+        List<UUID> ids = execucoes.stream().map(Execucao::getId).filter(Objects::nonNull).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<ExecucaoPausa>> porExecucao = pausaRepository.findByExecucaoIdIn(ids).stream()
+                .collect(Collectors.groupingBy(ExecucaoPausa::getExecucaoId));
+        Map<UUID, EstadoPausa> estados = new java.util.HashMap<>();
+        for (Execucao execucao : execucoes) {
+            estados.put(
+                    execucao.getId(),
+                    ExecucaoPausaCalculo.estado(
+                            execucao, porExecucao.getOrDefault(execucao.getId(), List.of())));
+        }
+        return estados;
     }
 }

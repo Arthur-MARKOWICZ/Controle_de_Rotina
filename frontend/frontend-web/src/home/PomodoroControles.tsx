@@ -1,0 +1,226 @@
+import { useState } from 'react'
+
+import {
+  LIMITES_POMODORO,
+  duracaoPausaMinutos,
+  type PreferenciaPomodoro,
+} from '../execucao/pomodoroPreference'
+
+export type FasePomodoro = 'foco' | 'oferecer-pausa' | 'pausa'
+
+type PomodoroControlesProps = {
+  preferencia: PreferenciaPomodoro
+  fase: FasePomodoro
+  ciclosFocoFeitos: number
+  segundosFocoNoCiclo: number
+  segundosPausaDecorridos: number
+  ocupado: boolean
+  onAlternar: (ligado: boolean) => void
+  onSalvarPreferencia: (proxima: PreferenciaPomodoro) => boolean
+  onIniciarPausa: () => void
+  onPularPausa: () => void
+  onRetomarFoco: () => void
+}
+
+function CampoNumero({
+  id,
+  rotulo,
+  valor,
+  min,
+  max,
+  onChange,
+}: {
+  id: string
+  rotulo: string
+  valor: number
+  min: number
+  max: number
+  onChange: (n: number) => void
+}) {
+  return (
+    <label className="pomodoro__campo" htmlFor={id}>
+      {rotulo}
+      <input
+        id={id}
+        type="number"
+        min={min}
+        max={max}
+        value={valor}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </label>
+  )
+}
+
+export function PomodoroControles({
+  preferencia,
+  fase,
+  ciclosFocoFeitos,
+  segundosFocoNoCiclo,
+  segundosPausaDecorridos,
+  ocupado,
+  onAlternar,
+  onSalvarPreferencia,
+  onIniciarPausa,
+  onPularPausa,
+  onRetomarFoco,
+}: PomodoroControlesProps) {
+  const [aberto, setAberto] = useState(false)
+  const [rascunho, setRascunho] = useState(preferencia)
+  const [erro, setErro] = useState<string | null>(null)
+
+  const ciclosAoFecharFoco = ciclosFocoFeitos + 1
+  const proximaPausaLonga = ciclosAoFecharFoco % preferencia.ciclos === 0
+  const minutosPausa = duracaoPausaMinutos(ciclosAoFecharFoco, preferencia)
+  const restanteFoco = Math.max(0, preferencia.focoMin * 60 - segundosFocoNoCiclo)
+  const restantePausa = Math.max(0, minutosPausa * 60 - segundosPausaDecorridos)
+
+  function salvar() {
+    if (!onSalvarPreferencia({ ...rascunho, ligado: preferencia.ligado })) {
+      setErro('Use foco 5–90, pausa curta 1–30, pausa longa 5–60 e ciclos 2–8.')
+      return
+    }
+    setErro(null)
+    setAberto(false)
+  }
+
+  return (
+    <div className="pomodoro">
+      <div className="pomodoro__linha">
+        <label className="pomodoro__toggle">
+          <input
+            type="checkbox"
+            checked={preferencia.ligado}
+            onChange={(e) => onAlternar(e.target.checked)}
+            disabled={ocupado}
+          />
+          Pomodoro
+        </label>
+        {preferencia.ligado ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--touch"
+            onClick={() => {
+            setAberto((v) => {
+              if (!v) {
+                setRascunho(preferencia)
+                setErro(null)
+              }
+              return !v
+            })
+          }}
+            disabled={ocupado}
+          >
+            Configurar Pomodoro
+          </button>
+        ) : null}
+      </div>
+      {preferencia.ligado && aberto ? (
+        <form
+          className="pomodoro__config"
+          onSubmit={(e) => {
+            e.preventDefault()
+            salvar()
+          }}
+        >
+          <CampoNumero
+            id="pomodoro-foco"
+            rotulo="Foco (min)"
+            valor={rascunho.focoMin}
+            min={LIMITES_POMODORO.focoMin.min}
+            max={LIMITES_POMODORO.focoMin.max}
+            onChange={(focoMin) => setRascunho((p) => ({ ...p, focoMin }))}
+          />
+          <CampoNumero
+            id="pomodoro-curta"
+            rotulo="Pausa curta (min)"
+            valor={rascunho.pausaCurtaMin}
+            min={LIMITES_POMODORO.pausaCurtaMin.min}
+            max={LIMITES_POMODORO.pausaCurtaMin.max}
+            onChange={(pausaCurtaMin) => setRascunho((p) => ({ ...p, pausaCurtaMin }))}
+          />
+          <CampoNumero
+            id="pomodoro-longa"
+            rotulo="Pausa longa (min)"
+            valor={rascunho.pausaLongaMin}
+            min={LIMITES_POMODORO.pausaLongaMin.min}
+            max={LIMITES_POMODORO.pausaLongaMin.max}
+            onChange={(pausaLongaMin) => setRascunho((p) => ({ ...p, pausaLongaMin }))}
+          />
+          <CampoNumero
+            id="pomodoro-ciclos"
+            rotulo="Ciclos até pausa longa"
+            valor={rascunho.ciclos}
+            min={LIMITES_POMODORO.ciclos.min}
+            max={LIMITES_POMODORO.ciclos.max}
+            onChange={(ciclos) => setRascunho((p) => ({ ...p, ciclos }))}
+          />
+          {erro ? (
+            <p className="pomodoro__erro" role="alert">
+              {erro}
+            </p>
+          ) : null}
+          <button type="submit" className="btn btn--primary btn--touch">
+            Salvar Pomodoro
+          </button>
+        </form>
+      ) : null}
+      {preferencia.ligado && fase === 'foco' ? (
+        <p className="pomodoro__status">
+          Pomodoro: foco · {Math.ceil(restanteFoco / 60)} min restantes neste ciclo
+          {proximaPausaLonga ? ' · próxima pausa longa' : ''}
+        </p>
+      ) : null}
+      {preferencia.ligado && fase === 'oferecer-pausa' ? (
+        <div className="pomodoro__oferta" role="status">
+          <p className="pomodoro__status pomodoro__status--alerta">
+            Pomodoro: ciclo de foco concluído. Pausa de {minutosPausa} min.
+          </p>
+          <div className="bloco-ativo__acoes">
+            <button
+              type="button"
+              className="btn btn--primary btn--touch"
+              onClick={onIniciarPausa}
+              disabled={ocupado}
+            >
+              Iniciar pausa Pomodoro
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--touch"
+              onClick={onPularPausa}
+              disabled={ocupado}
+            >
+              Pular pausa Pomodoro
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {fase === 'pausa' ? (
+        <div className="pomodoro__oferta" role="status">
+          <p className="pomodoro__status">
+            Pomodoro: pausa · {Math.ceil(restantePausa / 60)} min restantes
+          </p>
+          <div className="bloco-ativo__acoes">
+            <button
+              type="button"
+              className="btn btn--primary btn--touch"
+              onClick={onRetomarFoco}
+              disabled={ocupado}
+            >
+              Retomar foco Pomodoro
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--touch"
+              onClick={onRetomarFoco}
+              disabled={ocupado}
+            >
+              Encerrar pausa Pomodoro
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}

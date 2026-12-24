@@ -516,9 +516,14 @@ class ObjetivoProgressoServiceTest {
     }
 
     private ObjetivoProgressoService serviceCom(Instant instante) {
+        com.controlerotina.execucao.service.ExecucaoPausaLeitura pausaLeitura =
+                org.mockito.Mockito.mock(com.controlerotina.execucao.service.ExecucaoPausaLeitura.class);
+        org.mockito.Mockito.lenient().when(pausaLeitura.aplicar(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(inv -> inv.getArgument(0));
         return new ObjetivoProgressoService(
                 tarefaRepository,
                 execucaoRepository,
+                pausaLeitura,
                 Clock.fixed(instante, ZoneOffset.UTC)
         );
     }

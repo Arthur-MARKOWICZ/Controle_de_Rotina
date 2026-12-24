@@ -8,6 +8,8 @@ import {
   concluirExecucao,
   iniciarExecucao,
   listarExecucoes,
+  pausarExecucao,
+  retomarExecucao,
 } from './execucaoApi'
 
 vi.mock('../../auth/session/apiClient', async (importOriginal) => {
@@ -264,6 +266,69 @@ describe('execucaoApi', () => {
       await expect(buscarSessaoAtiva()).rejects.toMatchObject({
         message: 'Resposta inválida da API (não é JSON).',
       })
+    })
+  })
+
+  describe('pausarExecucao e retomarExecucao', () => {
+    const pausada = {
+      id: 'e-1',
+      blocoPlanoId: 'b-1',
+      status: 'EM_ANDAMENTO',
+      iniciadoEm: '2026-10-27T14:00:00Z',
+      concluidoEm: null,
+      abortadoEm: null,
+      pausaAtiva: true,
+      pausaIniciadaEm: '2026-10-27T14:25:00Z',
+      segundosPausaAcumulados: 0,
+    }
+
+    it('pausa a execução pelo id', async () => {
+      vi.mocked(apiFetch).mockResolvedValue(new Response(JSON.stringify(pausada), { status: 200 }))
+      await expect(pausarExecucao('e-1')).resolves.toMatchObject({ pausaAtiva: true })
+      expect(apiFetch).toHaveBeenCalledWith('/execucoes/e-1/pausar', { method: 'POST' })
+    })
+
+    it('retoma o foco pelo id', async () => {
+      vi.mocked(apiFetch).mockResolvedValue(
+        new Response(JSON.stringify({ ...pausada, pausaAtiva: false, pausaIniciadaEm: null, segundosPausaAcumulados: 90 }), {
+          status: 200,
+        }),
+      )
+      await expect(retomarExecucao('e-1')).resolves.toMatchObject({
+        pausaAtiva: false,
+        segundosPausaAcumulados: 90,
+      })
+      expect(apiFetch).toHaveBeenCalledWith('/execucoes/e-1/retomar', { method: 'POST' })
+    })
+
+    it('propaga 409 ao pausar de novo', async () => {
+      vi.mocked(apiFetch).mockResolvedValue(
+        new Response(JSON.stringify({ title: 'Execução já pausada', detail: 'Já pausada.' }), { status: 409 }),
+      )
+      await expect(pausarExecucao('e-1')).rejects.toMatchObject({ status: 409, message: 'Já pausada.' })
+    })
+
+    it('propaga 404 e 401', async () => {
+      vi.mocked(apiFetch).mockResolvedValueOnce(
+        new Response(JSON.stringify({ title: 'Não encontrado', detail: 'Execução inexistente.' }), { status: 404 }),
+      )
+      await expect(pausarExecucao('sumiu')).rejects.toMatchObject({ status: 404 })
+      vi.mocked(apiFetch).mockResolvedValueOnce(
+        new Response(JSON.stringify({ title: 'Não autorizado', detail: 'Sessão expirada.' }), { status: 401 }),
+      )
+      await expect(retomarExecucao('e-1')).rejects.toMatchObject({ status: 401 })
+    })
+
+    it('usa mensagem padrão em 500 e rejeita HTML', async () => {
+      vi.mocked(apiFetch).mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 500 }))
+      await expect(pausarExecucao('e-1')).rejects.toMatchObject({
+        status: 500,
+        message: 'Não foi possível iniciar a pausa Pomodoro.',
+      })
+      vi.mocked(apiFetch).mockResolvedValueOnce(
+        new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(retomarExecucao('e-1')).rejects.toThrow()
     })
   })
 })

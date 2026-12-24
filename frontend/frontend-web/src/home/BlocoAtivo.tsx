@@ -1,7 +1,14 @@
 import { CheckIcon, StopIcon } from '@phosphor-icons/react'
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { formatarTempoRestante, minutosExcedidos, minutosRestantes } from '../execucao/data'
+import {
+  formatarTempoRestante,
+  minutosExcedidos,
+  minutosRestantes,
+  type RelogioPausa,
+} from '../execucao/data'
+import type { PreferenciaPomodoro } from '../execucao/pomodoroPreference'
+import { PomodoroControles, type FasePomodoro } from './PomodoroControles'
 
 type BlocoAtivoProps = {
   titulo: string
@@ -15,6 +22,19 @@ type BlocoAtivoProps = {
   classeConclusao?: string
   /** Camadas visuais da conclusão (`ConclusaoEfeitos`). */
   efeitosConclusao?: ReactNode
+  pausa?: RelogioPausa
+  pomodoro?: {
+    preferencia: PreferenciaPomodoro
+    fase: FasePomodoro
+    ciclosFocoFeitos: number
+    segundosFocoNoCiclo: number
+    segundosPausaDecorridos: number
+    onAlternar: (ligado: boolean) => void
+    onSalvarPreferencia: (proxima: PreferenciaPomodoro) => boolean
+    onIniciarPausa: () => void
+    onPularPausa: () => void
+    onRetomarFoco: () => void
+  }
 }
 
 function percentualDecorrido(duracaoMinutos: number, restantes: number): number {
@@ -47,11 +67,16 @@ export function BlocoAtivo({
   onAbortar,
   classeConclusao = '',
   efeitosConclusao = null,
+  pausa = {},
+  pomodoro,
 }: BlocoAtivoProps) {
   const agora = useAgora(iniciadoEm != null)
-  const restantes = iniciadoEm ? minutosRestantes(iniciadoEm, duracaoMinutos, agora) : duracaoMinutos
-  const excedidos = iniciadoEm ? minutosExcedidos(iniciadoEm, duracaoMinutos, agora) : 0
+  const restantes = iniciadoEm
+    ? minutosRestantes(iniciadoEm, duracaoMinutos, agora, pausa)
+    : duracaoMinutos
+  const excedidos = iniciadoEm ? minutosExcedidos(iniciadoEm, duracaoMinutos, agora, pausa) : 0
   const pct = percentualDecorrido(duracaoMinutos, restantes)
+  const emPausa = Boolean(pausa.pausaAtiva)
 
   return (
     <section
@@ -62,7 +87,7 @@ export function BlocoAtivo({
       {efeitosConclusao}
       <div className="bloco-ativo__cabecalho">
         <div className="bloco-ativo__texto">
-          <p className="bloco-ativo__rotulo">Agora</p>
+          <p className="bloco-ativo__rotulo">{emPausa ? 'Pausa Pomodoro' : 'Agora'}</p>
           <p className="bloco-ativo__titulo">{titulo}</p>
         </div>
         {excedidos > 0 ? (
@@ -86,6 +111,21 @@ export function BlocoAtivo({
       >
         <div className="bloco-ativo__progresso-fill" style={{ width: `${pct}%` }} />
       </div>
+      {pomodoro ? (
+        <PomodoroControles
+          preferencia={pomodoro.preferencia}
+          fase={pomodoro.fase}
+          ciclosFocoFeitos={pomodoro.ciclosFocoFeitos}
+          segundosFocoNoCiclo={pomodoro.segundosFocoNoCiclo}
+          segundosPausaDecorridos={pomodoro.segundosPausaDecorridos}
+          ocupado={ocupado}
+          onAlternar={pomodoro.onAlternar}
+          onSalvarPreferencia={pomodoro.onSalvarPreferencia}
+          onIniciarPausa={pomodoro.onIniciarPausa}
+          onPularPausa={pomodoro.onPularPausa}
+          onRetomarFoco={pomodoro.onRetomarFoco}
+        />
+      ) : null}
       <div className="bloco-ativo__acoes">
         <button
           type="button"

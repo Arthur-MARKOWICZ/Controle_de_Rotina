@@ -130,11 +130,11 @@ public interface ExecucaoRepository extends JpaRepository<Execucao, UUID> {
     );
 
     /**
-     * Amostras para calibração: [iniciadoEm, concluidoEm, duracaoMinutos do bloco, tarefaId, projetoId].
+     * Amostras para calibração: [execucaoId, iniciadoEm, concluidoEm, duracaoMinutos do bloco, tarefaId, projetoId].
      * Só blocos de tarefa (o join com Tarefa exclui hábitos).
      */
     @Query("""
-            SELECT e.iniciadoEm, e.concluidoEm, b.duracaoMinutos, t.id, t.projetoId
+            SELECT e.id, e.iniciadoEm, e.concluidoEm, b.duracaoMinutos, t.id, t.projetoId
               FROM Execucao e, BlocoPlano b, Tarefa t
              WHERE e.blocoPlanoId = b.id
                AND b.tarefaId = t.id
@@ -183,7 +183,8 @@ public interface ExecucaoRepository extends JpaRepository<Execucao, UUID> {
 
     @Query("""
             SELECT new com.controlerotina.execucao.repository.CumprimentoHabitoLinha(
-                       b.habitoId, p.data, b.duracaoMinutos, e.iniciadoEm, e.concluidoEm, e.minutosInformados)
+                       b.habitoId, p.data, b.duracaoMinutos, e.iniciadoEm, e.concluidoEm, e.minutosInformados,
+                       e.id, 0)
               FROM Execucao e, BlocoPlano b, Plano p
              WHERE e.blocoPlanoId = b.id
                AND b.planoId = p.id
@@ -203,7 +204,8 @@ public interface ExecucaoRepository extends JpaRepository<Execucao, UUID> {
 
     @Query("""
             SELECT new com.controlerotina.execucao.repository.CumprimentoHabitoLinha(
-                       b.habitoId, p.data, b.duracaoMinutos, e.iniciadoEm, e.concluidoEm, e.minutosInformados)
+                       b.habitoId, p.data, b.duracaoMinutos, e.iniciadoEm, e.concluidoEm, e.minutosInformados,
+                       e.id, 0)
               FROM Execucao e, BlocoPlano b, Plano p
              WHERE e.blocoPlanoId = b.id
                AND b.planoId = p.id

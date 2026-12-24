@@ -12,9 +12,28 @@ public record CumprimentoHabitoLinha(
         int duracaoBlocoMinutos,
         Instant iniciadoEm,
         Instant concluidoEm,
-        Integer minutosInformados
+        Integer minutosInformados,
+        UUID execucaoId,
+        int segundosPausa
 ) {
-    /** Minutos de uma execução: informados se houver, senão o intervalo bruto do timer (sem a regra de 80%). */
+    public CumprimentoHabitoLinha(
+            UUID habitoId,
+            LocalDate data,
+            int duracaoBlocoMinutos,
+            Instant iniciadoEm,
+            Instant concluidoEm,
+            Integer minutosInformados
+    ) {
+        this(habitoId, data, duracaoBlocoMinutos, iniciadoEm, concluidoEm, minutosInformados, null, 0);
+    }
+
+    public CumprimentoHabitoLinha comSegundosPausa(int segundos) {
+        return new CumprimentoHabitoLinha(
+                habitoId, data, duracaoBlocoMinutos, iniciadoEm, concluidoEm, minutosInformados,
+                execucaoId, Math.max(0, segundos));
+    }
+
+    /** Minutos de uma execução: informados se houver, senão o intervalo do timer sem pausas (sem a regra de 80%). */
     public int minutosDedicados() {
         if (minutosInformados != null) {
             return minutosInformados;
@@ -22,7 +41,7 @@ public record CumprimentoHabitoLinha(
         if (iniciadoEm == null || concluidoEm == null) {
             return 0;
         }
-        long millis = Duration.between(iniciadoEm, concluidoEm).toMillis();
+        long millis = Duration.between(iniciadoEm, concluidoEm).toMillis() - Math.max(0, segundosPausa) * 1000L;
         return millis <= 0 ? 0 : (int) Math.round(millis / 60_000.0);
     }
 }

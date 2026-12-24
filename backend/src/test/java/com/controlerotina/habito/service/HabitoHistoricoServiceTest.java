@@ -54,7 +54,10 @@ class HabitoHistoricoServiceTest {
     void setUp() {
         // 00:30 de 15/11 em BRT ainda é 15/11; em UTC já seria 15/11 03:30.
         Clock clock = Clock.fixed(Instant.parse("2026-11-15T03:30:00Z"), ZoneOffset.UTC);
-        service = new HabitoHistoricoService(habitoRepository, execucaoRepository, clock);
+        com.controlerotina.execucao.service.ExecucaoPausaLeitura pausaLeitura =
+                mock(com.controlerotina.execucao.service.ExecucaoPausaLeitura.class);
+        org.mockito.Mockito.lenient().when(pausaLeitura.aplicar(any())).thenAnswer(inv -> inv.getArgument(0));
+        service = new HabitoHistoricoService(habitoRepository, execucaoRepository, pausaLeitura, clock);
     }
 
     @Test

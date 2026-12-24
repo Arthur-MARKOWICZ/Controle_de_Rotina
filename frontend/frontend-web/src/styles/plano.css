@@ -218,6 +218,70 @@
   gap: var(--space-2);
 }
 
+.pomodoro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.pomodoro__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pomodoro__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.pomodoro__config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.pomodoro__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.pomodoro__campo input {
+  width: 5.5rem;
+}
+
+.pomodoro__status {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.pomodoro__status--alerta {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.pomodoro__erro {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.pomodoro__oferta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .dia-concluido {
   display: flex;
   align-items: center;

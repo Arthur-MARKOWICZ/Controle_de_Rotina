@@ -41,6 +41,8 @@ class HistoricoServiceTest {
     @Mock
     ExecucaoRepository execucaoRepository;
     @Mock
+    com.controlerotina.execucao.service.ExecucaoPausaLeitura pausaLeitura;
+    @Mock
     TarefaTagRepository tarefaTagRepository;
     @Mock
     TagRepository tagRepository;
@@ -54,6 +56,7 @@ class HistoricoServiceTest {
         service = new HistoricoService(
                 xpEventoRepository,
                 execucaoRepository,
+                pausaLeitura,
                 tarefaTagRepository,
                 tagRepository,
                 projetoRepository,
@@ -175,6 +178,7 @@ class HistoricoServiceTest {
         HistoricoService noLimite = new HistoricoService(
                 xpEventoRepository,
                 execucaoRepository,
+                pausaLeitura,
                 tarefaTagRepository,
                 tagRepository,
                 projetoRepository,
@@ -221,6 +225,7 @@ class HistoricoServiceTest {
         return new HistoricoService(
                 xpEventoRepository,
                 execucaoRepository,
+                pausaLeitura,
                 tarefaTagRepository,
                 tagRepository,
                 projetoRepository,

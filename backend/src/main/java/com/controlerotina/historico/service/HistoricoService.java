@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
+import com.controlerotina.execucao.service.ExecucaoPausaLeitura;
 import com.controlerotina.historico.CalibracaoCalculadora;
 import com.controlerotina.historico.HistoricoAgregador;
 import com.controlerotina.historico.PeriodoBRT;
@@ -39,6 +40,7 @@ public class HistoricoService {
 
     private final XpEventoRepository xpEventoRepository;
     private final ExecucaoRepository execucaoRepository;
+    private final ExecucaoPausaLeitura pausaLeitura;
     private final TarefaTagRepository tarefaTagRepository;
     private final TagRepository tagRepository;
     private final ProjetoRepository projetoRepository;
@@ -47,6 +49,7 @@ public class HistoricoService {
     public HistoricoService(
             XpEventoRepository xpEventoRepository,
             ExecucaoRepository execucaoRepository,
+            ExecucaoPausaLeitura pausaLeitura,
             TarefaTagRepository tarefaTagRepository,
             TagRepository tagRepository,
             ProjetoRepository projetoRepository,
@@ -54,6 +57,7 @@ public class HistoricoService {
     ) {
         this.xpEventoRepository = xpEventoRepository;
         this.execucaoRepository = execucaoRepository;
+        this.pausaLeitura = pausaLeitura;
         this.tarefaTagRepository = tarefaTagRepository;
         this.tagRepository = tagRepository;
         this.projetoRepository = projetoRepository;
@@ -105,12 +109,15 @@ public class HistoricoService {
 
         Set<UUID> tarefaIds = new HashSet<>();
         Set<UUID> projetoIds = new HashSet<>();
+        Set<UUID> execucaoIds = new HashSet<>();
         for (Object[] l : linhas) {
-            tarefaIds.add((UUID) l[3]);
-            if (l[4] != null) {
-                projetoIds.add((UUID) l[4]);
+            execucaoIds.add((UUID) l[0]);
+            tarefaIds.add((UUID) l[4]);
+            if (l[5] != null) {
+                projetoIds.add((UUID) l[5]);
             }
         }
+        Map<UUID, Integer> pausas = pausaLeitura.segundosPorExecucao(execucaoIds);
 
         Map<UUID, Set<UUID>> tagsPorTarefa = tagsPorTarefa(tarefaIds);
         Set<UUID> tagIds = tagsPorTarefa.values().stream()
@@ -130,11 +137,12 @@ public class HistoricoService {
 
         List<CalibracaoCalculadora.Amostra> amostras = linhas.stream()
                 .map(l -> new CalibracaoCalculadora.Amostra(
-                        (Instant) l[0],
                         (Instant) l[1],
-                        ((Number) l[2]).intValue(),
-                        (UUID) l[4],
-                        tagsPorTarefa.getOrDefault((UUID) l[3], Set.of())
+                        (Instant) l[2],
+                        ((Number) l[3]).intValue(),
+                        (UUID) l[5],
+                        tagsPorTarefa.getOrDefault((UUID) l[4], Set.of()),
+                        pausas.getOrDefault((UUID) l[0], 0)
                 ))
                 .toList();
 
