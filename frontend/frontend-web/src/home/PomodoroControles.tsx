@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import {
   LIMITES_POMODORO,
@@ -52,6 +52,8 @@ function CampoNumero({
   valor,
   min,
   max,
+  invalido,
+  descritoPor,
   onChange,
 }: {
   id: string
@@ -59,10 +61,12 @@ function CampoNumero({
   valor: string
   min: number
   max: number
+  invalido: boolean
+  descritoPor?: string
   onChange: (n: string) => void
 }) {
   return (
-    <label className="pomodoro__campo" htmlFor={id}>
+    <label className="field" htmlFor={id}>
       {rotulo}
       <input
         id={id}
@@ -70,6 +74,8 @@ function CampoNumero({
         min={min}
         max={max}
         value={valor}
+        aria-invalid={invalido || undefined}
+        aria-describedby={descritoPor}
         onChange={(e) => onChange(e.target.value)}
       />
     </label>
@@ -89,15 +95,60 @@ export function PomodoroControles({
   onPularPausa,
   onRetomarFoco,
 }: PomodoroControlesProps) {
+  const formId = useId()
+  const erroId = useId()
   const [aberto, setAberto] = useState(false)
   const [rascunho, setRascunho] = useState<RascunhoPomodoro>(() => rascunhoDe(preferencia))
   const [erro, setErro] = useState<string | null>(null)
+  const configurarRef = useRef<HTMLButtonElement>(null)
+  const iniciarPausaRef = useRef<HTMLButtonElement>(null)
+  const retomarRef = useRef<HTMLButtonElement>(null)
+  const focoPendente = useRef<'configurar' | 'iniciar' | 'retomar' | null>(null)
 
   const ciclosAoFecharFoco = ciclosFocoFeitos + 1
   const proximaPausaLonga = ciclosAoFecharFoco % preferencia.ciclos === 0
   const minutosPausa = duracaoPausaMinutos(ciclosAoFecharFoco, preferencia)
   const restanteFoco = Math.max(0, preferencia.focoMin * 60 - segundosFocoNoCiclo)
   const restantePausa = Math.max(0, minutosPausa * 60 - segundosPausaDecorridos)
+  const descritoPor = erro ? erroId : undefined
+
+  useEffect(() => {
+    const alvo = focoPendente.current
+    if (!alvo) {
+      return
+    }
+    if (alvo === 'retomar' && fase === 'pausa') {
+      retomarRef.current?.focus()
+      focoPendente.current = null
+      return
+    }
+    if (alvo === 'configurar' && fase === 'foco' && !aberto) {
+      configurarRef.current?.focus()
+      focoPendente.current = null
+      return
+    }
+    if (alvo === 'iniciar' && fase === 'oferecer-pausa') {
+      iniciarPausaRef.current?.focus()
+      focoPendente.current = null
+    }
+  }, [aberto, fase])
+
+  useEffect(() => {
+    if (!aberto) {
+      return
+    }
+    function fecharComEscape(evento: KeyboardEvent) {
+      if (evento.key !== 'Escape') {
+        return
+      }
+      evento.preventDefault()
+      setAberto(false)
+      setErro(null)
+      configurarRef.current?.focus()
+    }
+    window.addEventListener('keydown', fecharComEscape)
+    return () => window.removeEventListener('keydown', fecharComEscape)
+  }, [aberto])
 
   function salvar() {
     const focoMin = inteiroDoRascunho(rascunho.focoMin)
@@ -124,6 +175,7 @@ export function PomodoroControles({
       return
     }
     setErro(null)
+    focoPendente.current = 'configurar'
     setAberto(false)
   }
 
@@ -141,8 +193,11 @@ export function PomodoroControles({
         </label>
         {preferencia.ligado ? (
           <button
+            ref={configurarRef}
             type="button"
             className="btn btn--ghost btn--touch"
+            aria-expanded={aberto}
+            aria-controls={formId}
             onClick={() => {
               setAberto((v) => {
                 if (!v) {
@@ -158,9 +213,11 @@ export function PomodoroControles({
           </button>
         ) : null}
       </div>
-      {preferencia.ligado && aberto ? (
+      {preferencia.ligado ? (
         <form
+          id={formId}
           className="pomodoro__config"
+          hidden={!aberto}
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
@@ -173,6 +230,8 @@ export function PomodoroControles({
             valor={rascunho.focoMin}
             min={LIMITES_POMODORO.focoMin.min}
             max={LIMITES_POMODORO.focoMin.max}
+            invalido={Boolean(erro)}
+            descritoPor={descritoPor}
             onChange={(focoMin) => setRascunho((p) => ({ ...p, focoMin }))}
           />
           <CampoNumero
@@ -181,6 +240,8 @@ export function PomodoroControles({
             valor={rascunho.pausaCurtaMin}
             min={LIMITES_POMODORO.pausaCurtaMin.min}
             max={LIMITES_POMODORO.pausaCurtaMin.max}
+            invalido={Boolean(erro)}
+            descritoPor={descritoPor}
             onChange={(pausaCurtaMin) => setRascunho((p) => ({ ...p, pausaCurtaMin }))}
           />
           <CampoNumero
@@ -189,6 +250,8 @@ export function PomodoroControles({
             valor={rascunho.pausaLongaMin}
             min={LIMITES_POMODORO.pausaLongaMin.min}
             max={LIMITES_POMODORO.pausaLongaMin.max}
+            invalido={Boolean(erro)}
+            descritoPor={descritoPor}
             onChange={(pausaLongaMin) => setRascunho((p) => ({ ...p, pausaLongaMin }))}
           />
           <CampoNumero
@@ -197,10 +260,12 @@ export function PomodoroControles({
             valor={rascunho.ciclos}
             min={LIMITES_POMODORO.ciclos.min}
             max={LIMITES_POMODORO.ciclos.max}
+            invalido={Boolean(erro)}
+            descritoPor={descritoPor}
             onChange={(ciclos) => setRascunho((p) => ({ ...p, ciclos }))}
           />
           {erro ? (
-            <p className="pomodoro__erro" role="alert">
+            <p id={erroId} className="field-error pomodoro__erro" role="alert">
               {erro}
             </p>
           ) : null}
@@ -222,9 +287,13 @@ export function PomodoroControles({
           </p>
           <div className="bloco-ativo__acoes">
             <button
+              ref={iniciarPausaRef}
               type="button"
               className="btn btn--primary btn--touch"
-              onClick={onIniciarPausa}
+              onClick={() => {
+                focoPendente.current = 'retomar'
+                onIniciarPausa()
+              }}
               disabled={ocupado}
             >
               Iniciar pausa Pomodoro
@@ -232,7 +301,10 @@ export function PomodoroControles({
             <button
               type="button"
               className="btn btn--ghost btn--touch"
-              onClick={onPularPausa}
+              onClick={() => {
+                focoPendente.current = 'configurar'
+                onPularPausa()
+              }}
               disabled={ocupado}
             >
               Pular pausa Pomodoro
@@ -247,9 +319,13 @@ export function PomodoroControles({
           </p>
           <div className="bloco-ativo__acoes">
             <button
+              ref={retomarRef}
               type="button"
               className="btn btn--primary btn--touch"
-              onClick={onRetomarFoco}
+              onClick={() => {
+                focoPendente.current = 'configurar'
+                onRetomarFoco()
+              }}
               disabled={ocupado}
             >
               Retomar foco Pomodoro
@@ -257,7 +333,10 @@ export function PomodoroControles({
             <button
               type="button"
               className="btn btn--ghost btn--touch"
-              onClick={onRetomarFoco}
+              onClick={() => {
+                focoPendente.current = 'configurar'
+                onRetomarFoco()
+              }}
               disabled={ocupado}
             >
               Encerrar pausa Pomodoro

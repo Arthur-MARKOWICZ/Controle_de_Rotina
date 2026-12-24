@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { BLOCO_ATIVO_ALTURA_VAR, limparAlturaBlocoAtivo } from './blocoAtivoAltura'
 import { BlocoAtivo } from './BlocoAtivo'
 
 function iniciadoHa(minutos: number): string {
@@ -11,6 +12,7 @@ function iniciadoHa(minutos: number): string {
 describe('BlocoAtivo (T3)', () => {
   afterEach(() => {
     vi.useRealTimers()
+    limparAlturaBlocoAtivo()
   })
 
   it('destaca bloco em andamento com tempo restante e progresso', () => {
@@ -158,5 +160,22 @@ describe('BlocoAtivo (T3)', () => {
     )
 
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
+  })
+
+  it('publica a altura da barra em --bloco-ativo-altura', () => {
+    const { unmount } = render(
+      <BlocoAtivo
+        titulo="Estudar Spring"
+        duracaoMinutos={60}
+        iniciadoEm={iniciadoHa(10)}
+        ocupado={false}
+        onConcluir={() => undefined}
+        onAbortar={() => undefined}
+      />,
+    )
+
+    expect(document.documentElement.style.getPropertyValue(BLOCO_ATIVO_ALTURA_VAR)).toMatch(/px$/)
+    unmount()
+    expect(document.documentElement.style.getPropertyValue(BLOCO_ATIVO_ALTURA_VAR)).toBe('')
   })
 })

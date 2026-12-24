@@ -1,5 +1,5 @@
 import { CheckIcon, StopIcon } from '@phosphor-icons/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import {
   formatarTempoRestante,
@@ -8,6 +8,7 @@ import {
   type RelogioPausa,
 } from '../execucao/data'
 import type { PreferenciaPomodoro } from '../execucao/pomodoroPreference'
+import { observarAlturaBlocoAtivo } from './blocoAtivoAltura'
 import { PomodoroControles, type FasePomodoro } from './PomodoroControles'
 
 type BlocoAtivoProps = {
@@ -77,9 +78,19 @@ export function BlocoAtivo({
   const excedidos = iniciadoEm ? minutosExcedidos(iniciadoEm, duracaoMinutos, agora, pausa) : 0
   const pct = percentualDecorrido(duracaoMinutos, restantes)
   const emPausa = Boolean(pausa.pausaAtiva)
+  const barraRef = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const barra = barraRef.current
+    if (!barra) {
+      return
+    }
+    return observarAlturaBlocoAtivo(barra)
+  }, [])
 
   return (
     <section
+      ref={barraRef}
       className={classeConclusao ? `bloco-ativo ${classeConclusao}` : 'bloco-ativo'}
       role="region"
       aria-label="Agora"

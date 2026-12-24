@@ -26,6 +26,16 @@ describe('PomodoroControles', () => {
     expect(screen.queryByRole('button', { name: /configurar pomodoro/i })).not.toBeInTheDocument()
   })
 
+  it('formulário fechado permanece oculto', async () => {
+    const user = userEvent.setup()
+    render(<PomodoroControles {...base} preferencia={{ ...POMODORO_PADRAO, ligado: true }} />)
+    expect(screen.getByLabelText(/foco \(min\)/i)).not.toBeVisible()
+    await user.click(screen.getByRole('button', { name: /configurar pomodoro/i }))
+    expect(screen.getByLabelText(/foco \(min\)/i)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /configurar pomodoro/i }))
+    expect(screen.getByLabelText(/foco \(min\)/i)).not.toBeVisible()
+  })
+
   it('oferece iniciar e pular pausa no fim do foco', async () => {
     const user = userEvent.setup()
     const onIniciarPausa = vi.fn()
@@ -145,5 +155,135 @@ describe('PomodoroControles', () => {
     render(<PomodoroControles {...base} onAlternar={onAlternar} />)
     await user.click(screen.getByRole('checkbox', { name: /pomodoro/i }))
     expect(onAlternar).toHaveBeenCalledWith(true)
+  })
+
+  it('configurar expõe aria-expanded e fecha com Escape devolvendo o foco', async () => {
+    const user = userEvent.setup()
+    render(<PomodoroControles {...base} preferencia={{ ...POMODORO_PADRAO, ligado: true }} />)
+    const configurar = screen.getByRole('button', { name: /configurar pomodoro/i })
+    expect(configurar).toHaveAttribute('aria-expanded', 'false')
+    expect(configurar.getAttribute('aria-controls')).toBeTruthy()
+    await user.click(configurar)
+    expect(configurar).toHaveAttribute('aria-expanded', 'true')
+    const form = screen.getByRole('button', { name: /salvar pomodoro/i }).closest('form')
+    expect(configurar).toHaveAttribute('aria-controls', form?.id)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: /salvar pomodoro/i })).not.toBeInTheDocument()
+    expect(configurar).toHaveFocus()
+  })
+
+  it('salvar move o foco para Configurar Pomodoro', async () => {
+    const user = userEvent.setup()
+    render(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        onSalvarPreferencia={vi.fn(() => true)}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /configurar pomodoro/i }))
+    await user.click(screen.getByRole('button', { name: /salvar pomodoro/i }))
+    expect(screen.getByRole('button', { name: /configurar pomodoro/i })).toHaveFocus()
+  })
+
+  it('iniciar pausa move o foco para Retomar foco Pomodoro', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        fase="oferecer-pausa"
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /iniciar pausa pomodoro/i }))
+    rerender(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        fase="pausa"
+      />,
+    )
+    expect(screen.getByRole('button', { name: /retomar foco pomodoro/i })).toHaveFocus()
+  })
+
+  it('pular pausa move o foco para Configurar Pomodoro', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        fase="oferecer-pausa"
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /pular pausa pomodoro/i }))
+    rerender(
+      <PomodoroControles {...base} preferencia={{ ...POMODORO_PADRAO, ligado: true }} fase="foco" />,
+    )
+    expect(screen.getByRole('button', { name: /configurar pomodoro/i })).toHaveFocus()
+  })
+
+  it('retomar e encerrar pausa devolvem o foco a Configurar Pomodoro', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        fase="pausa"
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /retomar foco pomodoro/i }))
+    rerender(
+      <PomodoroControles {...base} preferencia={{ ...POMODORO_PADRAO, ligado: true }} fase="foco" />,
+    )
+    expect(screen.getByRole('button', { name: /configurar pomodoro/i })).toHaveFocus()
+
+    rerender(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        fase="pausa"
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /encerrar pausa pomodoro/i }))
+    rerender(
+      <PomodoroControles {...base} preferencia={{ ...POMODORO_PADRAO, ligado: true }} fase="foco" />,
+    )
+    expect(screen.getByRole('button', { name: /configurar pomodoro/i })).toHaveFocus()
+  })
+
+  it('erro de limite marca os campos com aria-invalid e describedby', async () => {
+    const user = userEvent.setup()
+    render(
+      <PomodoroControles
+        {...base}
+        preferencia={{ ...POMODORO_PADRAO, ligado: true }}
+        onSalvarPreferencia={vi.fn(() => true)}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /configurar pomodoro/i }))
+    await user.clear(screen.getByLabelText(/foco \(min\)/i))
+    fireEvent.submit(screen.getByRole('button', { name: /salvar pomodoro/i }).closest('form')!)
+    const alerta = screen.getByRole('alert')
+    expect(alerta).toHaveAttribute('id')
+    expect(screen.getByLabelText(/foco \(min\)/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/foco \(min\)/i)).toHaveAttribute('aria-describedby', alerta.id)
+  })
+
+  it('inputs de configuração usam o padrão field', async () => {
+    const user = userEvent.setup()
+    render(<PomodoroControles {...base} preferencia={{ ...POMODORO_PADRAO, ligado: true }} />)
+    await user.click(screen.getByRole('button', { name: /configurar pomodoro/i }))
+    expect(screen.getByLabelText(/foco \(min\)/i).closest('label')).toHaveClass('field')
+  })
+
+  it('Escape com configuração fechada não altera o estado', async () => {
+    const user = userEvent.setup()
+    render(<PomodoroControles {...base} preferencia={{ ...POMODORO_PADRAO, ligado: true }} />)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: /salvar pomodoro/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /configurar pomodoro/i })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
   })
 })
