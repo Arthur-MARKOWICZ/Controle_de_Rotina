@@ -28,6 +28,7 @@ vi.mock('../auth/api/meApi', () => ({
     nivel: 1,
     xpNoNivel: 0,
     xpParaProximoNivel: 10,
+    resumoEmail: false,
   }),
 }))
 

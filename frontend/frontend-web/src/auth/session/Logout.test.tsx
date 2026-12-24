@@ -43,6 +43,7 @@ describe('Logout', () => {
       nivel: 1,
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
+      resumoEmail: false,
     })
   })
 

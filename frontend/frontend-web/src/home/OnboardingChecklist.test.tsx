@@ -35,6 +35,7 @@ describe('OnboardingChecklist (T4)', () => {
       nivel: 1,
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
+      resumoEmail: false,
     })
     vi.mocked(capacidadeApi.listarCapacidadesSemanais).mockResolvedValue([])
     vi.mocked(tarefaApi.listarTarefas).mockResolvedValue({

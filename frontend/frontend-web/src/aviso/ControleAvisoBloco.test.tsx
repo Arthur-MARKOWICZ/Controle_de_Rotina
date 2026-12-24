@@ -34,6 +34,7 @@ beforeEach(() => {
     nivel: 1,
     xpNoNivel: 0,
     xpParaProximoNivel: 100,
+    resumoEmail: false,
   })
   vi.mocked(meApi.atualizarMe).mockReset()
 })

@@ -114,6 +114,7 @@ public record ExportResponse(
             String nome,
             int xpTotal,
             int nivel,
+            boolean resumoEmail,
             Instant createdAt,
             Instant updatedAt
     ) {

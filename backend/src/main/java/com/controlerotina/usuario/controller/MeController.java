@@ -21,6 +21,7 @@ import com.controlerotina.auth.service.AuthService;
 import com.controlerotina.usuario.dto.AtualizarMeRequest;
 import com.controlerotina.usuario.dto.ExcluirContaRequest;
 import com.controlerotina.usuario.dto.ExportResponse;
+import com.controlerotina.usuario.dto.ResumoEmailRequest;
 import com.controlerotina.usuario.dto.UsuarioResponse;
 import com.controlerotina.usuario.service.ExportService;
 import com.controlerotina.usuario.service.UsuarioService;
@@ -59,6 +60,14 @@ public class MeController {
             @Valid @RequestBody AtualizarMeRequest request
     ) {
         return usuarioService.atualizarMe(usuarioId, request);
+    }
+
+    @PutMapping("/resumo-email")
+    public UsuarioResponse alterarResumoEmail(
+            @AuthenticationPrincipal UUID usuarioId,
+            @Valid @RequestBody ResumoEmailRequest request
+    ) {
+        return usuarioService.alterarResumoEmail(usuarioId, request.ativo());
     }
 
     /** Export LGPD: todos os dados do titular, como arquivo JSON para baixar. */

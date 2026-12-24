@@ -137,6 +137,7 @@ describe('design system smoke (T1)', () => {
       nivel: 1,
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
+      resumoEmail: false,
     })
     vi.mocked(execucaoApi.listarExecucoes).mockResolvedValue({
       planoAprovado: null,

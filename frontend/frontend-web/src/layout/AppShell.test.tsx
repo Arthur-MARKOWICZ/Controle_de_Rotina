@@ -169,6 +169,7 @@ describe('AppShell', () => {
       nivel: 2,
       xpNoNivel: 2,
       xpParaProximoNivel: 20,
+      resumoEmail: false,
     })
     document.title = ''
     document.documentElement.removeAttribute('data-theme')

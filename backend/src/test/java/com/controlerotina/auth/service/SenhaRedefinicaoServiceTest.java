@@ -149,7 +149,7 @@ class SenhaRedefinicaoServiceTest {
         SenhaRedefinicaoToken token = tokenCriadoEm(AGORA);
         when(tokenRepository.consumir(TokenOpaco.hash("tok"), AGORA)).thenReturn(1);
         when(tokenRepository.findByTokenHash(TokenOpaco.hash("tok"))).thenReturn(Optional.of(token));
-        when(usuarioRepository.findById(USUARIO)).thenReturn(Optional.of(ana));
+        when(usuarioRepository.findByIdForUpdate(USUARIO)).thenReturn(Optional.of(ana));
         when(passwordEncoder.encode("Nova@1234")).thenReturn("hash-novo");
 
         servico(AGORA).redefinir("tok", "Nova@1234");
@@ -179,7 +179,7 @@ class SenhaRedefinicaoServiceTest {
     void redefinirComUsuarioSumidoDeveLancarOMesmoErro() {
         when(tokenRepository.consumir(anyString(), any())).thenReturn(1);
         when(tokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(tokenCriadoEm(AGORA)));
-        when(usuarioRepository.findById(USUARIO)).thenReturn(Optional.empty());
+        when(usuarioRepository.findByIdForUpdate(USUARIO)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servico(AGORA).redefinir("tok", "Nova@1234"))
                 .isInstanceOf(TokenRedefinicaoInvalidoException.class);

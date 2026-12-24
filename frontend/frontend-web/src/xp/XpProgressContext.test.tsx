@@ -41,6 +41,7 @@ describe('XpProgressContext', () => {
       nivel: 2,
       xpNoNivel: 0,
       xpParaProximoNivel: 20,
+      resumoEmail: false,
     })
     render(
       <XpProgressProvider>
@@ -72,6 +73,7 @@ describe('XpProgressContext', () => {
       nivel: 1,
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
+      resumoEmail: false,
     })
     render(
       <XpProgressProvider>
@@ -110,6 +112,7 @@ describe('XpProgressContext', () => {
       nivel: 3,
       xpNoNivel: 0,
       xpParaProximoNivel: 30,
+      resumoEmail: false,
     })
     await Promise.resolve()
     expect(screen.queryByText('nome:Ana')).not.toBeInTheDocument()
@@ -124,6 +127,7 @@ describe('XpProgressContext', () => {
       nivel: 1,
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
+      resumoEmail: false,
     })
     render(
       <XpProgressProvider>
@@ -144,6 +148,7 @@ describe('XpProgressContext', () => {
       nivel: 1,
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
+      resumoEmail: false,
     })
     render(
       <XpProgressProvider>
