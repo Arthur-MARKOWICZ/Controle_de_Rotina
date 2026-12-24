@@ -74,7 +74,8 @@ public final class CalibracaoCalculadora {
         if (a.iniciadoEm() == null || a.concluidoEm() == null || a.duracaoPlanejadaMinutos() <= 0) {
             return null;
         }
-        long realSeg = Duration.between(a.iniciadoEm(), a.concluidoEm()).toSeconds();
+        long realSeg = Duration.between(a.iniciadoEm(), a.concluidoEm()).toSeconds()
+                - Math.max(0, a.segundosPausa());
         if (realSeg <= 0) {
             return null;
         }
@@ -135,8 +136,18 @@ public final class CalibracaoCalculadora {
             Instant concluidoEm,
             int duracaoPlanejadaMinutos,
             UUID projetoId,
-            Set<UUID> tagIds
+            Set<UUID> tagIds,
+            long segundosPausa
     ) {
+        public Amostra(
+                Instant iniciadoEm,
+                Instant concluidoEm,
+                int duracaoPlanejadaMinutos,
+                UUID projetoId,
+                Set<UUID> tagIds
+        ) {
+            this(iniciadoEm, concluidoEm, duracaoPlanejadaMinutos, projetoId, tagIds, 0);
+        }
     }
 
     record Medida(long realSeg, long planejadoSeg, UUID projetoId, Set<UUID> tagIds) {

@@ -23,7 +23,7 @@ Sem abrir o app, o dia planejado é esquecido, e no web não há lembrete (issue
 
 ## Impact
 
-- Backend: `usuario` (colunas novas, migração `V47`), `MeController`, `auth/email` (novo método de envio), job novo, `ExportService`.
+- Backend: `usuario` (colunas novas, migração `V48`), `MeController`, `auth/email` (novo método de envio), job novo, `ExportService`.
 - Contrato OpenAPI e `schema.d.ts` do front e do MCP.
 - Front: `PerfilContaPage`, página de privacidade. `/me` já está no proxy.
 - Sem dependência nem variável de ambiente nova: usa `RESEND_API_KEY`, `MAIL_FROM` e `APP_BASE_URL`.

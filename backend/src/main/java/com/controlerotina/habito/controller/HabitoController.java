@@ -28,6 +28,7 @@ import com.controlerotina.auth.jwt.JwtAuthenticationFilter;
 import com.controlerotina.execucao.dto.ExecucaoResponse;
 import com.controlerotina.execucao.dto.ResultadoConclusao;
 import com.controlerotina.execucao.dto.ResultadoInicio;
+import com.controlerotina.execucao.service.ExecucaoService;
 import com.controlerotina.shared.dto.ReordenarRequest;
 import com.controlerotina.habito.dto.AtualizarHabitoRequest;
 import com.controlerotina.habito.dto.ConcluirHabitoDiretoRequest;
@@ -64,6 +65,7 @@ public class HabitoController {
     private final HabitoHistoricoService habitoHistoricoService;
     private final HabitoMetricaService habitoMetricaService;
     private final HabitoPanoramaService habitoPanoramaService;
+    private final ExecucaoService execucaoService;
 
     public HabitoController(
             HabitoService habitoService,
@@ -71,7 +73,8 @@ public class HabitoController {
             HabitoExecucaoAvulsaService habitoExecucaoAvulsaService,
             HabitoHistoricoService habitoHistoricoService,
             HabitoMetricaService habitoMetricaService,
-            HabitoPanoramaService habitoPanoramaService
+            HabitoPanoramaService habitoPanoramaService,
+            ExecucaoService execucaoService
     ) {
         this.habitoService = habitoService;
         this.habitoDoDiaService = habitoDoDiaService;
@@ -79,6 +82,7 @@ public class HabitoController {
         this.habitoHistoricoService = habitoHistoricoService;
         this.habitoMetricaService = habitoMetricaService;
         this.habitoPanoramaService = habitoPanoramaService;
+        this.execucaoService = execucaoService;
     }
 
     @PostMapping
@@ -130,7 +134,7 @@ public class HabitoController {
     ) {
         ResultadoInicio resultado = habitoExecucaoAvulsaService.iniciar(usuarioId, id, data);
         HttpStatus status = resultado.criada() ? HttpStatus.CREATED : HttpStatus.OK;
-        return ResponseEntity.status(status).body(ExecucaoResponse.from(resultado.execucao()));
+        return ResponseEntity.status(status).body(execucaoService.paraResposta(resultado.execucao()));
     }
 
     @PostMapping("/{id}/concluir-direto")
@@ -144,7 +148,7 @@ public class HabitoController {
         Integer minutos = body != null ? body.minutos() : null;
         ResultadoConclusao resultado = habitoExecucaoAvulsaService.concluirDireto(
                 usuarioId, id, data, minutos, Boolean.TRUE.equals(agente));
-        return ExecucaoResponse.from(resultado.execucao(), XpConclusaoResponse.from(resultado.xp()));
+        return execucaoService.paraResposta(resultado.execucao(), XpConclusaoResponse.from(resultado.xp()));
     }
 
     @GetMapping("/{id}/historico")

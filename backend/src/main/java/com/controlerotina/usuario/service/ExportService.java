@@ -19,6 +19,7 @@ import com.controlerotina.capacidade.entity.CapacidadeSemanal;
 import com.controlerotina.capacidade.entity.JanelaHorario;
 import com.controlerotina.decidir.entity.ItemDecidir;
 import com.controlerotina.execucao.entity.Execucao;
+import com.controlerotina.execucao.entity.ExecucaoPausa;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.entity.HabitoMetricaDia;
 import com.controlerotina.integracao.github.dto.GithubSugestaoResponse;
@@ -161,6 +162,11 @@ public class ExportService {
                         .map(e -> new ExportResponse.ExecucaoExport(e.getId(), e.getBlocoPlanoId(), e.getStatus(),
                                 e.getIniciadoEm(), e.getConcluidoEm(), e.getAbortadoEm(), e.getMinutosInformados(),
                                 e.getCreatedAt(), e.getUpdatedAt()))
+                        .toList(),
+                doUsuario(ExecucaoPausa.class, usuarioId).stream()
+                        .map(p -> new ExportResponse.ExecucaoPausaExport(
+                                p.getId(), p.getExecucaoId(), p.getIniciadoEm(), p.getEncerradoEm(),
+                                p.getCreatedAt(), p.getUpdatedAt()))
                         .toList(),
                 doUsuario(XpEvento.class, usuarioId).stream()
                         .map(x -> new ExportResponse.XpEventoExport(x.getId(), x.getTipo(), x.getOrigemId(),

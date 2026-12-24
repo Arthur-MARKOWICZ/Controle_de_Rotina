@@ -37,6 +37,9 @@ export type ExecucaoResponse = {
   concluidoEm: string | null
   abortadoEm: string | null
   xp?: XpConclusao | null
+  pausaAtiva?: boolean
+  pausaIniciadaEm?: string | null
+  segundosPausaAcumulados?: number
 }
 
 export type ItemExecucaoResponse = {
@@ -121,6 +124,26 @@ export async function abortarExecucao(id: string): Promise<ExecucaoResponse> {
   })
   if (!response.ok) {
     throw await lerErroApi(response, 'Não foi possível abortar a execução.')
+  }
+  return readApiJson<ExecucaoResponse>(response)
+}
+
+export async function pausarExecucao(id: string): Promise<ExecucaoResponse> {
+  const response = await apiFetch(`/execucoes/${id}/pausar`, {
+    method: 'POST',
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível iniciar a pausa Pomodoro.')
+  }
+  return readApiJson<ExecucaoResponse>(response)
+}
+
+export async function retomarExecucao(id: string): Promise<ExecucaoResponse> {
+  const response = await apiFetch(`/execucoes/${id}/retomar`, {
+    method: 'POST',
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível retomar o foco Pomodoro.')
   }
   return readApiJson<ExecucaoResponse>(response)
 }

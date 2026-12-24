@@ -11,13 +11,18 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.controlerotina.execucao.dto.EstadoPausa;
+import com.controlerotina.execucao.dto.ExecucaoResponse;
 import com.controlerotina.execucao.dto.ExecucoesDoDiaResponse;
 import com.controlerotina.execucao.dto.ItemExecucaoResponse;
 import com.controlerotina.execucao.dto.ResultadoConclusao;
 import com.controlerotina.execucao.dto.ResultadoInicio;
 import com.controlerotina.execucao.entity.Execucao;
+import com.controlerotina.execucao.entity.ExecucaoPausa;
 import com.controlerotina.execucao.entity.StatusExecucao;
+import com.controlerotina.execucao.repository.ExecucaoPausaRepository;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
+import com.controlerotina.xp.dto.XpConclusaoResponse;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.habito.service.HabitoStreakService;
@@ -31,8 +36,10 @@ import com.controlerotina.shared.exception.BlocoPlanoNaoEncontradoException;
 import com.controlerotina.shared.exception.ExecucaoBlocoConflitoException;
 import com.controlerotina.shared.exception.ExecucaoJaConcluidaException;
 import com.controlerotina.shared.exception.ExecucaoJaEmAndamentoException;
+import com.controlerotina.shared.exception.ExecucaoJaPausadaException;
 import com.controlerotina.shared.exception.ExecucaoNaoEmAndamentoException;
 import com.controlerotina.shared.exception.ExecucaoNaoEncontradaException;
+import com.controlerotina.shared.exception.ExecucaoNaoPausadaException;
 import com.controlerotina.shared.exception.HabitoNaoEncontradoException;
 import com.controlerotina.shared.exception.PlanoNaoExecutavelException;
 import com.controlerotina.shared.exception.TarefaNaoEncontradaException;
@@ -53,6 +60,7 @@ public class ExecucaoService {
 
     private final ExecucaoConsulta consulta;
     private final ExecucaoRepository execucaoRepository;
+    private final ExecucaoPausaRepository pausaRepository;
     private final BlocoPlanoRepository blocoPlanoRepository;
     private final PlanoRepository planoRepository;
     private final TarefaRepository tarefaRepository;
@@ -66,6 +74,7 @@ public class ExecucaoService {
 
     public ExecucaoService(
             ExecucaoRepository execucaoRepository,
+            ExecucaoPausaRepository pausaRepository,
             BlocoPlanoRepository blocoPlanoRepository,
             PlanoRepository planoRepository,
             TarefaRepository tarefaRepository,
@@ -78,6 +87,7 @@ public class ExecucaoService {
             Clock clock
     ) {
         this.execucaoRepository = execucaoRepository;
+        this.pausaRepository = pausaRepository;
         this.blocoPlanoRepository = blocoPlanoRepository;
         this.planoRepository = planoRepository;
         this.tarefaRepository = tarefaRepository;
@@ -89,7 +99,7 @@ public class ExecucaoService {
         this.recorrenciaService = recorrenciaService;
         this.clock = clock;
         this.consulta = new ExecucaoConsulta(
-                execucaoRepository, blocoPlanoRepository, planoRepository, tarefaRepository,
+                execucaoRepository, pausaRepository, blocoPlanoRepository, planoRepository, tarefaRepository,
                 habitoRepository, projetoRepository, esperaService, clock);
     }
 
@@ -178,8 +188,56 @@ public class ExecucaoService {
         }
 
         Instant agora = clock.instant();
+        fecharPausaAberta(execucao, agora);
         execucao.abortar(agora);
         return execucaoRepository.save(execucao);
+    }
+
+    @Transactional
+    public Execucao pausar(UUID usuarioId, UUID execucaoId) {
+        Execucao execucao = carregarExecucaoDoUsuario(usuarioId, execucaoId);
+        BlocoPlano bloco = carregarBlocoDoUsuario(usuarioId, execucao.getBlocoPlanoId());
+        garantirPlanoExecutavel(bloco, usuarioId);
+        if (execucao.getStatus() != StatusExecucao.EM_ANDAMENTO) {
+            throw new ExecucaoNaoEmAndamentoException();
+        }
+        if (pausaAbertaDaTentativa(execucao).isPresent()) {
+            throw new ExecucaoJaPausadaException();
+        }
+        Instant agora = clock.instant();
+        try {
+            pausaRepository.saveAndFlush(ExecucaoPausa.abrir(
+                    UUID.randomUUID(), execucao.getId(), usuarioId, agora));
+        } catch (DataIntegrityViolationException ex) {
+            throw new ExecucaoJaPausadaException();
+        }
+        return execucao;
+    }
+
+    @Transactional
+    public Execucao retomar(UUID usuarioId, UUID execucaoId) {
+        Execucao execucao = carregarExecucaoDoUsuario(usuarioId, execucaoId);
+        BlocoPlano bloco = carregarBlocoDoUsuario(usuarioId, execucao.getBlocoPlanoId());
+        garantirPlanoExecutavel(bloco, usuarioId);
+        if (execucao.getStatus() != StatusExecucao.EM_ANDAMENTO) {
+            throw new ExecucaoNaoEmAndamentoException();
+        }
+        ExecucaoPausa pausa = pausaAbertaDaTentativa(execucao)
+                .orElseThrow(ExecucaoNaoPausadaException::new);
+        pausa.encerrar(clock.instant());
+        pausaRepository.save(pausa);
+        return execucao;
+    }
+
+    @Transactional(readOnly = true)
+    public ExecucaoResponse paraResposta(Execucao execucao) {
+        return paraResposta(execucao, null);
+    }
+
+    @Transactional(readOnly = true)
+    public ExecucaoResponse paraResposta(Execucao execucao, XpConclusaoResponse xp) {
+        EstadoPausa pausa = consulta.estadoPausa(execucao);
+        return ExecucaoResponse.from(execucao, xp, pausa);
     }
 
     @Transactional
@@ -193,10 +251,12 @@ public class ExecucaoService {
         }
 
         Instant agora = clock.instant();
+        fecharPausaAberta(execucao, agora);
         int minutosEfetivos = XpMotor.minutosEfetivos(
                 bloco.getDuracaoMinutos(),
                 execucao.getIniciadoEm(),
-                agora
+                agora,
+                consulta.segundosPausaAposFechar(execucao, agora)
         );
 
         if (bloco.getHabitoId() != null) {
@@ -241,10 +301,12 @@ public class ExecucaoService {
             return switch (execucao.getStatus()) {
                 case CONCLUIDO -> throw new ExecucaoJaConcluidaException();
                 case EM_ANDAMENTO -> {
+                    fecharPausaAberta(execucao, agora);
                     int minutosEfetivos = XpMotor.minutosEfetivos(
                             bloco.getDuracaoMinutos(),
                             execucao.getIniciadoEm(),
-                            agora
+                            agora,
+                            consulta.segundosPausaAposFechar(execucao, agora)
                     );
                     yield finalizarTarefaAposConclusao(
                             usuarioId, bloco, execucao, minutosEfetivos, agora, false);
@@ -330,10 +392,12 @@ public class ExecucaoService {
             return switch (execucao.getStatus()) {
                 case CONCLUIDO -> throw new ExecucaoJaConcluidaException();
                 case EM_ANDAMENTO -> {
+                    fecharPausaAberta(execucao, agora);
                     int minutosEfetivos = XpMotor.minutosEfetivos(
                             bloco.getDuracaoMinutos(),
                             execucao.getIniciadoEm(),
-                            agora
+                            agora,
+                            consulta.segundosPausaAposFechar(execucao, agora)
                     );
                     yield concluirBlocoHabito(usuarioId, bloco, plano, execucao, minutosEfetivos, agora);
                 }
@@ -494,6 +558,18 @@ public class ExecucaoService {
     private Execucao carregarExecucaoDoUsuario(UUID usuarioId, UUID execucaoId) {
         return execucaoRepository.findByIdAndUsuarioId(execucaoId, usuarioId)
                 .orElseThrow(ExecucaoNaoEncontradaException::new);
+    }
+
+    private Optional<ExecucaoPausa> pausaAbertaDaTentativa(Execucao execucao) {
+        return pausaRepository.findByExecucaoIdAndEncerradoEmIsNull(execucao.getId())
+                .filter(pausa -> ExecucaoPausaCalculo.daTentativaAtual(pausa, execucao.getIniciadoEm()));
+    }
+
+    private void fecharPausaAberta(Execucao execucao, Instant agora) {
+        pausaAbertaDaTentativa(execucao).ifPresent(pausa -> {
+            pausa.encerrar(agora);
+            pausaRepository.save(pausa);
+        });
     }
 
     private Plano garantirPlanoExecutavel(BlocoPlano bloco, UUID usuarioId) {

@@ -12,7 +12,7 @@
 
 ## Decisions
 
-1. **Duas colunas em `usuario`** (`V47`): `resumo_email boolean not null default false` e `resumo_email_enviado_em date`. Uma tabela própria não traz nada para um booleano.
+1. **Duas colunas em `usuario`** (`V48`): `resumo_email boolean not null default false` e `resumo_email_enviado_em date`. Uma tabela própria não traz nada para um booleano.
 2. **`PUT /me/resumo-email` `{"ativo": boolean}`** em vez de campo no `PUT /me`, que exige a senha atual. `UsuarioResponse` ganha `resumoEmail`. A escrita é um update direto da coluna.
 3. **Job próprio** `usuario/job/ResumoEmailJob`, `0 0 7 * * *` BRT, lock próprio. Fica fora do job de planejamento, o que atende "falha no envio não derruba o planejamento". Sai cedo se `!EmailProperties.resendAtivo()`. Por usuário com a opção ligada: monta, pula se vazio, faz update condicional de `resumo_email_enviado_em` (que também exige `resumo_email = true`) e só então envia. No máximo uma mensagem. `shortcut:` sem paginação nem controle de taxa do Resend; paginar e espaçar quando os opt-ins passarem de algumas dezenas.
 4. **Conteúdo**: blocos via `PlanoConsultaService.buscarPorData` (rascunho ou aprovado); atrasos via `findByUsuarioIdAndDeletedAtIsNullAndStatusIn(ATRASADA)`, ordenados por prazo, máximo 10.

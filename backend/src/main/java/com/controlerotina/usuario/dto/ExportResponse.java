@@ -54,6 +54,7 @@ public record ExportResponse(
         List<PlanoExport> planos,
         List<BlocoPlanoExport> blocosPlano,
         List<ExecucaoExport> execucoes,
+        List<ExecucaoPausaExport> pausasExecucao,
         List<XpEventoExport> eventosXp,
         List<GithubSugestaoExport> githubSugestoes,
         @Nullable GithubInstalacaoExport githubInstalacao,
@@ -309,6 +310,16 @@ public record ExportResponse(
             @Nullable Instant concluidoEm,
             @Nullable Instant abortadoEm,
             @Nullable Integer minutosInformados,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+    }
+
+    public record ExecucaoPausaExport(
+            UUID id,
+            UUID execucaoId,
+            Instant iniciadoEm,
+            @Nullable Instant encerradoEm,
             Instant createdAt,
             Instant updatedAt
     ) {

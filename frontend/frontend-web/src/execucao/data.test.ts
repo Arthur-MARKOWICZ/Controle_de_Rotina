@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatarTempoRestante, minutosExcedidos, minutosRestantes } from './data'
+import {
+  formatarTempoRestante,
+  minutosExcedidos,
+  minutosRestantes,
+  segundosFocoDecorridos,
+} from './data'
 
 describe('execucao/data', () => {
   describe('minutosRestantes', () => {
@@ -50,5 +55,31 @@ describe('execucao/data', () => {
     expect(formatarTempoRestante(0)).toBe('0min')
     expect(formatarTempoRestante(-8)).toBe('0min')
     expect(formatarTempoRestante(120)).toBe('2h')
+  })
+
+  it('desconta pausas encerradas do tempo de foco', () => {
+    const iniciadoEm = '2026-10-27T14:00:00.000Z'
+    const agora = new Date('2026-10-27T14:30:00.000Z')
+    expect(segundosFocoDecorridos(iniciadoEm, agora, { segundosPausaAcumulados: 600 })).toBe(20 * 60)
+    expect(minutosRestantes(iniciadoEm, 60, agora, { segundosPausaAcumulados: 600 })).toBe(40)
+  })
+
+  it('congela o foco durante pausa ativa', () => {
+    const iniciadoEm = '2026-10-27T14:00:00.000Z'
+    const pausa = {
+      pausaAtiva: true,
+      pausaIniciadaEm: '2026-10-27T14:20:00.000Z',
+      segundosPausaAcumulados: 0,
+    }
+    expect(segundosFocoDecorridos(iniciadoEm, new Date('2026-10-27T14:25:00.000Z'), pausa)).toBe(20 * 60)
+    expect(minutosExcedidos(iniciadoEm, 60, new Date('2026-10-27T15:10:00.000Z'), pausa)).toBe(0)
+  })
+
+  it('pausaIniciadaEm inválida não congela o relógio', () => {
+    const iniciadoEm = '2026-10-27T14:00:00.000Z'
+    const agora = new Date('2026-10-27T14:10:00.000Z')
+    expect(
+      segundosFocoDecorridos(iniciadoEm, agora, { pausaAtiva: true, pausaIniciadaEm: 'nao-e-data' }),
+    ).toBe(10 * 60)
   })
 })

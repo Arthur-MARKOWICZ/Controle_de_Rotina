@@ -16,7 +16,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** V47: colunas do resumo por e-mail, com contas que já existiam antes da migração. */
+/** V48: colunas do resumo por e-mail, com contas que já existiam antes da migração. */
 @Testcontainers
 class ResumoEmailMigrationIT {
 

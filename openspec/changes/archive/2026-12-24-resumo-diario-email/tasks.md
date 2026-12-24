@@ -2,7 +2,7 @@
 
 ## 1. Preferência (backend)
 
-- [x] 1.1 `V47` com as duas colunas, campos em `Usuario` e updates no repositório; IT de migração: padrão desligado e update condicional de envio
+- [x] 1.1 `V48` com as duas colunas, campos em `Usuario` e updates no repositório; IT de migração: padrão desligado e update condicional de envio
 - [x] 1.2 `PUT /me/resumo-email`, `resumoEmail` em `UsuarioResponse` e desligamento na troca de e-mail; IT com ≥ 7 cenários (ligar, desligar, repetir, corpo sem `ativo`, sem token, outro usuário intacto, troca de e-mail, troca só de nome), conferindo status, `$.title` e banco
 - [x] 1.3 Incluir a opção na exportação (`Conta`); IT confere o campo
 - [x] 1.4 Regenerar `contract/openapi.json` e os `schema.d.ts`; `ContratoOpenApiIT` e `./gradlew :shared:jvmTest` passam

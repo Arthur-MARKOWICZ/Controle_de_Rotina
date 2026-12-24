@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.controlerotina.execucao.dto.ExecucaoResponse;
 import com.controlerotina.execucao.dto.ResultadoConclusao;
 import com.controlerotina.execucao.dto.ResultadoInicio;
+import com.controlerotina.execucao.service.ExecucaoService;
 import com.controlerotina.pendencia.dto.CriarEsperaRequest;
 import com.controlerotina.pendencia.dto.EsperaResumo;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
@@ -61,17 +62,20 @@ public class TarefaController {
     private final TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService;
     private final EsperaService esperaService;
     private final GithubIssueTarefaService githubIssueTarefaService;
+    private final ExecucaoService execucaoService;
 
     public TarefaController(
             TarefaService tarefaService,
             TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService,
             EsperaService esperaService,
-            GithubIssueTarefaService githubIssueTarefaService
+            GithubIssueTarefaService githubIssueTarefaService,
+            ExecucaoService execucaoService
     ) {
         this.tarefaService = tarefaService;
         this.tarefaExecucaoAvulsaService = tarefaExecucaoAvulsaService;
         this.esperaService = esperaService;
         this.githubIssueTarefaService = githubIssueTarefaService;
+        this.execucaoService = execucaoService;
     }
 
     @PostMapping
@@ -148,7 +152,7 @@ public class TarefaController {
                 body.blocoId()
         );
         HttpStatus status = resultado.criada() ? HttpStatus.CREATED : HttpStatus.OK;
-        return ResponseEntity.status(status).body(ExecucaoResponse.from(resultado.execucao()));
+        return ResponseEntity.status(status).body(execucaoService.paraResposta(resultado.execucao()));
     }
 
     @PostMapping("/{id}/concluir-direto")
@@ -165,7 +169,7 @@ public class TarefaController {
                 body.data(),
                 body.blocoId()
         );
-        return ExecucaoResponse.from(resultado.execucao(), XpConclusaoResponse.from(resultado.xp()));
+        return execucaoService.paraResposta(resultado.execucao(), XpConclusaoResponse.from(resultado.xp()));
     }
 
     @PostMapping("/{id}/esperas")

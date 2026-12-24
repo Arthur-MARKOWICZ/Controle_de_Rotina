@@ -137,6 +137,7 @@ class ExportIT {
         assertThat(ids(body, "blocosPlano")).containsExactlyInAnyOrder(
                 idsA.get("blocoTarefa").toString(), idsA.get("blocoHabito").toString());
         assertThat(ids(body, "execucoes")).containsExactly(idsA.get("execucao").toString());
+        assertThat(ids(body, "pausasExecucao")).containsExactly(idsA.get("execucaoPausa").toString());
         assertThat(ids(body, "eventosXp")).containsExactly(idsA.get("xpEvento").toString());
         assertThat((List<?>) body.get("githubSugestoes")).isEmpty();
     }

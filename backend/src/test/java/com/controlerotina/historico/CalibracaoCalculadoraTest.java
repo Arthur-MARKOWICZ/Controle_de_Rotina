@@ -42,6 +42,25 @@ class CalibracaoCalculadoraTest {
         return new Amostra(BASE, BASE.plusSeconds(realSeg), planejadoMin, projetoId, tags);
     }
 
+    @Test
+    void deveDescontarPausaDoTempoRealDaAmostra() {
+        List<Amostra> amostras = new ArrayList<>(exemploDaSpec(PROJETO_TCC, Set.of(TAG_FACULDADE)));
+        amostras.add(new Amostra(BASE, BASE.plusSeconds(70 * 60), 60, PROJETO_TCC, Set.of(TAG_FACULDADE), 10 * 60));
+
+        Resultado resultado = CalibracaoCalculadora.calcular(amostras, TAGS, PROJETOS);
+
+        assertThat(resultado.geral().amostras()).isEqualTo(6);
+    }
+
+    @Test
+    void deveDescartarAmostraCujoTempoRealZeraAposPausa() {
+        Amostra soPausa = new Amostra(BASE, BASE.plusSeconds(300), 60, null, Set.of(), 300);
+
+        Resultado resultado = CalibracaoCalculadora.calcular(List.of(soPausa), TAGS, PROJETOS);
+
+        assertThat(resultado.geral().amostras()).isZero();
+    }
+
     private static List<Amostra> exemploDaSpec(UUID projetoId, Set<UUID> tags) {
         return List.of(
                 amostra(30, 45 * 60, projetoId, tags),
