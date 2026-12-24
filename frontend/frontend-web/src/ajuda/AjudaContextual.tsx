@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Popover } from '../feedback/Popover'
+import { EVENTO_FECHAR_AJUDA_CONTEXTUAL } from './ajudaContextualEvento'
 import { secaoAjudaPorId, type AjudaSecaoId } from './conteudoAjuda'
 import { useViewportEstreita } from './useViewportEstreita'
 
@@ -112,18 +113,27 @@ function AjudaContextualSheet({ secao, tituloTela }: Props) {
 export function AjudaContextual({ secao, tituloTela }: Props) {
   const mobile = useViewportEstreita(640)
   const [chave, setChave] = useState(0)
+  const [geracao, setGeracao] = useState(0)
+
+  useEffect(() => {
+    function fechar() {
+      setGeracao((atual) => atual + 1)
+    }
+    window.addEventListener(EVENTO_FECHAR_AJUDA_CONTEXTUAL, fechar)
+    return () => window.removeEventListener(EVENTO_FECHAR_AJUDA_CONTEXTUAL, fechar)
+  }, [])
 
   if (!secaoAjudaPorId(secao)) {
     return null
   }
 
   if (mobile) {
-    return <AjudaContextualSheet secao={secao} tituloTela={tituloTela} />
+    return <AjudaContextualSheet key={geracao} secao={secao} tituloTela={tituloTela} />
   }
 
   return (
     <Popover
-      key={chave}
+      key={`${chave}-${geracao}`}
       label={<QuestionIcon aria-hidden />}
       ariaLabel={`Ajuda sobre ${tituloTela}`}
       triggerClassName="btn btn--ghost ajuda-contextual__gatilho"

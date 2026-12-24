@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -112,6 +112,51 @@ describe('AjudaPage', () => {
     renderAjuda()
     expect(screen.getByText(/Capacidade não é o plano/)).toBeInTheDocument()
     expect(screen.getByText(/só o tempo de foco/)).toBeInTheDocument()
+  })
+
+  it('clique no índice foca o h2 da seção', async () => {
+    const user = userEvent.setup()
+    renderAjuda()
+    await user.click(screen.getByRole('link', { name: 'Capacidade' }))
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: 'Capacidade' })).toHaveFocus()
+    })
+  })
+
+  it('Enter no índice foca o h2 da seção', async () => {
+    const user = userEvent.setup()
+    renderAjuda()
+    const link = screen.getByRole('link', { name: 'Tarefas' })
+    link.focus()
+    expect(link).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: 'Tarefas' })).toHaveFocus()
+    })
+  })
+
+  it('clique no índice da seção já ativa no hash mantém o foco no h2', async () => {
+    const user = userEvent.setup()
+    renderAjuda('/ajuda#capacidade')
+    expect(screen.getByRole('heading', { level: 2, name: 'Capacidade' })).toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'Capacidade' }))
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: 'Capacidade' })).toHaveFocus()
+    })
+  })
+
+  it('Tab depois do índice continua a partir do h2 da seção', async () => {
+    const user = userEvent.setup()
+    renderAjuda()
+    await user.click(screen.getByRole('link', { name: 'Capacidade' }))
+    const titulo = screen.getByRole('heading', { level: 2, name: 'Capacidade' })
+    await waitFor(() => {
+      expect(titulo).toHaveFocus()
+    })
+    await user.tab()
+    expect(titulo).not.toHaveFocus()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(screen.getByRole('link', { name: 'Privacidade' })).not.toHaveFocus()
   })
 
   it('abre /ajuda no App sem login e sem cair no catch-all', async () => {

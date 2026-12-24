@@ -23,6 +23,7 @@ import { SugestoesPendentesProvider } from '../integracao/SugestoesPendentesCont
 import { AvisoMontagemContext } from '../lazy/avisoMontagem'
 import { XpBar } from '../xp/XpBar'
 import { XpProgressProvider, useXpProgress } from '../xp/XpProgressContext'
+import { fecharAjudaContextualAberta } from '../ajuda/ajudaContextualEvento'
 import { AtalhosAjudaDialog } from './AtalhosAjudaDialog'
 import { rotuloPorRota } from './documentTitle'
 import { MenuConta } from './MenuConta'
@@ -179,7 +180,10 @@ function ShellAtalhos() {
   const { novaTarefa } = useQuickAdd()
   const [ajudaAberta, setAjudaAberta] = useState(false)
 
-  const abrirAjuda = useCallback(() => setAjudaAberta(true), [])
+  const abrirAjuda = useCallback(() => {
+    fecharAjudaContextualAberta()
+    setAjudaAberta(true)
+  }, [])
 
   useAtalhosTeclado({
     onNovaTarefa: novaTarefa,

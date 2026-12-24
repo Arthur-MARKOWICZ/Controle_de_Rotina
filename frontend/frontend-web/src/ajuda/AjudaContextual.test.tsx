@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AjudaContextual } from './AjudaContextual'
+import { fecharAjudaContextualAberta } from './ajudaContextualEvento'
 import type { AjudaSecaoId } from './conteudoAjuda'
 
 function mockViewport(mobile: boolean) {
@@ -108,6 +109,18 @@ describe('AjudaContextual', () => {
     )
     expect(screen.getByText('Tela intacta')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /ajuda sobre/i })).not.toBeInTheDocument()
+  })
+
+  it('evento de fechar dispensa a ajuda contextual aberta', async () => {
+    mockViewport(false)
+    const user = userEvent.setup()
+    renderAjuda()
+    await user.click(screen.getByRole('button', { name: 'Ajuda sobre Tarefas' }))
+    expect(screen.getByRole('dialog', { name: 'Como funciona: Tarefas' })).toBeInTheDocument()
+    act(() => {
+      fecharAjudaContextualAberta()
+    })
+    expect(screen.queryByRole('dialog', { name: 'Como funciona: Tarefas' })).not.toBeInTheDocument()
   })
 
   it('Ver guia completo aponta para a âncora da seção', async () => {

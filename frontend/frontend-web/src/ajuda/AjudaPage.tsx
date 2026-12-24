@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/session/AuthContext'
 import { LogoRotina } from '../brand/LogoRotina'
@@ -36,6 +36,29 @@ function SecaoAjuda({ secao }: { secao: AjudaSecao }) {
   )
 }
 
+function idDoHash(hash: string): string {
+  return hash.replace(/^#/, '')
+}
+
+function focarSecaoAjuda(id: string) {
+  if (!id) {
+    return
+  }
+  const alvo = document.getElementById(id)
+  if (!alvo) {
+    return
+  }
+  alvo.scrollIntoView({ block: 'start' })
+  const titulo = alvo.matches('h2') ? alvo : alvo.querySelector('h2')
+  if (titulo instanceof HTMLElement) {
+    titulo.focus()
+  }
+}
+
+function agendarFocoSecao(id: string): number {
+  return requestAnimationFrame(() => focarSecaoAjuda(id))
+}
+
 function IndiceAjuda({
   secoes,
   recolhido,
@@ -43,12 +66,41 @@ function IndiceAjuda({
   secoes: AjudaSecao[]
   recolhido: boolean
 }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const quadroFoco = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (quadroFoco.current != null) {
+        cancelAnimationFrame(quadroFoco.current)
+      }
+    }
+  }, [])
+
+  function irParaSecao(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    event.preventDefault()
+    if (idDoHash(location.hash) !== id) {
+      navigate({ pathname: '/ajuda', hash: id })
+    }
+    focarSecaoAjuda(id)
+    if (quadroFoco.current != null) {
+      cancelAnimationFrame(quadroFoco.current)
+    }
+    quadroFoco.current = agendarFocoSecao(id)
+  }
+
   const lista = (
     <nav aria-label="Seções da ajuda">
       <ul className="ajuda-indice__lista">
         {secoes.map((secao) => (
           <li key={secao.id}>
-            <a href={`#${secao.id}`}>{secao.titulo}</a>
+            <Link
+              to={{ pathname: '/ajuda', hash: secao.id }}
+              onClick={(event) => irParaSecao(event, secao.id)}
+            >
+              {secao.titulo}
+            </Link>
           </li>
         ))}
       </ul>
@@ -76,19 +128,13 @@ export function AjudaPage() {
   const secoes = useMemo(() => filtrarSecoesAjuda(filtro), [filtro])
 
   useEffect(() => {
-    const id = location.hash.replace(/^#/, '')
+    const id = idDoHash(location.hash)
     if (!id) {
       return
     }
-    const alvo = document.getElementById(id)
-    if (!alvo) {
-      return
-    }
-    alvo.scrollIntoView({ block: 'start' })
-    const titulo = alvo.matches('h2') ? alvo : alvo.querySelector('h2')
-    if (titulo instanceof HTMLElement) {
-      titulo.focus()
-    }
+    focarSecaoAjuda(id)
+    const quadro = requestAnimationFrame(() => focarSecaoAjuda(id))
+    return () => cancelAnimationFrame(quadro)
   }, [location.hash])
 
   return (
