@@ -47,6 +47,7 @@ function AjudaContextualSheet({ secao, tituloTela }: Props) {
   const secaoDados = secaoAjudaPorId(secao)
 
   const fechar = useCallback(() => {
+    dialogRef.current?.close()
     setAberto(false)
     gatilhoRef.current?.focus()
   }, [])

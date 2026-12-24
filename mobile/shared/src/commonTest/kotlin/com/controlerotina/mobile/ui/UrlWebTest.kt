@@ -96,4 +96,19 @@ class UrlWebTest {
     fun urlAjudaRemoveEspacosDaSecao() {
         assertEquals("https://x.com/ajuda#plano", urlAjuda("https://x.com", secao = "  plano  "))
     }
+
+    @Test
+    fun urlAjudaRemoveCerquilhaInicialDaSecao() {
+        assertEquals("https://x.com/ajuda#tarefas", urlAjuda("https://x.com", secao = "#tarefas"))
+    }
+
+    @Test
+    fun urlAjudaRemoveCerquilhaEEspacosDaSecao() {
+        assertEquals("https://x.com/ajuda#tarefas", urlAjuda("https://x.com", secao = " #tarefas "))
+    }
+
+    @Test
+    fun urlAjudaCerquilhaSozinhaOmiteFragmento() {
+        assertEquals("https://x.com/ajuda", urlAjuda("https://x.com", secao = "#"))
+    }
 }

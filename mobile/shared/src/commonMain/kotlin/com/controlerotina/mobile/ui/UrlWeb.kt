@@ -21,6 +21,6 @@ fun urlEsqueciSenha(baseUrlApi: String, webBaseUrl: String = ""): String =
  */
 fun urlAjuda(baseUrlApi: String, webBaseUrl: String = "", secao: String? = null): String {
     val base = "${origemWeb(baseUrlApi, webBaseUrl)}/ajuda"
-    val ancora = secao?.trim().orEmpty()
+    val ancora = secao?.trim()?.removePrefix("#").orEmpty()
     return if (ancora.isEmpty()) base else "$base#$ancora"
 }

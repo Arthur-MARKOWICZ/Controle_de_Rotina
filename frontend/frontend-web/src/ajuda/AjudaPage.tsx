@@ -89,7 +89,7 @@ export function AjudaPage() {
     if (titulo instanceof HTMLElement) {
       titulo.focus()
     }
-  }, [location.hash, secoes])
+  }, [location.hash])
 
   return (
     <main className="ajuda-page">

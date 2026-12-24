@@ -7,12 +7,15 @@ import { AjudaContextual } from './AjudaContextual'
 import type { AjudaSecaoId } from './conteudoAjuda'
 
 function mockViewport(mobile: boolean) {
-  window.matchMedia = vi.fn().mockImplementation((consulta: string) => ({
-    matches: mobile && consulta.includes('639'),
-    media: consulta,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }))
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockImplementation((consulta: string) => ({
+      matches: mobile && consulta.includes('639'),
+      media: consulta,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
 }
 
 function renderAjuda(secao: AjudaSecaoId = 'tarefas', titulo = 'Tarefas') {
@@ -75,8 +78,10 @@ describe('AjudaContextual', () => {
     renderAjuda()
     const gatilho = screen.getByRole('button', { name: 'Ajuda sobre Tarefas' })
     await user.click(gatilho)
-    expect(screen.getByRole('dialog', { name: 'Como funciona: Tarefas' })).toBeInTheDocument()
+    const sheet = screen.getByRole('dialog', { name: 'Como funciona: Tarefas' })
+    const fecharDialogo = vi.spyOn(sheet as HTMLDialogElement, 'close')
     await user.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(fecharDialogo).toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(gatilho).toHaveFocus()
   })

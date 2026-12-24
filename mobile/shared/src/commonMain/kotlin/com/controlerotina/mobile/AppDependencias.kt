@@ -58,7 +58,7 @@ import kotlinx.datetime.TimeZone
  */
 class AppDependencias(
     engine: HttpClientEngine,
-    baseUrl: String,
+    private val baseUrl: String,
     tokenStore: SecureTokenStore,
     preferencias: PreferenciasLocais,
     private val notificador: Notificador = SemNotificacao,
@@ -81,8 +81,7 @@ class AppDependencias(
     private val http = ApiHttp(engine, baseUrl, tokenStore)
     val urlEsqueciSenha: String = urlEsqueciSenha(baseUrl, webBaseUrl)
     val urlAjuda: String = urlAjuda(baseUrl, webBaseUrl)
-    fun urlAjudaSecao(secao: String): String =
-        if (secao.isBlank()) urlAjuda else "$urlAjuda#$secao"
+    fun urlAjudaSecao(secao: String): String = urlAjuda(baseUrl, webBaseUrl, secao)
     val api: RotinaApi = KtorRotinaApi(http)
     private val hoje: () -> String = { hojeIso() }
 

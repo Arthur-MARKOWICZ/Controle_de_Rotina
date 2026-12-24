@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthProvider } from '../auth/session/AuthContext'
 import { clearAccessToken, setAccessToken } from '../auth/session/tokenStore'
@@ -33,6 +33,10 @@ describe('AjudaPage', () => {
     Element.prototype.scrollIntoView = vi.fn()
   })
 
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('visitante vê a central, o link Entrar e as seções obrigatórias', () => {
     renderAjuda()
     expect(screen.getByRole('heading', { level: 1, name: 'Ajuda' })).toBeInTheDocument()
@@ -61,6 +65,17 @@ describe('AjudaPage', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Tarefas' })).not.toHaveFocus()
   })
 
+  it('digitar no filtro com hash ativo mantém o foco no campo de busca', async () => {
+    const user = userEvent.setup()
+    renderAjuda('/ajuda#capacidade')
+    const campo = screen.getByPlaceholderText('Filtrar tópicos da ajuda...')
+    await user.click(campo)
+    await user.type(campo, 'cap')
+    expect(campo).toHaveFocus()
+    expect(campo).toHaveValue('cap')
+    expect(screen.getByRole('heading', { level: 2, name: 'Capacidade' })).not.toHaveFocus()
+  })
+
   it('filtro reduz as seções pelo título', async () => {
     const user = userEvent.setup()
     renderAjuda()
@@ -80,12 +95,15 @@ describe('AjudaPage', () => {
   })
 
   it('viewport estreita recolhe o índice em Ir para uma seção', () => {
-    window.matchMedia = vi.fn().mockImplementation((consulta: string) => ({
-      matches: consulta.includes('899'),
-      media: consulta,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }))
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((consulta: string) => ({
+        matches: consulta.includes('899'),
+        media: consulta,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    )
     renderAjuda()
     expect(screen.getByText('Ir para uma seção')).toBeInTheDocument()
   })
