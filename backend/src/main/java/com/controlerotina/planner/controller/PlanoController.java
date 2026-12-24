@@ -104,6 +104,15 @@ public class PlanoController {
         planoAjusteService.removerBloco(usuarioId, id, blocoId);
     }
 
+    @PostMapping("/{id}/blocos/{blocoId}/dividir")
+    public PlanoResponse dividirBloco(
+            @AuthenticationPrincipal UUID usuarioId,
+            @PathVariable UUID id,
+            @PathVariable UUID blocoId
+    ) {
+        return planoAjusteService.dividirBloco(usuarioId, id, blocoId);
+    }
+
     @PostMapping("/{id}/aprovar")
     public PlanoResponse aprovar(
             @AuthenticationPrincipal UUID usuarioId,

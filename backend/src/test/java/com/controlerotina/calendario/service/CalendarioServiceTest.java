@@ -121,7 +121,7 @@ class CalendarioServiceTest {
     void deveAplicarCapacidadeResolvidaNoDia() {
         LocalDate dia = LocalDate.of(2026, 10, 27);
         when(capacidadeResolvidaService.resolver(USUARIO, dia, dia))
-                .thenReturn(List.of(new CapacidadeResolvidaResponse(dia, 4, OrigemCapacidade.SEMANAL, 0)));
+                .thenReturn(List.of(new CapacidadeResolvidaResponse(dia, 4, OrigemCapacidade.SEMANAL, 0, 0)));
         when(planoRepository.findByUsuarioIdAndStatusAndDataBetweenOrderByDataAscVersaoDesc(
                 USUARIO, StatusPlano.APROVADO, dia, dia)).thenReturn(List.of());
         when(tarefaRepository.findAtivasComPrazoNoPeriodo(any(), any(), any(), any())).thenReturn(List.of());
@@ -138,7 +138,7 @@ class CalendarioServiceTest {
         LocalDate dia = LocalDate.of(2026, 10, 27);
         stubConsultaVazia(dia, dia);
         when(capacidadeResolvidaService.resolver(USUARIO, dia, dia))
-                .thenReturn(List.of(new CapacidadeResolvidaResponse(dia, 4, OrigemCapacidade.SEMANAL, 90)));
+                .thenReturn(List.of(new CapacidadeResolvidaResponse(dia, 4, OrigemCapacidade.SEMANAL, 90, 0)));
 
         var response = service.consultar(USUARIO, dia, dia);
 

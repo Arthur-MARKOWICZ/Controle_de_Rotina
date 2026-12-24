@@ -154,6 +154,8 @@ export function BlocoExecucaoItem({
       prioridade={item.tarefaResumo?.prioridade}
       projetoNome={item.tarefaResumo?.projetoNome}
       horarioPreferencial={item.habitoResumo?.horarioPreferencial}
+      horaInicio={item.bloco.horaInicio}
+      foraDaJanela={item.bloco.foraDaJanela}
       statusExecucao={status}
       pendente={pendente}
       espera={espera}

@@ -13,6 +13,11 @@ import * as resolvidaApi from '../api/capacidadeResolvidaApi'
 import * as capacidadeApi from '../api/capacidadeSemanalApi'
 import { CapacidadePage } from './CapacidadePage'
 
+vi.mock('../api/janelaHorarioApi', () => ({
+  listarJanelas: vi.fn().mockResolvedValue([]),
+  salvarJanelas: vi.fn(),
+}))
+
 vi.mock('../api/capacidadeSemanalApi', () => ({
   listarCapacidadesSemanais: vi.fn(),
   criarCapacidadeSemanal: vi.fn(),
@@ -168,6 +173,12 @@ describe('CapacidadePage', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('oferece a configuração das janelas de horário', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: /salvar janelas/i })).toBeInTheDocument()
   })
 
   it('mostra grade Seg–Dom, barras e total da semana', async () => {

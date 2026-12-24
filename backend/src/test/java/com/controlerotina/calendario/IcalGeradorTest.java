@@ -104,6 +104,35 @@ class IcalGeradorTest {
         assertThat(comTitulo(exata + "y")).contains("\r\nSUMMARY:" + exata + "\r\n y\r\n");
     }
 
+    @Test
+    void blocoComHorarioDeveSairNoHorarioIgnorandoOInicioDoDia() {
+        String ics = doDia(LocalTime.of(9, 0),
+                new IcalGerador.Bloco(ID_1, "Estudar", 60, LocalTime.of(19, 0), false));
+
+        assertThat(ics)
+                .contains("DTSTART:20261201T220000Z", "DTEND:20261201T230000Z")
+                .doesNotContain("DTSTART:20261201T120000Z", "VALUE=DATE");
+    }
+
+    @Test
+    void blocoComHorarioSemInicioDoDiaNaoDeveSerDeDiaInteiro() {
+        String ics = doDia(null, new IcalGerador.Bloco(ID_1, "Estudar", 60, LocalTime.of(23, 0), false));
+
+        // 23:00 BRT de 01/12 = 02:00Z de 02/12
+        assertThat(ics)
+                .contains("DTSTART:20261202T020000Z", "DTEND:20261202T030000Z", "SUMMARY:Estudar\r\n")
+                .doesNotContain("VALUE=DATE");
+    }
+
+    @Test
+    void blocoForaDaJanelaNaoDeveSairNoFeed() {
+        for (LocalTime inicio : new LocalTime[] {null, LocalTime.of(9, 0)}) {
+            String ics = doDia(inicio, new IcalGerador.Bloco(ID_1, "Fora", 90, null, true));
+
+            assertThat(ics).doesNotContain("VEVENT", "Fora");
+        }
+    }
+
     private static String doDia(LocalTime inicioDia, IcalGerador.Bloco... blocos) {
         return IcalGerador.gerar(IcalGerador.eventosDoDia(HOJE, inicioDia, List.of(blocos)), AGORA);
     }

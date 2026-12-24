@@ -1,12 +1,16 @@
 package com.controlerotina.planner.entity;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "bloco_plano")
@@ -29,6 +33,14 @@ public class BlocoPlano {
 
     @Column(nullable = false)
     private int ordem;
+
+    @Column(name = "hora_inicio")
+    @JdbcTypeCode(SqlTypes.LOCAL_TIME) // hora de parede: fora do time_zone=UTC
+    private LocalTime horaInicio;
+
+    /** Não coube em nenhuma janela do dia; distingue de "sem janela". */
+    @Column(name = "fora_janela", nullable = false)
+    private boolean foraJanela;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -105,6 +117,25 @@ public class BlocoPlano {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public LocalTime getHoraInicio() {
+        return horaInicio;
+    }
+
+    public boolean isForaJanela() {
+        return foraJanela;
+    }
+
+    /** Resultado do posicionamento num dia com janela: {@code null} = não coube. */
+    public void posicionar(LocalTime horaInicio) {
+        this.horaInicio = horaInicio;
+        this.foraJanela = horaInicio == null;
+    }
+
+    public void copiarHorario(BlocoPlano origem) {
+        this.horaInicio = origem.horaInicio;
+        this.foraJanela = origem.foraJanela;
     }
 
     public void atualizarOrdem(int ordem, Instant updatedAt) {

@@ -101,7 +101,7 @@ Gravar o horário MUST NOT alterar o token. Operações simultâneas sobre o fee
 - **THEN** a resposta é 404
 
 ### Requirement: Blocos do plano aprovado
-O feed MUST incluir os blocos (tarefa e hábito) do plano aprovado vigente de cada dia, de hoje em BRT em diante. Sem `inicioDia`, cada bloco MUST ser um evento de dia inteiro com a duração no título. Com `inicioDia`, os blocos MUST ser empilhados na ordem do plano a partir desse horário BRT, cada um com a sua duração.
+O feed MUST incluir os blocos (tarefa e hábito) do plano aprovado vigente de cada dia, de hoje em BRT em diante. Bloco com horário atribuído MUST sair nesse horário BRT, ignorando `inicioDia`; bloco que não coube na janela MUST ficar fora do feed. Para os demais, sem `inicioDia`, cada bloco MUST ser um evento de dia inteiro com a duração no título. Com `inicioDia`, os blocos MUST ser empilhados na ordem do plano a partir desse horário BRT, cada um com a sua duração.
 
 #### Scenario: Dia inteiro
 - **GIVEN** um bloco "Estudar" de 45 min e nenhum horário configurado
@@ -122,6 +122,14 @@ O feed MUST incluir os blocos (tarefa e hábito) do plano aprovado vigente de ca
 - **GIVEN** um plano de ontem e um de hoje, às 23:30 BRT
 - **WHEN** o feed é pedido
 - **THEN** o de hoje aparece e o de ontem não
+
+#### Scenario: Bloco com horário
+- **GIVEN** um bloco de 60 min às 19:00 e `inicioDia` 09:00
+- **THEN** o evento vai de 19:00 a 20:00 em BRT
+
+#### Scenario: Bloco fora da janela
+- **GIVEN** um bloco que não coube na janela
+- **THEN** ele não aparece no feed
 
 ### Requirement: Prazos das tarefas
 O feed MUST incluir um evento de 15 minutos, começando no instante exato do prazo, para cada tarefa não finalizada e não excluída com prazo a partir do início de hoje em BRT.

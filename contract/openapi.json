@@ -371,6 +371,13 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "foraDaJanela" : {
+            "type" : "boolean"
+          },
+          "horaInicio" : {
+            "format" : "time-local",
+            "type" : [ "null", "string" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -380,7 +387,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "duracaoMinutos", "id", "ordem" ],
+        "required" : [ "duracaoMinutos", "foraDaJanela", "horaInicio", "id", "ordem" ],
         "type" : "object"
       },
       "BlocoPlanoExport" : {
@@ -393,8 +400,15 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "foraDaJanela" : {
+            "type" : "boolean"
+          },
           "habitoId" : {
             "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "horaInicio" : {
+            "format" : "time-local",
             "type" : [ "null", "string" ]
           },
           "id" : {
@@ -418,7 +432,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "duracaoMinutos", "habitoId", "id", "ordem", "planoId", "tarefaId", "updatedAt" ],
+        "required" : [ "createdAt", "duracaoMinutos", "foraDaJanela", "habitoId", "horaInicio", "id", "ordem", "planoId", "tarefaId", "updatedAt" ],
         "type" : "object"
       },
       "BlocoPlanoResponse" : {
@@ -426,6 +440,9 @@
           "duracaoMinutos" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "foraDaJanela" : {
+            "type" : "boolean"
           },
           "habito" : {
             "oneOf" : [ {
@@ -436,6 +453,10 @@
           },
           "habitoId" : {
             "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "horaInicio" : {
+            "format" : "time-local",
             "type" : [ "null", "string" ]
           },
           "id" : {
@@ -450,6 +471,9 @@
             "enum" : [ "HABITO", "TAREFA" ],
             "type" : "string"
           },
+          "podeDividir" : {
+            "type" : "boolean"
+          },
           "tarefa" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/TarefaResumoResponse"
@@ -462,7 +486,7 @@
             "type" : [ "null", "string" ]
           }
         },
-        "required" : [ "duracaoMinutos", "habito", "habitoId", "id", "ordem", "origem", "tarefa", "tarefaId" ],
+        "required" : [ "duracaoMinutos", "foraDaJanela", "habito", "habitoId", "horaInicio", "id", "ordem", "origem", "podeDividir", "tarefa", "tarefaId" ],
         "type" : "object"
       },
       "CadastroUsuarioRequest" : {
@@ -492,6 +516,13 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "foraDaJanela" : {
+            "type" : "boolean"
+          },
+          "horaInicio" : {
+            "format" : "time-local",
+            "type" : [ "null", "string" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -512,7 +543,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "duracaoMinutos", "id", "ordem", "prioridade", "tarefaId", "titulo" ],
+        "required" : [ "duracaoMinutos", "foraDaJanela", "horaInicio", "id", "ordem", "prioridade", "tarefaId", "titulo" ],
         "type" : "object"
       },
       "CalendarioDiaResponse" : {
@@ -532,6 +563,10 @@
             "type" : "array"
           },
           "minutosAlocados" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minutosForaDasJanelas" : {
             "format" : "int32",
             "type" : "integer"
           },
@@ -564,7 +599,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "capacidadeMinutos", "data", "habitosDoDia", "minutosAlocados", "minutosOcupados", "origemCapacidade", "plano", "sobrecarga", "statusPlano", "tarefasComPrazo" ],
+        "required" : [ "capacidadeMinutos", "data", "habitosDoDia", "minutosAlocados", "minutosForaDasJanelas", "minutosOcupados", "origemCapacidade", "plano", "sobrecarga", "statusPlano", "tarefasComPrazo" ],
         "type" : "object"
       },
       "CalendarioPlanoResponse" : {
@@ -730,6 +765,10 @@
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
+          "minutosForaDasJanelas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "minutosOcupados" : {
             "format" : "int32",
             "type" : "integer"
@@ -739,7 +778,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "data", "horas", "minutosOcupados", "origem" ],
+        "required" : [ "data", "horas", "minutosForaDasJanelas", "minutosOcupados", "origem" ],
         "type" : "object"
       },
       "CapacidadeSemanalExport" : {
@@ -1519,6 +1558,12 @@
             },
             "type" : "array"
           },
+          "janelasHorario" : {
+            "items" : {
+              "$ref" : "#/components/schemas/JanelaHorarioExport"
+            },
+            "type" : "array"
+          },
           "objetivos" : {
             "items" : {
               "$ref" : "#/components/schemas/ObjetivoExport"
@@ -1585,7 +1630,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "objetivos", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -2304,6 +2349,46 @@
           }
         },
         "required" : [ "fim", "inicio" ],
+        "type" : "object"
+      },
+      "JanelaHorarioExport" : {
+        "properties" : {
+          "diaSemana" : {
+            "enum" : [ "DOMINGO", "QUARTA", "QUINTA", "SABADO", "SEGUNDA", "SEXTA", "TERCA" ],
+            "type" : "string"
+          },
+          "fim" : {
+            "format" : "time-local",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "inicio" : {
+            "format" : "time-local",
+            "type" : "string"
+          }
+        },
+        "required" : [ "diaSemana", "fim", "id", "inicio" ],
+        "type" : "object"
+      },
+      "JanelaHorarioItem" : {
+        "properties" : {
+          "diaSemana" : {
+            "enum" : [ "DOMINGO", "QUARTA", "QUINTA", "SABADO", "SEGUNDA", "SEXTA", "TERCA" ],
+            "type" : "string"
+          },
+          "fim" : {
+            "format" : "time-local",
+            "type" : "string"
+          },
+          "inicio" : {
+            "format" : "time-local",
+            "type" : "string"
+          }
+        },
+        "required" : [ "diaSemana", "fim", "inicio" ],
         "type" : "object"
       },
       "JanelaOcupacaoRequest" : {
@@ -4357,9 +4442,62 @@
         "tags" : [ "ical-feed-controller" ]
       }
     },
+    "/capacidades/janelas" : {
+      "get" : {
+        "operationId" : "listar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/JanelaHorarioItem"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "janela-horario-controller" ]
+      },
+      "put" : {
+        "operationId" : "substituir",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "items" : {
+                  "$ref" : "#/components/schemas/JanelaHorarioItem"
+                },
+                "type" : "array"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/JanelaHorarioItem"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "janela-horario-controller" ]
+      }
+    },
     "/capacidades/overrides" : {
       "get" : {
-        "operationId" : "listar_7",
+        "operationId" : "listar_8",
         "parameters" : [ {
           "in" : "query",
           "name" : "incluirDeletadas",
@@ -4587,7 +4725,7 @@
     },
     "/capacidades/semanal" : {
       "get" : {
-        "operationId" : "listar_6",
+        "operationId" : "listar_7",
         "parameters" : [ {
           "in" : "query",
           "name" : "incluirDeletadas",
@@ -4761,7 +4899,7 @@
     },
     "/decidir" : {
       "get" : {
-        "operationId" : "listar_5",
+        "operationId" : "listar_6",
         "parameters" : [ {
           "in" : "query",
           "name" : "promovidos",
@@ -4948,7 +5086,7 @@
     },
     "/execucoes" : {
       "get" : {
-        "operationId" : "listar_9",
+        "operationId" : "listar_10",
         "parameters" : [ {
           "in" : "query",
           "name" : "data",
@@ -5075,7 +5213,7 @@
     },
     "/habitos" : {
       "get" : {
-        "operationId" : "listar_4",
+        "operationId" : "listar_5",
         "parameters" : [ {
           "in" : "query",
           "name" : "status",
@@ -5854,7 +5992,7 @@
     },
     "/integracoes/github/sugestoes" : {
       "get" : {
-        "operationId" : "listar_8",
+        "operationId" : "listar_9",
         "parameters" : [ {
           "in" : "query",
           "name" : "projetoId",
@@ -6293,7 +6431,7 @@
     },
     "/objetivos" : {
       "get" : {
-        "operationId" : "listar_3",
+        "operationId" : "listar_4",
         "parameters" : [ {
           "in" : "query",
           "name" : "status",
@@ -6779,9 +6917,44 @@
         "tags" : [ "plano-controller" ]
       }
     },
+    "/planos/{id}/blocos/{blocoId}/dividir" : {
+      "post" : {
+        "operationId" : "dividirBloco",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "blocoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plano-controller" ]
+      }
+    },
     "/projetos" : {
       "get" : {
-        "operationId" : "listar_2",
+        "operationId" : "listar_3",
         "parameters" : [ {
           "in" : "query",
           "name" : "status",
@@ -7256,7 +7429,7 @@
     },
     "/tags" : {
       "get" : {
-        "operationId" : "listar_1",
+        "operationId" : "listar_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -7358,7 +7531,7 @@
     },
     "/tarefas" : {
       "get" : {
-        "operationId" : "listar",
+        "operationId" : "listar_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "status",

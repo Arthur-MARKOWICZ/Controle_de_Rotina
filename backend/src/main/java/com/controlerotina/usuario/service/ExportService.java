@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.controlerotina.capacidade.entity.CapacidadeOverride;
 import com.controlerotina.capacidade.entity.CapacidadeSemanal;
+import com.controlerotina.capacidade.entity.JanelaHorario;
 import com.controlerotina.decidir.entity.ItemDecidir;
 import com.controlerotina.execucao.entity.Execucao;
 import com.controlerotina.habito.entity.Habito;
@@ -138,6 +139,12 @@ public class ExportService {
                         .map(c -> new ExportResponse.CapacidadeOverrideExport(c.getId(), c.getData(), c.getHoras(),
                                 c.isAtivo(), c.getCreatedAt(), c.getUpdatedAt()))
                         .toList(),
+                porIds(JanelaHorario.class, "usuarioId", List.of(usuarioId)).stream()
+                        .sorted(Comparator.comparing(JanelaHorario::getDiaSemana)
+                                .thenComparing(JanelaHorario::getInicio))
+                        .map(j -> new ExportResponse.JanelaHorarioExport(
+                                j.getId(), j.getDiaSemana(), j.getInicio(), j.getFim()))
+                        .toList(),
                 planos.stream().map(p -> new ExportResponse.PlanoExport(p.getId(), p.getData(), p.getVersao(),
                         p.getStatus(), p.isTemConflito(), p.getMensagem(), p.getPropostaId(),
                         p.getItensNaoAlocados() == null ? List.of()
@@ -145,8 +152,8 @@ public class ExportService {
                         p.getGeradoEm(), p.getCreatedAt(), p.getUpdatedAt())).toList(),
                 porIds(BlocoPlano.class, "planoId", ids(planos, Plano::getId)).stream()
                         .map(b -> new ExportResponse.BlocoPlanoExport(b.getId(), b.getPlanoId(), b.getTarefaId(),
-                                b.getHabitoId(), b.getDuracaoMinutos(), b.getOrdem(), b.getCreatedAt(),
-                                b.getUpdatedAt()))
+                                b.getHabitoId(), b.getDuracaoMinutos(), b.getOrdem(), b.getHoraInicio(),
+                                b.isForaJanela(), b.getCreatedAt(), b.getUpdatedAt()))
                         .toList(),
                 doUsuario(Execucao.class, usuarioId).stream()
                         .map(e -> new ExportResponse.ExecucaoExport(e.getId(), e.getBlocoPlanoId(), e.getStatus(),

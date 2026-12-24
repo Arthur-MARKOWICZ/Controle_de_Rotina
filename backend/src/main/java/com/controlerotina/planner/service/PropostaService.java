@@ -4,17 +4,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.controlerotina.execucao.entity.Execucao;
-import com.controlerotina.execucao.entity.StatusExecucao;
 import com.controlerotina.execucao.repository.ExecucaoRepository;
 import com.controlerotina.planner.dto.PlanoResponse;
 import com.controlerotina.planner.entity.BlocoPlano;
@@ -87,43 +83,14 @@ public class PropostaService {
     }
 
     private void preservarBlocosConcluidos(UUID usuarioId, Plano propostaDia, Instant agora) {
-        Optional<Plano> vigente = planoRepository.findFirstByUsuarioIdAndDataAndStatusOrderByVersaoDesc(
-                usuarioId, propostaDia.getData(), StatusPlano.APROVADO);
-        if (vigente.isEmpty()) {
-            return;
-        }
-
-        List<BlocoPlano> blocosVigente = blocoPlanoRepository.findByPlanoIdOrderByOrdemAsc(vigente.get().getId());
-        List<BlocoPlano> concluidos = new ArrayList<>();
-        for (BlocoPlano bloco : blocosVigente) {
-            Optional<Execucao> execucao = execucaoRepository.findByBlocoPlanoId(bloco.getId());
-            if (execucao.isPresent() && execucao.get().getStatus() == StatusExecucao.CONCLUIDO) {
-                concluidos.add(bloco);
-            }
-        }
+        List<BlocoPlano> concluidos = BlocosNasJanelas.concluidos(
+                planoRepository, blocoPlanoRepository, execucaoRepository, usuarioId, propostaDia.getData());
         if (concluidos.isEmpty()) {
             return;
         }
 
-        Set<UUID> tarefasConcluidas = new HashSet<>();
-        Set<UUID> habitosConcluidos = new HashSet<>();
-        for (BlocoPlano concluido : concluidos) {
-            if (concluido.getTarefaId() != null) {
-                tarefasConcluidas.add(concluido.getTarefaId());
-            }
-            if (concluido.getHabitoId() != null) {
-                habitosConcluidos.add(concluido.getHabitoId());
-            }
-        }
-
-        List<BlocoPlano> blocosProposta = new ArrayList<>(
-                blocoPlanoRepository.findByPlanoIdOrderByOrdemAsc(propostaDia.getId()));
-        for (BlocoPlano blocoProposta : blocosProposta) {
-            boolean mesmaTarefa = blocoProposta.getTarefaId() != null
-                    && tarefasConcluidas.contains(blocoProposta.getTarefaId());
-            boolean mesmoHabito = blocoProposta.getHabitoId() != null
-                    && habitosConcluidos.contains(blocoProposta.getHabitoId());
-            if (mesmaTarefa || mesmoHabito) {
+        for (BlocoPlano blocoProposta : blocoPlanoRepository.findByPlanoIdOrderByOrdemAsc(propostaDia.getId())) {
+            if (BlocosNasJanelas.repete(blocoProposta, concluidos)) {
                 blocoPlanoRepository.delete(blocoProposta);
             }
         }
@@ -135,7 +102,7 @@ public class PropostaService {
         for (BlocoPlano concluido : concluidos.stream()
                 .sorted(Comparator.comparingInt(BlocoPlano::getOrdem))
                 .toList()) {
-            BlocoPlano novo = blocoPlanoRepository.saveAndFlush(new BlocoPlano(
+            BlocoPlano copia = new BlocoPlano(
                     UUID.randomUUID(),
                     propostaDia.getId(),
                     concluido.getTarefaId(),
@@ -144,7 +111,9 @@ public class PropostaService {
                     ordem++,
                     agora,
                     agora
-            ));
+            );
+            copia.copiarHorario(concluido);
+            BlocoPlano novo = blocoPlanoRepository.saveAndFlush(copia);
             Execucao execucao = execucaoRepository.findByBlocoPlanoId(concluido.getId())
                     .orElseThrow();
             execucao.reatribuirBloco(novo.getId(), agora);

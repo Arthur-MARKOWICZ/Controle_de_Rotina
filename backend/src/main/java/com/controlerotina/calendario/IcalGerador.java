@@ -21,7 +21,11 @@ public final class IcalGerador {
     private IcalGerador() {
     }
 
-    public record Bloco(UUID id, String titulo, int duracaoMinutos) {
+    public record Bloco(UUID id, String titulo, int duracaoMinutos, LocalTime horaInicio, boolean foraDaJanela) {
+
+        public Bloco(UUID id, String titulo, int duracaoMinutos) {
+            this(id, titulo, duracaoMinutos, null, false);
+        }
     }
 
     /** {@code data} preenchida = dia inteiro; senão, {@code inicio} e {@code fim}. */
@@ -32,13 +36,23 @@ public final class IcalGerador {
         }
     }
 
-    /** Sem {@code inicioDia}, dia inteiro; com ele, blocos empilhados na ordem recebida (horário BRT). */
+    /**
+     * Bloco com horário sai nele; o que não coube na janela fica fora. Os demais: sem {@code inicioDia},
+     * dia inteiro; com ele, empilhados na ordem recebida (horário BRT).
+     */
     public static List<Evento> eventosDoDia(LocalDate data, LocalTime inicioDia, List<Bloco> blocos) {
         List<Evento> eventos = new ArrayList<>();
         Instant inicio = inicioDia == null ? null : data.atTime(inicioDia).atZone(PeriodoBRT.ZONE).toInstant();
         for (Bloco bloco : blocos) {
+            if (bloco.foraDaJanela()) {
+                continue;
+            }
             String uid = "bloco-" + bloco.id() + "@controle-rotina";
-            if (inicio == null) {
+            if (bloco.horaInicio() != null) {
+                Instant comeco = data.atTime(bloco.horaInicio()).atZone(PeriodoBRT.ZONE).toInstant();
+                eventos.add(Evento.comHorario(
+                        uid, bloco.titulo(), comeco, comeco.plusSeconds(bloco.duracaoMinutos() * 60L)));
+            } else if (inicio == null) {
                 String titulo = bloco.titulo() + " (" + bloco.duracaoMinutos() + " min)";
                 eventos.add(new Evento(uid, titulo, data, null, null));
             } else {

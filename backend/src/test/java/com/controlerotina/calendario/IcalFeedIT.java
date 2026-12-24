@@ -477,6 +477,21 @@ class IcalFeedIT {
     }
 
     @Test
+    void blocoComHorarioDeveSairNoHorarioDeleEOForaDaJanelaNaoDeveSair() {
+        UUID planoId = plano(eu, HOJE, 1, StatusPlano.APROVADO);
+        UUID comHora = bloco(planoId, tarefa(eu, "Estudar", PRAZO_PASSADO), 60, 1);
+        UUID fora = bloco(planoId, tarefa(eu, "Sem espaço", PRAZO_PASSADO), 90, 2);
+        jdbc.update("update bloco_plano set hora_inicio = '19:00' where id = ?", comHora);
+        jdbc.update("update bloco_plano set fora_janela = true where id = ?", fora);
+        String token = gerar(eu);
+        configurar(eu, "09:00");
+
+        assertThat(ics(token))
+                .contains("DTSTART:20261201T220000Z", "DTEND:20261201T230000Z", "SUMMARY:Estudar")
+                .doesNotContain("Sem espaço", fora.toString());
+    }
+
+    @Test
     void blocoDeHabitoSemHorarioDeveUsarOTituloDoHabito() {
         UUID habitoId = UUID.randomUUID();
         habitoRepository.save(new Habito(habitoId, eu.id(), "Meditar", null, 15, Set.of(DiaSemana.TERCA), null,

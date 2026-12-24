@@ -76,11 +76,11 @@ kover {
             rule {
                 bound {
                     coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.LINE
-                    minValue = 51
+                    minValue = 52
                 }
                 bound {
                     coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.BRANCH
-                    minValue = 34
+                    minValue = 35
                 }
             }
         }

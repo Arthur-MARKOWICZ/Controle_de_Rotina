@@ -5,6 +5,7 @@ import {
   adicionarBloco,
   adicionarBlocoHabito,
   buscarPlano,
+  dividirBloco,
   removerBloco,
   type ItemNaoAlocadoResponse,
   type PlanoResponse,
@@ -146,6 +147,27 @@ export function useBlocosDoPlano({
     }
   }
 
+  async function handleDividir(blocoId: string) {
+    if (!plano || !ehRascunho) {
+      return
+    }
+    const atual = novaRequisicao()
+    marcarPendente(blocoId, true)
+    try {
+      const atualizado = await dividirBloco(plano.id, blocoId)
+      if (atual()) {
+        setPlano(atualizado)
+      }
+    } catch (error) {
+      erroComRetry(
+        mensagemErro(error, 'Não foi possível dividir o bloco.'),
+        () => void handleDividir(blocoId),
+      )
+    } finally {
+      marcarPendente(blocoId, false)
+    }
+  }
+
   async function handleRemover(blocoId: string) {
     if (!plano || !ehRascunho) {
       return
@@ -235,6 +257,7 @@ export function useBlocosDoPlano({
     setTarefaSelecionadaId,
     tarefaEmAdicao,
     carregandoElegiveis,
+    handleDividir,
     handleRemover,
     handleRemoverMenorPrioridade,
     handleAdicionar,

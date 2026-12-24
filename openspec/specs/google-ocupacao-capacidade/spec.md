@@ -70,7 +70,7 @@ Para cada dia BRT, de hoje aos 30 dias seguintes, a ocupação MUST ser a união
 - **THEN** o primeiro dia conta 59 minutos e o segundo 60
 
 ### Requirement: Capacidade disponível desconta a ocupação
-A capacidade disponível de um dia MUST ser a declarada menos os minutos ocupados, nunca abaixo de zero. O `minutosOcupados` das respostas MUST ser o tempo de fato descontado: o ocupado na janela limitado à capacidade declarada, e 0 sem capacidade declarada. Geração do plano, ajuste do plano e calendário MUST usar o mesmo valor. Planos já gerados MUST NOT ser alterados pela leitura.
+A capacidade disponível de um dia sem janela de horário MUST ser a declarada menos os minutos ocupados, nunca abaixo de zero; em dia com janela vale `janelas-horario`, e `minutosOcupados` é só o que a ocupação tirou além do limite das janelas. O `minutosOcupados` das respostas MUST ser o tempo de fato descontado: o ocupado na janela limitado à capacidade declarada, e 0 sem capacidade declarada. Geração do plano, ajuste do plano e calendário MUST usar o mesmo valor. Planos já gerados MUST NOT ser alterados pela leitura.
 
 #### Scenario: Desconto parcial
 - **GIVEN** 3h declaradas e 60 minutos ocupados
@@ -88,6 +88,10 @@ A capacidade disponível de um dia MUST ser a declarada menos os minutos ocupado
 #### Scenario: Respostas informam o desconto
 - **WHEN** o cliente chama `GET /capacidades/resolvida` ou o calendário
 - **THEN** cada dia traz `minutosOcupados` (o tempo descontado) e a capacidade declarada continua inalterada
+
+#### Scenario: Dia com janela de horário
+- **GIVEN** 2h declaradas, janelas somando 5h e 60 minutos ocupados
+- **THEN** a capacidade disponível é 120 e `minutosOcupados` é 0
 
 ### Requirement: Falha do Google não impede o plano
 Gerar ou ajustar o plano MUST NOT chamar o Google. Se uma leitura falhar, a última ocupação guardada MUST continuar valendo; dia nunca lido MUST contar como livre.

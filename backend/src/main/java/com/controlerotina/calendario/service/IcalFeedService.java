@@ -136,7 +136,9 @@ public class IcalFeedService {
         Function<BlocoPlano, IcalGerador.Bloco> paraBloco = b -> new IcalGerador.Bloco(
                 b.getId(),
                 b.getTarefaId() != null ? tarefas.get(b.getTarefaId()) : habitos.get(b.getHabitoId()),
-                b.getDuracaoMinutos());
+                b.getDuracaoMinutos(),
+                b.getHoraInicio(),
+                b.isForaJanela());
         Map<UUID, List<IcalGerador.Bloco>> porPlano = blocos.stream().collect(Collectors.groupingBy(
                 BlocoPlano::getPlanoId, Collectors.mapping(paraBloco, Collectors.toList())));
 

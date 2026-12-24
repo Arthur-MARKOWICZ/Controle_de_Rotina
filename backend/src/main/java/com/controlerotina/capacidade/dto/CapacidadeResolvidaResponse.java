@@ -10,10 +10,11 @@ public record CapacidadeResolvidaResponse(
         LocalDate data,
         @Nullable Integer horas,
         OrigemCapacidade origem,
-        int minutosOcupados
+        int minutosOcupados,
+        int minutosForaDasJanelas
 ) {
-    /** Declarada menos a ocupação do Google, nunca negativa; o que o plano e o calendário usam. */
+    /** Declarada menos a ocupação e o que não cabe nas janelas, nunca negativa; o que o plano e o calendário usam. */
     public int minutosDisponiveis() {
-        return horas == null ? 0 : Math.max(0, horas * 60 - minutosOcupados);
+        return horas == null ? 0 : Math.max(0, horas * 60 - minutosOcupados - minutosForaDasJanelas);
     }
 }

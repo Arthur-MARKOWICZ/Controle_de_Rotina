@@ -32,6 +32,7 @@ import {
   type DiaSemana,
 } from '../api/capacidadeSemanalApi'
 import { DiaCapacidadeCard } from '../DiaCapacidadeCard'
+import { EditorJanelas } from '../EditorJanelas'
 import {
   BARRA_ESCALA_MIN,
   DIAS,
@@ -469,6 +470,8 @@ export function CapacidadePage() {
           })}
         </div>
       ) : null}
+
+      <EditorJanelas />
 
       {sujo ? (
         <div className="capacidade-salvar-barra" role="status" aria-live="polite">

@@ -1,5 +1,6 @@
 package com.controlerotina.mobile.dominio
 
+import com.controlerotina.mobile.api.BlocoPlano
 import com.controlerotina.mobile.api.EstadoMetrica
 import com.controlerotina.mobile.api.HabitoDoDia
 import com.controlerotina.mobile.api.StatusExecucao
@@ -35,6 +36,10 @@ fun acoesDoBloco(statusPlano: StatusPlano, statusExecucao: StatusExecucao?): Set
 /** Iniciar/Concluir direto de hábito: não cumprido e sem sessão em andamento. */
 fun podeAgirNoHabito(habito: HabitoDoDia): Boolean =
     !habito.ehMetrica && !habito.cumprido && habito.emAndamento == null
+
+/** Horário de início do bloco, ou o aviso de que não coube; `null` em dia sem janela. */
+fun rotuloHorario(bloco: BlocoPlano): String? =
+    bloco.horaInicio ?: if (bloco.foraDaJanela) "Não coube na janela" else null
 
 // ---- Picker de duração ----
 

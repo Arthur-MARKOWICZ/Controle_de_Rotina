@@ -50,13 +50,19 @@ class PlanoConsultaServiceTest {
     HabitoRepository habitoRepository;
     @Mock
     ProjetoRepository projetoRepository;
+    @Mock
+    com.controlerotina.capacidade.repository.JanelaHorarioRepository janelaRepository;
+
+    @Mock
+    com.controlerotina.execucao.repository.ExecucaoRepository execucaoRepository;
 
     private PlanoConsultaService service;
 
     @BeforeEach
     void setUp() {
         service = new PlanoConsultaService(
-                planoRepository, blocoPlanoRepository, tarefaRepository, habitoRepository, projetoRepository);
+                planoRepository, blocoPlanoRepository, tarefaRepository, habitoRepository, projetoRepository,
+                janelaRepository, execucaoRepository);
     }
 
     @Test

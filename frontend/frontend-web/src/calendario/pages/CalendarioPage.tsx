@@ -6,6 +6,7 @@ import { ApiError } from '../../auth/api/authApi'
 import { formatarDataIso } from '../../capacidade/semana'
 import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
+import { AvisoJanelas } from '../../home/AvisoJanelas'
 import { AvisoOcupacao } from '../../home/AvisoOcupacao'
 import { CapacidadeBar } from '../../home/CapacidadeBar'
 import { labelPrioridade, labelStatusPlano } from '../../home/labels'
@@ -524,6 +525,10 @@ function PainelDia({
         <AvisoOcupacao minutos={dia.minutosOcupados} />
       ) : null}
 
+      {(dia.minutosForaDasJanelas ?? 0) > 0 ? (
+        <AvisoJanelas minutos={dia.minutosForaDasJanelas!} />
+      ) : null}
+
       {lente === 'plano' ? (
         dia.plano == null ? (
           <p className="calendario-painel__vazio" role="status">
@@ -540,7 +545,13 @@ function PainelDia({
                 >
                   {bloco.titulo}
                 </Link>
-                <span>{formatarCapacidadeMinutos(bloco.duracaoMinutos)}</span>
+                <span>
+                  {bloco.horaInicio ? `${bloco.horaInicio} · ` : null}
+                  {formatarCapacidadeMinutos(bloco.duracaoMinutos)}
+                </span>
+                {bloco.foraDaJanela ? (
+                  <span className="badge status-atrasada">Não coube na janela</span>
+                ) : null}
               </li>
             ))}
           </ul>
