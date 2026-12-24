@@ -237,6 +237,24 @@ describe('useAvisoBloco', () => {
     expect(tags).toEqual(['b-1', 'b-2', 'b-2'])
   })
 
+  it('deveAvisarMesmoComOsAvisadosCorrompidosNoAparelho', async () => {
+    localStorage.setItem('aviso-bloco-avisados', '{quebrado')
+    await montar()
+    await avancar(60_000)
+
+    expect(notificacao.registration.showNotification).toHaveBeenCalledTimes(1)
+  })
+
+  it('devePararOsDemaisAvisosQuandoASaidaAconteceEntreDoisBlocos', async () => {
+    listar().mockResolvedValue(diaAprovado(itemAviso('b-1'), itemAviso('b-2')))
+    notificacao.registration.showNotification.mockImplementationOnce(async () => marcarSaidaExplicita())
+
+    await montar()
+    await avancar(60_000)
+
+    expect(notificacao.registration.showNotification).toHaveBeenCalledTimes(1)
+  })
+
   it('devePararOTimerEFecharNotificacoesAoDesmontar', async () => {
     const hook = await montar()
     listar().mockClear()
