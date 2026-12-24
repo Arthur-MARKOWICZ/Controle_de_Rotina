@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
+import { ControleAvisoBloco } from '../../../aviso/ControleAvisoBloco'
 import { InlineAlert } from '../../../feedback/InlineAlert'
 import { CampoSenha } from '../../components/CampoSenha'
 import { isEmailValido } from '../../validation/email'
@@ -56,6 +57,7 @@ export function PerfilContaPage() {
           </button>
         </form>
       </section>
+      <ControleAvisoBloco />
     </PerfilSubpagina>
   )
 }

@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
+import { useAvisoBloco } from '../aviso/useAvisoBloco'
 import { LogoRotina } from '../brand/LogoRotina'
 import { SessaoAtivaProvider } from '../execucao/SessaoAtivaContext'
 import { ToastProvider } from '../feedback/ToastProvider'
@@ -188,6 +189,8 @@ function ShellAtalhos() {
 }
 
 export function AppShell() {
+  useAvisoBloco()
+
   return (
     <ToastProvider>
       <XpProgressProvider>
