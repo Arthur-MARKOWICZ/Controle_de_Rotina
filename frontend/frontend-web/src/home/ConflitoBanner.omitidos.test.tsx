@@ -1,8 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { render as renderizar, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConflitoBanner } from './ConflitoBanner'
+
+const render = (ui: ReactElement) => renderizar(ui, { wrapper: MemoryRouter })
 
 describe('ConflitoBanner omitidos (F2)', () => {
   it('lista omitidos e oferece ação Adicionar', async () => {

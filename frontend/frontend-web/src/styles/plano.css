@@ -700,6 +700,16 @@
 /* ——— Mobile: ações empilhadas e bloco ativo fixo acima da bottom bar ——— */
 
 @media (max-width: 639.98px) {
+  /* Ações descem para a própria linha; o texto do bloco usa a largura do card. */
+  .plano-bloco {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .plano-bloco-corpo {
+    flex-basis: calc(100% - 1.75rem - var(--space-3));
+  }
+
   .plano-bloco-remover,
   .plano-bloco-acoes-execucao .btn {
     flex-direction: column;

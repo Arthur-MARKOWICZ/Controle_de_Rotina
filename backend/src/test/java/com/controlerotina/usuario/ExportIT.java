@@ -410,6 +410,26 @@ class ExportIT {
         assertThat((Map<String, Object>) ligada.get("conta")).containsEntry("resumoEmail", true);
     }
 
+    @Test
+    void deveExportarOMotivoDeCadaBlocoSoDaPropriaConta() {
+        String sql = "update bloco_plano set motivo = ?::jsonb where id = ?";
+        jdbc.update(sql, "{\"origem\":\"PRIORIDADE\",\"prioridade\":\"ALTA\",\"prazo\":\"2026-11-26\","
+                + "\"atrasada\":false,\"saldoMinutos\":60}", idsA.get("blocoTarefa"));
+        jdbc.update(sql, "{\"origem\":\"PRIORIDADE\",\"saldoMinutos\":7777}", idsB.get("blocoTarefa"));
+
+        ResponseEntity<String> bruto = restTemplate.exchange(
+                "/me/export", HttpMethod.GET, new HttpEntity<>(bearer(accessToken)), String.class);
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat((Map<String, Object>) item(body, "blocosPlano", idsA.get("blocoTarefa")).get("motivo"))
+                .containsEntry("origem", "PRIORIDADE")
+                .containsEntry("prioridade", "ALTA")
+                .containsEntry("prazo", "2026-11-26")
+                .containsEntry("saldoMinutos", 60);
+        assertThat(item(body, "blocosPlano", idsA.get("blocoHabito"))).containsEntry("motivo", null);
+        assertThat(bruto.getBody()).doesNotContain("7777");
+    }
+
     private static List<String> ids(Map<String, Object> body, String secao) {
         return ((List<Map<String, Object>>) body.get(secao)).stream().map(m -> m.get("id").toString()).toList();
     }

@@ -16,6 +16,7 @@ import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.entity.StatusHabito;
 import com.controlerotina.historico.PeriodoBRT;
+import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.entity.Tarefa;
 
 public final class MotorAlocacao {
@@ -172,9 +173,11 @@ public final class MotorAlocacao {
             if (ultimo.tarefaId() != null && saldoRestante.getOrDefault(ultimo.tarefaId(), 0) > 0) {
                 blocos.set(blocos.size() - 1, new BlocoAlocado(
                         ultimo.tarefaId(),
+                        null,
                         ultimo.duracaoMinutos(),
                         ultimo.ordem(),
-                        true
+                        true,
+                        ultimo.motivo()
                 ));
             }
         }
@@ -347,6 +350,7 @@ public final class MotorAlocacao {
                     List.of(),
                     saldoRestante,
                     fatia.minutosReservados(),
+                    MotivoBloco.Origem.RESERVA_PROJETO,
                     dia,
                     filtrarPrazo,
                     blocos,
@@ -362,6 +366,7 @@ public final class MotorAlocacao {
                 filtrarHabitosElegiveis(habitos, dia),
                 saldoRestante,
                 poolLivre,
+                MotivoBloco.Origem.PRIORIDADE,
                 dia,
                 filtrarPrazo,
                 blocos,
@@ -380,6 +385,7 @@ public final class MotorAlocacao {
             List<Habito> habitosElegiveis,
             Map<UUID, Integer> saldoRestante,
             int capacidade,
+            MotivoBloco.Origem origemTarefa,
             LocalDate dia,
             boolean filtrarPrazo,
             List<BlocoAlocado> blocos,
@@ -437,7 +443,12 @@ public final class MotorAlocacao {
                 if (usar == null) {
                     continue;
                 }
-                blocos.add(new BlocoAlocado(tarefa.getId(), usar, ordem++, false));
+                blocos.add(new BlocoAlocado(tarefa.getId(), null, usar, ordem++, false, new MotivoBloco(
+                        origemTarefa,
+                        tarefa.getPrioridade(),
+                        prazoOuNulo(tarefa),
+                        tarefa.getStatus() == StatusTarefa.ATRASADA,
+                        saldo)));
                 saldoRestante.put(tarefa.getId(), saldo - usar);
                 restante -= usar;
                 alocou = true;
@@ -506,7 +517,9 @@ public final class MotorAlocacao {
                     tarefa.getId(),
                     tarefa.getTitulo(),
                     tarefa.getDuracaoMinutos(),
-                    MotivoNaoAlocado.CAPACIDADE
+                    MotivoNaoAlocado.CAPACIDADE,
+                    saldoRestante.get(tarefa.getId()),
+                    prazoOuNulo(tarefa)
             ));
         }
     }
@@ -582,7 +595,9 @@ public final class MotorAlocacao {
                             tarefa.getId(),
                             tarefa.getTitulo(),
                             tarefa.getDuracaoMinutos(),
-                            MotivoNaoAlocado.CAPACIDADE
+                            MotivoNaoAlocado.CAPACIDADE,
+                            fora,
+                            prazoOuNulo(tarefa)
                     ));
         }
 
@@ -616,6 +631,10 @@ public final class MotorAlocacao {
     static String formatarItemConflitoPrazo(String titulo, int minutosFora, LocalDate prazo) {
         return "Não cabe até o prazo: \"" + titulo + "\" — " + minutosFora
                 + " min fora (prazo " + prazo.format(PRAZO_MSG) + ").";
+    }
+
+    private static LocalDate prazoOuNulo(Tarefa tarefa) {
+        return tarefa.getPrazo() == null ? null : prazoEmDiaLocal(tarefa);
     }
 
     static LocalDate prazoEmDiaLocal(Tarefa tarefa) {

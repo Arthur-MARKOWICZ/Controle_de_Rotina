@@ -30,6 +30,19 @@ export type ItemNaoAlocadoResponse = {
   titulo: string
   duracaoMinutos: number
   motivo: string
+  /** Só em tarefa omitida pela geração. */
+  minutosFora?: number | null
+  /** YYYY-MM-DD. */
+  prazo?: string | null
+}
+
+export type MotivoBlocoResponse = {
+  origem: 'RESERVA_PROJETO' | 'PRIORIDADE' | 'HABITO' | 'MANUAL' | 'AVULSO'
+  prioridade: Prioridade | null
+  /** YYYY-MM-DD. */
+  prazo: string | null
+  atrasada: boolean | null
+  saldoMinutos: number | null
 }
 
 export type BlocoPlanoResponse = {
@@ -46,6 +59,8 @@ export type BlocoPlanoResponse = {
   horaInicio?: string | null
   foraDaJanela?: boolean
   podeDividir?: boolean
+  /** `null` em planos gerados antes do registro do motivo. */
+  motivo?: MotivoBlocoResponse | null
 }
 
 export type PlanoResponse = {

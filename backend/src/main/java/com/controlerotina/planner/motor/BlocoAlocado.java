@@ -7,7 +7,8 @@ public record BlocoAlocado(
         UUID habitoId,
         int duracaoMinutos,
         int ordem,
-        boolean truncado
+        boolean truncado,
+        MotivoBloco motivo
 ) {
     public BlocoAlocado {
         boolean temTarefa = tarefaId != null;
@@ -19,11 +20,12 @@ public record BlocoAlocado(
 
     /** Bloco de tarefa (API usada pelos callers existentes). */
     public BlocoAlocado(UUID tarefaId, int duracaoMinutos, int ordem, boolean truncado) {
-        this(tarefaId, null, duracaoMinutos, ordem, truncado);
+        this(tarefaId, null, duracaoMinutos, ordem, truncado, null);
     }
 
     public static BlocoAlocado deHabito(UUID habitoId, int duracaoMinutos, int ordem) {
-        return new BlocoAlocado(null, habitoId, duracaoMinutos, ordem, false);
+        return new BlocoAlocado(null, habitoId, duracaoMinutos, ordem, false,
+                MotivoBloco.de(MotivoBloco.Origem.HABITO));
     }
 
     public boolean isHabito() {

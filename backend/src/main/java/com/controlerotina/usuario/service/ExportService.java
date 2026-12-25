@@ -156,7 +156,7 @@ public class ExportService {
                 porIds(BlocoPlano.class, "planoId", ids(planos, Plano::getId)).stream()
                         .map(b -> new ExportResponse.BlocoPlanoExport(b.getId(), b.getPlanoId(), b.getTarefaId(),
                                 b.getHabitoId(), b.getDuracaoMinutos(), b.getOrdem(), b.getHoraInicio(),
-                                b.isForaJanela(), b.getCreatedAt(), b.getUpdatedAt()))
+                                b.isForaJanela(), b.getCreatedAt(), b.getUpdatedAt(), b.getMotivo()))
                         .toList(),
                 doUsuario(Execucao.class, usuarioId).stream()
                         .map(e -> new ExportResponse.ExecucaoExport(e.getId(), e.getBlocoPlanoId(), e.getStatus(),

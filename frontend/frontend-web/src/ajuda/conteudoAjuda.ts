@@ -169,7 +169,7 @@ export const SECOES_AJUDA: AjudaSecao[] = [
       'O plano do dia é o produto: o motor cruza capacidade, prazos e prioridade e sugere blocos. Você revisa, ajusta e aprova.',
     comoUsar: [
       'Gere o plano quando tarefas e capacidade já estiverem razoáveis.',
-      'Leia os avisos de conflito: o que não coube até o prazo aparece com clareza.',
+      'Leia o motivo abaixo de cada bloco e os avisos de conflito, que mostram o que não coube até o prazo.',
       'Aprove o rascunho só depois de revisar os blocos.',
       'Execute com o timer; no Pomodoro, a pausa congela o tempo de foco.',
       'No modo foco, aberto pela barra do timer, ficam só o bloco, o tempo e as subtarefas; sair não interrompe a sessão.',

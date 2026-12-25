@@ -1999,6 +1999,7 @@ export interface components {
             horaInicio: null | string;
             /** Format: uuid */
             id: string;
+            motivo: components["schemas"]["MotivoBloco"] | null;
             /** Format: int32 */
             ordem: number;
             /** Format: uuid */
@@ -2019,6 +2020,7 @@ export interface components {
             horaInicio: null | string;
             /** Format: uuid */
             id: string;
+            motivo: components["schemas"]["MotivoBloco"] | null;
             /** Format: int32 */
             ordem: number;
             /** @enum {string} */
@@ -2729,8 +2731,12 @@ export interface components {
             duracaoMinutos: number;
             /** Format: uuid */
             id: string;
+            /** Format: int32 */
+            minutosFora: number | null;
             /** @enum {string} */
             motivo: "CAPACIDADE";
+            /** Format: date */
+            prazo: null | string;
             /** @enum {string} */
             tipo: "HABITO" | "TAREFA";
             titulo: string;
@@ -2818,6 +2824,17 @@ export interface components {
             desvioMedioMinutos: null | number;
             razao: null | number;
             suficiente: boolean;
+        };
+        MotivoBloco: {
+            atrasada: boolean | null;
+            /** @enum {string} */
+            origem: "AVULSO" | "HABITO" | "MANUAL" | "PRIORIDADE" | "RESERVA_PROJETO";
+            /** Format: date */
+            prazo: null | string;
+            /** @enum {null|string} */
+            prioridade: "ALTA" | "BAIXA" | "MEDIA" | null;
+            /** Format: int32 */
+            saldoMinutos: number | null;
         };
         NotionExport: {
             /** Format: date-time */

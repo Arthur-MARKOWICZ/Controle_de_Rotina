@@ -1,4 +1,5 @@
-import { dataHojeIso } from '../planner/data'
+import type { MotivoBlocoResponse } from '../planner/api/planoApi'
+import { dataHojeIso, formatarCapacidadeMinutos } from '../planner/data'
 import type { Prioridade } from '../tarefa/validation/tarefaForm'
 import { labelPrioridade } from './labels'
 
@@ -52,13 +53,43 @@ export function formatarPrazoRelativo(
   return `Atrasada há ${Math.abs(dias)} dias`
 }
 
-/** Justificativa mínima do rascunho: prazo relativo + prioridade. */
-export function formatarJustificativaBloco(
-  prazoIso: string,
-  prioridade: Prioridade,
-  ref: Date = new Date(),
+/** Texto do motivo gravado no bloco; o prazo é relativo à data do plano, não a hoje. */
+export function formatarMotivoBloco(
+  motivo: MotivoBlocoResponse | null | undefined,
+  dataPlano: string,
+  projetoNome?: string | null,
 ): string {
-  return `${formatarPrazoRelativo(prazoIso, ref)} · prioridade ${labelPrioridade(prioridade).toLowerCase()}`
+  if (!motivo) {
+    return 'Motivo não registrado'
+  }
+  switch (motivo.origem) {
+    case 'HABITO': {
+      const dia = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
+      return `Hábito de ${dia.format(new Date(dataPlano))}`
+    }
+    case 'MANUAL':
+      return 'Adicionado por você'
+    case 'AVULSO':
+      return 'Iniciado fora do plano'
+  }
+  const { origem, prazo, atrasada, prioridade, saldoMinutos } = motivo
+  return [
+    origem === 'RESERVA_PROJETO' ? ['Reserva do projeto', projetoNome].filter(Boolean).join(' ') : null,
+    prazo ? prazoNoDiaDoPlano(diffDiasCivis(dataPlano, prazo)) : 'Sem prazo',
+    atrasada ? 'estava atrasada' : null,
+    prioridade ? `prioridade ${labelPrioridade(prioridade).toLowerCase()}` : null,
+    saldoMinutos != null ? `restavam ${formatarCapacidadeMinutos(saldoMinutos)} a planejar` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function prazoNoDiaDoPlano(dias: number): string {
+  if (dias === 0) {
+    return 'Prazo neste dia'
+  }
+  const n = Math.abs(dias)
+  return `Prazo ${n} ${n === 1 ? 'dia' : 'dias'} ${dias > 0 ? 'depois' : 'antes'} deste dia`
 }
 
 const PRIORIDADE_PESO: Record<Prioridade, number> = {

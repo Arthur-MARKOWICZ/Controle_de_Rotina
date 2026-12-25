@@ -16,7 +16,6 @@ describe('BlocoCard hábito (F2)', () => {
             habitoId="h-1"
             duracaoMinutos={30}
             horarioPreferencial="07:00:00"
-            motivoRecorrencia="Recorrente · Seg, Qua"
           />
         </ul>
       </MemoryRouter>,
@@ -26,7 +25,6 @@ describe('BlocoCard hábito (F2)', () => {
     expect(screen.getByRole('link', { name: 'Correr' })).toHaveAttribute('href', '/habitos/h-1')
     expect(screen.getByText('30min')).toBeInTheDocument()
     expect(screen.getByLabelText('Horário preferencial')).toHaveTextContent('Pref. 07:00')
-    expect(screen.getByText('Recorrente · Seg, Qua')).toBeInTheDocument()
   })
 
   it('sem habitoId não vira link', () => {
@@ -74,7 +72,7 @@ describe('BlocoCard hábito (F2)', () => {
     expect(screen.queryByRole('link', { name: 'Correr' })).not.toHaveAttribute('href', '/tarefas/h-1')
   })
 
-  it('justificativa de prazo não aparece em hábito', () => {
+  it('mostra o motivo do hábito com o dia da semana do plano', () => {
     render(
       <MemoryRouter>
         <BlocoCard
@@ -83,21 +81,12 @@ describe('BlocoCard hábito (F2)', () => {
           origem="HABITO"
           habitoId="h-1"
           duracaoMinutos={30}
-          prazo="2030-01-01T12:00:00Z"
-          prioridade="ALTA"
-          mostrarJustificativa
+          dataPlano="2026-10-20"
+          motivo={{ origem: 'HABITO', prioridade: null, prazo: null, atrasada: null, saldoMinutos: null }}
         />
       </MemoryRouter>,
     )
-    expect(screen.queryByText(/prazo/i)).not.toBeInTheDocument()
-  })
-
-  it('omite motivo de recorrência quando ausente', () => {
-    render(
-      <MemoryRouter>
-        <BlocoCard ordem={1} titulo="Correr" origem="HABITO" habitoId="h-1" duracaoMinutos={30} />
-      </MemoryRouter>,
-    )
+    expect(screen.getByText(/^hábito de terça(-feira)?$/i)).toBeInTheDocument()
     expect(screen.queryByText(/recorrente/i)).not.toBeInTheDocument()
   })
 })

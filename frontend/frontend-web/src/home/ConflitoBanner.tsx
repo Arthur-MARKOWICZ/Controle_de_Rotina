@@ -1,4 +1,5 @@
 import { WarningCircleIcon } from '@phosphor-icons/react'
+import { Link } from 'react-router-dom'
 
 import { formatarCapacidadeMinutos } from '../planner/data'
 import type { ItemNaoAlocadoResponse } from '../planner/api/planoApi'
@@ -13,6 +14,14 @@ type ConflitoBannerProps = {
   onAdicionarOmitido?: (item: ItemNaoAlocadoResponse) => void
   adicionandoId?: string | null
   removendo?: boolean
+}
+
+function detalheOmitido({ duracaoMinutos, minutosFora, prazo }: ItemNaoAlocadoResponse) {
+  if (minutosFora == null) {
+    return `${formatarCapacidadeMinutos(duracaoMinutos)} · não coube na capacidade`
+  }
+  const fora = `${formatarCapacidadeMinutos(minutosFora)} fora`
+  return prazo ? `${fora} até o prazo ${prazo.slice(8, 10)}/${prazo.slice(5, 7)}` : fora
 }
 
 export function ConflitoBanner({
@@ -49,10 +58,12 @@ export function ConflitoBanner({
                   <span className="plano-bloco-origem">
                     {item.tipo === 'HABITO' ? 'Hábito' : 'Tarefa'}
                   </span>
-                  {item.titulo}
+                  <Link to={`/${item.tipo === 'HABITO' ? 'habitos' : 'tarefas'}/${item.id}`}>
+                    {item.titulo}
+                  </Link>
                 </p>
                 <p className="plano-omitido__detalhe">
-                  {formatarCapacidadeMinutos(item.duracaoMinutos)} · não coube na capacidade
+                  {detalheOmitido(item)}
                 </p>
               </div>
               {onAdicionarOmitido ? (

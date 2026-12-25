@@ -105,12 +105,12 @@ class SlackResumoFormatterTest {
         return new BlocoPlanoResponse(UUID.randomUUID(), minutos, 1, OrigemBloco.TAREFA, id, null,
                 new TarefaResumoResponse(id, titulo, Prioridade.MEDIA, StatusTarefa.PENDENTE, minutos, null, null,
                         null, List.of(), false),
-                null, null, false, false);
+                null, null, false, false, null);
     }
 
     private static BlocoPlanoResponse habito(String titulo, int minutos) {
         UUID id = UUID.randomUUID();
         return new BlocoPlanoResponse(UUID.randomUUID(), minutos, 1, OrigemBloco.HABITO, null, id, null,
-                new HabitoResumoResponse(id, titulo, null, 0, Set.of()), null, false, false);
+                new HabitoResumoResponse(id, titulo, null, 0, Set.of()), null, false, false, null);
     }
 }

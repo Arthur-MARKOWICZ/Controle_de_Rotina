@@ -437,6 +437,13 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "motivo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/MotivoBloco"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "ordem" : {
             "format" : "int32",
             "type" : "integer"
@@ -454,7 +461,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "duracaoMinutos", "foraDaJanela", "habitoId", "horaInicio", "id", "ordem", "planoId", "tarefaId", "updatedAt" ],
+        "required" : [ "createdAt", "duracaoMinutos", "foraDaJanela", "habitoId", "horaInicio", "id", "motivo", "ordem", "planoId", "tarefaId", "updatedAt" ],
         "type" : "object"
       },
       "BlocoPlanoResponse" : {
@@ -485,6 +492,13 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "motivo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/MotivoBloco"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "ordem" : {
             "format" : "int32",
             "type" : "integer"
@@ -508,7 +522,7 @@
             "type" : [ "null", "string" ]
           }
         },
-        "required" : [ "duracaoMinutos", "foraDaJanela", "habito", "habitoId", "horaInicio", "id", "ordem", "origem", "podeDividir", "tarefa", "tarefaId" ],
+        "required" : [ "duracaoMinutos", "foraDaJanela", "habito", "habitoId", "horaInicio", "id", "motivo", "ordem", "origem", "podeDividir", "tarefa", "tarefaId" ],
         "type" : "object"
       },
       "CadastroUsuarioRequest" : {
@@ -2462,9 +2476,17 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "minutosFora" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "motivo" : {
             "enum" : [ "CAPACIDADE" ],
             "type" : "string"
+          },
+          "prazo" : {
+            "format" : "date",
+            "type" : [ "null", "string" ]
           },
           "tipo" : {
             "enum" : [ "HABITO", "TAREFA" ],
@@ -2474,7 +2496,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "duracaoMinutos", "id", "motivo", "tipo", "titulo" ],
+        "required" : [ "duracaoMinutos", "id", "minutosFora", "motivo", "prazo", "tipo", "titulo" ],
         "type" : "object"
       },
       "Janela" : {
@@ -2688,6 +2710,31 @@
           }
         },
         "required" : [ "amostras", "desvioMedioMinutos", "razao", "suficiente" ],
+        "type" : "object"
+      },
+      "MotivoBloco" : {
+        "properties" : {
+          "atrasada" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "origem" : {
+            "enum" : [ "AVULSO", "HABITO", "MANUAL", "PRIORIDADE", "RESERVA_PROJETO" ],
+            "type" : "string"
+          },
+          "prazo" : {
+            "format" : "date",
+            "type" : [ "null", "string" ]
+          },
+          "prioridade" : {
+            "enum" : [ "ALTA", "BAIXA", "MEDIA" ],
+            "type" : [ "null", "string" ]
+          },
+          "saldoMinutos" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "atrasada", "origem", "prazo", "prioridade", "saldoMinutos" ],
         "type" : "object"
       },
       "NotionExport" : {

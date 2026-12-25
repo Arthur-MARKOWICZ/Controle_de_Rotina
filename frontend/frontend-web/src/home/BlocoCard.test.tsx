@@ -49,7 +49,32 @@ describe('BlocoCard (T2)', () => {
     expect(onRemover).toHaveBeenCalledOnce()
   })
 
-  it('mostra justificativa quando prazo e flag estão presentes', () => {
+  it('mostra o motivo registrado em relação à data do plano', () => {
+    render(
+      <MemoryRouter>
+        <BlocoCard
+          ordem={1}
+          titulo="Estudar Spring"
+          tarefaId="t-1"
+          duracaoMinutos={60}
+          dataPlano="2026-10-20"
+          motivo={{
+            origem: 'PRIORIDADE',
+            prioridade: 'ALTA',
+            prazo: '2026-10-22',
+            atrasada: false,
+            saldoMinutos: 120,
+          }}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(
+      screen.getByText('Prazo 2 dias depois deste dia · prioridade alta · restavam 2h a planejar'),
+    ).toBeInTheDocument()
+  })
+
+  it('bloco sem motivo diz que não foi registrado, sem inventar pelos dados atuais', () => {
     render(
       <MemoryRouter>
         <BlocoCard
@@ -58,13 +83,14 @@ describe('BlocoCard (T2)', () => {
           tarefaId="t-1"
           duracaoMinutos={60}
           prioridade="ALTA"
-          prazo="2026-10-22T15:00:00Z"
-          mostrarJustificativa
+          dataPlano="2026-10-20"
+          motivo={null}
         />
       </MemoryRouter>,
     )
 
-    expect(screen.getByText(/prioridade alta/i)).toBeInTheDocument()
+    expect(screen.getByText('Motivo não registrado')).toBeInTheDocument()
+    expect(screen.queryByText(/prazo/i)).not.toBeInTheDocument()
   })
 
   it('T5: card do bloco exibe nome do projeto quando presente', () => {

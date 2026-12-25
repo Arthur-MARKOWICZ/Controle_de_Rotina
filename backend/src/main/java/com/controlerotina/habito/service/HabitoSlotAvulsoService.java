@@ -18,6 +18,7 @@ import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.planner.entity.BlocoPlano;
 import com.controlerotina.planner.entity.Plano;
 import com.controlerotina.planner.entity.StatusPlano;
+import com.controlerotina.planner.motor.MotivoBloco;
 import com.controlerotina.planner.repository.BlocoPlanoRepository;
 import com.controlerotina.planner.repository.PlanoRepository;
 import com.controlerotina.shared.exception.HabitoMetricaSemTimerException;
@@ -114,6 +115,7 @@ public class HabitoSlotAvulsoService {
                 agora,
                 agora
         );
+        bloco.registrarMotivo(MotivoBloco.de(MotivoBloco.Origem.AVULSO));
         return blocoPlanoRepository.save(bloco);
     }
 
