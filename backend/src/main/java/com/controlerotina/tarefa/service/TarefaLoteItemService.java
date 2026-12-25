@@ -18,6 +18,7 @@ import com.controlerotina.shared.exception.RecorrenciaSemPrazoException;
 import com.controlerotina.shared.exception.TarefaNaoEncontradaException;
 import com.controlerotina.tag.dto.TagResumoResponse;
 import com.controlerotina.tag.service.TagVinculoService;
+import com.controlerotina.tarefa.dto.AcaoTarefaLote;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteRequest;
 import com.controlerotina.tarefa.dto.AtualizarTarefaRequest;
 import com.controlerotina.tarefa.entity.Tarefa;
@@ -56,7 +57,12 @@ public class TarefaLoteItemService {
     public ResultadoItem aplicar(UUID usuarioId, UUID tarefaId, AcoesTarefasLoteRequest request) {
         Tarefa tarefa = tarefaRepository.findByIdAndUsuarioId(tarefaId, usuarioId)
                 .orElseThrow(TarefaNaoEncontradaException::new);
-        String titulo = tarefa.getTitulo();
+        if (request.acao() != AcaoTarefaLote.RESTAURAR && tarefa.getDeletedAt() != null) {
+            throw new TarefaNaoEncontradaException();
+        }
+        if (request.acao() == AcaoTarefaLote.RESTAURAR && tarefa.getDeletedAt() == null) {
+            throw new TarefaNaoEncontradaException();
+        }
         return switch (request.acao()) {
             case ALTERAR_PRAZO -> alterarPrazo(usuarioId, tarefa, request);
             case ALTERAR_PROJETO -> alterarProjeto(usuarioId, tarefa, request);
@@ -70,9 +76,6 @@ public class TarefaLoteItemService {
 
     private ResultadoItem alterarPrazo(UUID usuarioId, Tarefa tarefa, AcoesTarefasLoteRequest request) {
         if (Boolean.TRUE.equals(request.semPrazo())) {
-            if (tarefa.getDeletedAt() != null) {
-                throw new TarefaNaoEncontradaException();
-            }
             if (tarefa.getRecorrencia() != null) {
                 throw new RecorrenciaSemPrazoException();
             }
@@ -91,9 +94,7 @@ public class TarefaLoteItemService {
     }
 
     private ResultadoItem alterarTags(UUID usuarioId, Tarefa tarefa, List<UUID> tagIds, boolean adicionar) {
-        if (tarefa.getDeletedAt() != null) {
-            throw new TarefaNaoEncontradaException();
-        }
+        tagVinculoService.exigirTagsDoUsuario(usuarioId, tagIds);
         Set<UUID> atuais = new LinkedHashSet<>();
         for (TagResumoResponse tag : tagVinculoService.listarTagsTarefa(tarefa.getId())) {
             atuais.add(tag.id());
@@ -118,7 +119,7 @@ public class TarefaLoteItemService {
 
     private ResultadoItem excluir(UUID usuarioId, Tarefa tarefa) {
         List<UUID> cascata = new ArrayList<>();
-        if (tarefa.getParentId() == null && tarefa.getDeletedAt() == null) {
+        if (tarefa.getParentId() == null) {
             for (Tarefa filho : tarefaRepository.findByParentIdAndDeletedAtIsNull(tarefa.getId())) {
                 cascata.add(filho.getId());
             }
@@ -131,8 +132,24 @@ public class TarefaLoteItemService {
     }
 
     private ResultadoItem restaurar(UUID usuarioId, Tarefa tarefa) {
+        List<UUID> restaurados = idsRestauradosEmCascata(usuarioId, tarefa);
         tarefaService.restaurar(usuarioId, tarefa.getId());
-        return ResultadoItem.ok(tarefa.getId(), tarefa.getTitulo());
+        return ResultadoItem.restaurado(tarefa.getId(), tarefa.getTitulo(), restaurados);
+    }
+
+    private List<UUID> idsRestauradosEmCascata(UUID usuarioId, Tarefa tarefa) {
+        List<UUID> restaurados = new ArrayList<>();
+        restaurados.add(tarefa.getId());
+        if (tarefa.getParentId() == null) {
+            for (Tarefa filho : tarefaRepository.findByParentIdAndDeletedAtIsNotNull(tarefa.getId())) {
+                restaurados.add(filho.getId());
+            }
+            return restaurados;
+        }
+        tarefaRepository.findByIdAndUsuarioId(tarefa.getParentId(), usuarioId)
+                .filter(pai -> pai.getDeletedAt() != null)
+                .ifPresent(pai -> restaurados.add(pai.getId()));
+        return restaurados;
     }
 
     private static AtualizarTarefaRequest patchPrazo(Instant prazo) {
@@ -151,18 +168,23 @@ public class TarefaLoteItemService {
             UUID id,
             String titulo,
             int xp,
-            List<UUID> idsExcluidos
+            List<UUID> idsExcluidos,
+            List<UUID> idsRestaurados
     ) {
         static ResultadoItem ok(UUID id, String titulo) {
-            return new ResultadoItem(id, titulo, 0, List.of());
+            return new ResultadoItem(id, titulo, 0, List.of(), List.of());
         }
 
         static ResultadoItem okComXp(UUID id, String titulo, int xp) {
-            return new ResultadoItem(id, titulo, xp, List.of());
+            return new ResultadoItem(id, titulo, xp, List.of(), List.of());
         }
 
         static ResultadoItem excluido(UUID id, String titulo, List<UUID> idsExcluidos) {
-            return new ResultadoItem(id, titulo, 0, idsExcluidos);
+            return new ResultadoItem(id, titulo, 0, idsExcluidos, List.of());
+        }
+
+        static ResultadoItem restaurado(UUID id, String titulo, List<UUID> idsRestaurados) {
+            return new ResultadoItem(id, titulo, 0, List.of(), idsRestaurados);
         }
     }
 }

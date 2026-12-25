@@ -11,12 +11,12 @@ import jakarta.validation.constraints.Size;
 
 public record AcoesTarefasLoteRequest(
         @NotNull AcaoTarefaLote acao,
-        @Nullable @Size(max = 500) List<UUID> ids,
+        @Nullable @Size(max = 500) List<@NotNull UUID> ids,
         @Nullable TarefaLoteFiltroRequest filtro,
         @Nullable Instant prazo,
         @Nullable Boolean semPrazo,
         @Nullable UUID projetoId,
         @Nullable Boolean semProjeto,
-        @Nullable List<UUID> tagIds
+        @Nullable List<@NotNull UUID> tagIds
 ) {
 }

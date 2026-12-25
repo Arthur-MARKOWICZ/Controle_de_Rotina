@@ -38,7 +38,11 @@ O app SHALL enviar as ações ao endpoint de lote: prazo ou sem prazo, projeto o
 
 #### Scenario: Falha parcial
 - **WHEN** o lote aplica algumas tarefas e outras falham
-- **THEN** o app mostra quais falharam e o motivo
+- **THEN** o app mostra quais falharam e o motivo mesmo depois de limpar a seleção, com opção de dispensar
+
+#### Scenario: Desfazer visível após exclusão
+- **WHEN** a exclusão em lote termina e a seleção é limpa
+- **THEN** o botão Desfazer exclusão permanece visível até desfazer ou dispensar
 
 #### Scenario: Sem visão Excluídas
 - **WHEN** a lista Android está no uso atual de tarefas abertas

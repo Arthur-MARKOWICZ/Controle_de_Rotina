@@ -3,6 +3,7 @@ package com.controlerotina.mobile.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -63,6 +64,7 @@ import com.controlerotina.mobile.api.AcoesTarefasLoteRequest
 import com.controlerotina.mobile.api.Prioridade
 import com.controlerotina.mobile.api.StatusTarefa
 import com.controlerotina.mobile.api.Tarefa
+import com.controlerotina.mobile.api.TarefaLoteFalhaResponse
 import com.controlerotina.mobile.dominio.PRESETS_DURACAO
 import com.controlerotina.mobile.dominio.duracaoValida
 import com.controlerotina.mobile.dominio.expandidoDoCard
@@ -71,6 +73,7 @@ import com.controlerotina.mobile.dominio.formatarMinutos
 import com.controlerotina.mobile.dominio.idsVisiveisLote
 import com.controlerotina.mobile.dominio.mensagemFalhaLote
 import com.controlerotina.mobile.dominio.mostrarBarraLote
+import com.controlerotina.mobile.dominio.mostrarResultadoLote
 import com.controlerotina.mobile.dominio.paddingFundoLista
 import com.controlerotina.mobile.dominio.pedidoPrazoLote
 import com.controlerotina.mobile.dominio.presetHabilitado
@@ -143,7 +146,15 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
                 else -> LazyColumn(
                     state = lista,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = paddingFundoLista(estado.modoSelecao).dp),
+                    contentPadding = PaddingValues(
+                        bottom = paddingFundoLista(
+                            mostrarBarraLote(estado.modoSelecao, estado.selecionadas.size, estado.selecaoFiltro) ||
+                                mostrarResultadoLote(
+                                    estado.loteResultado?.falhas?.size ?: 0,
+                                    estado.idsDesfazer.size,
+                                ),
+                        ).dp,
+                    ),
                 ) {
                     item {
                         Row(
@@ -225,13 +236,17 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
                     }, enabled = livre) { Text("Concluir") }
                     Button(onClick = { confirmarExclusao = true }, enabled = livre) { Text("Excluir") }
                 }
-                estado.loteResultado?.falhas?.forEach { falha ->
-                    Text(mensagemFalhaLote(falha.titulo, falha.id, falha.motivo))
-                }
-                if (estado.idsDesfazer.isNotEmpty()) {
-                    TextButton(onClick = { lancar { vm.desfazerLote() } }) { Text("Desfazer exclusão") }
-                }
             }
+        } else if (
+            mostrarResultadoLote(estado.loteResultado?.falhas?.size ?: 0, estado.idsDesfazer.size)
+        ) {
+            ResultadoLote(
+                falhas = estado.loteResultado?.falhas.orEmpty(),
+                podeDesfazer = estado.idsDesfazer.isNotEmpty(),
+                ocupado = estado.loteOcupado,
+                onDesfazer = { lancar { vm.desfazerLote() } },
+                onDispensar = vm::dispensarResultadoLote,
+            )
         } else {
             FloatingActionButton(
                 onClick = { novaAberta = true },
@@ -304,6 +319,28 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
 
 internal fun abrirTarefa(deps: AppDependencias, id: String) {
     deps.navegacao.abrir(Destino.TarefaDetalhe(id))
+}
+
+@Composable
+private fun BoxScope.ResultadoLote(
+    falhas: List<TarefaLoteFalhaResponse>,
+    podeDesfazer: Boolean,
+    ocupado: Boolean,
+    onDesfazer: () -> Unit,
+    onDispensar: () -> Unit,
+) {
+    Column(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        falhas.forEach { falha ->
+            Text(mensagemFalhaLote(falha.titulo, falha.id, falha.motivo))
+        }
+        if (podeDesfazer) {
+            TextButton(onClick = onDesfazer, enabled = !ocupado) { Text("Desfazer exclusão") }
+        }
+        TextButton(onClick = onDispensar) { Text("Dispensar") }
+    }
 }
 
 @Composable

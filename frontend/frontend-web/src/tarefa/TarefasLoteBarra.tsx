@@ -18,6 +18,7 @@ type Props = {
   onExcluir: () => void
   onRestaurar: () => void
   onLimpar: () => void
+  onDispensarResultado: () => void
 }
 
 export function TarefasLoteBarra({
@@ -36,10 +37,14 @@ export function TarefasLoteBarra({
   onExcluir,
   onRestaurar,
   onLimpar,
+  onDispensarResultado,
 }: Props) {
-  if (quantidade <= 0 && !(resultado && resultado.falhas.length > 0)) {
+  const temFalhas = Boolean(resultado && resultado.falhas.length > 0)
+  if (quantidade <= 0 && !temFalhas) {
     return null
   }
+
+  const acoesHabilitadas = quantidade > 0
 
   return (
     <div className="tarefas-lote-barra" role="toolbar" aria-label="Ações em lote">
@@ -47,97 +52,105 @@ export function TarefasLoteBarra({
         {quantidade} selecionada{quantidade === 1 ? '' : 's'}
       </p>
       <div className="tarefas-lote-barra__acoes">
-        {visaoExcluidas ? (
-          <button type="button" className="btn btn--primary" disabled={ocupado} onClick={onRestaurar}>
-            Restaurar
+        {acoesHabilitadas ? (
+          visaoExcluidas ? (
+            <button type="button" className="btn btn--primary" disabled={ocupado} onClick={onRestaurar}>
+              Restaurar
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn btn--secondary" disabled={ocupado} onClick={onPrazo}>
+                Mudar prazo
+              </button>
+              <button type="button" className="btn btn--secondary" disabled={ocupado} onClick={onSemPrazo}>
+                Sem prazo
+              </button>
+              <label className="tarefas-lote-barra__campo">
+                <span className="visually-hidden">Mudar projeto</span>
+                <select
+                  aria-label="Mudar projeto"
+                  disabled={ocupado}
+                  defaultValue=""
+                  onChange={(e) => {
+                    const valor = e.target.value
+                    if (!valor) {
+                      return
+                    }
+                    onProjeto(valor === '__sem__' ? null : valor)
+                    e.target.value = ''
+                  }}
+                >
+                  <option value="">Projeto…</option>
+                  <option value="__sem__">Sem projeto</option>
+                  {projetos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="tarefas-lote-barra__campo">
+                <span className="visually-hidden">Adicionar tags</span>
+                <select
+                  aria-label="Adicionar tags"
+                  disabled={ocupado || tags.length === 0}
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      onAdicionarTags([e.target.value])
+                      e.target.value = ''
+                    }
+                  }}
+                >
+                  <option value="">Adicionar tag…</option>
+                  {tags.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="tarefas-lote-barra__campo">
+                <span className="visually-hidden">Remover tags</span>
+                <select
+                  aria-label="Remover tags"
+                  disabled={ocupado || tags.length === 0}
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      onRemoverTags([e.target.value])
+                      e.target.value = ''
+                    }
+                  }}
+                >
+                  <option value="">Remover tag…</option>
+                  {tags.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="btn btn--secondary" disabled={ocupado} onClick={onConcluir}>
+                Concluir
+              </button>
+              <button type="button" className="btn btn--danger" disabled={ocupado} onClick={onExcluir}>
+                Excluir
+              </button>
+            </>
+          )
+        ) : null}
+        {acoesHabilitadas ? (
+          <button type="button" className="btn btn--ghost" disabled={ocupado} onClick={onLimpar}>
+            Limpar seleção
           </button>
         ) : (
-          <>
-            <button type="button" className="btn btn--secondary" disabled={ocupado} onClick={onPrazo}>
-              Mudar prazo
-            </button>
-            <button type="button" className="btn btn--secondary" disabled={ocupado} onClick={onSemPrazo}>
-              Sem prazo
-            </button>
-            <label className="tarefas-lote-barra__campo">
-              <span className="visually-hidden">Mudar projeto</span>
-              <select
-                aria-label="Mudar projeto"
-                disabled={ocupado}
-                defaultValue=""
-                onChange={(e) => {
-                  const valor = e.target.value
-                  if (!valor) {
-                    return
-                  }
-                  onProjeto(valor === '__sem__' ? null : valor)
-                  e.target.value = ''
-                }}
-              >
-                <option value="">Projeto…</option>
-                <option value="__sem__">Sem projeto</option>
-                {projetos.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="tarefas-lote-barra__campo">
-              <span className="visually-hidden">Adicionar tags</span>
-              <select
-                aria-label="Adicionar tags"
-                disabled={ocupado || tags.length === 0}
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    onAdicionarTags([e.target.value])
-                    e.target.value = ''
-                  }
-                }}
-              >
-                <option value="">Adicionar tag…</option>
-                {tags.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="tarefas-lote-barra__campo">
-              <span className="visually-hidden">Remover tags</span>
-              <select
-                aria-label="Remover tags"
-                disabled={ocupado || tags.length === 0}
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    onRemoverTags([e.target.value])
-                    e.target.value = ''
-                  }
-                }}
-              >
-                <option value="">Remover tag…</option>
-                {tags.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="btn btn--secondary" disabled={ocupado} onClick={onConcluir}>
-              Concluir
-            </button>
-            <button type="button" className="btn btn--danger" disabled={ocupado} onClick={onExcluir}>
-              Excluir
-            </button>
-          </>
+          <button type="button" className="btn btn--ghost" disabled={ocupado} onClick={onDispensarResultado}>
+            Dispensar
+          </button>
         )}
-        <button type="button" className="btn btn--ghost" disabled={ocupado} onClick={onLimpar}>
-          Limpar seleção
-        </button>
       </div>
-      {resultado && resultado.falhas.length > 0 ? (
+      {temFalhas && resultado ? (
         <div className="tarefas-lote-barra__falhas" role="status">
           <p>
             {resultado.aplicadas.length} aplicada{resultado.aplicadas.length === 1 ? '' : 's'},{' '}

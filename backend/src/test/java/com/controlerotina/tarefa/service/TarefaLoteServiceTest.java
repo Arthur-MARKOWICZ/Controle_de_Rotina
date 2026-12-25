@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -95,21 +98,107 @@ class TarefaLoteServiceTest {
 
     @Test
     void deveTratarFilhaJaExcluidaPelaCascataComoAplicada() {
+        Tarefa pai = mock(Tarefa.class);
         Tarefa filha = mock(Tarefa.class);
+        when(pai.getId()).thenReturn(T1);
+        when(pai.getParentId()).thenReturn(null);
+        when(filha.getId()).thenReturn(T2);
         when(filha.getParentId()).thenReturn(T1);
-        when(filha.getDeletedAt()).thenReturn(Instant.parse("2026-01-01T00:00:00Z"));
         when(filha.getTitulo()).thenReturn("Filha");
+        when(tarefaRepository.findByUsuarioIdAndIdIn(eq(USUARIO), any())).thenReturn(List.of(pai, filha));
         when(tarefaRepository.findByIdAndUsuarioId(T2, USUARIO)).thenReturn(Optional.of(filha));
-        when(tarefaRepository.findByIdAndUsuarioId(T1, USUARIO)).thenReturn(Optional.empty());
         when(itemService.aplicar(eq(USUARIO), eq(T1), any()))
                 .thenReturn(ResultadoItem.excluido(T1, "Pai", List.of(T1, T2)));
-        when(itemService.aplicar(eq(USUARIO), eq(T2), any())).thenThrow(new TarefaNaoEncontradaException());
 
         AcoesTarefasLoteResponse resposta = service.aplicar(
                 USUARIO, pedidoIds(AcaoTarefaLote.EXCLUIR, List.of(T2, T1)));
 
         assertThat(resposta.falhas()).isEmpty();
         assertThat(resposta.idsExcluidos()).contains(T1, T2);
+        verify(itemService, never()).aplicar(eq(USUARIO), eq(T2), any());
+    }
+
+    @Test
+    void deveTratarFilhaJaRestauradaPelaCascataComoAplicada() {
+        Tarefa pai = mock(Tarefa.class);
+        Tarefa filha = mock(Tarefa.class);
+        when(pai.getId()).thenReturn(T1);
+        when(pai.getParentId()).thenReturn(null);
+        when(filha.getId()).thenReturn(T2);
+        when(filha.getParentId()).thenReturn(T1);
+        when(filha.getTitulo()).thenReturn("Filha");
+        when(tarefaRepository.findByUsuarioIdAndIdIn(eq(USUARIO), any())).thenReturn(List.of(pai, filha));
+        when(tarefaRepository.findByIdAndUsuarioId(T2, USUARIO)).thenReturn(Optional.of(filha));
+        when(itemService.aplicar(eq(USUARIO), eq(T1), any()))
+                .thenReturn(ResultadoItem.restaurado(T1, "Pai", List.of(T1, T2)));
+
+        AcoesTarefasLoteResponse resposta = service.aplicar(
+                USUARIO, pedidoIds(AcaoTarefaLote.RESTAURAR, List.of(T2, T1)));
+
+        assertThat(resposta.falhas()).isEmpty();
+        assertThat(resposta.aplicadas()).extracting(a -> a.id()).containsExactly(T1, T2);
+        verify(itemService, never()).aplicar(eq(USUARIO), eq(T2), any());
+    }
+
+    @Test
+    void naoDeveMascararExclusaoDeTarefaJaExcluidaAntesDoLote() {
+        Tarefa jaExcluida = mock(Tarefa.class);
+        when(jaExcluida.getId()).thenReturn(T1);
+        when(jaExcluida.getParentId()).thenReturn(null);
+        when(jaExcluida.getDeletedAt()).thenReturn(Instant.parse("2026-01-01T00:00:00Z"));
+        when(jaExcluida.getTitulo()).thenReturn("JaExc");
+        when(tarefaRepository.findByUsuarioIdAndIdIn(eq(USUARIO), any())).thenReturn(List.of(jaExcluida));
+        when(tarefaRepository.findByIdAndUsuarioId(T1, USUARIO)).thenReturn(Optional.of(jaExcluida));
+        when(itemService.aplicar(eq(USUARIO), eq(T1), any())).thenThrow(new TarefaNaoEncontradaException());
+
+        AcoesTarefasLoteResponse resposta = service.aplicar(
+                USUARIO, pedidoIds(AcaoTarefaLote.EXCLUIR, List.of(T1)));
+
+        assertThat(resposta.aplicadas()).isEmpty();
+        assertThat(resposta.idsExcluidos()).isEmpty();
+        assertThat(resposta.falhas()).hasSize(1);
+        assertThat(resposta.falhas().get(0).motivo()).contains("Tarefa não encontrada");
+    }
+
+    @Test
+    void naoDeveMascararRestauracaoDeTarefaJaAtiva() {
+        Tarefa ativa = mock(Tarefa.class);
+        when(ativa.getId()).thenReturn(T1);
+        when(ativa.getParentId()).thenReturn(null);
+        when(ativa.getDeletedAt()).thenReturn(null);
+        when(ativa.getTitulo()).thenReturn("Ativa");
+        when(tarefaRepository.findByUsuarioIdAndIdIn(eq(USUARIO), any())).thenReturn(List.of(ativa));
+        when(tarefaRepository.findByIdAndUsuarioId(T1, USUARIO)).thenReturn(Optional.of(ativa));
+        when(itemService.aplicar(eq(USUARIO), eq(T1), any())).thenThrow(new TarefaNaoEncontradaException());
+
+        AcoesTarefasLoteResponse resposta = service.aplicar(
+                USUARIO, pedidoIds(AcaoTarefaLote.RESTAURAR, List.of(T1)));
+
+        assertThat(resposta.aplicadas()).isEmpty();
+        assertThat(resposta.falhas()).hasSize(1);
+        assertThat(resposta.falhas().get(0).motivo()).contains("Tarefa não encontrada");
+    }
+
+    @Test
+    void naoDeveAceitarIdNulo() {
+        List<UUID> ids = new ArrayList<>();
+        ids.add(T1);
+        ids.add(null);
+
+        assertThatThrownBy(() -> service.aplicar(USUARIO, pedidoIds(AcaoTarefaLote.EXCLUIR, ids)))
+                .isInstanceOf(LoteTarefasInvalidoException.class);
+    }
+
+    @Test
+    void naoDeveAceitarTagIdNulo() {
+        List<UUID> tags = new ArrayList<>();
+        tags.add(null);
+
+        assertThatThrownBy(() -> service.aplicar(
+                USUARIO,
+                new AcoesTarefasLoteRequest(
+                        AcaoTarefaLote.REMOVER_TAGS, List.of(T1), null, null, null, null, null, tags)))
+                .isInstanceOf(LoteTarefasInvalidoException.class);
     }
 
     @Test

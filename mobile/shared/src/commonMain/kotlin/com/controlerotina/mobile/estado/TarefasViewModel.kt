@@ -13,6 +13,7 @@ import com.controlerotina.mobile.api.STATUS_ABERTOS
 import com.controlerotina.mobile.api.TarefaLoteFiltroRequest
 import com.controlerotina.mobile.dominio.duracaoValida
 import com.controlerotina.mobile.dominio.errosPorCampo
+import com.controlerotina.mobile.dominio.idsVisiveisLote
 import com.controlerotina.mobile.dominio.podeSessaoAvulsa
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -115,8 +116,8 @@ class TarefasViewModel(
 
     fun selecionarVisiveis() {
         _estado.update { atual ->
-            val ids = atual.tarefas.map { it.id } + atual.filhos.values.flatten().map { it.id }
-            atual.copy(selecionadas = ids.toSet(), modoSelecao = true, selecaoFiltro = false)
+            val ids = idsVisiveisLote(atual.tarefas, atual.filhos, atual.expandidos).toSet()
+            atual.copy(selecionadas = ids, modoSelecao = true, selecaoFiltro = false)
         }
     }
 
@@ -151,7 +152,7 @@ class TarefasViewModel(
                     idsDesfazer = if (pedido.acao == AcaoTarefaLote.EXCLUIR) resposta.idsExcluidos else emptyList(),
                     selecionadas = emptySet(),
                     selecaoFiltro = false,
-                    modoSelecao = resposta.falhas.isNotEmpty(),
+                    modoSelecao = false,
                 )
             }
             recarregar()
@@ -162,6 +163,10 @@ class TarefasViewModel(
         } finally {
             _estado.update { it.copy(loteOcupado = false) }
         }
+    }
+
+    fun dispensarResultadoLote() {
+        _estado.update { it.copy(loteResultado = null, idsDesfazer = emptyList()) }
     }
 
     suspend fun desfazerLote() {

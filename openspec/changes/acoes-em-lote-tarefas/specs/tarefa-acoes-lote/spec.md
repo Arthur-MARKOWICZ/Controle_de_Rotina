@@ -7,7 +7,7 @@ Permite aplicar a mesma ação a várias tarefas do usuário autenticado, por li
 ## ADDED Requirements
 
 ### Requirement: Endpoint de lote com ids ou filtro
-O sistema SHALL expor `POST /tarefas/lote` autenticado. O pedido MUST informar exatamente um de `ids` (1 a 500) ou `filtro` com os mesmos campos da listagem de tarefas. A seleção MUST restringir-se às tarefas do usuário autenticado. Pedido sem seleção, com os dois modos, com lote vazio ou acima de 500 MUST responder 400 sem alterar nada.
+O sistema SHALL expor `POST /tarefas/lote` autenticado. O pedido MUST informar exatamente um de `ids` (1 a 500) ou `filtro` com os mesmos campos da listagem de tarefas. A seleção MUST restringir-se às tarefas do usuário autenticado. Pedido sem seleção, com os dois modos, com lote vazio, acima de 500 ou com `ids`/`tagIds` contendo `null` MUST responder 400 sem alterar nada.
 
 #### Scenario: Lote por ids
 - **WHEN** o usuário envia `ids` de duas tarefas suas e uma ação válida
@@ -64,6 +64,10 @@ O lote SHALL alterar prazo (data futura ou remoção), projeto (vínculo a proje
 - **WHEN** o lote remove uma tag de tarefas que têm várias tags
 - **THEN** só a tag pedida sai e as demais permanecem
 
+#### Scenario: Remover tag de outro usuário
+- **WHEN** o lote pede para remover uma tag que não pertence ao usuário
+- **THEN** o item entra em `falhas` com motivo de tag não encontrada e as tags da tarefa permanecem
+
 ### Requirement: Concluir em lote com a regra de concluir-direto
 Concluir em lote SHALL registrar execução e conceder XP com a mesma regra de `POST /tarefas/{id}/concluir-direto`. Se houver bloco aberto no plano aprovado do dia, credita a duração do bloco; senão credita o restante da estimativa. Tarefa bloqueada por espera, com subtarefas ativas, já finalizada, cancelada, excluída ou sem restante MUST falhar só naquele item. A resposta MUST trazer o XP total concedido.
 
@@ -101,6 +105,14 @@ Excluir em lote SHALL fazer soft delete. Restaurar em lote SHALL restaurar taref
 #### Scenario: Restaurar pai e filha juntos
 - **WHEN** o lote restaura um pai excluído e uma filha excluída
 - **THEN** ambos voltam ativos sem falha espúria
+
+#### Scenario: Excluir tarefa já excluída
+- **WHEN** o lote pede exclusão de uma tarefa que já estava excluída antes do pedido
+- **THEN** essa tarefa entra em `falhas` e não entra em `idsExcluidos`
+
+#### Scenario: Restaurar tarefa já ativa
+- **WHEN** o lote pede restauração de uma tarefa que já está ativa
+- **THEN** essa tarefa entra em `falhas` e permanece ativa
 
 ### Requirement: Falha parcial e isolamento por item
 O lote SHALL aplicar a ação em todas as tarefas válidas e MUST NOT abortar o lote inteiro por um item inválido. Cada item MUST correr isolado: a falha de um MUST NOT desfazer os demais. A resposta MUST trazer `aplicadas` e `falhas` com `id`, `titulo` quando disponível e `motivo` claro.

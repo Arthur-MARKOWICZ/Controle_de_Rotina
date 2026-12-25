@@ -7,6 +7,7 @@ import { ApiError } from '../../auth/api/authApi'
 import { SessaoAtivaProvider } from '../../execucao/SessaoAtivaContext'
 import { ToastProvider } from '../../feedback/ToastProvider'
 import { QuickAddProvider } from '../../layout/QuickAddContext'
+import * as meApi from '../../auth/api/meApi'
 import * as projetoApi from '../../projeto/api/projetoApi'
 import { XpProgressProvider } from '../../xp/XpProgressContext'
 import * as tarefaApi from '../api/tarefaApi'
@@ -199,6 +200,17 @@ describe('TarefasPage', () => {
       xpTotal: null,
     })
     vi.mocked(tarefaApi.listarTarefas).mockResolvedValue(pagina)
+    vi.mocked(meApi.buscarMe).mockReset()
+    vi.mocked(meApi.buscarMe).mockResolvedValue({
+      id: 'u-1',
+      nome: 'Teste',
+      email: 't@t.com',
+      xpTotal: 0,
+      nivel: 1,
+      xpNoNivel: 0,
+      xpParaProximoNivel: 10,
+      resumoEmail: false,
+    })
     vi.mocked(projetoApi.listarProjetos).mockReset()
     vi.mocked(projetoApi.listarProjetos).mockResolvedValue({
       content: [
@@ -1186,6 +1198,54 @@ describe('TarefasPage', () => {
       await user.click(screen.getByRole('button', { name: 'Concluir' }))
 
       expect(await screen.findByText(/Hoje item: Tarefa bloqueada/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Concluir' })).not.toBeInTheDocument()
+      expect(document.querySelector('.tarefas-page--lote')).not.toBeNull()
+    })
+
+    it('dispensa o resumo de falhas do lote', async () => {
+      vi.mocked(tarefaApi.acoesTarefasLote).mockResolvedValue({
+        aplicadas: [],
+        falhas: [{ id: 't-hoje', titulo: 'Hoje item', motivo: 'Tarefa bloqueada: espera' }],
+        idsExcluidos: [],
+        xpTotal: 0,
+      })
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+      await user.click(await screen.findByRole('button', { name: 'Dispensar' }))
+
+      expect(screen.queryByText(/Hoje item: Tarefa bloqueada/)).not.toBeInTheDocument()
+    })
+
+    it('mostra XP no toast e sincroniza o progresso ao concluir em lote', async () => {
+      vi.mocked(tarefaApi.acoesTarefasLote).mockResolvedValue({
+        aplicadas: [{ id: 't-hoje', titulo: 'Hoje item' }],
+        falhas: [],
+        idsExcluidos: [],
+        xpTotal: 12,
+      })
+      vi.mocked(meApi.buscarMe).mockResolvedValue({
+        id: 'u-1',
+        nome: 'Teste',
+        email: 't@t.com',
+        xpTotal: 12,
+        nivel: 2,
+        xpNoNivel: 2,
+        xpParaProximoNivel: 20,
+        resumoEmail: false,
+      })
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+
+      expect(await screen.findByText(/\+12 XP/)).toBeInTheDocument()
+      await waitFor(() => {
+        expect(meApi.buscarMe).toHaveBeenCalled()
+      })
     })
 
     it('oferece selecionar todas do filtro quando há mais tarefas', async () => {

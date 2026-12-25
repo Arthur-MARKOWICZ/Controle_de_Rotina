@@ -178,11 +178,19 @@ class FakeRotinaApi : RotinaApi {
     var filhosDe: Map<String, List<Tarefa>> = emptyMap()
     var tarefasDoProjeto: Map<String, List<Tarefa>> = emptyMap()
 
+    var tarefasEspera: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    var filhosEspera: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     override suspend fun tarefas(pagina: Int, tamanho: Int, filtro: FiltroTarefas): PaginaTarefas {
         filtros += filtro
-        filtro.parentId?.let { registrar("filhos:$it"); return PaginaTarefas(filhosDe[it].orEmpty(), MetadadosPagina(number = 0, totalPages = 1)) }
+        filtro.parentId?.let {
+            registrar("filhos:$it")
+            filhosEspera?.await()
+            return PaginaTarefas(filhosDe[it].orEmpty(), MetadadosPagina(number = 0, totalPages = 1))
+        }
         filtro.projetoId?.let { registrar("tarefasProjeto:$it"); return PaginaTarefas(tarefasDoProjeto[it].orEmpty(), MetadadosPagina(number = 0, totalPages = 1)) }
         registrar("tarefas:$pagina")
+        tarefasEspera?.await()
         val conteudo = paginas.getOrElse(pagina) { emptyList() }
         return PaginaTarefas(conteudo, MetadadosPagina(number = pagina, totalPages = paginas.size))
     }

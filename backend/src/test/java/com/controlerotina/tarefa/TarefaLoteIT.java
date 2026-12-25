@@ -8,6 +8,7 @@ import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -368,6 +369,101 @@ class TarefaLoteIT {
         assertThat(response.getStatusCode()).isEqualTo(OK);
         assertThat(falhas(response)).hasSize(1);
         assertThat(falhas(response).get(0).get("motivo").toString()).contains("Tag não encontrada");
+        assertThat(tagsDe(tarefa)).isEmpty();
+    }
+
+    @Test
+    void deveFalharRemoverTagDeOutroUsuario() {
+        UUID tarefa = criarTarefa("RemTagAlheia");
+        UUID minha = criarTag("minha");
+        patchTags(tarefa, List.of(minha));
+        String outro = tokenDeOutro();
+        UUID tagAlheia = criarTagCom(outro, "alheiaRem");
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "REMOVER_TAGS",
+                "ids", List.of(tarefa),
+                "tagIds", List.of(tagAlheia)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Tag não encontrada");
+        assertThat(tagsDe(tarefa)).containsExactly(minha.toString());
+    }
+
+    @Test
+    void deveFalharExclusaoDeTarefaJaExcluidaAntesDoLote() {
+        UUID tarefa = criarTarefa("JaExcLote");
+        restTemplate.exchange("/tarefas/" + tarefa, HttpMethod.DELETE, autenticado(), Void.class);
+
+        ResponseEntity<Map> response = lote(Map.of("acao", "EXCLUIR", "ids", List.of(tarefa)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(aplicadas(response)).isEmpty();
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Tarefa não encontrada");
+        assertThat(idsExcluidos(response)).isEmpty();
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(true);
+    }
+
+    @Test
+    void deveFalharRestauracaoDeTarefaJaAtiva() {
+        UUID tarefa = criarTarefa("JaAtiva");
+
+        ResponseEntity<Map> response = lote(Map.of("acao", "RESTAURAR", "ids", List.of(tarefa)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(aplicadas(response)).isEmpty();
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Tarefa não encontrada");
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveFalharAlterarProjetoDeTarefaExcluida() {
+        UUID tarefa = criarTarefa("ProjDel");
+        restTemplate.exchange("/tarefas/" + tarefa, HttpMethod.DELETE, autenticado(), Void.class);
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ALTERAR_PROJETO",
+                "ids", List.of(tarefa),
+                "semProjeto", true));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Tarefa não encontrada");
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(true);
+    }
+
+    @Test
+    void deveRetornar400QuandoIdsContemNulo() {
+        UUID tarefa = criarTarefa("IdNulo");
+        Map<String, Object> body = new HashMap<>();
+        body.put("acao", "EXCLUIR");
+        List<Object> ids = new ArrayList<>();
+        ids.add(tarefa.toString());
+        ids.add(null);
+        body.put("ids", ids);
+
+        ResponseEntity<Map> response = lote(body);
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveRetornar400QuandoTagIdsContemNulo() {
+        UUID tarefa = criarTarefa("TagNula");
+        Map<String, Object> body = new HashMap<>();
+        body.put("acao", "ADICIONAR_TAGS");
+        body.put("ids", List.of(tarefa));
+        List<Object> tagIds = new ArrayList<>();
+        tagIds.add(null);
+        body.put("tagIds", tagIds);
+
+        ResponseEntity<Map> response = lote(body);
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
         assertThat(tagsDe(tarefa)).isEmpty();
     }
 

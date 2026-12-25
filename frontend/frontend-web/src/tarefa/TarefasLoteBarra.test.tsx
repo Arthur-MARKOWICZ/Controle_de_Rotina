@@ -20,6 +20,7 @@ const base = {
   onExcluir: vi.fn(),
   onRestaurar: vi.fn(),
   onLimpar: vi.fn(),
+  onDispensarResultado: vi.fn(),
 }
 
 describe('TarefasLoteBarra', () => {
@@ -42,6 +43,29 @@ describe('TarefasLoteBarra', () => {
       />,
     )
     expect(screen.getByText(/B: Tarefa bloqueada/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Concluir' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dispensar' })).toBeInTheDocument()
+  })
+
+  it('dispensa o resumo de falhas', async () => {
+    const user = userEvent.setup()
+    const onDispensarResultado = vi.fn()
+    render(
+      <TarefasLoteBarra
+        {...base}
+        quantidade={0}
+        onDispensarResultado={onDispensarResultado}
+        resultado={{
+          aplicadas: [],
+          falhas: [{ id: 'b', titulo: 'B', motivo: 'Tarefa bloqueada' }],
+          idsExcluidos: [],
+          xpTotal: null,
+        }}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Dispensar' }))
+    expect(onDispensarResultado).toHaveBeenCalled()
   })
 
   it('mostra a contagem e as ações da lista ativa', () => {

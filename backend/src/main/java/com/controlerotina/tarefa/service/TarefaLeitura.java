@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -105,7 +106,7 @@ class TarefaLeitura {
     }
 
     List<UUID> listarIds(UUID usuarioId, TarefaFiltro filtro) {
-        return tarefaRepository.findAll(specDoFiltro(usuarioId, filtro)).stream()
+        return tarefaRepository.findAll(specDoFiltro(usuarioId, filtro), PageRequest.of(0, 501)).stream()
                 .map(Tarefa::getId)
                 .toList();
     }

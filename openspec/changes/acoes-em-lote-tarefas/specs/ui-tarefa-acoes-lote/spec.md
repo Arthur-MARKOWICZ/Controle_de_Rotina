@@ -38,7 +38,7 @@ A barra SHALL oferecer mudar prazo (incluindo sem prazo), mudar projeto (incluin
 
 #### Scenario: Falha parcial visível
 - **WHEN** o lote conclui algumas tarefas e outras falham
-- **THEN** a tela lista as que falharam com título e motivo
+- **THEN** a tela lista as que falharam com título e motivo, oculta as ações enquanto a seleção estiver vazia e oferece dispensar o resumo
 
 #### Scenario: Restaurar na visão Excluídas
 - **WHEN** a visão é Excluídas e há seleção

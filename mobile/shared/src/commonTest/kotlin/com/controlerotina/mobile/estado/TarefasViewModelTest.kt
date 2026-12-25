@@ -179,8 +179,8 @@ class TarefasViewModelTest {
         vm.recarregar()
         vm.alternarSelecao("1")
         vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.CONCLUIR))
-        assertTrue(vm.estado.value.modoSelecao)
         assertEquals("Tarefa bloqueada", vm.estado.value.loteResultado?.falhas?.single()?.motivo)
+        assertTrue(vm.estado.value.selecionadas.isEmpty())
     }
 
     @Test
@@ -248,6 +248,34 @@ class TarefasViewModelTest {
         vm.expandir("1")
         vm.selecionarVisiveis()
         assertEquals(setOf("1", "f1"), vm.estado.value.selecionadas)
+    }
+
+    @Test
+    fun selecionarVisiveisNaoMarcaFilhosRecolhidos() = runTest {
+        api.paginas = listOf(listOf(tarefa("1").copy(temFilhos = true)))
+        api.filhosDe = mapOf("1" to listOf(tarefa("f1")))
+        val vm = vm(backgroundScope)
+        vm.recarregar()
+        vm.expandir("1")
+        vm.recolher("1")
+        vm.selecionarVisiveis()
+        assertEquals(setOf("1"), vm.estado.value.selecionadas)
+    }
+
+    @Test
+    fun dispensarResultadoLoteLimpaFalhasEDesfazer() = runTest {
+        api.paginas = listOf(listOf(tarefa("1")))
+        api.loteResposta = AcoesTarefasLoteResponse(
+            falhas = listOf(TarefaLoteFalhaResponse("1", "T1", "bloqueada")),
+            idsExcluidos = listOf("1"),
+        )
+        val vm = vm(backgroundScope)
+        vm.recarregar()
+        vm.alternarSelecao("1")
+        vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.EXCLUIR))
+        vm.dispensarResultadoLote()
+        assertEquals(null, vm.estado.value.loteResultado)
+        assertTrue(vm.estado.value.idsDesfazer.isEmpty())
     }
 
     @Test
@@ -509,6 +537,41 @@ class TarefasViewModelTest {
     }
 
     @Test
+    fun carregarMaisNaoBuscaEnquantoJaCarrega() = runTest {
+        api.paginas = listOf(listOf(tarefa("1")), listOf(tarefa("2")))
+        val vm = vm(backgroundScope)
+        vm.recarregar()
+        api.tarefasEspera = kotlinx.coroutines.CompletableDeferred()
+        val primeira = launch { vm.carregarMais() }
+        while (!vm.estado.value.carregandoMais) {
+            yield()
+        }
+        vm.carregarMais()
+        api.tarefasEspera?.complete(Unit)
+        primeira.join()
+        assertEquals(1, api.chamadas.count { it == "tarefas:1" })
+    }
+
+    @Test
+    fun atualizarPaiBuscaFilhosQuandoExpandidoAntesDoCache() = runTest {
+        api.paginas = listOf(listOf(tarefa("1").copy(temFilhos = true)))
+        api.filhosDe = mapOf("1" to listOf(tarefa("f1")))
+        api.filhosEspera = kotlinx.coroutines.CompletableDeferred()
+        val vm = vm(backgroundScope)
+        vm.recarregar()
+        val expandindo = launch { vm.expandir("1") }
+        while ("1" !in vm.estado.value.expandidos) {
+            yield()
+        }
+        val atualizando = launch { vm.atualizarPai("1") }
+        yield()
+        api.filhosEspera?.complete(Unit)
+        expandindo.join()
+        atualizando.join()
+        assertEquals(listOf("f1"), vm.estado.value.filhos["1"]?.map { it.id })
+    }
+
+    @Test
     fun aplicarLoteComFalhaParcialMantemSelecao() = runTest {
         api.paginas = listOf(listOf(tarefa("1"), tarefa("2")))
         api.loteResposta = AcoesTarefasLoteResponse(
@@ -519,7 +582,7 @@ class TarefasViewModelTest {
         vm.recarregar()
         vm.selecionarVisiveis()
         vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.CONCLUIR))
-        assertTrue(vm.estado.value.modoSelecao)
         assertEquals(1, vm.estado.value.loteResultado?.falhas?.size)
+        assertTrue(vm.estado.value.selecionadas.isEmpty())
     }
 }

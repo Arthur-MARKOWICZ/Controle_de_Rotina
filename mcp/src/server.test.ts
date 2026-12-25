@@ -490,6 +490,24 @@ describe("acoes_lote_tarefas", () => {
     );
   });
 
+  it("deveEncaminharFiltrosDeDataEInclusaoDeDeletadas", async () => {
+    const client = fakeClient({
+      acoesTarefasLote: vi.fn().mockResolvedValue({ aplicadas: [], falhas: [], idsExcluidos: [], xpTotal: null }),
+    });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const filtro = {
+      criadoDe: "2026-01-01T00:00:00Z",
+      criadoAte: "2026-01-31T23:59:59Z",
+      atualizadoDe: "2026-02-01T00:00:00Z",
+      atualizadoAte: "2026-02-28T23:59:59Z",
+      incluirDeletadas: true,
+    };
+    await handler({ acao: "EXCLUIR", filtro });
+    expect(client.acoesTarefasLote).toHaveBeenCalledWith(
+      expect.objectContaining({ acao: "EXCLUIR", filtro }),
+    );
+  });
+
   it("deveDevolverFalhasParciais", async () => {
     const client = fakeClient({
       acoesTarefasLote: vi.fn().mockResolvedValue({

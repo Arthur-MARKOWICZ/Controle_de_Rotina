@@ -17,6 +17,10 @@ O MCP SHALL expor uma ferramenta que chama `POST /tarefas/lote` com uma ação, 
 - **WHEN** o agente chama a ferramenta só com filtro
 - **THEN** a API recebe o filtro e a ferramenta devolve o resultado do lote
 
+#### Scenario: Filtro com datas e excluídas
+- **WHEN** o agente envia `criadoDe`, `criadoAte`, `atualizadoDe`, `atualizadoAte` ou `incluirDeletadas`
+- **THEN** a ferramenta encaminha esses campos no filtro da API
+
 #### Scenario: Falha parcial
 - **WHEN** a API aplica parte do lote
 - **THEN** a ferramenta devolve aplicadas e falhas com id, título e motivo

@@ -80,6 +80,13 @@ class LoteTarefasTest {
     }
 
     @Test
+    fun resultadoLoteApareceSemSelecao() {
+        assertTrue(mostrarResultadoLote(1, 0))
+        assertTrue(mostrarResultadoLote(0, 2))
+        assertFalse(mostrarResultadoLote(0, 0))
+    }
+
+    @Test
     fun confirmacaoExclusaoUsaContagemOuFiltro() {
         assertEquals("2 tarefa(s) serão excluídas.", textoConfirmacaoExclusao(2, false))
         assertEquals("Todas as tarefas do filtro serão excluídas.", textoConfirmacaoExclusao(0, true))
@@ -137,6 +144,7 @@ class LoteTarefasTest {
     @Test
     fun paddingMaiorNoModoSelecao() {
         assertEquals(96, paddingFundoLista(false))
+        assertEquals(220, paddingFundoLista(true))
         assertEquals(220, paddingFundoLista(true))
     }
 

@@ -3,8 +3,12 @@ package com.controlerotina.tarefa.service;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.ErrorResponseException;
@@ -67,15 +71,8 @@ public class TarefaLoteService {
                     idsExcluidos.add(excluido);
                     jaAplicados.add(excluido);
                 }
+                jaAplicados.addAll(resultado.idsRestaurados());
             } catch (RuntimeException ex) {
-                if (jaResolvidoPorCascata(usuarioId, id, request.acao())) {
-                    aplicadas.add(itemAplicado(usuarioId, id));
-                    jaAplicados.add(id);
-                    if (request.acao() == AcaoTarefaLote.EXCLUIR) {
-                        idsExcluidos.add(id);
-                    }
-                    continue;
-                }
                 falhas.add(falhaDe(usuarioId, id, ex));
             }
         }
@@ -92,6 +89,12 @@ public class TarefaLoteService {
         }
         if (temIds && request.ids().size() > LIMITE) {
             throw new LoteTarefasInvalidoException("O lote aceita no máximo 500 tarefas.");
+        }
+        if (temIds && request.ids().stream().anyMatch(Objects::isNull)) {
+            throw new LoteTarefasInvalidoException("Ids do lote não podem ser nulos.");
+        }
+        if (request.tagIds() != null && request.tagIds().stream().anyMatch(Objects::isNull)) {
+            throw new LoteTarefasInvalidoException("Tags do lote não podem ser nulas.");
         }
         switch (request.acao()) {
             case ALTERAR_PRAZO -> {
@@ -129,10 +132,12 @@ public class TarefaLoteService {
     }
 
     private List<UUID> ordenarPaisPrimeiro(UUID usuarioId, List<UUID> ids) {
+        Map<UUID, Tarefa> porId = tarefaRepository.findByUsuarioIdAndIdIn(usuarioId, ids).stream()
+                .collect(Collectors.toMap(Tarefa::getId, Function.identity()));
         List<UUID> pais = new ArrayList<>();
         List<UUID> filhos = new ArrayList<>();
         for (UUID id : ids) {
-            Tarefa tarefa = tarefaRepository.findByIdAndUsuarioId(id, usuarioId).orElse(null);
+            Tarefa tarefa = porId.get(id);
             if (tarefa != null && tarefa.getParentId() != null) {
                 filhos.add(id);
             } else {
@@ -141,20 +146,6 @@ public class TarefaLoteService {
         }
         pais.addAll(filhos);
         return pais;
-    }
-
-    private boolean jaResolvidoPorCascata(UUID usuarioId, UUID id, AcaoTarefaLote acao) {
-        Tarefa tarefa = tarefaRepository.findByIdAndUsuarioId(id, usuarioId).orElse(null);
-        if (tarefa == null) {
-            return false;
-        }
-        if (acao == AcaoTarefaLote.EXCLUIR) {
-            return tarefa.getDeletedAt() != null;
-        }
-        if (acao == AcaoTarefaLote.RESTAURAR) {
-            return tarefa.getDeletedAt() == null;
-        }
-        return false;
     }
 
     private TarefaLoteItemResponse itemAplicado(UUID usuarioId, UUID id) {

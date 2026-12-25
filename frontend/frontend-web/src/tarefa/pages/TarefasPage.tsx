@@ -9,8 +9,10 @@ import { useConfirmDialog } from '../../feedback/useConfirmDialog'
 import { useToast } from '../../feedback/ToastProvider'
 import { PageHeader } from '../../layout/PageHeader'
 import { useQuickAdd } from '../../layout/QuickAddContext'
+import { buscarMe } from '../../auth/api/meApi'
 import { listarProjetos, type ProjetoResponse } from '../../projeto/api/projetoApi'
 import { listarTags, type TagResponse } from '../../tag/api/tagApi'
+import { useXpProgress } from '../../xp/XpProgressContext'
 import { compararOrdem } from '../../lista/listaOrdem'
 import {
   acoesTarefasLote,
@@ -168,6 +170,7 @@ function mensagemErro(error: unknown, fallback: string): string {
 
 export function TarefasPage() {
   const toast = useToast()
+  const { aplicarProgresso } = useXpProgress()
   const location = useLocation()
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -545,8 +548,10 @@ export function TarefasPage() {
       setLoteResultado(resposta)
       if (parcial.acao !== 'EXCLUIR') {
         if (resposta.falhas.length === 0) {
+          const xp = parcial.acao === 'CONCLUIR' ? (resposta.xpTotal ?? 0) : 0
+          const sufixoXp = xp > 0 ? ` · +${xp} XP` : ''
           toast.success(
-            `${resposta.aplicadas.length} tarefa${resposta.aplicadas.length === 1 ? '' : 's'} atualizada${resposta.aplicadas.length === 1 ? '' : 's'}`,
+            `${resposta.aplicadas.length} tarefa${resposta.aplicadas.length === 1 ? '' : 's'} atualizada${resposta.aplicadas.length === 1 ? '' : 's'}${sufixoXp}`,
           )
         } else {
           toast.error(
@@ -560,6 +565,19 @@ export function TarefasPage() {
       }
       setSelecionadas(new Set())
       setSelecaoFiltro(false)
+      if (parcial.acao === 'CONCLUIR' && (resposta.xpTotal ?? 0) > 0) {
+        try {
+          const me = await buscarMe()
+          aplicarProgresso({
+            xpTotal: me.xpTotal,
+            nivel: me.nivel,
+            xpNoNivel: me.xpNoNivel,
+            xpParaProximoNivel: me.xpParaProximoNivel,
+          })
+        } catch {
+          /* a lista já recarrega; a barra de XP segue com o valor anterior se /me falhar */
+        }
+      }
       await lerSilenciosamente()
       return resposta
     } catch (error) {
@@ -607,7 +625,7 @@ export function TarefasPage() {
     <main
       className={[
         naFicha ? 'tarefas-page tarefas-page--ficha' : 'tarefas-page',
-        quantidadeSelecionada > 0 ? 'tarefas-page--lote' : '',
+        quantidadeSelecionada > 0 || (loteResultado?.falhas.length ?? 0) > 0 ? 'tarefas-page--lote' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -861,6 +879,7 @@ export function TarefasPage() {
           setSelecaoFiltro(false)
           setLoteResultado(null)
         }}
+        onDispensarResultado={() => setLoteResultado(null)}
       />
         </>
       )}
