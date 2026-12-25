@@ -151,8 +151,8 @@ function renderApp(path: string) {
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter initialEntries={[path]}>
+        <MemoryRouter initialEntries={[path]}>
+          <SessaoAtivaProvider>
             <QuickAddProvider>
               <GatilhoQuickAdd />
               <Routes>
@@ -163,8 +163,8 @@ function renderApp(path: string) {
               </Routes>
               <Local />
             </QuickAddProvider>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

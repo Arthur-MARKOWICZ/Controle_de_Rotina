@@ -61,16 +61,16 @@ function renderFicha(path = '/tarefas/t-1') {
   render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter initialEntries={[path]}>
+        <MemoryRouter initialEntries={[path]}>
+          <SessaoAtivaProvider>
             <Routes>
               <Route path="/tarefas" element={<Outlet context={contexto} />}>
                 <Route path="nova" element={<TarefaDrawer />} />
                 <Route path=":id" element={<TarefaDrawer />} />
               </Route>
             </Routes>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

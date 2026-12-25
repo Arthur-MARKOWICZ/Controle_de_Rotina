@@ -323,7 +323,7 @@ describe('execucaoApi', () => {
       vi.mocked(apiFetch).mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 500 }))
       await expect(pausarExecucao('e-1')).rejects.toMatchObject({
         status: 500,
-        message: 'Não foi possível iniciar a pausa Pomodoro.',
+        message: 'Não foi possível pausar a sessão.',
       })
       vi.mocked(apiFetch).mockResolvedValueOnce(
         new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),

@@ -67,16 +67,16 @@ function renderPlano(state: unknown = { gerar: true }) {
     <StrictMode>
       <ToastProvider>
         <XpProgressProvider>
-          <SessaoAtivaProvider>
-            <MemoryRouter initialEntries={[{ pathname: '/plano', state }]}>
+          <MemoryRouter initialEntries={[{ pathname: '/plano', state }]}>
+            <SessaoAtivaProvider>
               <QuickAddProvider>
                 <Routes>
                   <Route path="/plano" element={<HomePage />} />
                 </Routes>
                 <Sonda />
               </QuickAddProvider>
-            </MemoryRouter>
-          </SessaoAtivaProvider>
+            </SessaoAtivaProvider>
+          </MemoryRouter>
         </XpProgressProvider>
       </ToastProvider>
     </StrictMode>,

@@ -1,0 +1,94 @@
+/* Modo foco: <dialog> em tela cheia. Movimento só em `prefers-reduced-motion: no-preference`. */
+.modo-foco {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-4);
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-y: auto;
+}
+
+.modo-foco__conteudo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 32rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.modo-foco__sair {
+  align-self: flex-end;
+}
+
+.modo-foco__titulo {
+  margin: 0;
+  font-size: var(--text-2xl);
+  overflow-wrap: anywhere;
+}
+
+.modo-foco__tempo {
+  margin: 0;
+  font-size: calc(var(--text-2xl) * 2.5);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.modo-foco__tempo--excedido {
+  color: var(--warning);
+}
+
+.modo-foco__pausado {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.modo-foco__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.modo-foco__subtarefas {
+  align-self: stretch;
+  text-align: left;
+}
+
+.modo-foco__mae {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.modo-foco__subtarefas ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modo-foco__subtarefas label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  overflow-wrap: anywhere;
+}
+
+@keyframes modo-foco-entrar {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modo-foco[open] {
+    animation: modo-foco-entrar var(--dur-slow) var(--ease-out);
+  }
+}

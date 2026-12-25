@@ -178,8 +178,8 @@ function renderHome(initialPath = '/') {
     <AuthProvider>
       <ToastProvider>
         <XpProgressProvider>
-          <SessaoAtivaProvider>
-            <MemoryRouter initialEntries={[initialPath]}>
+          <MemoryRouter initialEntries={[initialPath]}>
+            <SessaoAtivaProvider>
               <QuickAddProvider>
                 <Routes>
                   <Route path="/" element={<HomePage />} />
@@ -188,8 +188,8 @@ function renderHome(initialPath = '/') {
                   <Route path="/revisao" element={<p>Página revisão</p>} />
                 </Routes>
               </QuickAddProvider>
-            </MemoryRouter>
-          </SessaoAtivaProvider>
+            </SessaoAtivaProvider>
+          </MemoryRouter>
         </XpProgressProvider>
       </ToastProvider>
     </AuthProvider>,

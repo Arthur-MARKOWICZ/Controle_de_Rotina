@@ -172,6 +172,7 @@ export const SECOES_AJUDA: AjudaSecao[] = [
       'Leia os avisos de conflito: o que não coube até o prazo aparece com clareza.',
       'Aprove o rascunho só depois de revisar os blocos.',
       'Execute com o timer; no Pomodoro, a pausa congela o tempo de foco.',
+      'No modo foco, aberto pela barra do timer, ficam só o bloco, o tempo e as subtarefas; sair não interrompe a sessão.',
     ],
     atencao:
       'Capacidade limita o plano. XP e calibração usam só o tempo de foco: pausas não entram nos minutos efetivos.',

@@ -40,14 +40,14 @@ function renderPaleta() {
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter initialEntries={['/tags-inicio']}>
+        <MemoryRouter initialEntries={['/tags-inicio']}>
+          <SessaoAtivaProvider>
             <QuickAddProvider>
               <PaletaComandos open onClose={onClose} />
               <Rota />
             </QuickAddProvider>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

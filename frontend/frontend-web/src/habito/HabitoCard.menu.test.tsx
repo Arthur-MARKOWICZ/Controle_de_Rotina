@@ -48,13 +48,13 @@ function renderCard(habito: HabitoResponse = ativo, extra: { feitoHoje?: boolean
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter>
+        <MemoryRouter>
+          <SessaoAtivaProvider>
             <ul>
               <HabitoCard habito={habito} acaoId={extra.acaoId ?? null} feitoHoje={extra.feitoHoje} {...cb} />
             </ul>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

@@ -68,4 +68,8 @@ describe('conteudoAjuda', () => {
       expect(secao.contextual.dicas.length).toBeLessThanOrEqual(3)
     }
   })
+
+  it('deveExplicarModoFocoQuandoSecaoPlano', () => {
+    expect(JSON.stringify(secaoAjudaPorId('plano'))).toMatch(/modo foco/i)
+  })
 })

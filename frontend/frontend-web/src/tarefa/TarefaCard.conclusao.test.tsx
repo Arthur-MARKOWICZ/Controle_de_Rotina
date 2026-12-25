@@ -58,8 +58,8 @@ function renderCard() {
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter>
+        <MemoryRouter>
+          <SessaoAtivaProvider>
             <TarefaCard
               tarefa={pendente}
               visao="todas"
@@ -68,8 +68,8 @@ function renderCard() {
               onRestaurar={vi.fn()}
               onSessaoAlterada={onSessaoAlterada}
             />
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )

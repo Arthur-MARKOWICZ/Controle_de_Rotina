@@ -163,16 +163,16 @@ function renderLista(path = '/tarefas') {
   return render(
     <ToastProvider>
       <XpProgressProvider>
-        <SessaoAtivaProvider>
-          <MemoryRouter initialEntries={[path]}>
+        <MemoryRouter initialEntries={[path]}>
+          <SessaoAtivaProvider>
             <QuickAddProvider>
               <Routes>
                 <Route path="/tarefas" element={<TarefasPage />} />
               </Routes>
               <Local />
             </QuickAddProvider>
-          </MemoryRouter>
-        </SessaoAtivaProvider>
+          </SessaoAtivaProvider>
+        </MemoryRouter>
       </XpProgressProvider>
     </ToastProvider>,
   )
@@ -859,6 +859,31 @@ describe('TarefasPage', () => {
       expect(within(lista).queryByRole('button', { name: /adicionar subtarefa/i })).not.toBeInTheDocument()
       const nested = screen.getByRole('list', { name: /subtarefas de estudar security/i })
       expect(within(nested).getByText('Capítulo 1')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['recarrega', false, 'Capítulo 1 feito'],
+      ['mantém os filhos se a releitura falha', true, 'Capítulo 1'],
+    ])('subtarefa marcada no modo foco: %s', async (_caso, falha, esperado) => {
+      mockArvore()
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Estudar Security')
+      await user.click(screen.getByRole('button', { name: /expandir subtarefas de estudar security/i }))
+      await screen.findByText('Capítulo 1')
+
+      vi.mocked(tarefaApi.listarTarefas).mockClear()
+      vi.mocked(tarefaApi.listarTarefas).mockImplementation(async (filtro = {}) => {
+        if (!filtro.parentId) return paginaDe([pai])
+        if (falha) throw new ApiError(500, 'Erro interno')
+        return paginaDe([{ ...filho1, titulo: 'Capítulo 1 feito' }, filho2], 100)
+      })
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent('sessao-ativa:atualizada', { detail: {} }))
+      })
+
+      expect(await screen.findByText(esperado)).toBeInTheDocument()
+      expect(tarefaApi.listarTarefas).toHaveBeenCalledTimes(2)
     })
 
     it('card do pai não oferece Iniciar nem Concluir de sessão', async () => {
