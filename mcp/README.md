@@ -73,7 +73,7 @@ Tarefa criada pelo agente não vira issue no GitHub, mesmo em projeto com issue 
 
 ```bash
 cd mcp
-cp .env.example .env   # ou exporte as variáveis no host MCP
+export CONTROLE_ROTINA_API_BASE_URL=http://localhost:8080   # o MCP não lê .env
 pnpm install
 pnpm test
 pnpm build

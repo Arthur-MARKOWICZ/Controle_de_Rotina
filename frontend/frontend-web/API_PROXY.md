@@ -15,7 +15,7 @@ Sempre que o backend ganhar um **prefixo de rota novo** (ex.: `/execucoes`, `/xp
 3. Manter a lista abaixo sincronizada
 4. **Rebuild** (não basta restart):
    - Dev Vite: parar e subir de novo `npm run dev`
-   - Docker: `docker compose up -d --build frontend`  
+   - Docker: `docker compose -f docker-compose.yml up -d --build frontend`  
      (`restart` / `up -d` **sem** `--build` mantém a imagem antiga e o problema continua)
 
 > Neste projeto a porta **5173** costuma ser o **container Docker** (nginx), não o Vite.  
@@ -36,7 +36,7 @@ Probe operacional do backend: **`GET /actuator/health`** (e `/actuator/health/li
 # Direto no backend — esperado: 200 e "status":"UP" com Postgres ok
 curl -s "http://localhost:8080/actuator/health"
 # Compose: status do serviço
-docker compose ps backend
+docker compose -f docker-compose.yml ps backend
 ```
 
 ## Rate limiting (cadastro, login e recuperação de senha)
@@ -62,7 +62,7 @@ app:
 
 Em testes automatizados o filtro fica `enabled: false` (`src/test/resources/application.yml`) para não quebrar ITs que compartilham `localhost`.
 
-Após alterar `nginx.conf`: `docker compose up -d --build frontend`.
+Após alterar `nginx.conf`: `docker compose -f docker-compose.yml up -d --build frontend`.
 
 ## Login do MCP por código (`/auth/dispositivo/*`)
 
@@ -145,5 +145,5 @@ Use a UI logada (`/tarefas`, `/capacidade`, `/plano`) ou o DevTools → Network 
 Causas comuns:
 
 1. **Cache do browser** de uma resposta HTML antiga (quando o proxy ainda faltava) — use **Ctrl+Shift+R** ou aba anônima.
-2. Prefixo ausente no nginx/vite — rebuild: `docker compose up -d --build frontend`.
+2. Prefixo ausente no nginx/vite — rebuild: `docker compose -f docker-compose.yml up -d --build frontend`.
 3. Backend fora do ar (antes era HTML 502; agora deve ser JSON).

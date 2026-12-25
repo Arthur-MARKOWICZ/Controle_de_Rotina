@@ -25,7 +25,7 @@ mobile/
 - Android SDK com a plataforma 37 (`sdk.dir` em `mobile/local.properties`, ou `ANDROID_HOME`).
 - JDK para rodar o Gradle. O daemon pede **JDK 25** (`gradle/gradle-daemon-jvm.properties`)
   e baixa um automaticamente se não houver. Um JRE sem `javac` não basta.
-- Backend rodando (`docker compose up` na raiz, ou o Spring local na porta 8080).
+- Backend rodando (`docker compose -f docker-compose.yml up -d --build` na raiz, ou o Spring local na porta 8080).
 
 ## Configurar a URL da API
 
@@ -38,6 +38,8 @@ cp .env.example .env
 | `API_ENV` | `local` ou `prod` |
 | `API_BASE_URL_LOCAL` | padrão `http://10.0.2.2:8080` (o host visto pelo emulador) |
 | `API_BASE_URL_PROD` | só a origem HTTPS, sem porta nem caminho |
+| `WEB_BASE_URL_LOCAL`, `WEB_BASE_URL_PROD` | origem do site, para o link "Esqueci a senha". Vazio usa a origem da API, o que só serve em produção; em desenvolvimento defina `WEB_BASE_URL_LOCAL=http://10.0.2.2:5173` |
+| `SENTRY_DSN` | opcional: crashes do APK release; vazio desliga |
 
 Precedência (todas as chaves): `-P`, variável de ambiente, `.env`; vazio conta como ausente. Para a URL: `API_BASE_URL` → `API_BASE_URL_PROD`/`_LOCAL` (do ambiente escolhido por `API_ENV`) → `http://10.0.2.2:8080`.
 O build **release** falha se a URL não for HTTPS. HTTP só é aceito no **debug**, e só para os
@@ -51,7 +53,7 @@ e aceita `VERSION_CODE`/`VERSION_NAME` e `SENTRY_DSN`; todas as chaves seguem a 
 
 ### Aparelho físico contra a API da sua máquina
 
-1. `API_BASE_URL_LOCAL=http://<IP-da-máquina>:8080` no `.env`, e suba o backend com `BACKEND_BIND_ADDRESS=0.0.0.0 docker compose up` (por padrão só a 8080 escuta em `127.0.0.1`; `BACKEND_BIND_ADDRESS` afeta apenas ela). Atenção: o compose já publica o Postgres (5432) e o frontend (5173) em todas as interfaces, e o `0.0.0.0` expõe também a API com o JWT secret de dev; use só em rede confiável e volte ao padrão depois.
+1. `API_BASE_URL_LOCAL=http://<IP-da-máquina>:8080` no `.env`, e suba o backend com `BACKEND_BIND_ADDRESS=0.0.0.0 docker compose -f docker-compose.yml up` (por padrão só a 8080 escuta em `127.0.0.1`; `BACKEND_BIND_ADDRESS` afeta apenas ela). Atenção: o compose já publica o Postgres (5432) e o frontend (5173) em todas as interfaces, e o `0.0.0.0` expõe também a API com o JWT secret de dev; use só em rede confiável e volte ao padrão depois.
 2. Acrescente esse IP como `<domain>` em `androidApp/src/debug/res/xml/network_security_config.xml`.
 
 ## Rodar

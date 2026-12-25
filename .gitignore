@@ -51,3 +51,6 @@ reports/
 # Keystores de assinatura (nunca versionar)
 *.jks
 *.keystore
+
+# Chaves privadas (ex.: GitHub App)
+*.pem
