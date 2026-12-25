@@ -159,6 +159,29 @@ class TarefasViewModelTest {
     }
 
     @Test
+    fun previaExclusaoUsaContagemDoServidor() = runTest {
+        api.paginas = listOf(listOf(tarefa("1")))
+        api.previaTotal = 3
+        val vm = vm(backgroundScope)
+        vm.recarregar()
+        vm.alternarSelecao("1")
+        assertEquals(3, vm.previaExclusao())
+        assertEquals(listOf("1"), api.ultimaPrevia?.ids)
+    }
+
+    @Test
+    fun previaExclusaoDoFiltroEnviaFiltro() = runTest {
+        api.paginas = listOf(listOf(tarefa("1")))
+        api.previaTotal = 8
+        val vm = vm(backgroundScope)
+        vm.recarregar()
+        vm.selecionarTodasDoFiltro()
+        assertEquals(8, vm.previaExclusao())
+        assertEquals(true, api.ultimaPrevia?.filtro?.somenteRaizes)
+        assertEquals(null, api.ultimaPrevia?.ids)
+    }
+
+    @Test
     fun selecionarTodasDoFiltroEnviaFiltro() = runTest {
         api.paginas = listOf(listOf(tarefa("1")))
         val vm = vm(backgroundScope)

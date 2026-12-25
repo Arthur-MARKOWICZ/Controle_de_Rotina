@@ -16,6 +16,7 @@ import { useXpProgress } from '../../xp/XpProgressContext'
 import { compararOrdem } from '../../lista/listaOrdem'
 import {
   acoesTarefasLote,
+  previaExclusaoLote,
   excluirTarefa,
   listarTarefas,
   restaurarTarefa,
@@ -49,7 +50,7 @@ import type { TarefasOutletContext } from '../TarefaDrawer'
 import { PrazoDialog } from '../PrazoDialog'
 import { TarefasLoteBarra } from '../TarefasLoteBarra'
 import { datetimeLocalParaInstant } from '../datetime'
-import { contarAfetadasExclusao, idsVisiveisDaLista, intervaloDeIds } from '../loteSelecao'
+import { idsVisiveisDaLista, intervaloDeIds } from '../loteSelecao'
 import { focoEmCampoEditavel } from '../../layout/atalhos'
 
 function paraInstantOuUndefined(local: string): string | undefined {
@@ -162,6 +163,12 @@ function inserirNosFilhos(
 
 function substituirNaPagina(pagina: PageTarefa, tarefa: TarefaResponse): PageTarefa {
   return { ...pagina, content: pagina.content.map((t) => (t.id === tarefa.id ? tarefa : t)) }
+}
+
+function textoFalhaParcial(aplicadas: number, falhas: number): string {
+  const aplicadasTxt = aplicadas === 1 ? '1 aplicada' : `${aplicadas} aplicadas`
+  const falhasTxt = falhas === 1 ? '1 falha' : `${falhas} falhas`
+  return `${aplicadasTxt}, ${falhasTxt}.`
 }
 
 function mensagemErro(error: unknown, fallback: string): string {
@@ -478,10 +485,6 @@ export function TarefasPage() {
   const total = resultado?.page.totalElements ?? 0
   const idsVisiveis = idsVisiveisDaLista(tarefasTopo, filhosPorPai, expandidoIds)
   const quantidadeSelecionada = selecaoFiltro ? total : selecionadas.size
-  const tarefasSelecionadas = [
-    ...(resultado?.content ?? []),
-    ...Object.values(filhosPorPai).flat(),
-  ].filter((t) => selecionadas.has(t.id))
 
   useEffect(() => {
     setSelecionadas(new Set())
@@ -554,14 +557,10 @@ export function TarefasPage() {
             `${resposta.aplicadas.length} tarefa${resposta.aplicadas.length === 1 ? '' : 's'} atualizada${resposta.aplicadas.length === 1 ? '' : 's'}${sufixoXp}`,
           )
         } else {
-          toast.error(
-            `${resposta.aplicadas.length} aplicada(s), ${resposta.falhas.length} falha(s).`,
-          )
+          toast.error(textoFalhaParcial(resposta.aplicadas.length, resposta.falhas.length))
         }
       } else if (resposta.falhas.length > 0) {
-        toast.error(
-          `${resposta.aplicadas.length} aplicada(s), ${resposta.falhas.length} falha(s).`,
-        )
+        toast.error(textoFalhaParcial(resposta.aplicadas.length, resposta.falhas.length))
       }
       setSelecionadas(new Set())
       setSelecaoFiltro(false)
@@ -589,9 +588,17 @@ export function TarefasPage() {
   }
 
   async function excluirLote() {
-    const contagem = selecaoFiltro
-      ? total
-      : contarAfetadasExclusao(tarefasSelecionadas, filhosPorPai)
+    let contagem: number
+    try {
+      const pedido = selecaoFiltro
+        ? { filtro: filtroDoLote(filtrosUrl) }
+        : { ids: [...selecionadas] }
+      const previa = await previaExclusaoLote(pedido)
+      contagem = previa.totalAfetadas
+    } catch (error) {
+      toast.error(mensagemErro(error, 'Não foi possível contar as tarefas a excluir.'))
+      return
+    }
     const confirmado = await confirm({
       title: 'Excluir tarefas?',
       message: `${contagem} tarefa${contagem === 1 ? '' : 's'} ${contagem === 1 ? 'será excluída' : 'serão excluídas'}. Você poderá desfazer em seguida.`,
@@ -634,6 +641,7 @@ export function TarefasPage() {
       <PrazoDialog
         open={prazoLoteAberto}
         value=""
+        ajuda="Atalho ou data e hora. Aplicar altera o prazo das tarefas selecionadas."
         onClose={() => setPrazoLoteAberto(false)}
         onApply={(prazoLocal) => {
           setPrazoLoteAberto(false)

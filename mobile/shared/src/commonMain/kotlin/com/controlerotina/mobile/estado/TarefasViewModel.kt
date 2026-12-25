@@ -10,6 +10,7 @@ import com.controlerotina.mobile.api.RotinaApi
 import com.controlerotina.mobile.api.Tag
 import com.controlerotina.mobile.api.Tarefa
 import com.controlerotina.mobile.api.STATUS_ABERTOS
+import com.controlerotina.mobile.api.PreviaExclusaoLoteRequest
 import com.controlerotina.mobile.api.TarefaLoteFiltroRequest
 import com.controlerotina.mobile.dominio.duracaoValida
 import com.controlerotina.mobile.dominio.errosPorCampo
@@ -137,6 +138,24 @@ class TarefasViewModel(
             throw e
         } catch (e: ApiErro) {
             sessaoAtiva.avisar(mensagemDeErro(e))
+        }
+    }
+
+    suspend fun previaExclusao(): Int? {
+        return try {
+            val pedido = if (_estado.value.selecaoFiltro) {
+                PreviaExclusaoLoteRequest(
+                    filtro = TarefaLoteFiltroRequest(somenteRaizes = true, status = STATUS_ABERTOS),
+                )
+            } else {
+                PreviaExclusaoLoteRequest(ids = _estado.value.selecionadas.toList())
+            }
+            api.previaExclusaoLote(pedido).totalAfetadas
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiErro) {
+            sessaoAtiva.avisar(mensagemDeErro(e))
+            null
         }
     }
 

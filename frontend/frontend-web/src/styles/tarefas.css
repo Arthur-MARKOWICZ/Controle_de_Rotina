@@ -990,15 +990,21 @@ a.badge.badge--issue:hover {
   margin-bottom: var(--space-3);
 }
 
-.tarefas-page--lote {
-  padding-bottom: 12rem;
+.app-shell__content > .tarefas-page--lote {
+  padding-bottom: calc(12.5rem + var(--bloco-ativo-altura, 0px));
+}
+
+:root:has(.app-shell__sessao-ativa) .app-shell__content > .tarefas-page--lote {
+  padding-bottom: calc(
+    12.5rem + var(--bloco-ativo-altura, 0px) + var(--space-3) + var(--space-2)
+  );
 }
 
 .tarefas-lote-barra {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--bloco-ativo-altura, 0px);
   z-index: 25;
   display: flex;
   flex-wrap: wrap;
@@ -1009,6 +1015,10 @@ a.badge.badge--issue:hover {
   border-top: 1px solid var(--line);
   background: var(--panel);
   box-shadow: var(--shadow-md);
+}
+
+:root:has(.app-shell__sessao-ativa) .tarefas-lote-barra {
+  bottom: calc(var(--bloco-ativo-altura, 0px) + var(--space-3) + var(--space-2));
 }
 
 .tarefas-lote-barra__texto {
@@ -1040,12 +1050,30 @@ a.badge.badge--issue:hover {
 @media (max-width: 639.98px) {
   .app-shell__content > .tarefas-page.tarefas-page--lote {
     padding-bottom: calc(
-      16rem + var(--app-shell-bottom-height, 4rem) + env(safe-area-inset-bottom, 0)
+      16rem + var(--app-shell-bottom-height, 4rem) + var(--bloco-ativo-altura, 0px) +
+        env(safe-area-inset-bottom, 0)
+    );
+  }
+
+  :root:has(.app-shell__sessao-ativa) .app-shell__content > .tarefas-page.tarefas-page--lote {
+    padding-bottom: calc(
+      16rem + var(--app-shell-bottom-height, 4rem) + var(--bloco-ativo-altura, 0px) +
+        var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0)
     );
   }
 
   .tarefas-lote-barra {
-    bottom: calc(var(--app-shell-bottom-height, 4rem) + env(safe-area-inset-bottom, 0));
+    bottom: calc(
+      var(--app-shell-bottom-height, 4rem) + var(--bloco-ativo-altura, 0px) +
+        env(safe-area-inset-bottom, 0)
+    );
+  }
+
+  :root:has(.app-shell__sessao-ativa) .tarefas-lote-barra {
+    bottom: calc(
+      var(--app-shell-bottom-height, 4rem) + var(--bloco-ativo-altura, 0px) +
+        var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0)
+    );
   }
 
   .tarefas-lote-barra__campo select {

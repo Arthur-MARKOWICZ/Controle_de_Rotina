@@ -253,6 +253,15 @@ data class TarefaLoteItemResponse(val id: String, val titulo: String? = null)
 data class TarefaLoteFalhaResponse(val id: String, val titulo: String? = null, val motivo: String)
 
 @Serializable
+data class PreviaExclusaoLoteRequest(
+    val ids: List<String>? = null,
+    val filtro: TarefaLoteFiltroRequest? = null,
+)
+
+@Serializable
+data class PreviaExclusaoLoteResponse(val totalAfetadas: Int)
+
+@Serializable
 data class AcoesTarefasLoteResponse(
     val aplicadas: List<TarefaLoteItemResponse> = emptyList(),
     val falhas: List<TarefaLoteFalhaResponse> = emptyList(),

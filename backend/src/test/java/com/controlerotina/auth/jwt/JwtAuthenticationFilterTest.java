@@ -258,6 +258,7 @@ class JwtAuthenticationFilterTest {
 
     @ParameterizedTest
     @CsvSource({"POST,/tarefas/abc/github-issue", "GET,/tarefas/abc/github-issue/previa", "DELETE,/tarefas/abc/github-issue",
+            "POST,/tarefas/lote/previa-exclusao",
             "DELETE,/tarefas/abc", "POST,/tarefas/abc/iniciar", "POST,/tarefas/abc/restore", "PUT,/tarefas/ordem",
             "DELETE,/capacidades/overrides", "PATCH,/planos/p1", "DELETE,/execucoes/e1", "POST,/historico/dia",
             "PUT,/me", "DELETE,/me", "GET,/me/export", "POST,/usuarios", "GET,/integracoes/github",

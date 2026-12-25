@@ -45,7 +45,7 @@ A barra SHALL oferecer mudar prazo (incluindo sem prazo), mudar projeto (incluin
 - **THEN** a barra oferece restaurar em lote e não oferece excluir
 
 ### Requirement: Exclusão com contagem e Desfazer
-Excluir em lote SHALL pedir confirmação com a contagem de tarefas afetadas, incluindo subtarefas em cascata quando o pai está selecionado. Depois de excluir, um toast MUST oferecer Desfazer, que restaura todas as tarefas daquele lote.
+Excluir em lote SHALL pedir confirmação com a contagem de tarefas afetadas devolvida pela prévia do servidor, incluindo subtarefas em cascata quando o pai está selecionado e o escopo "Todas do filtro". Depois de excluir, um toast MUST oferecer Desfazer, que restaura todas as tarefas daquele lote.
 
 #### Scenario: Confirmação com contagem
 - **WHEN** a pessoa pede para excluir 3 tarefas

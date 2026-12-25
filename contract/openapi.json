@@ -3378,6 +3378,37 @@
         "required" : [ "data", "minutosAcumulados", "minutosNoDia" ],
         "type" : "object"
       },
+      "PreviaExclusaoLoteRequest" : {
+        "properties" : {
+          "filtro" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/TarefaLoteFiltroRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "ids" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 500,
+            "minItems" : 0,
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "PreviaExclusaoLoteResponse" : {
+        "properties" : {
+          "totalAfetadas" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "totalAfetadas" ],
+        "type" : "object"
+      },
       "PreviaIssueGithubResponse" : {
         "properties" : {
           "corpo" : {
@@ -8510,6 +8541,34 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AcoesTarefasLoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tarefa-controller" ]
+      }
+    },
+    "/tarefas/lote/previa-exclusao" : {
+      "post" : {
+        "operationId" : "previaExclusaoLote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreviaExclusaoLoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviaExclusaoLoteResponse"
                 }
               }
             },

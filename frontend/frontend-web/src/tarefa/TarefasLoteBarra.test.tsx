@@ -43,6 +43,7 @@ describe('TarefasLoteBarra', () => {
       />,
     )
     expect(screen.getByText(/B: Tarefa bloqueada/)).toBeInTheDocument()
+    expect(screen.queryByText(/0 selecionada/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Concluir' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Dispensar' })).toBeInTheDocument()

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -66,5 +67,38 @@ describe('PrazoDialog', () => {
   it('disabled impede aplicar o atalho no submit visível', async () => {
     render(<PrazoDialog open value="" disabled onApply={vi.fn()} onClose={vi.fn()} />)
     expect(screen.getByRole('button', { name: /^aplicar$/i })).toBeDisabled()
+  })
+
+  it('mostra o texto auxiliar informado', () => {
+    render(
+      <PrazoDialog
+        open
+        value=""
+        ajuda="Atalho ou data e hora. Aplicar altera o prazo das tarefas selecionadas."
+        onApply={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/altera o prazo das tarefas selecionadas/)).toBeInTheDocument()
+    expect(screen.queryByText(/grava no formulário/)).not.toBeInTheDocument()
+  })
+
+  it('devolve o foco ao botão acionador ao cancelar', async () => {
+    const user = userEvent.setup()
+    function Probe() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Prazo
+          </button>
+          <PrazoDialog open={open} value="" onApply={vi.fn()} onClose={() => setOpen(false)} />
+        </>
+      )
+    }
+    render(<Probe />)
+    await user.click(screen.getByRole('button', { name: 'Prazo' }))
+    await user.click(screen.getByRole('button', { name: /^cancelar$/i }))
+    expect(screen.getByRole('button', { name: 'Prazo' })).toHaveFocus()
   })
 })

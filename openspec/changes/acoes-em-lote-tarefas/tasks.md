@@ -5,6 +5,7 @@
 - [x] 1.3 Ações: prazo/sem prazo, projeto/sem projeto, adicionar/remover tags, concluir-direto, excluir/restaurar com cascata
 - [x] 1.4 Allowlist MCP para `POST /tarefas/lote`; ITs 1+3+3 e testes de filtro JWT
 - [x] 1.5 Regenerar `contract/openapi.json` e `schema.d.ts` (web e MCP)
+- [x] 1.6 `POST /tarefas/lote/previa-exclusao` com contagem de cascata, isolamento e 403 para MCP
 
 ## 2. Web
 

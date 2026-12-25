@@ -23,6 +23,8 @@ import com.controlerotina.shared.exception.TarefaNaoEncontradaException;
 import com.controlerotina.tarefa.dto.AcaoTarefaLote;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteRequest;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteResponse;
+import com.controlerotina.tarefa.dto.PreviaExclusaoLoteRequest;
+import com.controlerotina.tarefa.dto.PreviaExclusaoLoteResponse;
 import com.controlerotina.tarefa.dto.TarefaLoteFiltroRequest;
 import com.controlerotina.tarefa.entity.Tarefa;
 import com.controlerotina.tarefa.repository.TarefaRepository;
@@ -241,6 +243,57 @@ class TarefaLoteServiceTest {
                 USUARIO,
                 new AcoesTarefasLoteRequest(
                         AcaoTarefaLote.ADICIONAR_TAGS, List.of(T1), null, null, null, null, null, List.of())))
+                .isInstanceOf(LoteTarefasInvalidoException.class);
+    }
+
+    @Test
+    void deveContarPaiEFilhaAtivaNaPrevia() {
+        Tarefa pai = mock(Tarefa.class);
+        when(pai.getId()).thenReturn(T1);
+        when(pai.getParentId()).thenReturn(null);
+        when(pai.getDeletedAt()).thenReturn(null);
+        Tarefa filha = mock(Tarefa.class);
+        when(filha.getId()).thenReturn(T2);
+        when(filha.getUsuarioId()).thenReturn(USUARIO);
+        when(tarefaRepository.findByUsuarioIdAndIdIn(eq(USUARIO), any())).thenReturn(List.of(pai));
+        when(tarefaRepository.findByParentIdInAndDeletedAtIsNull(any())).thenReturn(List.of(filha));
+
+        PreviaExclusaoLoteResponse resposta = service.previaExclusao(
+                USUARIO, new PreviaExclusaoLoteRequest(List.of(T1), null));
+
+        assertThat(resposta.totalAfetadas()).isEqualTo(2);
+    }
+
+    @Test
+    void naoDeveContarTarefaJaExcluidaNaPrevia() {
+        Tarefa jaExcluida = mock(Tarefa.class);
+        when(jaExcluida.getDeletedAt()).thenReturn(Instant.parse("2026-01-01T00:00:00Z"));
+        when(tarefaRepository.findByUsuarioIdAndIdIn(eq(USUARIO), any())).thenReturn(List.of(jaExcluida));
+
+        PreviaExclusaoLoteResponse resposta = service.previaExclusao(
+                USUARIO, new PreviaExclusaoLoteRequest(List.of(T1), null));
+
+        assertThat(resposta.totalAfetadas()).isZero();
+    }
+
+    @Test
+    void naoDeveAceitarPreviaSemSelecao() {
+        assertThatThrownBy(() -> service.previaExclusao(USUARIO, new PreviaExclusaoLoteRequest(null, null)))
+                .isInstanceOf(LoteTarefasInvalidoException.class);
+    }
+
+    @Test
+    void naoDeveAceitarPreviaComIdsEFiltro() {
+        assertThatThrownBy(() -> service.previaExclusao(
+                USUARIO, new PreviaExclusaoLoteRequest(List.of(T1), filtroVazio())))
+                .isInstanceOf(LoteTarefasInvalidoException.class);
+    }
+
+    @Test
+    void naoDeveAceitarIdNuloNaPrevia() {
+        List<UUID> ids = new ArrayList<>();
+        ids.add(null);
+        assertThatThrownBy(() -> service.previaExclusao(USUARIO, new PreviaExclusaoLoteRequest(ids, null)))
                 .isInstanceOf(LoteTarefasInvalidoException.class);
     }
 

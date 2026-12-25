@@ -38,6 +38,8 @@ import com.controlerotina.mobile.api.StatusPlano
 import com.controlerotina.mobile.api.StatusTarefa
 import com.controlerotina.mobile.api.AcoesTarefasLoteRequest
 import com.controlerotina.mobile.api.AcoesTarefasLoteResponse
+import com.controlerotina.mobile.api.PreviaExclusaoLoteRequest
+import com.controlerotina.mobile.api.PreviaExclusaoLoteResponse
 import com.controlerotina.mobile.api.Tarefa
 import com.controlerotina.mobile.api.TarefaResumo
 import com.controlerotina.mobile.api.XpConclusao
@@ -271,6 +273,14 @@ class FakeRotinaApi : RotinaApi {
         ultimoLote = pedido
         loteEspera?.await()
         return loteResposta
+    }
+
+    var previaTotal = 1
+    var ultimaPrevia: PreviaExclusaoLoteRequest? = null
+    override suspend fun previaExclusaoLote(pedido: PreviaExclusaoLoteRequest): PreviaExclusaoLoteResponse {
+        registrar("previa-exclusao")
+        ultimaPrevia = pedido
+        return PreviaExclusaoLoteResponse(previaTotal)
     }
 
     override suspend fun habitosDoDia(data: String): List<HabitoDoDia> { registrar("habitos:$data"); return habitosPorData[data] ?: habitos }

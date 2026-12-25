@@ -6,6 +6,21 @@ Permite aplicar a mesma ação a várias tarefas do usuário autenticado, por li
 
 ## ADDED Requirements
 
+### Requirement: Prévia da exclusão em lote
+O sistema SHALL expor `POST /tarefas/lote/previa-exclusao` autenticado. O pedido MUST informar exatamente um de `ids` (1 a 500) ou `filtro`. A resposta MUST devolver `totalAfetadas` com o total distinto de tarefas ativas do usuário e descendentes ativos atingidos em cascata. A prévia MUST NOT alterar tarefas. Pedido inválido MUST responder 400. Token de agente MCP MUST receber 403.
+
+#### Scenario: Contagem com subtarefa ativa
+- **WHEN** o usuário pede a prévia de um pai com filha ativa
+- **THEN** `totalAfetadas` inclui o pai e a filha
+
+#### Scenario: Isolamento por usuário
+- **WHEN** o usuário inclui na prévia o id de uma tarefa de outro usuário
+- **THEN** essa tarefa não entra em `totalAfetadas`
+
+#### Scenario: Agente MCP
+- **WHEN** o token `origem=MCP` chama a prévia
+- **THEN** a API responde 403
+
 ### Requirement: Endpoint de lote com ids ou filtro
 O sistema SHALL expor `POST /tarefas/lote` autenticado. O pedido MUST informar exatamente um de `ids` (1 a 500) ou `filtro` com os mesmos campos da listagem de tarefas. A seleção MUST restringir-se às tarefas do usuário autenticado. Pedido sem seleção, com os dois modos, com lote vazio, acima de 500, com `ids`/`tagIds` contendo `null` ou com mais de 100 `tagIds` MUST responder 400 sem alterar nada. Token de agente MCP MUST receber 403 em `EXCLUIR` e `RESTAURAR` e MUST NOT alterar as tarefas.
 

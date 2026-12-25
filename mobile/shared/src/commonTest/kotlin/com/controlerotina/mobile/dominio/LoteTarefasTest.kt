@@ -88,8 +88,8 @@ class LoteTarefasTest {
 
     @Test
     fun confirmacaoExclusaoUsaContagemOuFiltro() {
-        assertEquals("2 tarefa(s) serão excluídas.", textoConfirmacaoExclusao(2, false))
-        assertEquals("Todas as tarefas do filtro serão excluídas.", textoConfirmacaoExclusao(0, true))
+        assertEquals("2 tarefas serão excluídas.", textoConfirmacaoExclusao(2, false))
+        assertEquals("Todas do filtro: 8 tarefas serão excluídas.", textoConfirmacaoExclusao(8, true))
     }
 
     @Test

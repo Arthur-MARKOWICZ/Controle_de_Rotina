@@ -41,6 +41,8 @@ import com.controlerotina.tarefa.dto.AcaoTarefaLote;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteRequest;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteResponse;
 import com.controlerotina.tarefa.dto.AtualizarTarefaRequest;
+import com.controlerotina.tarefa.dto.PreviaExclusaoLoteRequest;
+import com.controlerotina.tarefa.dto.PreviaExclusaoLoteResponse;
 import com.controlerotina.tarefa.dto.CriarIssueGithubRequest;
 import com.controlerotina.tarefa.dto.CriarTarefaRequest;
 import com.controlerotina.tarefa.dto.PreviaIssueGithubResponse;
@@ -284,6 +286,14 @@ public class TarefaController {
             throw new AgenteSemPermissaoException();
         }
         return tarefaLoteService.aplicar(usuarioId, request);
+    }
+
+    @PostMapping("/lote/previa-exclusao")
+    public PreviaExclusaoLoteResponse previaExclusaoLote(
+            @AuthenticationPrincipal UUID usuarioId,
+            @Valid @RequestBody PreviaExclusaoLoteRequest request
+    ) {
+        return tarefaLoteService.previaExclusao(usuarioId, request);
     }
 
     private static Pageable normalizarPageable(Pageable pageable) {

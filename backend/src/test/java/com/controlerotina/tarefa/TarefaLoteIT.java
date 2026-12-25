@@ -544,6 +544,116 @@ class TarefaLoteIT {
         assertThat(buscar(tarefa).get("status")).isNotEqualTo("FINALIZADA");
     }
 
+    @Test
+    void deveContarPaiEFilhaAtivaNaPreviaDeExclusao() {
+        UUID pai = criarTarefa("PaiPrevia");
+        criarFilha(pai, "FilhaPrevia");
+
+        ResponseEntity<Map> response = previa(Map.of("ids", List.of(pai)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody().get("totalAfetadas")).isEqualTo(2);
+        assertThat(buscar(pai).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveContarCascataNaPreviaPeloFiltro() {
+        UUID pai = criarTarefa("PaiFiltroPrevia");
+        criarFilha(pai, "FilhaFiltroPrevia");
+
+        ResponseEntity<Map> response = previa(Map.of("filtro", Map.of("somenteRaizes", true)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(((Number) response.getBody().get("totalAfetadas")).intValue()).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void naoDeveContarTarefaDeOutroUsuarioNaPrevia() {
+        UUID minha = criarTarefa("MinhaPrevia");
+        String outro = tokenDeOutro();
+        UUID alheia = criarTarefaCom(outro, "AlheiaPrevia");
+
+        ResponseEntity<Map> response = previa(Map.of("ids", List.of(minha, alheia)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody().get("totalAfetadas")).isEqualTo(1);
+        assertThat(buscarCom(outro, alheia).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void naoDeveContarTarefaJaExcluidaNaPrevia() {
+        UUID tarefa = criarTarefa("JaExcPrevia");
+        restTemplate.exchange("/tarefas/" + tarefa, HttpMethod.DELETE, autenticado(), Void.class);
+
+        ResponseEntity<Map> response = previa(Map.of("ids", List.of(tarefa)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(response.getBody().get("totalAfetadas")).isEqualTo(0);
+    }
+
+    @Test
+    void deveRetornar400QuandoPreviaNaoTemSelecao() {
+        ResponseEntity<Map> response = previa(Map.of());
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody().get("title")).isEqualTo("Lote inválido");
+    }
+
+    @Test
+    void deveRetornar400QuandoPreviaTemIdsEFiltro() {
+        UUID tarefa = criarTarefa("DoisModosPrevia");
+
+        ResponseEntity<Map> response = previa(Map.of(
+                "ids", List.of(tarefa),
+                "filtro", Map.of("somenteRaizes", true)));
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody().get("title")).isEqualTo("Lote inválido");
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveRetornar400QuandoPreviaTemIdNulo() {
+        UUID tarefa = criarTarefa("IdNuloPrevia");
+        Map<String, Object> body = new HashMap<>();
+        List<Object> ids = new ArrayList<>();
+        ids.add(tarefa.toString());
+        ids.add(null);
+        body.put("ids", ids);
+
+        ResponseEntity<Map> response = previa(body);
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveRetornar401NaPreviaSemToken() {
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+                "/tarefas/lote/previa-exclusao", json(Map.of("ids", List.of(UUID.randomUUID()))), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(UNAUTHORIZED);
+    }
+
+    @Test
+    void deveRetornar403QuandoAgentePedePreviaDeExclusao() {
+        UUID tarefa = criarTarefa("AgentePrevia");
+
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/tarefas/lote/previa-exclusao",
+                HttpMethod.POST,
+                autenticadoJsonCom(tokenAgente(), Map.of("ids", List.of(tarefa))),
+                Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(FORBIDDEN);
+        assertThat(response.getBody().get("title")).isEqualTo("Agente sem permissão");
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(false);
+    }
+
+    private ResponseEntity<Map> previa(Map<String, ?> body) {
+        return restTemplate.exchange(
+                "/tarefas/lote/previa-exclusao", HttpMethod.POST, autenticadoJson(body), Map.class);
+    }
+
     private ResponseEntity<Map> lote(Map<String, ?> body) {
         return loteCom(accessToken, body);
     }

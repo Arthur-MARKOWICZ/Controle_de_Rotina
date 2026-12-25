@@ -48,9 +48,11 @@ export function TarefasLoteBarra({
 
   return (
     <div className="tarefas-lote-barra" role="toolbar" aria-label="Ações em lote">
-      <p className="tarefas-lote-barra__texto">
-        {quantidade} selecionada{quantidade === 1 ? '' : 's'}
-      </p>
+      {quantidade > 0 ? (
+        <p className="tarefas-lote-barra__texto">
+          {quantidade} selecionada{quantidade === 1 ? '' : 's'}
+        </p>
+      ) : null}
       <div className="tarefas-lote-barra__acoes">
         {acoesHabilitadas ? (
           visaoExcluidas ? (

@@ -113,6 +113,31 @@ class TarefaLoteApiTest {
     }
 
     @Test
+    fun enviaPostPreviaExclusaoELeTotal() = runTest {
+        val resposta = api(HttpStatusCode.OK, """{"totalAfetadas":4}""")
+            .previaExclusaoLote(PreviaExclusaoLoteRequest(ids = listOf("t1")))
+        assertEquals("/tarefas/lote/previa-exclusao", requisicoes.last().url.encodedPath)
+        assertEquals(4, resposta.totalAfetadas)
+    }
+
+    @Test
+    fun previaErro400ViraApiErro() = runTest {
+        val cliente = api(HttpStatusCode.BadRequest, """{"title":"Lote inválido","status":400}""")
+        assertFailsWith<ApiErro.Http> {
+            cliente.previaExclusaoLote(PreviaExclusaoLoteRequest(ids = listOf("t1")))
+        }
+    }
+
+    @Test
+    fun previaErro403ViraApiErro() = runTest {
+        val cliente = api(HttpStatusCode.Forbidden, """{"title":"Agente sem permissão","status":403}""")
+        val erro = assertFailsWith<ApiErro.Http> {
+            cliente.previaExclusaoLote(PreviaExclusaoLoteRequest(ids = listOf("t1")))
+        }
+        assertEquals(403, erro.status)
+    }
+
+    @Test
     fun erro500() = runTest {
         val cliente = api(HttpStatusCode.InternalServerError, """{"title":"Erro","status":500}""")
         assertFailsWith<ApiErro.Http> {

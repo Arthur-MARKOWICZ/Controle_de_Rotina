@@ -6,17 +6,35 @@ type Props = {
   open: boolean
   value: string
   disabled?: boolean
+  ajuda?: string
   onApply: (prazoLocal: string) => void
   onClose: () => void
 }
 
-export function PrazoDialog({ open, value, disabled = false, onApply, onClose }: Props) {
+export function PrazoDialog({
+  open,
+  value,
+  disabled = false,
+  ajuda = 'Atalho ou data e hora. Aplicar grava no formulário.',
+  onApply,
+  onClose,
+}: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
   const titleId = useId()
   const atalhosLabelId = useId()
   const [rascunho, setRascunho] = useState(value)
   const [atalhoAtivo, setAtalhoAtivo] = useState<PrazoAtalhoId | null>(null)
   const atalhos = atalhosPrazo()
+
+  useEffect(() => {
+    if (open) {
+      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      return
+    }
+    openerRef.current?.focus()
+    openerRef.current = null
+  }, [open])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -77,7 +95,7 @@ export function PrazoDialog({ open, value, disabled = false, onApply, onClose }:
         <h2 id={titleId} className="confirm-dialog__title">
           Prazo
         </h2>
-        <p className="confirm-dialog__message">Atalho ou data e hora. Aplicar grava no formulário.</p>
+        <p className="confirm-dialog__message">{ajuda}</p>
         <div className="field">
           <span className="field-label" id={atalhosLabelId}>
             Prazo rápido

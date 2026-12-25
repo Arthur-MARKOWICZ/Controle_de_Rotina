@@ -25,6 +25,7 @@ vi.mock('../api/tarefaApi', () => ({
   concluirTarefaDireto: vi.fn(),
   reordenarTarefas: vi.fn(),
   acoesTarefasLote: vi.fn(),
+  previaExclusaoLote: vi.fn(),
 }))
 
 vi.mock('../../projeto/api/projetoApi', () => ({
@@ -193,6 +194,8 @@ describe('TarefasPage', () => {
     vi.mocked(tarefaApi.reordenarTarefas).mockReset()
     vi.mocked(tarefaApi.reordenarTarefas).mockResolvedValue(undefined)
     vi.mocked(tarefaApi.acoesTarefasLote).mockReset()
+    vi.mocked(tarefaApi.previaExclusaoLote).mockReset()
+    vi.mocked(tarefaApi.previaExclusaoLote).mockResolvedValue({ totalAfetadas: 1 })
     vi.mocked(tarefaApi.acoesTarefasLote).mockResolvedValue({
       aplicadas: [],
       falhas: [],
@@ -1151,6 +1154,19 @@ describe('TarefasPage', () => {
 
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByText(/1 tarefa será excluída/)).toBeInTheDocument()
+      expect(tarefaApi.previaExclusaoLote).toHaveBeenCalled()
+    })
+
+    it('usa a contagem da prévia quando o pai recolhido tem subtarefa', async () => {
+      vi.mocked(tarefaApi.previaExclusaoLote).mockResolvedValue({ totalAfetadas: 2 })
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Excluir' }))
+
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText(/2 tarefas serão excluídas/)).toBeInTheDocument()
     })
 
     it('não exclui quando a confirmação é cancelada', async () => {
@@ -1182,6 +1198,22 @@ describe('TarefasPage', () => {
       expect(tarefaApi.acoesTarefasLote).toHaveBeenCalledWith(
         expect.objectContaining({ acao: 'EXCLUIR', ids: ['t-hoje'] }),
       )
+    })
+
+    it('pluraliza o toast de falha parcial', async () => {
+      vi.mocked(tarefaApi.acoesTarefasLote).mockResolvedValue({
+        aplicadas: [{ id: 't-hoje', titulo: 'Hoje item' }],
+        falhas: [{ id: 't-outra', titulo: 'Outra', motivo: 'Tarefa bloqueada: espera' }],
+        idsExcluidos: [],
+        xpTotal: 0,
+      })
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+
+      expect(await screen.findByText('1 aplicada, 1 falha.')).toBeInTheDocument()
     })
 
     it('mostra falhas parciais com título e motivo', async () => {
@@ -1257,6 +1289,25 @@ describe('TarefasPage', () => {
       await screen.findByRole('checkbox', { name: 'Selecionar Atrasada' })
 
       expect(screen.getByRole('button', { name: 'Selecionar todas as 25 do filtro' })).toBeInTheDocument()
+    })
+
+    it('confirma exclusão de todas do filtro com a contagem da prévia', async () => {
+      vi.mocked(tarefaApi.listarTarefas).mockResolvedValue({
+        content: paginaVariada.content,
+        page: { size: 20, number: 0, totalElements: 25, totalPages: 2 },
+      })
+      vi.mocked(tarefaApi.previaExclusaoLote).mockResolvedValue({ totalAfetadas: 27 })
+      const user = setupUser()
+      renderLista()
+      await screen.findByRole('checkbox', { name: 'Selecionar Atrasada' })
+      await user.click(screen.getByRole('button', { name: 'Selecionar todas as 25 do filtro' }))
+      await user.click(screen.getByRole('button', { name: 'Excluir' }))
+
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText(/27 tarefas serão excluídas/)).toBeInTheDocument()
+      expect(tarefaApi.previaExclusaoLote).toHaveBeenCalledWith(
+        expect.objectContaining({ filtro: expect.any(Object) }),
+      )
     })
 
     it('selecionar todas do filtro envia o filtro no lote', async () => {

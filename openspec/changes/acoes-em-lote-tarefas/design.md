@@ -19,6 +19,7 @@ A lista web pagina e filtra em `GET /tarefas`. Ações unitárias já existem: `
 - **Remover prazo**: o PATCH atual não limpa prazo (`null` = manter). O lote usa um método de entidade que zera o prazo; se o status era `ATRASADA`, volta a `PENDENTE`. Recorrência sem prazo falha o item.
 - **Concluir**: reusa `concluirDireto`. Com bloco aberto no plano do dia, duração do bloco; senão, restante da estimativa — o equivalente em lote de concluir a tarefa, sem diálogo de duração por item.
 - **Cascata**: na exclusão, processar pais antes das filhas; se a filha já foi excluída pela cascata, conta como aplicada. Na restauração, o mesmo critério se o pai já restaurou a filha. `idsExcluidos` inclui a cascata.
+- **Prévia de exclusão**: `POST /tarefas/lote/previa-exclusao` conta o total distinto de tarefas ativas e descendentes ativos, sem alterar nada. Web e Android usam essa contagem no diálogo. A rota fica fora da allowlist MCP.
 - **MCP**: incluir `POST /tarefas/lote` na allowlist do agente. Tools unitárias `delete_tarefa`/`restore_tarefa` continuam ausentes. A tool de lote aceita só prazo, projeto, tags e concluir. `EXCLUIR` e `RESTAURAR` em lote respondem 403 para token `origem=MCP`.
 - **Web**: estado de seleção na página; `Ctrl+A`/`Cmd+A` seleciona a página (não conflita com N, G, Ctrl+K, ?); `Esc` limpa seleção se não houver `dialog[open]`. Barra fixa no padrão da capacidade, com padding no mobile.
 - **Android**: modo de seleção na lista atual; sem restaurar em lote.

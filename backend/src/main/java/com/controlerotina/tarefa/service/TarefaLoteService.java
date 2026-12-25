@@ -18,7 +18,10 @@ import com.controlerotina.shared.exception.TarefaNaoEncontradaException;
 import com.controlerotina.tarefa.dto.AcaoTarefaLote;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteRequest;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteResponse;
+import com.controlerotina.tarefa.dto.PreviaExclusaoLoteRequest;
+import com.controlerotina.tarefa.dto.PreviaExclusaoLoteResponse;
 import com.controlerotina.tarefa.dto.TarefaFiltro;
+import com.controlerotina.tarefa.dto.TarefaLoteFiltroRequest;
 import com.controlerotina.tarefa.dto.TarefaLoteFalhaResponse;
 import com.controlerotina.tarefa.dto.TarefaLoteItemResponse;
 import com.controlerotina.tarefa.entity.Tarefa;
@@ -81,18 +84,35 @@ public class TarefaLoteService {
         return new AcoesTarefasLoteResponse(aplicadas, falhas, List.copyOf(idsExcluidos), xp);
     }
 
+    public PreviaExclusaoLoteResponse previaExclusao(UUID usuarioId, PreviaExclusaoLoteRequest request) {
+        validarSelecao(request.ids(), request.filtro());
+        List<UUID> ids = resolverIds(usuarioId, request.ids(), request.filtro());
+        List<Tarefa> tarefas = ids.isEmpty()
+                ? List.of()
+                : tarefaRepository.findByUsuarioIdAndIdIn(usuarioId, ids);
+        LinkedHashSet<UUID> afetadas = new LinkedHashSet<>();
+        List<UUID> pais = new ArrayList<>();
+        for (Tarefa tarefa : tarefas) {
+            if (tarefa.getDeletedAt() != null) {
+                continue;
+            }
+            afetadas.add(tarefa.getId());
+            if (tarefa.getParentId() == null) {
+                pais.add(tarefa.getId());
+            }
+        }
+        if (!pais.isEmpty()) {
+            for (Tarefa filho : tarefaRepository.findByParentIdInAndDeletedAtIsNull(pais)) {
+                if (usuarioId.equals(filho.getUsuarioId())) {
+                    afetadas.add(filho.getId());
+                }
+            }
+        }
+        return new PreviaExclusaoLoteResponse(afetadas.size());
+    }
+
     private void validarPedido(AcoesTarefasLoteRequest request) {
-        boolean temIds = request.ids() != null && !request.ids().isEmpty();
-        boolean temFiltro = request.filtro() != null;
-        if (temIds == temFiltro) {
-            throw new LoteTarefasInvalidoException("Informe ids ou filtro, nunca os dois nem nenhum.");
-        }
-        if (temIds && request.ids().size() > LIMITE) {
-            throw new LoteTarefasInvalidoException("O lote aceita no máximo 500 tarefas.");
-        }
-        if (temIds && request.ids().stream().anyMatch(Objects::isNull)) {
-            throw new LoteTarefasInvalidoException("Ids do lote não podem ser nulos.");
-        }
+        validarSelecao(request.ids(), request.filtro());
         if (request.tagIds() != null && request.tagIds().stream().anyMatch(Objects::isNull)) {
             throw new LoteTarefasInvalidoException("Tags do lote não podem ser nulas.");
         }
@@ -119,11 +139,29 @@ public class TarefaLoteService {
         }
     }
 
-    private List<UUID> resolverIds(UUID usuarioId, AcoesTarefasLoteRequest request) {
-        if (request.ids() != null && !request.ids().isEmpty()) {
-            return request.ids().stream().distinct().toList();
+    private void validarSelecao(List<UUID> ids, TarefaLoteFiltroRequest filtro) {
+        boolean temIds = ids != null && !ids.isEmpty();
+        boolean temFiltro = filtro != null;
+        if (temIds == temFiltro) {
+            throw new LoteTarefasInvalidoException("Informe ids ou filtro, nunca os dois nem nenhum.");
         }
-        TarefaFiltro filtro = request.filtro().toFiltro();
+        if (temIds && ids.size() > LIMITE) {
+            throw new LoteTarefasInvalidoException("O lote aceita no máximo 500 tarefas.");
+        }
+        if (temIds && ids.stream().anyMatch(Objects::isNull)) {
+            throw new LoteTarefasInvalidoException("Ids do lote não podem ser nulos.");
+        }
+    }
+
+    private List<UUID> resolverIds(UUID usuarioId, AcoesTarefasLoteRequest request) {
+        return resolverIds(usuarioId, request.ids(), request.filtro());
+    }
+
+    private List<UUID> resolverIds(UUID usuarioId, List<UUID> idsPedido, TarefaLoteFiltroRequest filtroPedido) {
+        if (idsPedido != null && !idsPedido.isEmpty()) {
+            return idsPedido.stream().distinct().toList();
+        }
+        TarefaFiltro filtro = filtroPedido.toFiltro();
         List<UUID> ids = tarefaService.listarIdsDoFiltro(usuarioId, filtro);
         if (ids.size() > LIMITE) {
             throw new LoteTarefasInvalidoException("O filtro seleciona mais de 500 tarefas.");

@@ -78,7 +78,6 @@ import com.controlerotina.mobile.dominio.mostrarResultadoLote
 import com.controlerotina.mobile.dominio.paddingFundoLista
 import com.controlerotina.mobile.dominio.pedidoPrazoLote
 import com.controlerotina.mobile.dominio.presetHabilitado
-import com.controlerotina.mobile.dominio.quantidadeExclusaoLote
 import com.controlerotina.mobile.dominio.quantidadeSelecaoLote
 import com.controlerotina.mobile.dominio.rotuloBotaoSelecao
 import com.controlerotina.mobile.dominio.rotuloSelecaoLote
@@ -103,6 +102,7 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
     var novaAberta by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Pair<Tarefa, AcaoSessaoTarefa>?>(null) }
     var confirmarExclusao by remember { mutableStateOf(false) }
+    var contagemExclusao by remember { mutableStateOf(0) }
     var pedirPrazo by remember { mutableStateOf(false) }
     var pedirProjeto by remember { mutableStateOf(false) }
     var acaoTags by remember { mutableStateOf<AcaoTarefaLote?>(null) }
@@ -205,8 +205,13 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
             val visiveis = idsVisiveisLote(estado.tarefas, estado.filhos, estado.expandidos).size
             val n = quantidadeSelecaoLote(estado.selecionadas.size, visiveis, estado.selecaoFiltro)
             val livre = !estado.loteOcupado
+            Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+            ) {
             Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
+                Modifier.navigationBarsPadding().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
@@ -235,8 +240,15 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
                     OutlinedButton(onClick = {
                         lancar { vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.CONCLUIR)) }
                     }, enabled = livre) { Text("Concluir") }
-                    Button(onClick = { confirmarExclusao = true }, enabled = livre) { Text("Excluir") }
+                    Button(onClick = {
+                        lancar {
+                            val n = vm.previaExclusao() ?: return@lancar
+                            contagemExclusao = n
+                            confirmarExclusao = true
+                        }
+                    }, enabled = livre) { Text("Excluir") }
                 }
+            }
             }
         } else if (
             mostrarResultadoLote(estado.loteResultado?.falhas?.size ?: 0, estado.idsDesfazer.size)
@@ -259,11 +271,7 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
     if (novaAberta) NovaTarefaSheet(vm, deps, onFechar = { novaAberta = false })
 
     if (confirmarExclusao) {
-        val selecionadas = (estado.tarefas + estado.filhos.values.flatten())
-            .filter { it.id in estado.selecionadas }
-        val visiveis = idsVisiveisLote(estado.tarefas, estado.filhos, estado.expandidos).size
-        val n = quantidadeExclusaoLote(estado.selecaoFiltro, visiveis, selecionadas, estado.filhos)
-        Confirmar("Excluir tarefas?", textoConfirmacaoExclusao(n, estado.selecaoFiltro), "Excluir", {
+        Confirmar("Excluir tarefas?", textoConfirmacaoExclusao(contagemExclusao, estado.selecaoFiltro), "Excluir", {
             confirmarExclusao = false
             lancar { vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.EXCLUIR)) }
         }, { confirmarExclusao = false }, cancelar = "Cancelar")

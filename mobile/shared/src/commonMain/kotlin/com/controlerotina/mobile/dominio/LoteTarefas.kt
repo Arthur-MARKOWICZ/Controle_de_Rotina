@@ -29,12 +29,10 @@ fun tarefaSelecionadaNoLote(id: String, selecionadas: Set<String>, filtro: Boole
 fun mostrarBarraLote(modoSelecao: Boolean, selecionadas: Int, filtro: Boolean): Boolean =
     modoSelecao && (filtro || selecionadas > 0)
 
-fun textoConfirmacaoExclusao(quantidade: Int, filtro: Boolean): String =
-    if (filtro) {
-        "Todas as tarefas do filtro serão excluídas."
-    } else {
-        "$quantidade tarefa(s) serão excluídas."
-    }
+fun textoConfirmacaoExclusao(quantidade: Int, filtro: Boolean): String {
+    val contagem = if (quantidade == 1) "1 tarefa será excluída." else "$quantidade tarefas serão excluídas."
+    return if (filtro) "Todas do filtro: $contagem" else contagem
+}
 
 fun pedidoPrazoLote(iso: String?): AcoesTarefasLoteRequest? {
     val prazo = iso?.trim().orEmpty()

@@ -25,8 +25,19 @@ export function ConfirmDialog({
   onAlt,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
   const titleId = useId()
   const messageId = useId()
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    return () => {
+      openerRef.current?.focus()
+    }
+  }, [open])
 
   useEffect(() => {
     const dialog = dialogRef.current

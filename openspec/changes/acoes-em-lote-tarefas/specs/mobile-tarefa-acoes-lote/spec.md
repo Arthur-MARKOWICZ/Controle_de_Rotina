@@ -22,7 +22,7 @@ A lista de tarefas do app SHALL permitir entrar em modo de seleção, marcar tar
 - **THEN** as marcas somem e a lista volta ao uso normal
 
 ### Requirement: Ações em lote no Android
-O app SHALL enviar as ações ao endpoint de lote: prazo ou sem prazo, projeto ou sem projeto, adicionar tags, remover tags, concluir e excluir. Excluir MUST pedir confirmação com a contagem e oferecer desfazer o lote. O resultado MUST mostrar aplicadas e falhas parciais. Restaurar em lote MUST NOT aparecer enquanto o app não tiver a visão Excluídas.
+O app SHALL enviar as ações ao endpoint de lote: prazo ou sem prazo, projeto ou sem projeto, adicionar tags, remover tags, concluir e excluir. Excluir MUST pedir confirmação com a contagem da prévia do servidor, inclusive em "Todas do filtro", e oferecer desfazer o lote. O resultado MUST mostrar aplicadas e falhas parciais. Restaurar em lote MUST NOT aparecer enquanto o app não tiver a visão Excluídas.
 
 #### Scenario: Concluir selecionadas
 - **WHEN** a pessoa conclui as tarefas selecionadas

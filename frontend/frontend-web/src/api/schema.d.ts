@@ -1700,6 +1700,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tarefas/lote/previa-exclusao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previaExclusaoLote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tarefas/ordem": {
         parameters: {
             query?: never;
@@ -3088,6 +3104,14 @@ export interface components {
             minutosAcumulados: number;
             /** Format: int32 */
             minutosNoDia: number;
+        };
+        PreviaExclusaoLoteRequest: {
+            filtro?: components["schemas"]["TarefaLoteFiltroRequest"] | null;
+            ids?: string[] | null;
+        };
+        PreviaExclusaoLoteResponse: {
+            /** Format: int32 */
+            totalAfetadas: number;
         };
         PreviaIssueGithubResponse: {
             corpo: string;
@@ -6708,6 +6732,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AcoesTarefasLoteResponse"];
+                };
+            };
+        };
+    };
+    previaExclusaoLote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviaExclusaoLoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviaExclusaoLoteResponse"];
                 };
             };
         };
