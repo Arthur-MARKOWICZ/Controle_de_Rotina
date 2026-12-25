@@ -3,10 +3,12 @@ package com.controlerotina.calendario.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +23,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.controlerotina.capacidade.dto.CapacidadeResolvidaResponse;
 import com.controlerotina.capacidade.entity.OrigemCapacidade;
 import com.controlerotina.capacidade.service.CapacidadeResolvidaService;
+import com.controlerotina.calendario.dto.CalendarioBlocoResponse;
+import com.controlerotina.habito.entity.Habito;
+import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.habito.service.HabitoDoDiaService;
+import com.controlerotina.planner.entity.BlocoPlano;
+import com.controlerotina.planner.entity.Plano;
 import com.controlerotina.planner.entity.StatusPlano;
 import com.controlerotina.planner.repository.BlocoPlanoRepository;
 import com.controlerotina.planner.repository.PlanoRepository;
@@ -43,6 +50,10 @@ class CalendarioServiceTest {
     TarefaRepository tarefaRepository;
     @Mock
     HabitoDoDiaService habitoDoDiaService;
+    @Mock
+    HabitoRepository habitoRepository;
+
+    private static final UUID HABITO = UUID.fromString("22222222-2222-2222-2222-222222222222");
 
     private CalendarioService service;
 
@@ -53,7 +64,8 @@ class CalendarioServiceTest {
                 planoRepository,
                 blocoPlanoRepository,
                 tarefaRepository,
-                habitoDoDiaService
+                habitoDoDiaService,
+                habitoRepository
         );
     }
 
@@ -144,6 +156,42 @@ class CalendarioServiceTest {
 
         assertThat(response.dias().get(0).capacidadeMinutos()).isEqualTo(150);
         assertThat(response.dias().get(0).minutosOcupados()).isEqualTo(90);
+    }
+
+    @Test
+    void deveDevolverTituloEIdDoHabitoNoBlocoSemTarefa() {
+        Habito habito = mock(Habito.class);
+        when(habito.getId()).thenReturn(HABITO);
+        when(habito.getTitulo()).thenReturn("Meditar");
+
+        var bloco = consultarBlocoDeHabito(List.of(habito));
+
+        assertThat(bloco.habitoId()).isEqualTo(HABITO);
+        assertThat(bloco.titulo()).isEqualTo("Meditar");
+        assertThat(bloco.tarefaId()).isNull();
+        assertThat(bloco.prioridade()).isNull();
+    }
+
+    @Test
+    void deveDevolverTituloVazioQuandoHabitoDoBlocoNaoExiste() {
+        assertThat(consultarBlocoDeHabito(List.of()).titulo()).isEmpty();
+    }
+
+    private CalendarioBlocoResponse consultarBlocoDeHabito(List<Habito> habitos) {
+        LocalDate dia = LocalDate.of(2026, 10, 27);
+        UUID planoId = UUID.randomUUID();
+        Plano plano = mock(Plano.class);
+        when(plano.getId()).thenReturn(planoId);
+        when(plano.getData()).thenReturn(dia);
+        when(plano.getStatus()).thenReturn(StatusPlano.APROVADO);
+        stubConsultaVazia(dia, dia);
+        when(planoRepository.findByUsuarioIdAndStatusAndDataBetweenOrderByDataAscVersaoDesc(
+                USUARIO, StatusPlano.APROVADO, dia, dia)).thenReturn(List.of(plano));
+        when(blocoPlanoRepository.findByPlanoIdInOrderByOrdemAsc(List.of(planoId))).thenReturn(List.of(
+                new BlocoPlano(UUID.randomUUID(), planoId, null, HABITO, 20, 1, Instant.EPOCH, Instant.EPOCH)));
+        when(habitoRepository.findAllById(List.of(HABITO))).thenReturn(habitos);
+
+        return service.consultar(USUARIO, dia, dia).dias().get(0).plano().blocos().get(0);
     }
 
     private void stubConsultaVazia(LocalDate de, LocalDate ate) {

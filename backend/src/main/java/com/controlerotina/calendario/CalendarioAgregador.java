@@ -84,6 +84,7 @@ public final class CalendarioAgregador {
     public record BlocoInput(
             UUID id,
             UUID tarefaId,
+            UUID habitoId,
             String titulo,
             int duracaoMinutos,
             int ordem,
@@ -93,7 +94,7 @@ public final class CalendarioAgregador {
     ) {
         public BlocoInput(
                 UUID id, UUID tarefaId, String titulo, int duracaoMinutos, int ordem, Prioridade prioridade) {
-            this(id, tarefaId, titulo, duracaoMinutos, ordem, prioridade, null, false);
+            this(id, tarefaId, null, titulo, duracaoMinutos, ordem, prioridade, null, false);
         }
     }
 
