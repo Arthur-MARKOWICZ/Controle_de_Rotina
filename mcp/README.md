@@ -49,7 +49,7 @@ As tools e o CLI **não** devolvem tokens nem ecoam a senha.
 |---|---|
 | `login` / `logout` / `auth_status` | Sessão local (`login` = fallback) |
 | `get_user_email` | Consulta **somente** o e-mail da conta |
-| `list_tarefas` / `get_tarefa` / `create_tarefa` / `update_tarefa` | Tarefas |
+| `list_tarefas` / `get_tarefa` / `create_tarefa` / `update_tarefa` / `acoes_lote_tarefas` | Tarefas |
 | `get_capacidade_resolvida` / `set_capacidade_override` | Capacidade |
 | `get_plano` / `gerar_plano` / `add_bloco_plano` / `remove_bloco_plano` / `aprovar_plano` | Plano do dia |
 | `list_execucoes` / `iniciar_execucao` / `concluir_execucao` / `abortar_execucao` | Execução |

@@ -223,6 +223,7 @@ class TarefaServiceCaracterizacaoTest {
                 "criar", false,
                 "criarImportada", false,
                 "listar", true,
+                "listarIdsDoFiltro", true,
                 "buscarPorId", true,
                 "atualizar", false,
                 "excluir", false,

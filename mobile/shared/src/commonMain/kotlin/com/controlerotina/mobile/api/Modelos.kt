@@ -221,6 +221,45 @@ data class AceitarSugestaoRequest(
  * Filtros de `GET /tarefas` que o app usa. [status] padrão são os abertos.
  * [prazoDe]/[prazoAte] são instantes ISO-8601 UTC; o backend trata os dois limites como inclusivos.
  */
+@Serializable
+enum class AcaoTarefaLote {
+    ALTERAR_PRAZO, ALTERAR_PROJETO, ADICIONAR_TAGS, REMOVER_TAGS, CONCLUIR, EXCLUIR, RESTAURAR
+}
+
+@Serializable
+data class TarefaLoteFiltroRequest(
+    val status: List<StatusTarefa>? = null,
+    val somenteRaizes: Boolean? = null,
+    val somenteDeletadas: Boolean? = null,
+    val projetoId: String? = null,
+)
+
+@Serializable
+data class AcoesTarefasLoteRequest(
+    val acao: AcaoTarefaLote,
+    val ids: List<String>? = null,
+    val filtro: TarefaLoteFiltroRequest? = null,
+    val prazo: String? = null,
+    val semPrazo: Boolean? = null,
+    val projetoId: String? = null,
+    val semProjeto: Boolean? = null,
+    val tagIds: List<String>? = null,
+)
+
+@Serializable
+data class TarefaLoteItemResponse(val id: String, val titulo: String? = null)
+
+@Serializable
+data class TarefaLoteFalhaResponse(val id: String, val titulo: String? = null, val motivo: String)
+
+@Serializable
+data class AcoesTarefasLoteResponse(
+    val aplicadas: List<TarefaLoteItemResponse> = emptyList(),
+    val falhas: List<TarefaLoteFalhaResponse> = emptyList(),
+    val idsExcluidos: List<String> = emptyList(),
+    val xpTotal: Int? = null,
+)
+
 data class FiltroTarefas(
     val somenteRaizes: Boolean = false,
     val parentId: String? = null,

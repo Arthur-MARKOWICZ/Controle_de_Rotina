@@ -103,6 +103,7 @@ export const MCP_TOOL_NAMES = [
   "get_tarefa",
   "create_tarefa",
   "update_tarefa",
+  "acoes_lote_tarefas",
   "get_capacidade_resolvida",
   "set_capacidade_override",
   "get_plano",
@@ -242,6 +243,70 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
             size: input.size,
           }),
         );
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "acoes_lote_tarefas",
+    {
+      title: "Ações em lote nas tarefas",
+      description:
+        "Aplica uma ação a várias tarefas por ids ou pelo filtro da listagem. Informe ids ou filtro, nunca os dois. Devolve aplicadas e falhas.",
+      inputSchema: {
+        acao: z.enum([
+          "ALTERAR_PRAZO",
+          "ALTERAR_PROJETO",
+          "ADICIONAR_TAGS",
+          "REMOVER_TAGS",
+          "CONCLUIR",
+          "EXCLUIR",
+          "RESTAURAR",
+        ]),
+        ids: z.array(uuidSchema).min(1).max(500).optional(),
+        filtro: z
+          .object({
+            status: z.array(statusTarefaSchema).optional(),
+            prioridade: z.array(prioridadeSchema).optional(),
+            prazoDe: z.string().optional(),
+            prazoAte: z.string().optional(),
+            duracaoDe: z.number().int().optional(),
+            duracaoAte: z.number().int().optional(),
+            projetoId: uuidSchema.optional(),
+            tagIds: z.array(uuidSchema).optional(),
+            parentId: uuidSchema.optional(),
+            somenteDeletadas: z.boolean().optional(),
+            somenteRaizes: z.boolean().optional(),
+            semPrazo: z.boolean().optional(),
+            semProjeto: z.boolean().optional(),
+            semTag: z.boolean().optional(),
+            bloqueada: z.boolean().optional(),
+          })
+          .optional(),
+        prazo: z.string().optional(),
+        semPrazo: z.boolean().optional(),
+        projetoId: uuidSchema.optional(),
+        semProjeto: z.boolean().optional(),
+        tagIds: z.array(uuidSchema).optional(),
+      },
+    },
+    async (input) => {
+      const temIds = Boolean(input.ids?.length);
+      const temFiltro = input.filtro !== undefined;
+      if (temIds === temFiltro) {
+        return errorResult(new Error("Informe ids ou filtro, nunca os dois nem nenhum."));
+      }
+      const idsInvalidos = (input.ids ?? []).some((id) => !uuidSchema.safeParse(id).success);
+      const tagsInvalidas = (input.tagIds ?? []).some((id) => !uuidSchema.safeParse(id).success);
+      const projetoInvalido =
+        input.projetoId !== undefined && !uuidSchema.safeParse(input.projetoId).success;
+      if (idsInvalidos || tagsInvalidas || projetoInvalido) {
+        return errorResult(new Error("UUID inválido."));
+      }
+      try {
+        return textResult(await client.acoesTarefasLote(input));
       } catch (error) {
         return errorResult(error);
       }

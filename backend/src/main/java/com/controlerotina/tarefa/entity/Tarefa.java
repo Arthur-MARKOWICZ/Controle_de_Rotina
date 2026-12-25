@@ -296,6 +296,15 @@ public class Tarefa {
         this.updatedAt = updatedAt;
     }
 
+    /** Remove o prazo. Tarefa atrasada volta a pendente, porque atraso exige prazo vencido. */
+    public void limparPrazo(Instant updatedAt) {
+        this.prazo = null;
+        if (this.status == StatusTarefa.ATRASADA) {
+            this.status = StatusTarefa.PENDENTE;
+        }
+        this.updatedAt = updatedAt;
+    }
+
     public void definirParentId(UUID parentId) {
         this.parentId = parentId;
     }

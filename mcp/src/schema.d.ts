@@ -1684,6 +1684,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tarefas/lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acoesEmLote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tarefas/ordem": {
         parameters: {
             query?: never;
@@ -1856,6 +1872,26 @@ export interface components {
             duracaoMinutos?: number | null;
             /** @enum {null|string} */
             prioridade?: "ALTA" | "BAIXA" | "MEDIA" | null;
+        };
+        AcoesTarefasLoteRequest: {
+            /** @enum {string} */
+            acao: "ADICIONAR_TAGS" | "ALTERAR_PRAZO" | "ALTERAR_PROJETO" | "CONCLUIR" | "EXCLUIR" | "REMOVER_TAGS" | "RESTAURAR";
+            filtro?: components["schemas"]["TarefaLoteFiltroRequest"] | null;
+            ids?: string[] | null;
+            /** Format: date-time */
+            prazo?: null | string;
+            /** Format: uuid */
+            projetoId?: null | string;
+            semPrazo?: boolean | null;
+            semProjeto?: boolean | null;
+            tagIds?: string[] | null;
+        };
+        AcoesTarefasLoteResponse: {
+            aplicadas: components["schemas"]["TarefaLoteItemResponse"][];
+            falhas: components["schemas"]["TarefaLoteFalhaResponse"][];
+            idsExcluidos: string[];
+            /** Format: int32 */
+            xpTotal: number | null;
         };
         AdicionarBlocoRequest: {
             /** Format: uuid */
@@ -3311,6 +3347,49 @@ export interface components {
             titulo: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        TarefaLoteFalhaResponse: {
+            /** Format: uuid */
+            id: string;
+            motivo: string;
+            titulo: null | string;
+        };
+        TarefaLoteFiltroRequest: {
+            /** Format: date-time */
+            atualizadoAte?: null | string;
+            /** Format: date-time */
+            atualizadoDe?: null | string;
+            bloqueada?: boolean | null;
+            /** Format: date-time */
+            criadoAte?: null | string;
+            /** Format: date-time */
+            criadoDe?: null | string;
+            /** Format: int32 */
+            duracaoAte?: number | null;
+            /** Format: int32 */
+            duracaoDe?: number | null;
+            incluirDeletadas?: boolean | null;
+            /** Format: uuid */
+            parentId?: null | string;
+            /** Format: date-time */
+            prazoAte?: null | string;
+            /** Format: date-time */
+            prazoDe?: null | string;
+            prioridade?: ("ALTA" | "BAIXA" | "MEDIA")[] | null;
+            /** Format: uuid */
+            projetoId?: null | string;
+            semPrazo?: boolean | null;
+            semProjeto?: boolean | null;
+            semTag?: boolean | null;
+            somenteDeletadas?: boolean | null;
+            somenteRaizes?: boolean | null;
+            status?: ("ATRASADA" | "CANCELADA" | "EM_PROGRESSO" | "FINALIZADA" | "PENDENTE")[] | null;
+            tagIds?: string[] | null;
+        };
+        TarefaLoteItemResponse: {
+            /** Format: uuid */
+            id: string;
+            titulo: null | string;
         };
         TarefaResponse: {
             bloqueada: boolean;
@@ -6603,6 +6682,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TarefaResponse"];
+                };
+            };
+        };
+    };
+    acoesEmLote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcoesTarefasLoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AcoesTarefasLoteResponse"];
                 };
             };
         };

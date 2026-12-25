@@ -253,4 +253,30 @@ describe('TarefaCard — recorrência', () => {
 
     expect(screen.queryByText(/repete/i)).not.toBeInTheDocument()
   })
+
+  it('marca o checkbox e informa o Shift no clique', async () => {
+    const user = userEvent.setup()
+    const onToggleSelecao = vi.fn()
+    render(
+      <ToastProvider>
+        <XpProgressProvider>
+          <MemoryRouter>
+            <SessaoAtivaProvider>
+              <TarefaCard
+                tarefa={pendente}
+                visao="todas"
+                search=""
+                onExcluir={onExcluir}
+                onRestaurar={onRestaurar}
+                selecionada={false}
+                onToggleSelecao={onToggleSelecao}
+              />
+            </SessaoAtivaProvider>
+          </MemoryRouter>
+        </XpProgressProvider>
+      </ToastProvider>,
+    )
+    await user.click(screen.getByRole('checkbox', { name: `Selecionar ${pendente.titulo}` }))
+    expect(onToggleSelecao).toHaveBeenCalledWith(false)
+  })
 })

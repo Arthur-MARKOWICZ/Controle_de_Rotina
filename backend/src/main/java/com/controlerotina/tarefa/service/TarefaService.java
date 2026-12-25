@@ -222,6 +222,11 @@ public class TarefaService {
     }
 
     @Transactional(readOnly = true)
+    public List<UUID> listarIdsDoFiltro(UUID usuarioId, TarefaFiltro filtro) {
+        return leitura.listarIds(usuarioId, filtro);
+    }
+
+    @Transactional(readOnly = true)
     public TarefaResponse buscarPorId(UUID usuarioId, UUID id) {
         Tarefa tarefa = buscarDoUsuario(usuarioId, id);
         return leitura.toResponse(

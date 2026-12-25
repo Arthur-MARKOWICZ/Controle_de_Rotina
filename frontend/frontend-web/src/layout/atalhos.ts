@@ -18,6 +18,8 @@ export const LISTA_ATALHOS_AJUDA: { teclas: string; descricao: string }[] = [
   { teclas: 'G I', descricao: 'Ir para Histórico' },
   { teclas: 'Ctrl+K', descricao: 'Buscar e executar comandos (Cmd+K no Mac)' },
   { teclas: '?', descricao: 'Abrir esta ajuda' },
+  { teclas: 'Ctrl+A', descricao: 'Selecionar as tarefas visíveis da página (Cmd+A no Mac)' },
+  { teclas: 'Esc', descricao: 'Limpar a seleção de tarefas (não fecha diálogo aberto)' },
 ]
 
 export function focoEmCampoEditavel(target: EventTarget | null): boolean {
@@ -25,8 +27,12 @@ export function focoEmCampoEditavel(target: EventTarget | null): boolean {
     return false
   }
   const tag = target.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+  if (tag === 'TEXTAREA' || tag === 'SELECT') {
     return true
+  }
+  if (tag === 'INPUT') {
+    const tipo = (target as HTMLInputElement).type
+    return tipo !== 'checkbox' && tipo !== 'radio' && tipo !== 'button' && tipo !== 'submit'
   }
   return Boolean(target.isContentEditable)
 }

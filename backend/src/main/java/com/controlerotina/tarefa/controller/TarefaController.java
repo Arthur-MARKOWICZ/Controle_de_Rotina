@@ -34,6 +34,8 @@ import com.controlerotina.pendencia.entity.TipoRecursoEspera;
 import com.controlerotina.pendencia.service.EsperaService;
 import com.controlerotina.shared.dto.ReordenarRequest;
 import com.controlerotina.shared.exception.OrdenacaoInvalidaException;
+import com.controlerotina.tarefa.dto.AcoesTarefasLoteRequest;
+import com.controlerotina.tarefa.dto.AcoesTarefasLoteResponse;
 import com.controlerotina.tarefa.dto.AtualizarTarefaRequest;
 import com.controlerotina.tarefa.dto.CriarIssueGithubRequest;
 import com.controlerotina.tarefa.dto.CriarTarefaRequest;
@@ -45,6 +47,7 @@ import com.controlerotina.tarefa.entity.Prioridade;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 import com.controlerotina.tarefa.service.GithubIssueTarefaService;
 import com.controlerotina.tarefa.service.TarefaExecucaoAvulsaService;
+import com.controlerotina.tarefa.service.TarefaLoteService;
 import com.controlerotina.tarefa.service.TarefaService;
 import com.controlerotina.xp.dto.XpConclusaoResponse;
 
@@ -60,6 +63,7 @@ public class TarefaController {
 
     private final TarefaService tarefaService;
     private final TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService;
+    private final TarefaLoteService tarefaLoteService;
     private final EsperaService esperaService;
     private final GithubIssueTarefaService githubIssueTarefaService;
     private final ExecucaoService execucaoService;
@@ -67,12 +71,14 @@ public class TarefaController {
     public TarefaController(
             TarefaService tarefaService,
             TarefaExecucaoAvulsaService tarefaExecucaoAvulsaService,
+            TarefaLoteService tarefaLoteService,
             EsperaService esperaService,
             GithubIssueTarefaService githubIssueTarefaService,
             ExecucaoService execucaoService
     ) {
         this.tarefaService = tarefaService;
         this.tarefaExecucaoAvulsaService = tarefaExecucaoAvulsaService;
+        this.tarefaLoteService = tarefaLoteService;
         this.esperaService = esperaService;
         this.githubIssueTarefaService = githubIssueTarefaService;
         this.execucaoService = execucaoService;
@@ -261,6 +267,14 @@ public class TarefaController {
             @Valid @RequestBody ReordenarRequest request
     ) {
         tarefaService.reordenar(usuarioId, request.ids());
+    }
+
+    @PostMapping("/lote")
+    public AcoesTarefasLoteResponse acoesEmLote(
+            @AuthenticationPrincipal UUID usuarioId,
+            @Valid @RequestBody AcoesTarefasLoteRequest request
+    ) {
+        return tarefaLoteService.aplicar(usuarioId, request);
     }
 
     private static Pageable normalizarPageable(Pageable pageable) {

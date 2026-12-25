@@ -23,6 +23,7 @@ vi.mock('../api/tarefaApi', () => ({
   iniciarTarefaSessao: vi.fn(),
   concluirTarefaDireto: vi.fn(),
   reordenarTarefas: vi.fn(),
+  acoesTarefasLote: vi.fn(),
 }))
 
 vi.mock('../../projeto/api/projetoApi', () => ({
@@ -190,6 +191,13 @@ describe('TarefasPage', () => {
     vi.mocked(tarefaApi.restaurarTarefa).mockReset()
     vi.mocked(tarefaApi.reordenarTarefas).mockReset()
     vi.mocked(tarefaApi.reordenarTarefas).mockResolvedValue(undefined)
+    vi.mocked(tarefaApi.acoesTarefasLote).mockReset()
+    vi.mocked(tarefaApi.acoesTarefasLote).mockResolvedValue({
+      aplicadas: [],
+      falhas: [],
+      idsExcluidos: [],
+      xpTotal: null,
+    })
     vi.mocked(tarefaApi.listarTarefas).mockResolvedValue(pagina)
     vi.mocked(projetoApi.listarProjetos).mockReset()
     vi.mocked(projetoApi.listarProjetos).mockResolvedValue({
@@ -1053,6 +1061,240 @@ describe('TarefasPage', () => {
 
     await waitFor(() => {
       expect(tarefaApi.reordenarTarefas).toHaveBeenCalledWith(['t-hoje-2', 't-hoje-1'])
+    })
+  })
+
+  describe('ações em lote', () => {
+    it('marca tarefa e mostra a barra de ações', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+
+      expect(screen.getByRole('toolbar', { name: 'Ações em lote' })).toBeInTheDocument()
+      expect(screen.getByText('1 selecionada')).toBeInTheDocument()
+    })
+
+    it('seleciona intervalo com Shift+clique', async () => {
+      vi.mocked(tarefaApi.listarTarefas).mockResolvedValue(paginaVariada)
+      const user = setupUser()
+      renderLista()
+      await screen.findByRole('checkbox', { name: 'Selecionar Atrasada' })
+
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Atrasada' }))
+      await user.keyboard('{Shift>}')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Semana item' }))
+      await user.keyboard('{/Shift}')
+
+      expect(screen.getByText(/selecionadas/)).toBeInTheDocument()
+    })
+
+    it('Ctrl+A seleciona as tarefas visíveis', async () => {
+      vi.mocked(tarefaApi.listarTarefas).mockResolvedValue(paginaVariada)
+      renderLista()
+      await screen.findByRole('checkbox', { name: 'Selecionar Atrasada' })
+
+      await userEvent.keyboard('{Control>}a{/Control}')
+
+      expect(screen.getByRole('toolbar', { name: 'Ações em lote' })).toBeInTheDocument()
+    })
+
+    it('Esc limpa a seleção mesmo com foco no checkbox', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      const caixa = screen.getByRole('checkbox', { name: 'Selecionar Hoje item' })
+      await user.click(caixa)
+      caixa.focus()
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+      await waitFor(() => {
+        expect(screen.queryByRole('toolbar', { name: 'Ações em lote' })).not.toBeInTheDocument()
+      })
+    })
+
+    it('Esc limpa a seleção quando não há diálogo aberto', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      })
+
+      await waitFor(() => {
+        expect(screen.queryByRole('toolbar', { name: 'Ações em lote' })).not.toBeInTheDocument()
+      })
+    })
+
+    it('pede confirmação com a contagem antes de excluir', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Excluir' }))
+
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText(/1 tarefa será excluída/)).toBeInTheDocument()
+    })
+
+    it('não exclui quando a confirmação é cancelada', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Excluir' }))
+      await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }))
+
+      expect(tarefaApi.acoesTarefasLote).not.toHaveBeenCalled()
+    })
+
+    it('exclui em lote e oferece Desfazer', async () => {
+      vi.mocked(tarefaApi.acoesTarefasLote).mockResolvedValue({
+        aplicadas: [{ id: 't-hoje', titulo: 'Hoje item' }],
+        falhas: [],
+        idsExcluidos: ['t-hoje'],
+        xpTotal: null,
+      })
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Excluir' }))
+      await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Excluir' }))
+
+      expect(await screen.findByRole('button', { name: 'Desfazer' })).toBeInTheDocument()
+      expect(tarefaApi.acoesTarefasLote).toHaveBeenCalledWith(
+        expect.objectContaining({ acao: 'EXCLUIR', ids: ['t-hoje'] }),
+      )
+    })
+
+    it('mostra falhas parciais com título e motivo', async () => {
+      vi.mocked(tarefaApi.acoesTarefasLote).mockResolvedValue({
+        aplicadas: [],
+        falhas: [{ id: 't-hoje', titulo: 'Hoje item', motivo: 'Tarefa bloqueada: espera' }],
+        idsExcluidos: [],
+        xpTotal: 0,
+      })
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+
+      expect(await screen.findByText(/Hoje item: Tarefa bloqueada/)).toBeInTheDocument()
+    })
+
+    it('oferece selecionar todas do filtro quando há mais tarefas', async () => {
+      vi.mocked(tarefaApi.listarTarefas).mockResolvedValue({
+        content: paginaVariada.content,
+        page: { size: 20, number: 0, totalElements: 25, totalPages: 2 },
+      })
+      renderLista()
+      await screen.findByRole('checkbox', { name: 'Selecionar Atrasada' })
+
+      expect(screen.getByRole('button', { name: 'Selecionar todas as 25 do filtro' })).toBeInTheDocument()
+    })
+
+    it('selecionar todas do filtro envia o filtro no lote', async () => {
+      vi.mocked(tarefaApi.listarTarefas).mockResolvedValue({
+        content: paginaVariada.content,
+        page: { size: 20, number: 0, totalElements: 25, totalPages: 2 },
+      })
+      const user = setupUser()
+      renderLista()
+      await screen.findByRole('checkbox', { name: 'Selecionar Atrasada' })
+      await user.click(screen.getByRole('button', { name: 'Selecionar todas as 25 do filtro' }))
+      await user.click(screen.getByRole('button', { name: 'Sem prazo' }))
+      await waitFor(() => {
+        expect(tarefaApi.acoesTarefasLote).toHaveBeenCalledWith(
+          expect.objectContaining({ acao: 'ALTERAR_PRAZO', semPrazo: true, filtro: expect.any(Object) }),
+        )
+      })
+    })
+
+    it('restaura em lote na visão excluídas', async () => {
+      vi.mocked(tarefaApi.listarTarefas).mockResolvedValue(
+        paginaDe([tarefaLista({ id: 't-del', titulo: 'Apagada', deletada: true })]),
+      )
+      const user = setupUser()
+      renderLista('/tarefas?visao=excluidas')
+      await screen.findByText('Apagada')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Apagada' }))
+      await user.click(
+        within(screen.getByRole('toolbar', { name: 'Ações em lote' })).getByRole('button', { name: 'Restaurar' }),
+      )
+      await waitFor(() => {
+        expect(tarefaApi.acoesTarefasLote).toHaveBeenCalledWith(
+          expect.objectContaining({ acao: 'RESTAURAR', ids: ['t-del'] }),
+        )
+      })
+    })
+
+    it('selecionar página marca as visíveis e o segundo clique limpa', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar página' }))
+      expect(screen.getByRole('toolbar', { name: 'Ações em lote' })).toBeInTheDocument()
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar página' }))
+      expect(screen.queryByRole('toolbar', { name: 'Ações em lote' })).not.toBeInTheDocument()
+    })
+
+    it('mostra erro quando o lote falha na API', async () => {
+      vi.mocked(tarefaApi.acoesTarefasLote).mockRejectedValue(new ApiError(500, 'Erro interno'))
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Concluir' }))
+      expect(await screen.findByText('Erro interno')).toBeInTheDocument()
+    })
+
+    it('desmarca a tarefa no segundo clique', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      const caixa = screen.getByRole('checkbox', { name: 'Selecionar Hoje item' })
+      await user.click(caixa)
+      expect(screen.getByRole('toolbar', { name: 'Ações em lote' })).toBeInTheDocument()
+      await user.click(caixa)
+      expect(screen.queryByRole('toolbar', { name: 'Ações em lote' })).not.toBeInTheDocument()
+    })
+
+    it('aplica prazo em lote pelo diálogo', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      await user.click(screen.getByRole('button', { name: 'Mudar prazo' }))
+      const dialog = await screen.findByRole('dialog')
+      const campo = within(dialog).getByLabelText('Prazo (opcional)')
+      await user.clear(campo)
+      await user.type(campo, '2030-01-15T18:00')
+      await user.click(within(dialog).getByRole('button', { name: 'Aplicar' }))
+      await waitFor(() => {
+        expect(tarefaApi.acoesTarefasLote).toHaveBeenCalledWith(
+          expect.objectContaining({ acao: 'ALTERAR_PRAZO', ids: ['t-hoje'] }),
+        )
+      })
+    })
+
+    it('na visão excluídas oferece restaurar e não excluir', async () => {
+      vi.mocked(tarefaApi.listarTarefas).mockResolvedValue(
+        paginaDe([tarefaLista({ id: 't-del', titulo: 'Apagada', deletada: true })]),
+      )
+      const user = setupUser()
+      renderLista('/tarefas?visao=excluidas')
+      await screen.findByText('Apagada')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Apagada' }))
+
+      expect(screen.getByRole('toolbar', { name: 'Ações em lote' })).toBeInTheDocument()
+      expect(within(screen.getByRole('toolbar', { name: 'Ações em lote' })).getByRole('button', { name: 'Restaurar' })).toBeInTheDocument()
+      expect(within(screen.getByRole('toolbar', { name: 'Ações em lote' })).queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument()
     })
   })
 })

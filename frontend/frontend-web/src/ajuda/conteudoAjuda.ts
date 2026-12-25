@@ -444,6 +444,7 @@ export const SECOES_AJUDA: AjudaSecao[] = [
       'N abre nova tarefa (inline em Tarefas; quick add nas demais telas).',
       'G e depois H, T, P, O, C ou I vai para Plano, Tarefas, Projetos, Objetivos, Capacidade ou Histórico.',
       '? abre a lista de atalhos. A ajuda da tela fica no ícone ao lado do título.',
+      'Ctrl+A (Cmd+A no Mac) seleciona as tarefas visíveis da página. Esc limpa a seleção.',
     ],
     atencao:
       'A tecla ? continua exclusiva do diálogo de atalhos. Ela não abre a ajuda contextual da tela.',

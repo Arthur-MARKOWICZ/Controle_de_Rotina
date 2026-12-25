@@ -24,6 +24,82 @@
         },
         "type" : "object"
       },
+      "AcoesTarefasLoteRequest" : {
+        "properties" : {
+          "acao" : {
+            "enum" : [ "ADICIONAR_TAGS", "ALTERAR_PRAZO", "ALTERAR_PROJETO", "CONCLUIR", "EXCLUIR", "REMOVER_TAGS", "RESTAURAR" ],
+            "type" : "string"
+          },
+          "filtro" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/TarefaLoteFiltroRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "ids" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 500,
+            "minItems" : 0,
+            "type" : [ "array", "null" ]
+          },
+          "prazo" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "projetoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "semPrazo" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "semProjeto" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "tagIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "required" : [ "acao" ],
+        "type" : "object"
+      },
+      "AcoesTarefasLoteResponse" : {
+        "properties" : {
+          "aplicadas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TarefaLoteItemResponse"
+            },
+            "type" : "array"
+          },
+          "falhas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TarefaLoteFalhaResponse"
+            },
+            "type" : "array"
+          },
+          "idsExcluidos" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "xpTotal" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "aplicadas", "falhas", "idsExcluidos", "xpTotal" ],
+        "type" : "object"
+      },
       "AdicionarBlocoRequest" : {
         "properties" : {
           "habitoId" : {
@@ -3959,6 +4035,122 @@
           }
         },
         "required" : [ "createdAt", "deletedAt", "descricao", "duracaoMinutos", "finalizadaEm", "githubIssueId", "githubIssueNumero", "githubIssueUrl", "githubRepo", "id", "notionPageId", "ordem", "parentId", "prazo", "prioridade", "projetoId", "recorrencia", "recorrenciaCopiarSubtarefas", "status", "titulo", "updatedAt" ],
+        "type" : "object"
+      },
+      "TarefaLoteFalhaResponse" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "id", "motivo", "titulo" ],
+        "type" : "object"
+      },
+      "TarefaLoteFiltroRequest" : {
+        "properties" : {
+          "atualizadoAte" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "atualizadoDe" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "bloqueada" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "criadoAte" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "criadoDe" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "duracaoAte" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "duracaoDe" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "incluirDeletadas" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "parentId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "prazoAte" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "prazoDe" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
+          "prioridade" : {
+            "items" : {
+              "enum" : [ "ALTA", "BAIXA", "MEDIA" ],
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "projetoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "semPrazo" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "semProjeto" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "semTag" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "somenteDeletadas" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "somenteRaizes" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "status" : {
+            "items" : {
+              "enum" : [ "ATRASADA", "CANCELADA", "EM_PROGRESSO", "FINALIZADA", "PENDENTE" ],
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "tagIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "TarefaLoteItemResponse" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "id", "titulo" ],
         "type" : "object"
       },
       "TarefaResponse" : {
@@ -8286,6 +8478,34 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "tarefa-controller" ]
+      }
+    },
+    "/tarefas/lote" : {
+      "post" : {
+        "operationId" : "acoesEmLote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AcoesTarefasLoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AcoesTarefasLoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "tarefa-controller" ]

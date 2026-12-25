@@ -200,6 +200,29 @@ class TarefaTest {
         assertThat(tarefa.getUpdatedAt()).isEqualTo(DEPOIS);
     }
 
+    @Test
+    void deveLimparPrazoETirarAtraso() {
+        Tarefa tarefa = nova();
+        tarefa.atualizar(null, null, null, Instant.parse("2026-10-01T12:00:00Z"), StatusTarefa.ATRASADA, null, DEPOIS);
+
+        tarefa.limparPrazo(REFINALIZADA);
+
+        assertThat(tarefa.getPrazo()).isNull();
+        assertThat(tarefa.getStatus()).isEqualTo(StatusTarefa.PENDENTE);
+        assertThat(tarefa.getUpdatedAt()).isEqualTo(REFINALIZADA);
+    }
+
+    @Test
+    void deveLimparPrazoSemMudarStatusPendente() {
+        Tarefa tarefa = nova();
+        tarefa.atualizar(null, null, null, Instant.parse("2026-12-01T12:00:00Z"), null, null, DEPOIS);
+
+        tarefa.limparPrazo(REFINALIZADA);
+
+        assertThat(tarefa.getPrazo()).isNull();
+        assertThat(tarefa.getStatus()).isEqualTo(StatusTarefa.PENDENTE);
+    }
+
     private static Tarefa nova() {
         return new Tarefa(UUID.randomUUID(), UUID.randomUUID(), "Tarefa", "", Prioridade.MEDIA,
                 null, StatusTarefa.PENDENTE, 60, CRIADA, CRIADA);

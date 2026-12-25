@@ -1,10 +1,16 @@
 package com.controlerotina.mobile.estado
 
+import com.controlerotina.mobile.api.AcaoTarefaLote
+import com.controlerotina.mobile.api.AcoesTarefasLoteRequest
+import com.controlerotina.mobile.api.AcoesTarefasLoteResponse
 import com.controlerotina.mobile.api.ApiErro
 import com.controlerotina.mobile.api.CriarTarefaRequest
 import com.controlerotina.mobile.api.FiltroTarefas
 import com.controlerotina.mobile.api.RotinaApi
+import com.controlerotina.mobile.api.Tag
 import com.controlerotina.mobile.api.Tarefa
+import com.controlerotina.mobile.api.STATUS_ABERTOS
+import com.controlerotina.mobile.api.TarefaLoteFiltroRequest
 import com.controlerotina.mobile.dominio.duracaoValida
 import com.controlerotina.mobile.dominio.errosPorCampo
 import com.controlerotina.mobile.dominio.podeSessaoAvulsa
@@ -35,6 +41,13 @@ data class EstadoTarefas(
     /** Subtarefas já carregadas, por id do pai (design D6c). */
     val filhos: Map<String, List<Tarefa>> = emptyMap(),
     val expandidos: Set<String> = emptySet(),
+    val modoSelecao: Boolean = false,
+    val selecionadas: Set<String> = emptySet(),
+    val selecaoFiltro: Boolean = false,
+    val loteOcupado: Boolean = false,
+    val loteResultado: AcoesTarefasLoteResponse? = null,
+    val idsDesfazer: List<String> = emptyList(),
+    val tags: List<Tag> = emptyList(),
 )
 
 data class FormNovaTarefa(
@@ -74,6 +87,100 @@ class TarefasViewModel(
         _estado.value = EstadoTarefas()
         _form.value = FormNovaTarefa()
         conclusoes.limpar()
+    }
+
+    fun iniciarSelecao() {
+        _estado.update { it.copy(modoSelecao = true) }
+    }
+
+    fun cancelarSelecao() {
+        _estado.update {
+            it.copy(
+                modoSelecao = false,
+                selecionadas = emptySet(),
+                selecaoFiltro = false,
+                loteResultado = null,
+                idsDesfazer = emptyList(),
+            )
+        }
+    }
+
+    fun alternarSelecao(id: String) {
+        _estado.update { atual ->
+            val proximo = atual.selecionadas.toMutableSet()
+            if (!proximo.add(id)) proximo.remove(id)
+            atual.copy(selecionadas = proximo, selecaoFiltro = false, modoSelecao = true)
+        }
+    }
+
+    fun selecionarVisiveis() {
+        _estado.update { atual ->
+            val ids = atual.tarefas.map { it.id } + atual.filhos.values.flatten().map { it.id }
+            atual.copy(selecionadas = ids.toSet(), modoSelecao = true, selecaoFiltro = false)
+        }
+    }
+
+    fun selecionarTodasDoFiltro() {
+        _estado.update { it.copy(modoSelecao = true, selecaoFiltro = true) }
+    }
+
+    suspend fun carregarTags() {
+        try {
+            val tags = api.listarTags()
+            _estado.update { it.copy(tags = tags) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiErro) {
+            sessaoAtiva.avisar(mensagemDeErro(e))
+        }
+    }
+
+    suspend fun aplicarLote(pedido: AcoesTarefasLoteRequest) {
+        if (_estado.value.loteOcupado) return
+        _estado.update { it.copy(loteOcupado = true, loteResultado = null) }
+        try {
+            val corpo = if (_estado.value.selecaoFiltro) {
+                pedido.copy(ids = null, filtro = TarefaLoteFiltroRequest(somenteRaizes = true, status = STATUS_ABERTOS))
+            } else {
+                pedido.copy(ids = _estado.value.selecionadas.toList(), filtro = null)
+            }
+            val resposta = api.acoesTarefasLote(corpo)
+            _estado.update {
+                it.copy(
+                    loteResultado = resposta,
+                    idsDesfazer = if (pedido.acao == AcaoTarefaLote.EXCLUIR) resposta.idsExcluidos else emptyList(),
+                    selecionadas = emptySet(),
+                    selecaoFiltro = false,
+                    modoSelecao = resposta.falhas.isNotEmpty(),
+                )
+            }
+            recarregar()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiErro) {
+            sessaoAtiva.avisar(mensagemDeErro(e))
+        } finally {
+            _estado.update { it.copy(loteOcupado = false) }
+        }
+    }
+
+    suspend fun desfazerLote() {
+        val ids = _estado.value.idsDesfazer
+        if (ids.isEmpty() || _estado.value.loteOcupado) return
+        _estado.update { it.copy(loteOcupado = true) }
+        try {
+            val resposta = api.acoesTarefasLote(
+                AcoesTarefasLoteRequest(acao = AcaoTarefaLote.RESTAURAR, ids = ids),
+            )
+            _estado.update { it.copy(loteResultado = resposta, idsDesfazer = emptyList()) }
+            recarregar()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiErro) {
+            sessaoAtiva.avisar(mensagemDeErro(e))
+        } finally {
+            _estado.update { it.copy(loteOcupado = false) }
+        }
     }
 
     suspend fun recarregar(puxando: Boolean = false) {

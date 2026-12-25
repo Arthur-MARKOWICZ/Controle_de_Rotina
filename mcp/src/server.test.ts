@@ -99,6 +99,7 @@ describe("MCP tool surface", () => {
         "remove_bloco_plano",
         "set_capacidade_override",
         "update_tarefa",
+        "acoes_lote_tarefas",
         "list_habitos",
         "get_habito",
         "list_habitos_do_dia",
@@ -459,5 +460,91 @@ describe("tools de tarefa com o contrato OpenAPI", () => {
 
     expect(result.isError).toBe(true);
     expect(JSON.stringify(payloadOf(result))).toContain(AUTH_REQUIRED_ACTION);
+  });
+});
+
+describe("acoes_lote_tarefas", () => {
+  it("deveAplicarLotePorIds", async () => {
+    const client = fakeClient({
+      acoesTarefasLote: vi.fn().mockResolvedValue({
+        aplicadas: [{ id: TAREFA_ID, titulo: "Estudar" }],
+        falhas: [],
+        idsExcluidos: [],
+        xpTotal: null,
+      }),
+    });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const result = await handler({ acao: "ALTERAR_PRAZO", ids: [TAREFA_ID], prazo: "2030-01-01T12:00:00Z" });
+    expect(payloadOf(result).aplicadas).toHaveLength(1);
+    expect(client.acoesTarefasLote).toHaveBeenCalledOnce();
+  });
+
+  it("deveAplicarLotePorFiltro", async () => {
+    const client = fakeClient({
+      acoesTarefasLote: vi.fn().mockResolvedValue({ aplicadas: [], falhas: [], idsExcluidos: [], xpTotal: null }),
+    });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    await handler({ acao: "CONCLUIR", filtro: { somenteRaizes: true } });
+    expect(client.acoesTarefasLote).toHaveBeenCalledWith(
+      expect.objectContaining({ acao: "CONCLUIR", filtro: { somenteRaizes: true } }),
+    );
+  });
+
+  it("deveDevolverFalhasParciais", async () => {
+    const client = fakeClient({
+      acoesTarefasLote: vi.fn().mockResolvedValue({
+        aplicadas: [],
+        falhas: [{ id: TAREFA_ID, titulo: "Estudar", motivo: "Tarefa bloqueada" }],
+        idsExcluidos: [],
+        xpTotal: 0,
+      }),
+    });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const result = await handler({ acao: "CONCLUIR", ids: [TAREFA_ID] });
+    expect(payloadOf(result).falhas).toHaveLength(1);
+  });
+
+  it("naoDeveChamarApiSemIdsNemFiltro", async () => {
+    const client = fakeClient({ acoesTarefasLote: vi.fn() });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const result = await handler({ acao: "EXCLUIR" });
+    expect(result.isError).toBe(true);
+    expect(client.acoesTarefasLote).not.toHaveBeenCalled();
+  });
+
+  it("naoDeveChamarApiComIdsEFiltroJuntos", async () => {
+    const client = fakeClient({ acoesTarefasLote: vi.fn() });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const result = await handler({ acao: "EXCLUIR", ids: [TAREFA_ID], filtro: {} });
+    expect(result.isError).toBe(true);
+    expect(client.acoesTarefasLote).not.toHaveBeenCalled();
+  });
+
+  it("devePropagarErro400DaApi", async () => {
+    const client = fakeClient({
+      acoesTarefasLote: vi.fn().mockRejectedValue(new ApiError(400, '{"title":"Lote inválido"}')),
+    });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const result = await handler({ acao: "EXCLUIR", ids: [TAREFA_ID] });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(payloadOf(result))).toContain("Lote inválido");
+  });
+
+  it("naoDeveChamarApiComUuidInvalido", async () => {
+    const client = fakeClient({ acoesTarefasLote: vi.fn() });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const result = await handler({ acao: "EXCLUIR", ids: ["nao-e-uuid"] });
+    expect(result.isError).toBe(true);
+    expect(client.acoesTarefasLote).not.toHaveBeenCalled();
+  });
+
+  it("devePropagarAUTH_REQUIREDNoLote", async () => {
+    const client = fakeClient({
+      acoesTarefasLote: vi.fn().mockRejectedValue(new AuthRequiredError()),
+    });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const result = await handler({ acao: "EXCLUIR", ids: [TAREFA_ID] });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(payloadOf(result))).toContain("AUTH_REQUIRED");
   });
 });

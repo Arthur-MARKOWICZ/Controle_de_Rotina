@@ -966,3 +966,89 @@ a.badge.badge--issue:hover {
   color: var(--danger, inherit);
   font-size: var(--text-sm);
 }
+
+.tarefa-card__selecao {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.tarefa-card__selecao input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.tarefas-lote-selecao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.tarefas-page--lote {
+  padding-bottom: 12rem;
+}
+
+.tarefas-lote-barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+}
+
+.tarefas-lote-barra__texto {
+  margin: 0;
+  font-weight: 650;
+}
+
+.tarefas-lote-barra__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tarefas-lote-barra__campo select {
+  min-height: 44px;
+  max-width: 12rem;
+}
+
+.tarefas-lote-barra__falhas {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+}
+
+.tarefas-lote-barra__falhas ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2rem;
+}
+
+@media (max-width: 639.98px) {
+  .app-shell__content > .tarefas-page.tarefas-page--lote {
+    padding-bottom: calc(
+      16rem + var(--app-shell-bottom-height, 4rem) + env(safe-area-inset-bottom, 0)
+    );
+  }
+
+  .tarefas-lote-barra {
+    bottom: calc(var(--app-shell-bottom-height, 4rem) + env(safe-area-inset-bottom, 0));
+  }
+
+  .tarefas-lote-barra__campo select {
+    max-width: 100%;
+  }
+}

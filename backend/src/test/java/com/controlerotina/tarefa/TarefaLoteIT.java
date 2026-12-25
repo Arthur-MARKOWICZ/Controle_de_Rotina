@@ -1,0 +1,496 @@
+package com.controlerotina.tarefa;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CREATED;
+import static org.springframework.http.HttpStatus.OK;
+import static org.springframework.http.HttpStatus.UNAUTHORIZED;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
+@Testcontainers
+class TarefaLoteIT {
+
+    private static final String SENHA = "Senha@123";
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
+
+    @Autowired
+    TestRestTemplate restTemplate;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    private String accessToken;
+
+    @BeforeEach
+    void cadastrarELogar() {
+        String email = "lote-" + UUID.randomUUID() + "@email.com";
+        restTemplate.postForEntity(
+                "/usuarios", json(Map.of("nome", "Dono Lote", "email", email, "senha", SENHA)), Map.class);
+        ResponseEntity<Map> login = restTemplate.postForEntity(
+                "/auth/login", json(Map.of("email", email, "senha", SENHA)), Map.class);
+        accessToken = login.getBody().get("accessToken").toString();
+    }
+
+    @Test
+    void deveAlterarPrazoEmLotePorIds() {
+        UUID a = criarTarefa("A");
+        UUID b = criarTarefa("B");
+        Instant novo = Instant.now().plus(5, ChronoUnit.DAYS);
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ALTERAR_PRAZO",
+                "ids", List.of(a, b),
+                "prazo", novo.toString()));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(aplicadas(response)).hasSize(2);
+        assertThat(falhas(response)).isEmpty();
+        assertThat(buscar(a).get("prazo")).isNotNull();
+        assertThat(buscar(b).get("prazo")).isNotNull();
+    }
+
+    @Test
+    void deveRemoverPrazoEmLote() {
+        UUID a = criarTarefa("SemPrazo");
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ALTERAR_PRAZO",
+                "ids", List.of(a),
+                "semPrazo", true));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(buscar(a).get("prazo")).isNull();
+    }
+
+    @Test
+    void deveAplicarLotePeloFiltro() {
+        criarTarefa("FiltroA");
+        criarTarefa("FiltroB");
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ALTERAR_PROJETO",
+                "filtro", Map.of("semProjeto", true),
+                "semProjeto", true));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(aplicadas(response).size()).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void deveAdicionarTagSemRemoverAsExistentes() {
+        UUID tarefa = criarTarefa("Tags");
+        UUID antiga = criarTag("antiga");
+        UUID nova = criarTag("nova");
+        patchTags(tarefa, List.of(antiga));
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ADICIONAR_TAGS",
+                "ids", List.of(tarefa),
+                "tagIds", List.of(nova)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(tagsDe(tarefa)).containsExactlyInAnyOrder(antiga.toString(), nova.toString());
+    }
+
+    @Test
+    void deveRemoverTagMantendoAsDemais() {
+        UUID tarefa = criarTarefa("TagsRem");
+        UUID antiga = criarTag("fica");
+        UUID sai = criarTag("sai");
+        patchTags(tarefa, List.of(antiga, sai));
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "REMOVER_TAGS",
+                "ids", List.of(tarefa),
+                "tagIds", List.of(sai)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(tagsDe(tarefa)).containsExactly(antiga.toString());
+    }
+
+    @Test
+    void deveVincularERemoverProjeto() {
+        UUID tarefa = criarTarefa("Proj");
+        UUID projeto = criarProjeto("Casa");
+
+        ResponseEntity<Map> vincular = lote(Map.of(
+                "acao", "ALTERAR_PROJETO",
+                "ids", List.of(tarefa),
+                "projetoId", projeto));
+        assertThat(vincular.getStatusCode()).isEqualTo(OK);
+        assertThat(buscar(tarefa).get("projetoId")).isEqualTo(projeto.toString());
+
+        ResponseEntity<Map> remover = lote(Map.of(
+                "acao", "ALTERAR_PROJETO",
+                "ids", List.of(tarefa),
+                "semProjeto", true));
+        assertThat(remover.getStatusCode()).isEqualTo(OK);
+        assertThat(buscar(tarefa).get("projetoId")).isNull();
+    }
+
+    @Test
+    void deveConcluirEmLoteESomarXp() {
+        UUID a = criarTarefa("ConcA");
+        UUID b = criarTarefa("ConcB");
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "CONCLUIR",
+                "ids", List.of(a, b)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(aplicadas(response)).hasSize(2);
+        assertThat(((Number) response.getBody().get("xpTotal")).intValue()).isGreaterThan(0);
+        assertThat(buscar(a).get("status")).isEqualTo("FINALIZADA");
+    }
+
+    @Test
+    void deveExcluirEmLoteEDevolverIdsParaDesfazer() {
+        UUID a = criarTarefa("ExcA");
+        UUID b = criarTarefa("ExcB");
+
+        ResponseEntity<Map> response = lote(Map.of("acao", "EXCLUIR", "ids", List.of(a, b)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(idsExcluidos(response)).containsExactlyInAnyOrder(a.toString(), b.toString());
+        assertThat(buscar(a).get("deletada")).isEqualTo(true);
+    }
+
+    @Test
+    void deveExcluirPaiEFilhaSemFalhaEspuria() {
+        UUID pai = criarTarefa("Pai");
+        UUID filha = criarFilha(pai, "Filha");
+
+        ResponseEntity<Map> response = lote(Map.of("acao", "EXCLUIR", "ids", List.of(filha, pai)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).isEmpty();
+        assertThat(idsExcluidos(response)).contains(pai.toString(), filha.toString());
+    }
+
+    @Test
+    void deveRestaurarEmLoteInclusivePaiEFilha() {
+        UUID pai = criarTarefa("PaiR");
+        UUID filha = criarFilha(pai, "FilhaR");
+        lote(Map.of("acao", "EXCLUIR", "ids", List.of(pai)));
+
+        ResponseEntity<Map> response = lote(Map.of("acao", "RESTAURAR", "ids", List.of(filha, pai)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).isEmpty();
+        assertThat(buscar(pai).get("deletada")).isEqualTo(false);
+        assertThat(buscar(filha).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveAplicarValidasEReportarFalhaParcial() {
+        UUID valida = criarTarefa("Valida");
+        UUID inexistente = UUID.randomUUID();
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ALTERAR_PRAZO",
+                "ids", List.of(valida, inexistente),
+                "prazo", Instant.now().plus(3, ChronoUnit.DAYS).toString()));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(aplicadas(response)).hasSize(1);
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(falhas(response).get(0).get("id")).isEqualTo(inexistente.toString());
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Tarefa não encontrada");
+        assertThat(buscar(valida).get("prazo")).isNotNull();
+    }
+
+    @Test
+    void naoDeveAlterarTarefaDeOutroUsuario() {
+        UUID minha = criarTarefa("Minha");
+        String outro = tokenDeOutro();
+        UUID alheia = criarTarefaCom(outro, "Alheia");
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "EXCLUIR",
+                "ids", List.of(minha, alheia)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(aplicadas(response)).hasSize(1);
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(buscarCom(outro, alheia).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveFalharItemComPrazoNoPassadoSemDesfazerOsDemais() {
+        UUID ok = criarTarefa("OkPrazo");
+        UUID tarde = criarTarefa("Tarde");
+        Instant passado = Instant.now().minus(2, ChronoUnit.DAYS);
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ALTERAR_PRAZO",
+                "ids", List.of(ok, tarde),
+                "prazo", passado.toString()));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).hasSize(2);
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Prazo inválido");
+        assertThat(buscar(ok).get("prazo")).isNotNull();
+    }
+
+    @Test
+    void deveFalharProjetoArquivadoSemAlterarVinculo() {
+        UUID tarefa = criarTarefa("Arq");
+        UUID projeto = criarProjeto("Velho");
+        restTemplate.exchange("/projetos/" + projeto + "/arquivar", HttpMethod.POST, autenticado(), Map.class);
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ALTERAR_PROJETO",
+                "ids", List.of(tarefa),
+                "projetoId", projeto));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Projeto arquivado");
+        assertThat(buscar(tarefa).get("projetoId")).isNull();
+    }
+
+    @Test
+    void deveFalharConclusaoDeTarefaJaFinalizada() {
+        UUID tarefa = criarTarefa("JaFeita");
+        lote(Map.of("acao", "CONCLUIR", "ids", List.of(tarefa)));
+
+        ResponseEntity<Map> response = lote(Map.of("acao", "CONCLUIR", "ids", List.of(tarefa)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(buscar(tarefa).get("status")).isEqualTo("FINALIZADA");
+    }
+
+    @Test
+    void deveFalharConclusaoDePaiComSubtarefas() {
+        UUID pai = criarTarefa("PaiConc");
+        criarFilha(pai, "FilhaConc");
+
+        ResponseEntity<Map> response = lote(Map.of("acao", "CONCLUIR", "ids", List.of(pai)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Tarefa não elegível");
+    }
+
+    @Test
+    void deveRetornar400QuandoPedidoSemSelecao() {
+        ResponseEntity<Map> response = lote(Map.of("acao", "EXCLUIR"));
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody().get("title")).isEqualTo("Lote inválido");
+    }
+
+    @Test
+    void deveRetornar400QuandoIdsEFiltroJuntos() {
+        UUID a = criarTarefa("Dup");
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "EXCLUIR",
+                "ids", List.of(a),
+                "filtro", Map.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody().get("title")).isEqualTo("Lote inválido");
+        assertThat(buscar(a).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveRetornar400QuandoPrazoESemPrazoJuntos() {
+        UUID a = criarTarefa("PrazoDup");
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ALTERAR_PRAZO",
+                "ids", List.of(a),
+                "prazo", Instant.now().plus(1, ChronoUnit.DAYS).toString(),
+                "semPrazo", true));
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody().get("title")).isEqualTo("Lote inválido");
+    }
+
+    @Test
+    void deveRetornar400QuandoTagsVazias() {
+        UUID a = criarTarefa("TagVazia");
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ADICIONAR_TAGS",
+                "ids", List.of(a),
+                "tagIds", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(response.getBody().get("title")).isEqualTo("Lote inválido");
+    }
+
+    @Test
+    void deveRetornar401SemToken() {
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+                "/tarefas/lote", json(Map.of("acao", "EXCLUIR", "ids", List.of(UUID.randomUUID()))), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(UNAUTHORIZED);
+    }
+
+    @Test
+    void deveFalharTagDeOutroUsuario() {
+        UUID tarefa = criarTarefa("TagAlheia");
+        String outro = tokenDeOutro();
+        UUID tagAlheia = criarTagCom(outro, "alheia");
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ADICIONAR_TAGS",
+                "ids", List.of(tarefa),
+                "tagIds", List.of(tagAlheia)));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(falhas(response)).hasSize(1);
+        assertThat(falhas(response).get(0).get("motivo").toString()).contains("Tag não encontrada");
+        assertThat(tagsDe(tarefa)).isEmpty();
+    }
+
+    private ResponseEntity<Map> lote(Map<String, ?> body) {
+        return restTemplate.exchange("/tarefas/lote", HttpMethod.POST, autenticadoJson(body), Map.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> aplicadas(ResponseEntity<Map> response) {
+        return (List<Map<String, Object>>) response.getBody().get("aplicadas");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> falhas(ResponseEntity<Map> response) {
+        return (List<Map<String, Object>>) response.getBody().get("falhas");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> idsExcluidos(ResponseEntity<Map> response) {
+        return ((List<Object>) response.getBody().get("idsExcluidos")).stream().map(Object::toString).toList();
+    }
+
+    private Map<String, Object> buscar(UUID id) {
+        return buscarCom(accessToken, id);
+    }
+
+    private Map<String, Object> buscarCom(String token, UUID id) {
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/tarefas/" + id, HttpMethod.GET, autenticadoCom(token), Map.class);
+        return response.getBody();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> tagsDe(UUID id) {
+        List<Map<String, Object>> tags = (List<Map<String, Object>>) buscar(id).get("tags");
+        return tags.stream().map(t -> t.get("id").toString()).toList();
+    }
+
+    private void patchTags(UUID tarefa, List<UUID> tagIds) {
+        restTemplate.exchange(
+                "/tarefas/" + tarefa,
+                HttpMethod.PATCH,
+                autenticadoJson(Map.of("tagIds", tagIds)),
+                Map.class);
+    }
+
+    private UUID criarTarefa(String titulo) {
+        return criarTarefaCom(accessToken, titulo);
+    }
+
+    private UUID criarTarefaCom(String token, String titulo) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("titulo", titulo);
+        body.put("prazo", Instant.now().plus(2, ChronoUnit.DAYS).toString());
+        body.put("duracaoMinutos", 30);
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/tarefas", HttpMethod.POST, autenticadoJsonCom(token, body), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+        return UUID.fromString(response.getBody().get("id").toString());
+    }
+
+    private UUID criarFilha(UUID pai, String titulo) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("titulo", titulo);
+        body.put("parentId", pai.toString());
+        body.put("duracaoMinutos", 15);
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/tarefas", HttpMethod.POST, autenticadoJson(body), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+        return UUID.fromString(response.getBody().get("id").toString());
+    }
+
+    private UUID criarTag(String nome) {
+        return criarTagCom(accessToken, nome);
+    }
+
+    private UUID criarTagCom(String token, String nome) {
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/tags", HttpMethod.POST, autenticadoJsonCom(token, Map.of("nome", nome)), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+        return UUID.fromString(response.getBody().get("id").toString());
+    }
+
+    private UUID criarProjeto(String nome) {
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/projetos", HttpMethod.POST, autenticadoJson(Map.of("nome", nome)), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+        return UUID.fromString(response.getBody().get("id").toString());
+    }
+
+    private String tokenDeOutro() {
+        String email = "outro-lote-" + UUID.randomUUID() + "@email.com";
+        restTemplate.postForEntity(
+                "/usuarios", json(Map.of("nome", "Outro", "email", email, "senha", SENHA)), Map.class);
+        return restTemplate.postForEntity(
+                "/auth/login", json(Map.of("email", email, "senha", SENHA)), Map.class)
+                .getBody().get("accessToken").toString();
+    }
+
+    private HttpEntity<Void> autenticado() {
+        return autenticadoCom(accessToken);
+    }
+
+    private HttpEntity<Void> autenticadoCom(String token) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        return new HttpEntity<>(headers);
+    }
+
+    private HttpEntity<?> autenticadoJson(Object body) {
+        return autenticadoJsonCom(accessToken, body);
+    }
+
+    private HttpEntity<?> autenticadoJsonCom(String token, Object body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(token);
+        return new HttpEntity<>(body, headers);
+    }
+
+    private static HttpEntity<Map<String, ?>> json(Map<String, ?> body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        return new HttpEntity<>(body, headers);
+    }
+}
