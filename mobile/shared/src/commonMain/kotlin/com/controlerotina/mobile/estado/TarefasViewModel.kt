@@ -108,7 +108,11 @@ class TarefasViewModel(
 
     fun alternarSelecao(id: String) {
         _estado.update { atual ->
-            val proximo = atual.selecionadas.toMutableSet()
+            val proximo = if (atual.selecaoFiltro) {
+                idsVisiveisLote(atual.tarefas, atual.filhos, atual.expandidos).toMutableSet()
+            } else {
+                atual.selecionadas.toMutableSet()
+            }
             if (!proximo.add(id)) proximo.remove(id)
             atual.copy(selecionadas = proximo, selecaoFiltro = false, modoSelecao = true)
         }

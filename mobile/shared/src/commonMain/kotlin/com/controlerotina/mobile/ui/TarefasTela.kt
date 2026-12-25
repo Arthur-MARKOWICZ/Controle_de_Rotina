@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -329,17 +330,23 @@ private fun BoxScope.ResultadoLote(
     onDesfazer: () -> Unit,
     onDispensar: () -> Unit,
 ) {
-    Column(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    Surface(
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
     ) {
-        falhas.forEach { falha ->
-            Text(mensagemFalhaLote(falha.titulo, falha.id, falha.motivo))
+        Column(
+            Modifier.navigationBarsPadding().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            falhas.forEach { falha ->
+                Text(mensagemFalhaLote(falha.titulo, falha.id, falha.motivo))
+            }
+            if (podeDesfazer) {
+                TextButton(onClick = onDesfazer, enabled = !ocupado) { Text("Desfazer exclusão") }
+            }
+            TextButton(onClick = onDispensar) { Text("Dispensar") }
         }
-        if (podeDesfazer) {
-            TextButton(onClick = onDesfazer, enabled = !ocupado) { Text("Desfazer exclusão") }
-        }
-        TextButton(onClick = onDispensar) { Text("Dispensar") }
     }
 }
 

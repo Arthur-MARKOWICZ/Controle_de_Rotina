@@ -240,6 +240,18 @@ class TarefasViewModelTest {
     }
 
     @Test
+    fun desmarcarAposTodasDoFiltroMantemDemaisVisiveis() = runTest {
+        api.paginas = listOf(listOf(tarefa("1"), tarefa("2"), tarefa("3")))
+        val vm = vm(backgroundScope)
+        vm.recarregar()
+        vm.selecionarTodasDoFiltro()
+        vm.alternarSelecao("2")
+        assertEquals(setOf("1", "3"), vm.estado.value.selecionadas)
+        assertFalse(vm.estado.value.selecaoFiltro)
+        assertTrue(vm.estado.value.modoSelecao)
+    }
+
+    @Test
     fun selecionarVisiveisMarcaListaEFilhos() = runTest {
         api.paginas = listOf(listOf(tarefa("1").copy(temFilhos = true)))
         api.filhosDe = mapOf("1" to listOf(tarefa("f1")))
