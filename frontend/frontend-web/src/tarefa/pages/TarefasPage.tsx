@@ -588,7 +588,15 @@ export function TarefasPage() {
   }
 
   async function excluirLote() {
-    let contagem: number
+    if (loteOcupado) {
+      return
+    }
+    const acionador =
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null
+    setLoteOcupado(true)
+    let contagem: number | null = null
     try {
       const pedido = selecaoFiltro
         ? { filtro: filtroDoLote(filtrosUrl) }
@@ -597,6 +605,18 @@ export function TarefasPage() {
       contagem = previa.totalAfetadas
     } catch (error) {
       toast.error(mensagemErro(error, 'Não foi possível contar as tarefas a excluir.'))
+    } finally {
+      setLoteOcupado(false)
+    }
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => resolve())
+      })
+    })
+    if (acionador && document.contains(acionador)) {
+      acionador.focus()
+    }
+    if (contagem == null) {
       return
     }
     const confirmado = await confirm({

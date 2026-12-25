@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 
 type ConfirmDialogProps = {
   open: boolean
@@ -29,27 +29,32 @@ export function ConfirmDialog({
   const titleId = useId()
   const messageId = useId()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) {
       return
     }
-    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    return () => {
-      openerRef.current?.focus()
-    }
-  }, [open])
-
-  useEffect(() => {
+    const ativo = document.activeElement
+    const opener =
+      ativo instanceof HTMLElement && ativo !== document.body && !dialogRef.current?.contains(ativo)
+        ? ativo
+        : openerRef.current
+    openerRef.current = opener
     const dialog = dialogRef.current
-    if (!dialog) {
-      return
+    if (dialog && !dialog.open) {
+      dialog.showModal()
     }
-    if (open) {
-      if (!dialog.open) {
-        dialog.showModal()
+    return () => {
+      if (dialog?.open) {
+        dialog.close()
       }
-    } else if (dialog.open) {
-      dialog.close()
+      const devolverFoco = () => {
+        if (opener && document.contains(opener)) {
+          opener.focus()
+        }
+      }
+      devolverFoco()
+      queueMicrotask(devolverFoco)
+      requestAnimationFrame(devolverFoco)
     }
   }, [open])
 

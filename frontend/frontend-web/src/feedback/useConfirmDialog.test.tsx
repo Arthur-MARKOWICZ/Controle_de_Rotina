@@ -88,6 +88,16 @@ describe('useConfirmDialog', () => {
     render(<Probe />)
     await user.click(screen.getByRole('button', { name: 'Pedir' }))
     await user.click(await screen.findByRole('button', { name: /cancelar|voltar/i }))
-    expect(screen.getByRole('button', { name: 'Pedir' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pedir' })).toHaveFocus())
+    expect(document.body).not.toHaveFocus()
+  })
+
+  it('devolve o foco ao botão acionador ao fechar com Escape', async () => {
+    const user = userEvent.setup()
+    render(<Probe />)
+    await user.click(screen.getByRole('button', { name: 'Pedir' }))
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pedir' })).toHaveFocus())
+    expect(document.body).not.toHaveFocus()
   })
 })

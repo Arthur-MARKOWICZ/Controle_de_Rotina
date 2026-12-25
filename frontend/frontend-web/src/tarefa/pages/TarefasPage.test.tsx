@@ -1169,6 +1169,63 @@ describe('TarefasPage', () => {
       expect(within(dialog).getByText(/2 tarefas serão excluídas/)).toBeInTheDocument()
     })
 
+    it('desabilita as ações enquanto a prévia de exclusão carrega', async () => {
+      let liberar: (valor: { totalAfetadas: number }) => void = () => {}
+      vi.mocked(tarefaApi.previaExclusaoLote).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            liberar = resolve
+          }),
+      )
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      const excluir = within(screen.getByRole('toolbar', { name: 'Ações em lote' })).getByRole('button', {
+        name: 'Excluir',
+      })
+      await user.click(excluir)
+
+      expect(excluir).toBeDisabled()
+      expect(tarefaApi.previaExclusaoLote).toHaveBeenCalledTimes(1)
+      await user.click(excluir)
+      expect(tarefaApi.previaExclusaoLote).toHaveBeenCalledTimes(1)
+
+      liberar({ totalAfetadas: 1 })
+      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    })
+
+    it('devolve o foco ao botão Excluir ao cancelar a confirmação', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      const excluir = within(screen.getByRole('toolbar', { name: 'Ações em lote' })).getByRole('button', {
+        name: 'Excluir',
+      })
+      await user.click(excluir)
+      await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }))
+
+      await waitFor(() => expect(excluir).toHaveFocus())
+      expect(document.body).not.toHaveFocus()
+    })
+
+    it('devolve o foco ao botão Excluir ao fechar a confirmação com Escape', async () => {
+      const user = setupUser()
+      renderLista()
+      await screen.findByText('Hoje item')
+      await user.click(screen.getByRole('checkbox', { name: 'Selecionar Hoje item' }))
+      const excluir = within(screen.getByRole('toolbar', { name: 'Ações em lote' })).getByRole('button', {
+        name: 'Excluir',
+      })
+      await user.click(excluir)
+      await screen.findByRole('dialog')
+      await user.keyboard('{Escape}')
+
+      await waitFor(() => expect(excluir).toHaveFocus())
+      expect(document.body).not.toHaveFocus()
+    })
+
     it('não exclui quando a confirmação é cancelada', async () => {
       const user = setupUser()
       renderLista()
