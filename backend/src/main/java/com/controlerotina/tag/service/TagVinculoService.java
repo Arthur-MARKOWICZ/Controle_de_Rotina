@@ -52,6 +52,11 @@ public class TagVinculoService {
         this.decidirTagRepository = decidirTagRepository;
     }
 
+    @Transactional(readOnly = true)
+    public void exigirTagsDoUsuario(UUID usuarioId, List<UUID> tagIds) {
+        validarTagsDoUsuario(usuarioId, tagIds);
+    }
+
     @Transactional
     public List<TagResumoResponse> substituirTagsTarefa(UUID usuarioId, UUID tarefaId, List<UUID> tagIds) {
         List<Tag> tags = validarTagsDoUsuario(usuarioId, tagIds);

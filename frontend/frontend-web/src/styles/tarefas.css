@@ -966,3 +966,155 @@ a.badge.badge--issue:hover {
   color: var(--danger, inherit);
   font-size: var(--text-sm);
 }
+
+.tarefa-card__selecao {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.tarefa-card__selecao input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.tarefas-lote-selecao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.app-shell__content > .tarefas-page--lote {
+  padding-bottom: calc(12.5rem + var(--bloco-ativo-altura, 0px));
+}
+
+:root:has(.app-shell__sessao-ativa) .app-shell__content > .tarefas-page--lote {
+  padding-bottom: calc(
+    12.5rem + var(--bloco-ativo-altura, 0px) + var(--space-3) + var(--space-2)
+  );
+}
+
+.tarefas-lote-barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--bloco-ativo-altura, 0px);
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+}
+
+:root:has(.app-shell__sessao-ativa) .tarefas-lote-barra {
+  bottom: calc(var(--bloco-ativo-altura, 0px) + var(--space-3) + var(--space-2));
+}
+
+.tarefas-lote-barra__texto {
+  margin: 0;
+  font-weight: 650;
+}
+
+.tarefas-lote-barra__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tarefas-lote-barra__campo select {
+  min-height: 44px;
+  max-width: 12rem;
+}
+
+.tarefas-lote-barra__falhas {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+}
+
+.tarefas-lote-barra__falhas ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2rem;
+}
+
+@media (max-width: 639.98px) {
+  .app-shell__content > .tarefas-page.tarefas-page--lote {
+    padding-bottom: calc(
+      3rem + var(--app-shell-bottom-height, 4rem) + var(--bloco-ativo-altura, 0px) +
+        env(safe-area-inset-bottom, 0)
+    );
+  }
+
+  :root:has(.app-shell__sessao-ativa) .app-shell__content > .tarefas-page.tarefas-page--lote {
+    padding-bottom: calc(
+      3rem + var(--app-shell-bottom-height, 4rem) + var(--bloco-ativo-altura, 0px) +
+        var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0)
+    );
+  }
+
+  .tarefas-lote-barra {
+    bottom: calc(
+      var(--app-shell-bottom-height, 4rem) + var(--bloco-ativo-altura, 0px) +
+        env(safe-area-inset-bottom, 0)
+    );
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    max-height: calc(
+      100dvh - var(--app-shell-top-height, 3.5rem) - var(--app-shell-bottom-height, 4rem) -
+        var(--bloco-ativo-altura, 0px) - 5.5rem
+    );
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  :root:has(.app-shell__sessao-ativa) .tarefas-lote-barra {
+    bottom: calc(
+      var(--app-shell-bottom-height, 4rem) + var(--bloco-ativo-altura, 0px) +
+        var(--space-2) + var(--space-3) + env(safe-area-inset-bottom, 0)
+    );
+    max-height: calc(
+      100dvh - var(--app-shell-top-height, 3.5rem) - var(--app-shell-bottom-height, 4rem) -
+        var(--bloco-ativo-altura, 0px) - var(--space-2) - var(--space-3) - 5.5rem
+    );
+  }
+
+  .tarefas-lote-barra__texto {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .tarefas-lote-barra__acoes {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tarefas-lote-barra__acoes > *,
+  .tarefas-lote-barra .btn,
+  .tarefas-lote-barra select {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .tarefas-lote-barra__falhas {
+    flex: 1 0 100%;
+  }
+
+  .tarefas-lote-barra__campo select {
+    max-width: 12rem;
+  }
+}

@@ -60,6 +60,8 @@ type Props = {
   onToggleExpand?: () => void
   indicadorPai?: boolean
   arrasteHandle?: ReactNode
+  selecionada?: boolean
+  onToggleSelecao?: (shiftKey: boolean) => void
 }
 
 type PickerState = { acao: 'iniciar' | 'concluir' } | null
@@ -75,6 +77,8 @@ export function TarefaCard({
   onToggleExpand,
   indicadorPai = false,
   arrasteHandle,
+  selecionada = false,
+  onToggleSelecao,
 }: Props) {
   const toast = useToast()
   const { progresso, aplicarProgresso } = useXpProgress()
@@ -179,6 +183,17 @@ export function TarefaCard({
         .join(' ')}
     >
       {animando ? <ConclusaoEfeitos xp={ganhoXp} reduzido={reduzido} /> : null}
+      {onToggleSelecao ? (
+        <label className="tarefa-card__selecao">
+          <input
+            type="checkbox"
+            checked={selecionada}
+            aria-label={`Selecionar ${tarefa.titulo}`}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => onToggleSelecao(e.nativeEvent instanceof MouseEvent && e.nativeEvent.shiftKey)}
+          />
+        </label>
+      ) : null}
       {arrasteHandle}
       {onToggleExpand ? (
         <button

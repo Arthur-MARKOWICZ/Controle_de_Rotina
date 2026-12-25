@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -58,33 +59,8 @@ class TarefaLeitura {
     }
 
     Page<TarefaResponse> listar(UUID usuarioId, TarefaFiltro filtro, Pageable pageable) {
-        List<UUID> tagIds = filtro.semTag() || filtro.tagIds() == null
-                ? List.of()
-                : filtro.tagIds().stream().filter(Objects::nonNull).distinct().toList();
-
-        Specification<Tarefa> spec = Specification.allOf(
-                TarefaSpecs.doUsuario(usuarioId),
-                TarefaSpecs.comStatus(filtro.status()),
-                TarefaSpecs.comPrioridade(filtro.prioridade()),
-                TarefaSpecs.prazoEntre(
-                        filtro.semPrazo() ? null : filtro.prazoDe(),
-                        filtro.semPrazo() ? null : filtro.prazoAte()
-                ),
-                TarefaSpecs.duracaoEntre(filtro.duracaoDe(), filtro.duracaoAte()),
-                TarefaSpecs.criadoEntre(filtro.criadoDe(), filtro.criadoAte()),
-                TarefaSpecs.atualizadoEntre(filtro.atualizadoDe(), filtro.atualizadoAte()),
-                TarefaSpecs.filtroDelecao(filtro.incluirDeletadas(), filtro.somenteDeletadas()),
-                TarefaSpecs.comProjetoId(filtro.semProjeto() ? null : filtro.projetoId()),
-                TarefaSpecs.comAlgumaTag(tagIds),
-                TarefaSpecs.comParentId(filtro.parentId()),
-                TarefaSpecs.somenteRaizes(filtro.somenteRaizes()),
-                TarefaSpecs.semPrazo(filtro.semPrazo()),
-                TarefaSpecs.semProjeto(filtro.semProjeto()),
-                TarefaSpecs.semTag(filtro.semTag())
-        );
-        if (filtro.bloqueada() != null) {
-            spec = spec.and(filtroBloqueio(usuarioId, spec, filtro.bloqueada()));
-        }
+        List<UUID> tagIds = tagIdsDoFiltro(filtro);
+        Specification<Tarefa> spec = specDoFiltro(usuarioId, filtro);
 
         Page<Tarefa> page = tarefaRepository.findAll(spec, pageable);
         Map<UUID, String> nomes = carregarNomesProjetos(page.getContent());
@@ -127,6 +103,46 @@ class TarefaLeitura {
         }
 
         return new PageImpl<>(conteudo, pageable, page.getTotalElements());
+    }
+
+    List<UUID> listarIds(UUID usuarioId, TarefaFiltro filtro) {
+        return tarefaRepository.findAll(specDoFiltro(usuarioId, filtro), PageRequest.of(0, 501)).stream()
+                .map(Tarefa::getId)
+                .toList();
+    }
+
+    private Specification<Tarefa> specDoFiltro(UUID usuarioId, TarefaFiltro filtro) {
+        List<UUID> tagIds = tagIdsDoFiltro(filtro);
+        Specification<Tarefa> spec = Specification.allOf(
+                TarefaSpecs.doUsuario(usuarioId),
+                TarefaSpecs.comStatus(filtro.status()),
+                TarefaSpecs.comPrioridade(filtro.prioridade()),
+                TarefaSpecs.prazoEntre(
+                        filtro.semPrazo() ? null : filtro.prazoDe(),
+                        filtro.semPrazo() ? null : filtro.prazoAte()
+                ),
+                TarefaSpecs.duracaoEntre(filtro.duracaoDe(), filtro.duracaoAte()),
+                TarefaSpecs.criadoEntre(filtro.criadoDe(), filtro.criadoAte()),
+                TarefaSpecs.atualizadoEntre(filtro.atualizadoDe(), filtro.atualizadoAte()),
+                TarefaSpecs.filtroDelecao(filtro.incluirDeletadas(), filtro.somenteDeletadas()),
+                TarefaSpecs.comProjetoId(filtro.semProjeto() ? null : filtro.projetoId()),
+                TarefaSpecs.comAlgumaTag(tagIds),
+                TarefaSpecs.comParentId(filtro.parentId()),
+                TarefaSpecs.somenteRaizes(filtro.somenteRaizes()),
+                TarefaSpecs.semPrazo(filtro.semPrazo()),
+                TarefaSpecs.semProjeto(filtro.semProjeto()),
+                TarefaSpecs.semTag(filtro.semTag())
+        );
+        if (filtro.bloqueada() != null) {
+            spec = spec.and(filtroBloqueio(usuarioId, spec, filtro.bloqueada()));
+        }
+        return spec;
+    }
+
+    private static List<UUID> tagIdsDoFiltro(TarefaFiltro filtro) {
+        return filtro.semTag() || filtro.tagIds() == null
+                ? List.of()
+                : filtro.tagIds().stream().filter(Objects::nonNull).distinct().toList();
     }
 
     /**

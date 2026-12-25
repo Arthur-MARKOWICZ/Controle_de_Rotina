@@ -21,6 +21,15 @@ describe('atalhos helpers', () => {
     expect(focoEmCampoEditavel(div)).toBe(false)
   })
 
+  it('checkbox e radio não bloqueiam atalhos', () => {
+    const checkbox = document.createElement('input')
+    checkbox.type = 'checkbox'
+    const radio = document.createElement('input')
+    radio.type = 'radio'
+    expect(focoEmCampoEditavel(checkbox)).toBe(false)
+    expect(focoEmCampoEditavel(radio)).toBe(false)
+  })
+
   it('detecta textarea, select e contentEditable', () => {
     const textarea = document.createElement('textarea')
     const select = document.createElement('select')

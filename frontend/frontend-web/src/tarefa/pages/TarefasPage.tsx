@@ -9,15 +9,22 @@ import { useConfirmDialog } from '../../feedback/useConfirmDialog'
 import { useToast } from '../../feedback/ToastProvider'
 import { PageHeader } from '../../layout/PageHeader'
 import { useQuickAdd } from '../../layout/QuickAddContext'
+import { buscarMe } from '../../auth/api/meApi'
 import { listarProjetos, type ProjetoResponse } from '../../projeto/api/projetoApi'
 import { listarTags, type TagResponse } from '../../tag/api/tagApi'
+import { useXpProgress } from '../../xp/XpProgressContext'
 import { compararOrdem } from '../../lista/listaOrdem'
 import {
+  acoesTarefasLote,
+  previaExclusaoLote,
   excluirTarefa,
   listarTarefas,
   restaurarTarefa,
   reordenarTarefas,
+  type AcoesTarefasLoteRequest,
+  type AcoesTarefasLoteResponse,
   type PageTarefa,
+  type TarefaLoteFiltroRequest,
   type TarefaResponse,
 } from '../api/tarefaApi'
 import { chipsAtivos, filtrosLimpos } from '../filtrosAtivos'
@@ -40,6 +47,11 @@ import {
 import { TarefaCard } from '../TarefaCard'
 import { TarefaListaArrastavel } from '../TarefaListaArrastavel'
 import type { TarefasOutletContext } from '../TarefaDrawer'
+import { PrazoDialog } from '../PrazoDialog'
+import { TarefasLoteBarra } from '../TarefasLoteBarra'
+import { datetimeLocalParaInstant } from '../datetime'
+import { idsVisiveisDaLista, intervaloDeIds } from '../loteSelecao'
+import { focoEmCampoEditavel } from '../../layout/atalhos'
 
 function paraInstantOuUndefined(local: string): string | undefined {
   if (!local) {
@@ -78,6 +90,25 @@ function paramsApi(filtros: FiltrosListaUrl) {
     sort: filtros.sort,
     direction: filtros.direction,
     ...(ehVisaoArvore(filtros) ? { somenteRaizes: true } : {}),
+  }
+}
+
+function filtroDoLote(filtros: FiltrosListaUrl): TarefaLoteFiltroRequest {
+  const params = paramsApi(filtros)
+  return {
+    status: params.status,
+    prioridade: params.prioridade,
+    prazoDe: params.prazoDe,
+    prazoAte: params.prazoAte,
+    duracaoDe: params.duracaoDe,
+    duracaoAte: params.duracaoAte,
+    projetoId: params.projetoId,
+    tagIds: params.tagIds,
+    somenteDeletadas: params.somenteDeletadas,
+    somenteRaizes: params.somenteRaizes,
+    semPrazo: params.semPrazo,
+    semProjeto: params.semProjeto,
+    semTag: params.semTag,
   }
 }
 
@@ -134,12 +165,19 @@ function substituirNaPagina(pagina: PageTarefa, tarefa: TarefaResponse): PageTar
   return { ...pagina, content: pagina.content.map((t) => (t.id === tarefa.id ? tarefa : t)) }
 }
 
+function textoFalhaParcial(aplicadas: number, falhas: number): string {
+  const aplicadasTxt = aplicadas === 1 ? '1 aplicada' : `${aplicadas} aplicadas`
+  const falhasTxt = falhas === 1 ? '1 falha' : `${falhas} falhas`
+  return `${aplicadasTxt}, ${falhasTxt}.`
+}
+
 function mensagemErro(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback
 }
 
 export function TarefasPage() {
   const toast = useToast()
+  const { aplicarProgresso } = useXpProgress()
   const location = useLocation()
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -160,6 +198,12 @@ export function TarefasPage() {
   const inlineAddRef = useRef<InlineAddTarefaHandle>(null)
   const [expandidoIds, setExpandidoIds] = useState<Set<string>>(() => new Set())
   const [filhosPorPai, setFilhosPorPai] = useState<Record<string, TarefaResponse[]>>({})
+  const [selecionadas, setSelecionadas] = useState<Set<string>>(() => new Set())
+  const [selecaoFiltro, setSelecaoFiltro] = useState(false)
+  const [ancoraSelecao, setAncoraSelecao] = useState<string | null>(null)
+  const [loteOcupado, setLoteOcupado] = useState(false)
+  const [loteResultado, setLoteResultado] = useState<AcoesTarefasLoteResponse | null>(null)
+  const [prazoLoteAberto, setPrazoLoteAberto] = useState(false)
 
   useEffect(() => {
     filtrosRef.current = filtrosUrl
@@ -439,10 +483,194 @@ export function TarefasPage() {
   const emptyPrimeira = listaVazia && ehFiltroBasicoTodas(filtrosUrl)
   const temChips = chipsAtivos(filtrosUrl, projetosAtivos, catalogoTags).length > 0
   const total = resultado?.page.totalElements ?? 0
+  const idsVisiveis = idsVisiveisDaLista(tarefasTopo, filhosPorPai, expandidoIds)
+  const quantidadeSelecionada = selecaoFiltro ? total : selecionadas.size
+
+  useEffect(() => {
+    setSelecionadas(new Set())
+    setSelecaoFiltro(false)
+    setAncoraSelecao(null)
+    setLoteResultado(null)
+  }, [chaveAtual])
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (focoEmCampoEditavel(event.target)) {
+        return
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+        if (location.pathname !== '/tarefas') {
+          return
+        }
+        event.preventDefault()
+        setSelecaoFiltro(false)
+        setSelecionadas(new Set(idsVisiveisDaLista(tarefasTopo, filhosPorPai, expandidoIds)))
+        return
+      }
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+        setSelecionadas(new Set())
+        setSelecaoFiltro(false)
+        setLoteResultado(null)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [location.pathname, tarefasTopo, filhosPorPai, expandidoIds])
+
+  function alternarSelecao(id: string, shiftKey: boolean) {
+    setSelecaoFiltro(false)
+    setSelecionadas((atual) => {
+      const proximo = new Set(atual)
+      if (shiftKey && ancoraSelecao) {
+        for (const item of intervaloDeIds(idsVisiveis, ancoraSelecao, id)) {
+          proximo.add(item)
+        }
+        return proximo
+      }
+      if (proximo.has(id)) {
+        proximo.delete(id)
+      } else {
+        proximo.add(id)
+      }
+      return proximo
+    })
+    setAncoraSelecao(id)
+  }
+
+  function pedidoLote(parcial: Omit<AcoesTarefasLoteRequest, 'ids' | 'filtro'>): AcoesTarefasLoteRequest {
+    if (selecaoFiltro) {
+      return { ...parcial, filtro: filtroDoLote(filtrosUrl) }
+    }
+    return { ...parcial, ids: [...selecionadas] }
+  }
+
+  async function executarLote(parcial: Omit<AcoesTarefasLoteRequest, 'ids' | 'filtro'>) {
+    setLoteOcupado(true)
+    try {
+      const resposta = await acoesTarefasLote(pedidoLote(parcial))
+      setLoteResultado(resposta)
+      if (parcial.acao !== 'EXCLUIR') {
+        if (resposta.falhas.length === 0) {
+          const xp = parcial.acao === 'CONCLUIR' ? (resposta.xpTotal ?? 0) : 0
+          const sufixoXp = xp > 0 ? ` · +${xp} XP` : ''
+          toast.success(
+            `${resposta.aplicadas.length} tarefa${resposta.aplicadas.length === 1 ? '' : 's'} atualizada${resposta.aplicadas.length === 1 ? '' : 's'}${sufixoXp}`,
+          )
+        } else {
+          toast.error(textoFalhaParcial(resposta.aplicadas.length, resposta.falhas.length))
+        }
+      } else if (resposta.falhas.length > 0) {
+        toast.error(textoFalhaParcial(resposta.aplicadas.length, resposta.falhas.length))
+      }
+      setSelecionadas(new Set())
+      setSelecaoFiltro(false)
+      if (parcial.acao === 'CONCLUIR' && (resposta.xpTotal ?? 0) > 0) {
+        try {
+          const me = await buscarMe()
+          aplicarProgresso({
+            xpTotal: me.xpTotal,
+            nivel: me.nivel,
+            xpNoNivel: me.xpNoNivel,
+            xpParaProximoNivel: me.xpParaProximoNivel,
+          })
+        } catch {
+          /* a lista já recarrega; a barra de XP segue com o valor anterior se /me falhar */
+        }
+      }
+      await lerSilenciosamente()
+      return resposta
+    } catch (error) {
+      toast.error(mensagemErro(error, 'Não foi possível aplicar a ação em lote.'))
+      return null
+    } finally {
+      setLoteOcupado(false)
+    }
+  }
+
+  async function excluirLote() {
+    if (loteOcupado) {
+      return
+    }
+    const acionador =
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null
+    setLoteOcupado(true)
+    let contagem: number | null = null
+    try {
+      const pedido = selecaoFiltro
+        ? { filtro: filtroDoLote(filtrosUrl) }
+        : { ids: [...selecionadas] }
+      const previa = await previaExclusaoLote(pedido)
+      contagem = previa.totalAfetadas
+    } catch (error) {
+      toast.error(mensagemErro(error, 'Não foi possível contar as tarefas a excluir.'))
+    } finally {
+      setLoteOcupado(false)
+    }
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => resolve())
+      })
+    })
+    if (acionador && document.contains(acionador)) {
+      acionador.focus()
+    }
+    if (contagem == null) {
+      return
+    }
+    const confirmado = await confirm({
+      title: 'Excluir tarefas?',
+      message: `${contagem} tarefa${contagem === 1 ? '' : 's'} ${contagem === 1 ? 'será excluída' : 'serão excluídas'}. Você poderá desfazer em seguida.`,
+      confirmLabel: 'Excluir',
+    })
+    if (!confirmado) {
+      return
+    }
+    const resposta = await executarLote({ acao: 'EXCLUIR' })
+    if (!resposta || resposta.idsExcluidos.length === 0) {
+      return
+    }
+    toast.success(
+      `${resposta.idsExcluidos.length} tarefa${resposta.idsExcluidos.length === 1 ? '' : 's'} excluída${resposta.idsExcluidos.length === 1 ? '' : 's'}`,
+      {
+        action: {
+          label: 'Desfazer',
+          onClick: () => {
+            void acoesTarefasLote({ acao: 'RESTAURAR', ids: resposta.idsExcluidos })
+              .then(() => lerSilenciosamente())
+              .catch((error) => {
+                toast.error(mensagemErro(error, 'Não foi possível restaurar as tarefas.'))
+              })
+          },
+        },
+      },
+    )
+  }
 
   return (
-    <main className={naFicha ? 'tarefas-page tarefas-page--ficha' : 'tarefas-page'}>
+    <main
+      className={[
+        naFicha ? 'tarefas-page tarefas-page--ficha' : 'tarefas-page',
+        quantidadeSelecionada > 0 || (loteResultado?.falhas.length ?? 0) > 0 ? 'tarefas-page--lote' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {confirmDialog}
+      <PrazoDialog
+        open={prazoLoteAberto}
+        value=""
+        ajuda="Atalho ou data e hora. Aplicar altera o prazo das tarefas selecionadas."
+        onClose={() => setPrazoLoteAberto(false)}
+        onApply={(prazoLocal) => {
+          setPrazoLoteAberto(false)
+          const prazo = datetimeLocalParaInstant(prazoLocal)
+          if (prazo) {
+            void executarLote({ acao: 'ALTERAR_PRAZO', prazo })
+          }
+        }}
+      />
       {naFicha ? (
         <Outlet key={location.pathname} context={contextoDrawer} />
       ) : (
@@ -486,6 +714,35 @@ export function TarefasPage() {
           role="region"
           tabIndex={-1}
         >
+          {!listaVazia ? (
+            <div className="tarefas-lote-selecao">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={idsVisiveis.length > 0 && idsVisiveis.every((id) => selecionadas.has(id))}
+                  onChange={() => {
+                    setSelecaoFiltro(false)
+                    setSelecionadas((atual) =>
+                      idsVisiveis.every((id) => atual.has(id)) ? new Set() : new Set(idsVisiveis),
+                    )
+                  }}
+                />
+                Selecionar página
+              </label>
+              {total > idsVisiveis.length ? (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => {
+                    setSelecaoFiltro(true)
+                    setSelecionadas(new Set(idsVisiveis))
+                  }}
+                >
+                  Selecionar todas as {total} do filtro
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {listaVazia ? (
             <div className="tarefas-empty" role="status">
               {emptyPrimeira ? (
@@ -560,6 +817,8 @@ export function TarefasPage() {
                             }
                             indicadorPai={indicadorPai}
                             arrasteHandle={handle}
+                            selecionada={selecaoFiltro || selecionadas.has(tarefa.id)}
+                            onToggleSelecao={(shift) => alternarSelecao(tarefa.id, shift)}
                           />
                           {expandido && filhos.length > 0 ? (
                             <TarefaListaArrastavel
@@ -577,6 +836,8 @@ export function TarefasPage() {
                                   onRestaurar={(t) => void handleRestaurar(t)}
                                   onSessaoAlterada={lerSilenciosamente}
                                   arrasteHandle={filhoHandle}
+                                  selecionada={selecaoFiltro || selecionadas.has(filho.id)}
+                                  onToggleSelecao={(shift) => alternarSelecao(filho.id, shift)}
                                 />
                               )}
                             />
@@ -620,6 +881,34 @@ export function TarefasPage() {
       ) : null}
 
       <Outlet key={location.pathname} context={contextoDrawer} />
+      <TarefasLoteBarra
+        quantidade={quantidadeSelecionada}
+        visaoExcluidas={filtrosUrl.visao === 'excluidas'}
+        ocupado={loteOcupado}
+        projetos={projetosAtivos}
+        tags={catalogoTags}
+        resultado={loteResultado}
+        onPrazo={() => setPrazoLoteAberto(true)}
+        onSemPrazo={() => void executarLote({ acao: 'ALTERAR_PRAZO', semPrazo: true })}
+        onProjeto={(projetoId) =>
+          void executarLote(
+            projetoId
+              ? { acao: 'ALTERAR_PROJETO', projetoId }
+              : { acao: 'ALTERAR_PROJETO', semProjeto: true },
+          )
+        }
+        onAdicionarTags={(tagIds) => void executarLote({ acao: 'ADICIONAR_TAGS', tagIds })}
+        onRemoverTags={(tagIds) => void executarLote({ acao: 'REMOVER_TAGS', tagIds })}
+        onConcluir={() => void executarLote({ acao: 'CONCLUIR' })}
+        onExcluir={() => void excluirLote()}
+        onRestaurar={() => void executarLote({ acao: 'RESTAURAR' })}
+        onLimpar={() => {
+          setSelecionadas(new Set())
+          setSelecaoFiltro(false)
+          setLoteResultado(null)
+        }}
+        onDispensarResultado={() => setLoteResultado(null)}
+      />
         </>
       )}
     </main>

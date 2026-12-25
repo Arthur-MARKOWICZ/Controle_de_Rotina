@@ -3,6 +3,7 @@ package com.controlerotina.mobile.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -36,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -56,16 +60,34 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.controlerotina.mobile.AppDependencias
+import com.controlerotina.mobile.api.AcaoTarefaLote
+import com.controlerotina.mobile.api.AcoesTarefasLoteRequest
 import com.controlerotina.mobile.api.Prioridade
 import com.controlerotina.mobile.api.StatusTarefa
 import com.controlerotina.mobile.api.Tarefa
+import com.controlerotina.mobile.api.TarefaLoteFalhaResponse
 import com.controlerotina.mobile.dominio.PRESETS_DURACAO
 import com.controlerotina.mobile.dominio.duracaoValida
+import com.controlerotina.mobile.dominio.expandidoDoCard
 import com.controlerotina.mobile.dominio.formatarDataCurta
 import com.controlerotina.mobile.dominio.formatarMinutos
+import com.controlerotina.mobile.dominio.idsVisiveisLote
+import com.controlerotina.mobile.dominio.mensagemFalhaLote
+import com.controlerotina.mobile.dominio.mostrarBarraLote
+import com.controlerotina.mobile.dominio.mostrarResultadoLote
+import com.controlerotina.mobile.dominio.paddingFundoLista
+import com.controlerotina.mobile.dominio.pedidoPrazoLote
 import com.controlerotina.mobile.dominio.presetHabilitado
+import com.controlerotina.mobile.dominio.quantidadeSelecaoLote
+import com.controlerotina.mobile.dominio.rotuloBotaoSelecao
+import com.controlerotina.mobile.dominio.rotuloSelecaoLote
+import com.controlerotina.mobile.dominio.tarefaSelecionadaNoLote
+import com.controlerotina.mobile.dominio.textoConfirmacaoExclusao
+import com.controlerotina.mobile.dominio.tituloDialogoTags
 import com.controlerotina.mobile.estado.AcaoSessaoTarefa
 import com.controlerotina.mobile.estado.Destino
+import com.controlerotina.mobile.estado.EstadoConclusoes
+import com.controlerotina.mobile.estado.EstadoTarefas
 import com.controlerotina.mobile.estado.TITULO_MAX
 import com.controlerotina.mobile.estado.TarefasViewModel
 import kotlinx.coroutines.launch
@@ -79,10 +101,22 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
     val conclusoes by vm.conclusoes.estado.collectAsState()
     var novaAberta by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Pair<Tarefa, AcaoSessaoTarefa>?>(null) }
+    var confirmarExclusao by remember { mutableStateOf(false) }
+    var contagemExclusao by remember { mutableStateOf(0) }
+    var pedirPrazo by remember { mutableStateOf(false) }
+    var pedirProjeto by remember { mutableStateOf(false) }
+    var acaoTags by remember { mutableStateOf<AcaoTarefaLote?>(null) }
+    val projetos by deps.opcoesProjeto.ativos.collectAsState()
     val lancar: (suspend () -> Unit) -> Unit = { acao -> vm.escopo.launch { acao() } }
     val lista = rememberLazyListState()
 
     LaunchedEffect(versao, retornos) { vm.recarregar() }
+    LaunchedEffect(estado.modoSelecao) {
+        if (estado.modoSelecao) {
+            deps.opcoesProjeto.carregar()
+            vm.carregarTags()
+        }
+    }
     HapticoDeConclusao(conclusoes.sinais)
 
     // Paginação: perto do fim da lista, busca a próxima página.
@@ -110,40 +144,53 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
                     Aviso("Nenhuma tarefa aberta", "Anote o que precisa fazer e o planner encaixa no seu dia.", "Nova tarefa") {
                         novaAberta = true
                     }
-                else -> LazyColumn(state = lista, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-                    item { Subtitulo("Abertas, por prazo") }
+                else -> LazyColumn(
+                    state = lista,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        bottom = paddingFundoLista(
+                            mostrarBarraLote(estado.modoSelecao, estado.selecionadas.size, estado.selecaoFiltro) ||
+                                mostrarResultadoLote(
+                                    estado.loteResultado?.falhas?.size ?: 0,
+                                    estado.idsDesfazer.size,
+                                ),
+                        ).dp,
+                    ),
+                ) {
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Subtitulo("Abertas, por prazo")
+                            TextButton(onClick = {
+                                if (estado.modoSelecao) vm.cancelarSelecao() else vm.iniciarSelecao()
+                            }) {
+                                Text(rotuloBotaoSelecao(estado.modoSelecao))
+                            }
+                        }
+                    }
+                    if (estado.modoSelecao) {
+                        item {
+                            Row(
+                                Modifier.padding(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TextButton(onClick = { vm.selecionarVisiveis() }) { Text("Selecionar visíveis") }
+                                TextButton(onClick = { vm.selecionarTodasDoFiltro() }) { Text("Todas do filtro") }
+                            }
+                        }
+                    }
                     estado.tarefas.forEach { t ->
                         val aberto = t.id in estado.expandidos
                         item(key = t.id) {
-                            TarefaCard(
-                                t,
-                                podeSessao = vm.podeSessao(t) && t.id !in conclusoes.ids,
-                                concluindo = t.id in conclusoes.ids,
-                                ganhoXp = conclusoes.ganhos[t.id],
-                                onFimConclusao = { lancar { vm.finalizarConclusao(t.id) } },
-                                modifier = Modifier.animateItem(),
-                                ocupado = estado.ocupado,
-                                onAcao = { acao -> picker = t to acao },
-                                onAbrir = { abrirTarefa(deps, t.id) },
-                                expandido = if (t.temFilhos) aberto else null,
-                                onExpandir = {
-                                    if (aberto) vm.recolher(t.id) else lancar { vm.expandir(t.id) }
-                                },
-                            )
+                            TarefaCardLista(t, vm, deps, estado, conclusoes, lancar, { picker = it }, aberto)
                         }
                         if (aberto) {
                             items(estado.filhos[t.id].orEmpty(), key = { "${t.id}/${it.id}" }) { filho ->
-                                TarefaCard(
-                                    filho,
-                                    podeSessao = vm.podeSessao(filho) && filho.id !in conclusoes.ids,
-                                    concluindo = filho.id in conclusoes.ids,
-                                    ganhoXp = conclusoes.ganhos[filho.id],
-                                    onFimConclusao = { lancar { vm.finalizarConclusao(filho.id) } },
-                                    modifier = Modifier.animateItem(),
-                                    ocupado = estado.ocupado,
-                                    onAcao = { acao -> picker = filho to acao },
-                                    onAbrir = { abrirTarefa(deps, filho.id) },
-                                    recuo = true,
+                                TarefaCardLista(
+                                    filho, vm, deps, estado, conclusoes, lancar, { picker = it }, null, recuo = true,
                                 )
                             }
                         }
@@ -154,13 +201,117 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
                 }
             }
         }
-        FloatingActionButton(
-            onClick = { novaAberta = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        ) { Icon(Icons.Filled.Add, contentDescription = "Nova tarefa") }
+        if (mostrarBarraLote(estado.modoSelecao, estado.selecionadas.size, estado.selecaoFiltro)) {
+            val visiveis = idsVisiveisLote(estado.tarefas, estado.filhos, estado.expandidos).size
+            val n = quantidadeSelecaoLote(estado.selecionadas.size, visiveis, estado.selecaoFiltro)
+            val livre = !estado.loteOcupado
+            Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+            ) {
+            Column(
+                Modifier.navigationBarsPadding().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    rotuloSelecaoLote(n, estado.selecaoFiltro),
+                    modifier = Modifier.semantics { contentDescription = "$n tarefas selecionadas" },
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pedirPrazo = true }, enabled = livre) { Text("Prazo") }
+                    OutlinedButton(onClick = {
+                        lancar {
+                            vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.ALTERAR_PRAZO, semPrazo = true))
+                        }
+                    }, enabled = livre) { Text("Sem prazo") }
+                    OutlinedButton(onClick = { pedirProjeto = true }, enabled = livre) { Text("Projeto") }
+                    OutlinedButton(onClick = {
+                        lancar {
+                            vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.ALTERAR_PROJETO, semProjeto = true))
+                        }
+                    }, enabled = livre) { Text("Sem projeto") }
+                    OutlinedButton(onClick = { acaoTags = AcaoTarefaLote.ADICIONAR_TAGS }, enabled = livre) {
+                        Text("Adicionar tag")
+                    }
+                    OutlinedButton(onClick = { acaoTags = AcaoTarefaLote.REMOVER_TAGS }, enabled = livre) {
+                        Text("Remover tag")
+                    }
+                    OutlinedButton(onClick = {
+                        lancar { vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.CONCLUIR)) }
+                    }, enabled = livre) { Text("Concluir") }
+                    Button(onClick = {
+                        lancar {
+                            val n = vm.previaExclusao() ?: return@lancar
+                            contagemExclusao = n
+                            confirmarExclusao = true
+                        }
+                    }, enabled = livre) { Text("Excluir") }
+                }
+            }
+            }
+        } else if (
+            mostrarResultadoLote(estado.loteResultado?.falhas?.size ?: 0, estado.idsDesfazer.size)
+        ) {
+            ResultadoLote(
+                falhas = estado.loteResultado?.falhas.orEmpty(),
+                podeDesfazer = estado.idsDesfazer.isNotEmpty(),
+                ocupado = estado.loteOcupado,
+                onDesfazer = { lancar { vm.desfazerLote() } },
+                onDispensar = vm::dispensarResultadoLote,
+            )
+        } else {
+            FloatingActionButton(
+                onClick = { novaAberta = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            ) { Icon(Icons.Filled.Add, contentDescription = "Nova tarefa") }
+        }
     }
 
     if (novaAberta) NovaTarefaSheet(vm, deps, onFechar = { novaAberta = false })
+
+    if (confirmarExclusao) {
+        Confirmar("Excluir tarefas?", textoConfirmacaoExclusao(contagemExclusao, estado.selecaoFiltro), "Excluir", {
+            confirmarExclusao = false
+            lancar { vm.aplicarLote(AcoesTarefasLoteRequest(AcaoTarefaLote.EXCLUIR)) }
+        }, { confirmarExclusao = false }, cancelar = "Cancelar")
+    }
+
+    if (pedirPrazo) {
+        DialogoLote("Novo prazo", { pedirPrazo = false }) {
+            CampoData(null, "Escolher prazo", "Prazo", { iso, _ ->
+                pedirPrazo = false
+                pedidoPrazoLote(iso)?.let { pedido -> lancar { vm.aplicarLote(pedido) } }
+            }, null)
+        }
+    }
+    if (pedirProjeto) {
+        DialogoLote("Mudar projeto", { pedirProjeto = false }) {
+            SeletorProjeto(null, projetos, null) { projetoId ->
+                pedirProjeto = false
+                if (projetoId != null) {
+                    lancar {
+                        vm.aplicarLote(
+                            AcoesTarefasLoteRequest(AcaoTarefaLote.ALTERAR_PROJETO, projetoId = projetoId),
+                        )
+                    }
+                }
+            }
+        }
+    }
+    acaoTags?.let { acao ->
+        DialogoLote(tituloDialogoTags(acao == AcaoTarefaLote.ADICIONAR_TAGS), { acaoTags = null }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (estado.tags.isEmpty()) Text("Nenhuma tag ainda. Crie no site.")
+                estado.tags.forEach { tag ->
+                    TextButton(onClick = {
+                        acaoTags = null
+                        lancar { vm.aplicarLote(AcoesTarefasLoteRequest(acao, tagIds = listOf(tag.id))) }
+                    }) { Text(tag.nome) }
+                }
+            }
+        }
+    }
 
     picker?.let { (tarefa, acao) ->
         PickerDuracao(
@@ -177,6 +328,72 @@ fun TarefasTela(vm: TarefasViewModel, deps: AppDependencias, modifier: Modifier)
 
 internal fun abrirTarefa(deps: AppDependencias, id: String) {
     deps.navegacao.abrir(Destino.TarefaDetalhe(id))
+}
+
+@Composable
+private fun BoxScope.ResultadoLote(
+    falhas: List<TarefaLoteFalhaResponse>,
+    podeDesfazer: Boolean,
+    ocupado: Boolean,
+    onDesfazer: () -> Unit,
+    onDispensar: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+    ) {
+        Column(
+            Modifier.navigationBarsPadding().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            falhas.forEach { falha ->
+                Text(mensagemFalhaLote(falha.titulo, falha.id, falha.motivo))
+            }
+            if (podeDesfazer) {
+                TextButton(onClick = onDesfazer, enabled = !ocupado) { Text("Desfazer exclusão") }
+            }
+            TextButton(onClick = onDispensar) { Text("Dispensar") }
+        }
+    }
+}
+
+@Composable
+private fun DialogoLote(titulo: String, onFechar: () -> Unit, conteudo: @Composable () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onFechar,
+        title = { Text(titulo) },
+        text = conteudo,
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onFechar) { Text("Cancelar") } },
+    )
+}
+
+@Composable
+private fun LazyItemScope.TarefaCardLista(
+    t: Tarefa,
+    vm: TarefasViewModel,
+    deps: AppDependencias,
+    estado: EstadoTarefas,
+    conclusoes: EstadoConclusoes,
+    lancar: (suspend () -> Unit) -> Unit,
+    onPicker: (Pair<Tarefa, AcaoSessaoTarefa>) -> Unit,
+    aberto: Boolean?,
+    recuo: Boolean = false,
+) {
+    TarefaCard(
+        t, vm.podeSessao(t) && t.id !in conclusoes.ids, estado.ocupado,
+        { acao -> onPicker(t to acao) },
+        { if (estado.modoSelecao) vm.alternarSelecao(t.id) else abrirTarefa(deps, t.id) },
+        expandidoDoCard(t.temFilhos, aberto),
+        { if (aberto == true) vm.recolher(t.id) else lancar { vm.expandir(t.id) } },
+        recuo, t.id in conclusoes.ids, conclusoes.ganhos[t.id],
+        { lancar { vm.finalizarConclusao(t.id) } }, Modifier.animateItem(),
+        estado.modoSelecao.takeIf { it }?.let {
+            tarefaSelecionadaNoLote(t.id, estado.selecionadas, estado.selecaoFiltro)
+        },
+        { vm.alternarSelecao(t.id) },
+    )
 }
 
 /**
@@ -197,6 +414,8 @@ internal fun TarefaCard(
     ganhoXp: Int? = null,
     onFimConclusao: () -> Unit = {},
     modifier: Modifier = Modifier,
+    selecionada: Boolean? = null,
+    onToggleSelecao: () -> Unit = {},
 ) {
     val cores = MaterialTheme.colorScheme
     ConclusaoCard(
@@ -213,6 +432,13 @@ internal fun TarefaCard(
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (selecionada != null) {
+                    Checkbox(
+                        checked = selecionada,
+                        onCheckedChange = { onToggleSelecao() },
+                        modifier = Modifier.semantics { contentDescription = "Selecionar ${t.titulo}" },
+                    )
+                }
                 Text(
                     t.titulo,
                     style = MaterialTheme.typography.titleSmall,

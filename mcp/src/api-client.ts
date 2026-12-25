@@ -13,6 +13,8 @@ export type CreateTarefaInput = Schemas["CriarTarefaRequest"];
 /** `projetoId: null` desvincula o projeto; campos ausentes não mudam. */
 export type UpdateTarefaInput = Schemas["AtualizarTarefaRequest"];
 
+export type AcoesTarefasLoteInput = Schemas["AcoesTarefasLoteRequest"];
+
 export type CapacidadeOverrideItem = {
   data: string;
   horas: number;
@@ -253,6 +255,13 @@ export class ControleRotinaApiClient {
   updateTarefa(id: string, body: UpdateTarefaInput): Promise<unknown> {
     return this.requestJson(`/tarefas/${encodeURIComponent(id)}`, {
       method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  }
+
+  acoesTarefasLote(body: AcoesTarefasLoteInput): Promise<unknown> {
+    return this.requestJson("/tarefas/lote", {
+      method: "POST",
       body: JSON.stringify(body),
     });
   }

@@ -50,6 +50,16 @@ export type CriarTarefaRequest = Schemas['CriarTarefaRequest']
 /** `projetoId: null` desvincula o projeto; campos ausentes não mudam. */
 export type AtualizarTarefaRequest = Schemas['AtualizarTarefaRequest']
 
+export type AcoesTarefasLoteRequest = Schemas['AcoesTarefasLoteRequest']
+
+export type AcoesTarefasLoteResponse = Schemas['AcoesTarefasLoteResponse']
+
+export type TarefaLoteFiltroRequest = Schemas['TarefaLoteFiltroRequest']
+
+export type PreviaExclusaoLoteRequest = Schemas['PreviaExclusaoLoteRequest']
+
+export type PreviaExclusaoLoteResponse = Schemas['PreviaExclusaoLoteResponse']
+
 /** Repo de destino, visibilidade atual e texto padrão (título e descrição da tarefa). */
 export type PreviaIssueGithub = Schemas['PreviaIssueGithubResponse']
 
@@ -225,6 +235,34 @@ export async function excluirEsperaTarefa(id: string, esperaId: string): Promise
   if (!response.ok) {
     throw await lerErroApi(response, 'Não foi possível remover a espera.')
   }
+}
+
+export async function previaExclusaoLote(
+  body: PreviaExclusaoLoteRequest,
+): Promise<PreviaExclusaoLoteResponse> {
+  const response = await apiFetch('/tarefas/lote/previa-exclusao', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível contar as tarefas a excluir.')
+  }
+  return readApiJson<PreviaExclusaoLoteResponse>(response)
+}
+
+export async function acoesTarefasLote(
+  body: AcoesTarefasLoteRequest,
+): Promise<AcoesTarefasLoteResponse> {
+  const response = await apiFetch('/tarefas/lote', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível aplicar a ação em lote.')
+  }
+  return readApiJson<AcoesTarefasLoteResponse>(response)
 }
 
 export async function reordenarTarefas(ids: string[]): Promise<void> {

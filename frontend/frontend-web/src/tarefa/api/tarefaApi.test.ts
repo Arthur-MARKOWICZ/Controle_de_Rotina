@@ -18,6 +18,8 @@ import {
   listarTarefas,
   restaurarTarefa,
   reordenarTarefas,
+  acoesTarefasLote,
+  previaExclusaoLote,
   type TarefaResponse,
 } from './tarefaApi'
 import { tarefa as tarefaFake } from '../../test/revisaoFixtures'
@@ -684,6 +686,89 @@ describe('tarefaApi — recorrência', () => {
     expect(vi.mocked(apiClient.apiFetch).mock.calls[0][1]?.body).toBe(
       '{"status":"CANCELADA","proximaOcorrencia":true}',
     )
+  })
+
+  it('envia POST /tarefas/lote com ids', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(
+        JSON.stringify({ aplicadas: [], falhas: [], idsExcluidos: [], xpTotal: null }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+    await acoesTarefasLote({ acao: 'EXCLUIR', ids: ['t-1'] })
+
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[0][0]).toBe('/tarefas/lote')
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[0][1]?.method).toBe('POST')
+  })
+
+  it.each([
+    [400, 'Lote inválido'],
+    [401, 'Não autenticado'],
+    [404, 'Tarefa não encontrada'],
+    [409, 'Tarefa bloqueada'],
+    [500, 'Erro interno'],
+  ])('deve lançar ApiError %i no lote', async (status, title) => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify({ title, status, detail: title }), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    const erro = await acoesTarefasLote({ acao: 'CONCLUIR', ids: ['t-1'] }).catch((e: unknown) => e)
+
+    expect(erro).toBeInstanceOf(ApiError)
+    expect((erro as ApiError).status).toBe(status)
+  })
+
+  it('envia POST /tarefas/lote/previa-exclusao', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify({ totalAfetadas: 3 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    const resposta = await previaExclusaoLote({ ids: ['t-1'] })
+
+    expect(resposta.totalAfetadas).toBe(3)
+    expect(vi.mocked(apiClient.apiFetch).mock.calls[0][0]).toBe('/tarefas/lote/previa-exclusao')
+  })
+
+  it.each([
+    [400, 'Lote inválido'],
+    [401, 'Não autenticado'],
+    [403, 'Agente sem permissão'],
+    [500, 'Erro interno'],
+  ])('deve lançar ApiError %i na prévia de exclusão', async (status, title) => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response(JSON.stringify({ title, status, detail: title }), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    const erro = await previaExclusaoLote({ ids: ['t-1'] }).catch((e: unknown) => e)
+
+    expect(erro).toBeInstanceOf(ApiError)
+    expect((erro as ApiError).status).toBe(status)
+  })
+
+  it('deve lançar ApiError quando o proxy devolve HTML na prévia', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    )
+
+    await expect(previaExclusaoLote({ ids: ['t-1'] })).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('deve lançar ApiError quando o proxy devolve HTML no lote', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    )
+
+    await expect(acoesTarefasLote({ acao: 'EXCLUIR', ids: ['t-1'] })).rejects.toBeInstanceOf(ApiError)
   })
 
   it.each([

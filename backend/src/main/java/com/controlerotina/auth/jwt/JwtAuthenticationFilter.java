@@ -56,6 +56,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             new String[] {"GET", "/me"},
             new String[] {"POST", "/auth/refresh"}, new String[] {"POST", "/auth/logout"},
             new String[] {"GET", "/tarefas"}, new String[] {"POST", "/tarefas"},
+            new String[] {"POST", "/tarefas/lote"},
             new String[] {"GET", "/tarefas/{id}"}, new String[] {"PATCH", "/tarefas/{id}"},
             new String[] {"GET", "/capacidades/resolvida"}, new String[] {"POST", "/capacidades/overrides"},
             new String[] {"GET", "/planos"}, new String[] {"POST", "/planos/gerar"},

@@ -36,6 +36,10 @@ import com.controlerotina.mobile.api.StatusExecucao
 import com.controlerotina.mobile.api.StatusGithubSugestao
 import com.controlerotina.mobile.api.StatusPlano
 import com.controlerotina.mobile.api.StatusTarefa
+import com.controlerotina.mobile.api.AcoesTarefasLoteRequest
+import com.controlerotina.mobile.api.AcoesTarefasLoteResponse
+import com.controlerotina.mobile.api.PreviaExclusaoLoteRequest
+import com.controlerotina.mobile.api.PreviaExclusaoLoteResponse
 import com.controlerotina.mobile.api.Tarefa
 import com.controlerotina.mobile.api.TarefaResumo
 import com.controlerotina.mobile.api.XpConclusao
@@ -176,11 +180,19 @@ class FakeRotinaApi : RotinaApi {
     var filhosDe: Map<String, List<Tarefa>> = emptyMap()
     var tarefasDoProjeto: Map<String, List<Tarefa>> = emptyMap()
 
+    var tarefasEspera: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    var filhosEspera: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     override suspend fun tarefas(pagina: Int, tamanho: Int, filtro: FiltroTarefas): PaginaTarefas {
         filtros += filtro
-        filtro.parentId?.let { registrar("filhos:$it"); return PaginaTarefas(filhosDe[it].orEmpty(), MetadadosPagina(number = 0, totalPages = 1)) }
+        filtro.parentId?.let {
+            registrar("filhos:$it")
+            filhosEspera?.await()
+            return PaginaTarefas(filhosDe[it].orEmpty(), MetadadosPagina(number = 0, totalPages = 1))
+        }
         filtro.projetoId?.let { registrar("tarefasProjeto:$it"); return PaginaTarefas(tarefasDoProjeto[it].orEmpty(), MetadadosPagina(number = 0, totalPages = 1)) }
         registrar("tarefas:$pagina")
+        tarefasEspera?.await()
         val conteudo = paginas.getOrElse(pagina) { emptyList() }
         return PaginaTarefas(conteudo, MetadadosPagina(number = pagina, totalPages = paginas.size))
     }
@@ -231,22 +243,44 @@ class FakeRotinaApi : RotinaApi {
     }
 
     var criadas = mutableListOf<CriarTarefaRequest>()
+    var criarEspera: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     override suspend fun criarTarefa(pedido: CriarTarefaRequest): Tarefa {
         registrar("criar")
+        criarEspera?.await()
         criadas += pedido
         return com.controlerotina.mobile.estado.tarefa("nova").copy(
             titulo = pedido.titulo, parentId = pedido.parentId, projetoId = pedido.projetoId,
         )
     }
 
+    var iniciarEspera: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     override suspend fun iniciarTarefa(id: String, duracaoMinutos: Int, data: String): Execucao {
         registrar("iniciarTarefa:$id:$duracaoMinutos")
+        iniciarEspera?.await()
         return execucao("e-$id", StatusExecucao.EM_ANDAMENTO)
     }
 
     override suspend fun concluirTarefaDireto(id: String, duracaoMinutos: Int, data: String): Execucao {
         registrar("concluirTarefa:$id:$duracaoMinutos")
         return execucao("e-$id", StatusExecucao.CONCLUIDO, xp = xpConclusao)
+    }
+
+    var loteResposta = AcoesTarefasLoteResponse()
+    var ultimoLote: AcoesTarefasLoteRequest? = null
+    var loteEspera: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    override suspend fun acoesTarefasLote(pedido: AcoesTarefasLoteRequest): AcoesTarefasLoteResponse {
+        registrar("lote:${pedido.acao}")
+        ultimoLote = pedido
+        loteEspera?.await()
+        return loteResposta
+    }
+
+    var previaTotal = 1
+    var ultimaPrevia: PreviaExclusaoLoteRequest? = null
+    override suspend fun previaExclusaoLote(pedido: PreviaExclusaoLoteRequest): PreviaExclusaoLoteResponse {
+        registrar("previa-exclusao")
+        ultimaPrevia = pedido
+        return PreviaExclusaoLoteResponse(previaTotal)
     }
 
     override suspend fun habitosDoDia(data: String): List<HabitoDoDia> { registrar("habitos:$data"); return habitosPorData[data] ?: habitos }

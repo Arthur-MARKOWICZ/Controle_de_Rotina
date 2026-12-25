@@ -211,7 +211,7 @@ class JwtAuthenticationFilterTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GET,/tarefas", "POST,/tarefas", "GET,/tarefas/abc", "PATCH,/tarefas/abc",
+    @CsvSource({"GET,/tarefas", "POST,/tarefas", "POST,/tarefas/lote", "GET,/tarefas/abc", "PATCH,/tarefas/abc",
             "GET,/capacidades/resolvida", "POST,/capacidades/overrides",
             "GET,/planos", "POST,/planos/gerar", "POST,/planos/p1/blocos", "DELETE,/planos/p1/blocos/b1", "POST,/planos/p1/aprovar",
             "GET,/execucoes", "POST,/execucoes/iniciar", "POST,/execucoes/e1/concluir", "POST,/execucoes/e1/abortar",
@@ -258,6 +258,7 @@ class JwtAuthenticationFilterTest {
 
     @ParameterizedTest
     @CsvSource({"POST,/tarefas/abc/github-issue", "GET,/tarefas/abc/github-issue/previa", "DELETE,/tarefas/abc/github-issue",
+            "POST,/tarefas/lote/previa-exclusao",
             "DELETE,/tarefas/abc", "POST,/tarefas/abc/iniciar", "POST,/tarefas/abc/restore", "PUT,/tarefas/ordem",
             "DELETE,/capacidades/overrides", "PATCH,/planos/p1", "DELETE,/execucoes/e1", "POST,/historico/dia",
             "PUT,/me", "DELETE,/me", "GET,/me/export", "POST,/usuarios", "GET,/integracoes/github",

@@ -106,4 +106,21 @@ class ValidacaoHabitoTest {
         assertEquals("07:30", formatarHorarioDigitado("07:30xyz99"))
         assertEquals("", formatarHorarioDigitado("ab"))
     }
+
+    @Test
+    fun rotuloDiaCobreASemana() {
+        assertEquals("Seg", rotuloDia(DiaSemana.SEGUNDA))
+        assertEquals("Ter", rotuloDia(DiaSemana.TERCA))
+        assertEquals("Qua", rotuloDia(DiaSemana.QUARTA))
+        assertEquals("Qui", rotuloDia(DiaSemana.QUINTA))
+        assertEquals("Sex", rotuloDia(DiaSemana.SEXTA))
+        assertEquals("Sáb", rotuloDia(DiaSemana.SABADO))
+        assertEquals("Dom", rotuloDia(DiaSemana.DOMINGO))
+    }
+
+    @Test
+    fun rotuloAntecedenciaNaHoraOuMinutos() {
+        assertEquals("Na hora", rotuloAntecedencia(0))
+        assertEquals("15 min antes", rotuloAntecedencia(15))
+    }
 }

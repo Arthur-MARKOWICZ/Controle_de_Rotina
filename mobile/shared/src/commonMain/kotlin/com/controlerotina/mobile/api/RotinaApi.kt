@@ -43,6 +43,8 @@ interface RotinaApi {
 
     suspend fun iniciarTarefa(id: String, duracaoMinutos: Int, data: String): Execucao
     suspend fun concluirTarefaDireto(id: String, duracaoMinutos: Int, data: String): Execucao
+    suspend fun acoesTarefasLote(pedido: AcoesTarefasLoteRequest): AcoesTarefasLoteResponse
+    suspend fun previaExclusaoLote(pedido: PreviaExclusaoLoteRequest): PreviaExclusaoLoteResponse
 
     suspend fun habitosDoDia(data: String): List<HabitoDoDia>
     suspend fun iniciarHabito(id: String, data: String): Execucao
@@ -207,6 +209,20 @@ class KtorRotinaApi(private val http: ApiHttp) : RotinaApi {
         "/tarefas/$id/concluir-direto",
         Execucao.serializer(),
         corpo = jsonApi.encodeToString(SessaoTarefaRequest.serializer(), SessaoTarefaRequest(duracaoMinutos, data)),
+    )
+
+    override suspend fun acoesTarefasLote(pedido: AcoesTarefasLoteRequest) = http.requisitar(
+        HttpMethod.Post,
+        "/tarefas/lote",
+        AcoesTarefasLoteResponse.serializer(),
+        corpo = jsonApi.encodeToString(AcoesTarefasLoteRequest.serializer(), pedido),
+    )
+
+    override suspend fun previaExclusaoLote(pedido: PreviaExclusaoLoteRequest) = http.requisitar(
+        HttpMethod.Post,
+        "/tarefas/lote/previa-exclusao",
+        PreviaExclusaoLoteResponse.serializer(),
+        corpo = jsonApi.encodeToString(PreviaExclusaoLoteRequest.serializer(), pedido),
     )
 
     override suspend fun habitosDoDia(data: String) = http.requisitar(
