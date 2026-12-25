@@ -7,11 +7,12 @@ import type { Prioridade, StatusTarefa } from '../../tarefa/validation/tarefaFor
 
 export type CalendarioBloco = {
   id: string
-  tarefaId: string
+  tarefaId: string | null
+  habitoId?: string | null
   titulo: string
   duracaoMinutos: number
   ordem: number
-  prioridade: Prioridade
+  prioridade: Prioridade | null
   horaInicio?: string | null
   foraDaJanela?: boolean
 }

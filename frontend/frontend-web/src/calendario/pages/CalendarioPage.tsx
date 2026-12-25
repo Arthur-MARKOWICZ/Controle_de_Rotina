@@ -20,6 +20,7 @@ import { HabitoDoDiaLista } from '../../habito/HabitoDoDiaLista'
 import type { HabitoDoDia } from '../../habito/api/habitoApi'
 import {
   consultarCalendario,
+  type CalendarioBloco,
   type CalendarioDia,
 } from '../api/calendarioApi'
 import {
@@ -310,6 +311,27 @@ function PilulaTarefa({
   )
 }
 
+function tituloBloco(bloco: CalendarioBloco): string {
+  return bloco.titulo || 'Hábito'
+}
+
+function PilulaBlocoHabito({ bloco }: { bloco: CalendarioBloco }) {
+  return (
+    <Link
+      to={`/habitos/${bloco.habitoId}`}
+      className="calendario-pilula calendario-pilula--habito"
+      title={tituloBloco(bloco)}
+    >
+      <span className="calendario-pilula__ponto" aria-hidden="true" />
+      <span className="calendario-pilula__titulo">{tituloBloco(bloco)}</span>
+      <span className="calendario-pilula__duracao">
+        {formatarCapacidadeMinutos(bloco.duracaoMinutos)}
+      </span>
+      <span className="visually-hidden">, hábito</span>
+    </Link>
+  )
+}
+
 function CelulaSemana({
   data,
   indice,
@@ -365,12 +387,16 @@ function CelulaSemana({
         <ul className="calendario-semana__lista">
           {blocos.map((bloco) => (
             <li key={bloco.id}>
-              <PilulaTarefa
-                tarefaId={bloco.tarefaId}
-                titulo={bloco.titulo}
-                prioridade={bloco.prioridade}
-                duracaoMinutos={bloco.duracaoMinutos}
-              />
+              {bloco.tarefaId && bloco.prioridade ? (
+                <PilulaTarefa
+                  tarefaId={bloco.tarefaId}
+                  titulo={bloco.titulo}
+                  prioridade={bloco.prioridade}
+                  duracaoMinutos={bloco.duracaoMinutos}
+                />
+              ) : (
+                <PilulaBlocoHabito bloco={bloco} />
+              )}
             </li>
           ))}
         </ul>
@@ -540,11 +566,11 @@ function PainelDia({
             {dia.plano.blocos.map((bloco) => (
               <li key={bloco.id}>
                 <Link
-                  to={`/tarefas/${bloco.tarefaId}`}
-                  state={DRAWER_STATE}
+                  to={bloco.tarefaId ? `/tarefas/${bloco.tarefaId}` : `/habitos/${bloco.habitoId}`}
+                  state={bloco.tarefaId ? DRAWER_STATE : undefined}
                   className="calendario-painel__titulo"
                 >
-                  {bloco.titulo}
+                  {tituloBloco(bloco)}
                 </Link>
                 <span>
                   {bloco.horaInicio ? `${bloco.horaInicio} · ` : null}

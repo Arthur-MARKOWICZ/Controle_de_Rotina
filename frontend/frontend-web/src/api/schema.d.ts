@@ -2038,6 +2038,8 @@ export interface components {
             /** Format: int32 */
             duracaoMinutos: number;
             foraDaJanela: boolean;
+            /** Format: uuid */
+            habitoId: null | string;
             /** Format: time-local */
             horaInicio: null | string;
             /** Format: uuid */

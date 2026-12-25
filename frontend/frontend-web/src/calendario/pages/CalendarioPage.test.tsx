@@ -335,6 +335,75 @@ describe('CalendarioPage', () => {
     expect(await screen.findByText('Drawer da tarefa /tarefas/t-1 com volta')).toBeInTheDocument()
   })
 
+  describe('bloco de hábito no plano aprovado', () => {
+    function comHabito(base: CalendarioResponse, data: string, titulo = 'Meditar'): CalendarioResponse {
+      return {
+        ...base,
+        dias: base.dias.map((dia) =>
+          dia.data === data
+            ? {
+                ...dia,
+                statusPlano: 'APROVADO' as const,
+                plano: {
+                  id: 'p-h',
+                  versao: 1,
+                  temConflito: false,
+                  blocos: [
+                    {
+                      id: 'b-h',
+                      tarefaId: null,
+                      habitoId: 'h-9',
+                      titulo,
+                      duracaoMinutos: 20,
+                      ordem: 1,
+                      prioridade: null,
+                    },
+                  ],
+                },
+              }
+            : dia,
+        ),
+      }
+    }
+
+    it('renderiza a semana com o título do hábito e link para ele', async () => {
+      vi.mocked(calendarioApi.consultarCalendario).mockResolvedValue(
+        comHabito(semanaResposta, '2026-10-26'),
+      )
+      renderPage()
+
+      const pilula = await screen.findByRole('link', { name: /Meditar.*hábito/ })
+      expect(pilula).toHaveAttribute('href', '/habitos/h-9')
+    })
+
+    it('usa "Hábito" quando o título vem vazio', async () => {
+      vi.mocked(calendarioApi.consultarCalendario).mockResolvedValue(
+        comHabito(semanaResposta, '2026-10-26', ''),
+      )
+      renderPage()
+
+      expect(await screen.findByRole('link', { name: /^Hábito/ })).toHaveAttribute(
+        'href',
+        '/habitos/h-9',
+      )
+    })
+
+    it('renderiza o mês e o painel do dia com link para o hábito, nunca /tarefas/null', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      vi.mocked(calendarioApi.consultarCalendario).mockResolvedValue(
+        comHabito(mesResposta, '2026-10-26'),
+      )
+      renderPage('/calendario?visao=mes&dataDe=2026-10-01')
+
+      await user.click(await screen.findByRole('button', { name: 'Dia 26' }))
+      const painel = await screen.findByRole('region', { name: /detalhe do dia/i })
+      expect(within(painel).getByRole('link', { name: 'Meditar' })).toHaveAttribute(
+        'href',
+        '/habitos/h-9',
+      )
+    })
+  })
+
   it('destaca o dia atual e expõe a prioridade do bloco em texto', async () => {
     renderPage()
 
