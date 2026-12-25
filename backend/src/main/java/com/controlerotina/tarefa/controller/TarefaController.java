@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,8 +33,11 @@ import com.controlerotina.pendencia.dto.CriarEsperaRequest;
 import com.controlerotina.pendencia.dto.EsperaResumo;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
 import com.controlerotina.pendencia.service.EsperaService;
+import com.controlerotina.auth.jwt.JwtAuthenticationFilter;
 import com.controlerotina.shared.dto.ReordenarRequest;
+import com.controlerotina.shared.exception.AgenteSemPermissaoException;
 import com.controlerotina.shared.exception.OrdenacaoInvalidaException;
+import com.controlerotina.tarefa.dto.AcaoTarefaLote;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteRequest;
 import com.controlerotina.tarefa.dto.AcoesTarefasLoteResponse;
 import com.controlerotina.tarefa.dto.AtualizarTarefaRequest;
@@ -272,8 +276,13 @@ public class TarefaController {
     @PostMapping("/lote")
     public AcoesTarefasLoteResponse acoesEmLote(
             @AuthenticationPrincipal UUID usuarioId,
-            @Valid @RequestBody AcoesTarefasLoteRequest request
+            @Valid @RequestBody AcoesTarefasLoteRequest request,
+            @RequestAttribute(name = JwtAuthenticationFilter.ATRIBUTO_AGENTE, required = false) Boolean agente
     ) {
+        if (Boolean.TRUE.equals(agente)
+                && (request.acao() == AcaoTarefaLote.EXCLUIR || request.acao() == AcaoTarefaLote.RESTAURAR)) {
+            throw new AgenteSemPermissaoException();
+        }
         return tarefaLoteService.aplicar(usuarioId, request);
     }
 

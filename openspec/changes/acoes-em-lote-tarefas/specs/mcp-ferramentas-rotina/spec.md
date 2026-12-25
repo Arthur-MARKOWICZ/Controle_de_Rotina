@@ -3,11 +3,15 @@
 ## MODIFIED Requirements
 
 ### Requirement: Ferramentas não destrutivas e com erro identificável
-Nenhuma ferramenta unitária nova SHALL excluir ou restaurar registros. A ferramenta de ações em lote de tarefas MAY excluir e restaurar em lote pelo endpoint `POST /tarefas/lote`. Entrada inválida MUST ser recusada antes de chamar a API; erro da API MUST chegar ao agente com status e corpo, sem tokens.
+Nenhuma ferramenta unitária nova SHALL excluir ou restaurar registros. A ferramenta de ações em lote de tarefas MUST NOT excluir nem restaurar em lote. Entrada inválida MUST ser recusada antes de chamar a API; erro da API MUST chegar ao agente com status e corpo, sem tokens.
 
 #### Scenario: Sem exclusão
 - **WHEN** o agente lista as ferramentas
 - **THEN** não há ferramenta de exclusão ou restauração unitária (`delete_tarefa`, `restore_tarefa`)
+
+#### Scenario: Lote sem exclusão nem restauração
+- **WHEN** o agente chama a ferramenta de lote com `EXCLUIR` ou `RESTAURAR`
+- **THEN** a ação é recusada e nenhuma tarefa é excluída ou restaurada
 
 #### Scenario: Id inválido
 - **WHEN** o agente passa um id que não é UUID

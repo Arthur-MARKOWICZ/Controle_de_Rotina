@@ -7,7 +7,7 @@ Permite aplicar a mesma ação a várias tarefas do usuário autenticado, por li
 ## ADDED Requirements
 
 ### Requirement: Endpoint de lote com ids ou filtro
-O sistema SHALL expor `POST /tarefas/lote` autenticado. O pedido MUST informar exatamente um de `ids` (1 a 500) ou `filtro` com os mesmos campos da listagem de tarefas. A seleção MUST restringir-se às tarefas do usuário autenticado. Pedido sem seleção, com os dois modos, com lote vazio, acima de 500 ou com `ids`/`tagIds` contendo `null` MUST responder 400 sem alterar nada.
+O sistema SHALL expor `POST /tarefas/lote` autenticado. O pedido MUST informar exatamente um de `ids` (1 a 500) ou `filtro` com os mesmos campos da listagem de tarefas. A seleção MUST restringir-se às tarefas do usuário autenticado. Pedido sem seleção, com os dois modos, com lote vazio, acima de 500, com `ids`/`tagIds` contendo `null` ou com mais de 100 `tagIds` MUST responder 400 sem alterar nada. Token de agente MCP MUST receber 403 em `EXCLUIR` e `RESTAURAR` e MUST NOT alterar as tarefas.
 
 #### Scenario: Lote por ids
 - **WHEN** o usuário envia `ids` de duas tarefas suas e uma ação válida
@@ -28,6 +28,14 @@ O sistema SHALL expor `POST /tarefas/lote` autenticado. O pedido MUST informar e
 #### Scenario: Tarefa de outro usuário
 - **WHEN** a lista inclui o id de uma tarefa de outra conta
 - **THEN** essa tarefa entra em `falhas` com motivo de não encontrada e não é alterada
+
+#### Scenario: Agente MCP não exclui em lote
+- **WHEN** um token `origem=MCP` pede `EXCLUIR` ou `RESTAURAR` em `POST /tarefas/lote`
+- **THEN** o sistema responde 403 e as tarefas permanecem como estavam
+
+#### Scenario: Agente MCP altera prazo em lote
+- **WHEN** um token `origem=MCP` pede `ALTERAR_PRAZO` em lote
+- **THEN** as tarefas válidas recebem o prazo
 
 ### Requirement: Ações de prazo, projeto e tags
 O lote SHALL alterar prazo (data futura ou remoção), projeto (vínculo a projeto ativo do usuário ou remoção), adicionar tags às já existentes e remover tags das já existentes, sem substituir as demais tags. Prazo no passado, projeto arquivado ou de outro usuário e tag de outro usuário MUST falhar só naquele item.

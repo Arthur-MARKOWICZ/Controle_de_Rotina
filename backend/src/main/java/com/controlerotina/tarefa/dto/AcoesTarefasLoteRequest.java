@@ -6,17 +6,18 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record AcoesTarefasLoteRequest(
         @NotNull AcaoTarefaLote acao,
         @Nullable @Size(max = 500) List<@NotNull UUID> ids,
-        @Nullable TarefaLoteFiltroRequest filtro,
+        @Nullable @Valid TarefaLoteFiltroRequest filtro,
         @Nullable Instant prazo,
         @Nullable Boolean semPrazo,
         @Nullable UUID projetoId,
         @Nullable Boolean semProjeto,
-        @Nullable List<@NotNull UUID> tagIds
+        @Nullable @Size(max = 100) List<@NotNull UUID> tagIds
 ) {
 }

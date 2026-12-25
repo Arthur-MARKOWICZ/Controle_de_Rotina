@@ -254,7 +254,7 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
     {
       title: "Ações em lote nas tarefas",
       description:
-        "Aplica uma ação a várias tarefas por ids ou pelo filtro da listagem. Informe ids ou filtro, nunca os dois. Devolve aplicadas e falhas.",
+        "Aplica uma ação não destrutiva a várias tarefas por ids ou pelo filtro da listagem. Informe ids ou filtro, nunca os dois. Devolve aplicadas e falhas. Não exclui nem restaura.",
       inputSchema: {
         acao: z.enum([
           "ALTERAR_PRAZO",
@@ -262,8 +262,6 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
           "ADICIONAR_TAGS",
           "REMOVER_TAGS",
           "CONCLUIR",
-          "EXCLUIR",
-          "RESTAURAR",
         ]),
         ids: z.array(uuidSchema).min(1).max(500).optional(),
         filtro: z
@@ -298,6 +296,10 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
       },
     },
     async (input) => {
+      const acao = String(input.acao);
+      if (acao === "EXCLUIR" || acao === "RESTAURAR") {
+        return errorResult(new Error("Ação não permitida para o agente MCP."));
+      }
       const temIds = Boolean(input.ids?.length);
       const temFiltro = input.filtro !== undefined;
       if (temIds === temFiltro) {

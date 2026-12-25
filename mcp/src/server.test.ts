@@ -502,9 +502,9 @@ describe("acoes_lote_tarefas", () => {
       atualizadoAte: "2026-02-28T23:59:59Z",
       incluirDeletadas: true,
     };
-    await handler({ acao: "EXCLUIR", filtro });
+    await handler({ acao: "CONCLUIR", filtro });
     expect(client.acoesTarefasLote).toHaveBeenCalledWith(
-      expect.objectContaining({ acao: "EXCLUIR", filtro }),
+      expect.objectContaining({ acao: "CONCLUIR", filtro }),
     );
   });
 
@@ -525,7 +525,7 @@ describe("acoes_lote_tarefas", () => {
   it("naoDeveChamarApiSemIdsNemFiltro", async () => {
     const client = fakeClient({ acoesTarefasLote: vi.fn() });
     const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
-    const result = await handler({ acao: "EXCLUIR" });
+    const result = await handler({ acao: "CONCLUIR" });
     expect(result.isError).toBe(true);
     expect(client.acoesTarefasLote).not.toHaveBeenCalled();
   });
@@ -533,7 +533,7 @@ describe("acoes_lote_tarefas", () => {
   it("naoDeveChamarApiComIdsEFiltroJuntos", async () => {
     const client = fakeClient({ acoesTarefasLote: vi.fn() });
     const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
-    const result = await handler({ acao: "EXCLUIR", ids: [TAREFA_ID], filtro: {} });
+    const result = await handler({ acao: "CONCLUIR", ids: [TAREFA_ID], filtro: {} });
     expect(result.isError).toBe(true);
     expect(client.acoesTarefasLote).not.toHaveBeenCalled();
   });
@@ -543,7 +543,7 @@ describe("acoes_lote_tarefas", () => {
       acoesTarefasLote: vi.fn().mockRejectedValue(new ApiError(400, '{"title":"Lote inválido"}')),
     });
     const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
-    const result = await handler({ acao: "EXCLUIR", ids: [TAREFA_ID] });
+    const result = await handler({ acao: "CONCLUIR", ids: [TAREFA_ID] });
     expect(result.isError).toBe(true);
     expect(JSON.stringify(payloadOf(result))).toContain("Lote inválido");
   });
@@ -551,7 +551,7 @@ describe("acoes_lote_tarefas", () => {
   it("naoDeveChamarApiComUuidInvalido", async () => {
     const client = fakeClient({ acoesTarefasLote: vi.fn() });
     const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
-    const result = await handler({ acao: "EXCLUIR", ids: ["nao-e-uuid"] });
+    const result = await handler({ acao: "CONCLUIR", ids: ["nao-e-uuid"] });
     expect(result.isError).toBe(true);
     expect(client.acoesTarefasLote).not.toHaveBeenCalled();
   });
@@ -561,8 +561,18 @@ describe("acoes_lote_tarefas", () => {
       acoesTarefasLote: vi.fn().mockRejectedValue(new AuthRequiredError()),
     });
     const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
-    const result = await handler({ acao: "EXCLUIR", ids: [TAREFA_ID] });
+    const result = await handler({ acao: "CONCLUIR", ids: [TAREFA_ID] });
     expect(result.isError).toBe(true);
     expect(JSON.stringify(payloadOf(result))).toContain("AUTH_REQUIRED");
+  });
+
+  it("naoDeveAceitarExcluirNemRestaurarNoLote", async () => {
+    const client = fakeClient({ acoesTarefasLote: vi.fn() });
+    const handler = registeredHandler(createMcpServer(client), "acoes_lote_tarefas");
+    const excluir = await handler({ acao: "EXCLUIR", ids: [TAREFA_ID] });
+    const restaurar = await handler({ acao: "RESTAURAR", ids: [TAREFA_ID] });
+    expect(excluir.isError).toBe(true);
+    expect(restaurar.isError).toBe(true);
+    expect(client.acoesTarefasLote).not.toHaveBeenCalled();
   });
 });

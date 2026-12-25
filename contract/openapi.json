@@ -65,6 +65,8 @@
               "format" : "uuid",
               "type" : "string"
             },
+            "maxItems" : 100,
+            "minItems" : 0,
             "type" : [ "array", "null" ]
           }
         },
@@ -4135,6 +4137,8 @@
               "format" : "uuid",
               "type" : "string"
             },
+            "maxItems" : 100,
+            "minItems" : 0,
             "type" : [ "array", "null" ]
           }
         },

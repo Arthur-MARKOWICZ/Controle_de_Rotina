@@ -3,6 +3,7 @@ package com.controlerotina.tarefa;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CREATED;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.OK;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
@@ -31,6 +32,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.controlerotina.auth.entity.OrigemSessao;
+import com.controlerotina.auth.jwt.JwtService;
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
 @Testcontainers
@@ -47,6 +51,9 @@ class TarefaLoteIT {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    JwtService jwtService;
 
     private String accessToken;
 
@@ -467,8 +474,88 @@ class TarefaLoteIT {
         assertThat(tagsDe(tarefa)).isEmpty();
     }
 
+    @Test
+    void deveRetornar403QuandoAgenteExcluiEmLote() {
+        UUID tarefa = criarTarefa("AgenteExc");
+
+        ResponseEntity<Map> response = loteCom(tokenAgente(), Map.of("acao", "EXCLUIR", "ids", List.of(tarefa)));
+
+        assertThat(response.getStatusCode()).isEqualTo(FORBIDDEN);
+        assertThat(response.getBody().get("title")).isEqualTo("Agente sem permissão");
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(false);
+    }
+
+    @Test
+    void deveRetornar403QuandoAgenteRestauraEmLote() {
+        UUID tarefa = criarTarefa("AgenteRest");
+        lote(Map.of("acao", "EXCLUIR", "ids", List.of(tarefa)));
+
+        ResponseEntity<Map> response = loteCom(tokenAgente(), Map.of("acao", "RESTAURAR", "ids", List.of(tarefa)));
+
+        assertThat(response.getStatusCode()).isEqualTo(FORBIDDEN);
+        assertThat(response.getBody().get("title")).isEqualTo("Agente sem permissão");
+        assertThat(buscar(tarefa).get("deletada")).isEqualTo(true);
+    }
+
+    @Test
+    void devePermitirAgenteAlterarPrazoEmLote() {
+        UUID tarefa = criarTarefa("AgentePrazo");
+
+        ResponseEntity<Map> response = loteCom(tokenAgente(), Map.of(
+                "acao", "ALTERAR_PRAZO",
+                "ids", List.of(tarefa),
+                "prazo", Instant.now().plus(4, ChronoUnit.DAYS).toString()));
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        assertThat(aplicadas(response)).hasSize(1);
+        assertThat(buscar(tarefa).get("prazo")).isNotNull();
+    }
+
+    @Test
+    void deveRetornar400QuandoTagIdsDoPedidoPassamDe100() {
+        UUID tarefa = criarTarefa("TagsDemais");
+        List<UUID> tags = new ArrayList<>();
+        for (int i = 0; i < 101; i++) {
+            tags.add(UUID.randomUUID());
+        }
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "ADICIONAR_TAGS",
+                "ids", List.of(tarefa),
+                "tagIds", tags));
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(tagsDe(tarefa)).isEmpty();
+    }
+
+    @Test
+    void deveRetornar400QuandoTagIdsDoFiltroPassamDe100() {
+        UUID tarefa = criarTarefa("FiltroTagsDemais");
+        List<UUID> tags = new ArrayList<>();
+        for (int i = 0; i < 101; i++) {
+            tags.add(UUID.randomUUID());
+        }
+
+        ResponseEntity<Map> response = lote(Map.of(
+                "acao", "CONCLUIR",
+                "filtro", Map.of("tagIds", tags)));
+
+        assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(buscar(tarefa).get("status")).isNotEqualTo("FINALIZADA");
+    }
+
     private ResponseEntity<Map> lote(Map<String, ?> body) {
-        return restTemplate.exchange("/tarefas/lote", HttpMethod.POST, autenticadoJson(body), Map.class);
+        return loteCom(accessToken, body);
+    }
+
+    private ResponseEntity<Map> loteCom(String token, Map<String, ?> body) {
+        return restTemplate.exchange("/tarefas/lote", HttpMethod.POST, autenticadoJsonCom(token, body), Map.class);
+    }
+
+    private String tokenAgente() {
+        ResponseEntity<Map> me = restTemplate.exchange("/me", HttpMethod.GET, autenticado(), Map.class);
+        UUID usuarioId = UUID.fromString(me.getBody().get("id").toString());
+        return jwtService.emitirAccessToken(usuarioId, OrigemSessao.MCP);
     }
 
     @SuppressWarnings("unchecked")

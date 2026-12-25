@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import jakarta.validation.constraints.Size;
+
 import com.controlerotina.tarefa.entity.Prioridade;
 import com.controlerotina.tarefa.entity.StatusTarefa;
 
@@ -24,7 +26,7 @@ public record TarefaLoteFiltroRequest(
         @Nullable Boolean incluirDeletadas,
         @Nullable Boolean somenteDeletadas,
         @Nullable UUID projetoId,
-        @Nullable List<UUID> tagIds,
+        @Nullable @Size(max = 100) List<UUID> tagIds,
         @Nullable UUID parentId,
         @Nullable Boolean somenteRaizes,
         @Nullable Boolean semPrazo,
