@@ -12,6 +12,8 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import com.controlerotina.planner.motor.MotivoBloco;
+
 @Entity
 @Table(name = "bloco_plano")
 public class BlocoPlano {
@@ -41,6 +43,11 @@ public class BlocoPlano {
     /** Não coube em nenhuma janela do dia; distingue de "sem janela". */
     @Column(name = "fora_janela", nullable = false)
     private boolean foraJanela;
+
+    /** Nulo em blocos anteriores a V49. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private MotivoBloco motivo;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -136,6 +143,14 @@ public class BlocoPlano {
     public void copiarHorario(BlocoPlano origem) {
         this.horaInicio = origem.horaInicio;
         this.foraJanela = origem.foraJanela;
+    }
+
+    public MotivoBloco getMotivo() {
+        return motivo;
+    }
+
+    public void registrarMotivo(MotivoBloco motivo) {
+        this.motivo = motivo;
     }
 
     public void atualizarOrdem(int ordem, Instant updatedAt) {

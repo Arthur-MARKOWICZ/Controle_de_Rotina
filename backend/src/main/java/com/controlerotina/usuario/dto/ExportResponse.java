@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import com.controlerotina.planner.motor.MotivoBloco;
 import com.controlerotina.integracao.slack.entity.SituacaoConexaoSlack;
 import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.execucao.entity.StatusExecucao;
@@ -298,7 +299,8 @@ public record ExportResponse(
             @Nullable @JsonFormat(pattern = "HH:mm") LocalTime horaInicio,
             boolean foraDaJanela,
             Instant createdAt,
-            Instant updatedAt
+            Instant updatedAt,
+            @Nullable MotivoBloco motivo
     ) {
     }
 

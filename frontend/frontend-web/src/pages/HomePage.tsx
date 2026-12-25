@@ -31,7 +31,6 @@ import { usePlanoDoDia } from '../home/usePlanoDoDia'
 import { PageHeader } from '../layout/PageHeader'
 import {
   chaveOrigemBloco,
-  ehBlocoHabito,
   origemDoBloco,
   tituloDoBloco,
 } from '../planner/blocoOrigem'
@@ -409,6 +408,8 @@ export function HomePage() {
                       <BlocoExecucaoItem
                         key={item.bloco.id}
                         item={item}
+                        motivo={plano.blocos.find((bloco) => bloco.id === item.bloco.id)?.motivo}
+                        dataPlano={plano.data}
                         pendente={pendentes.has(item.bloco.id)}
                         home={home}
                         dataSelecionada={dataSelecionada}
@@ -461,7 +462,6 @@ export function HomePage() {
                         habitoId={bloco.habitoId ?? bloco.habito?.id}
                         duracaoMinutos={bloco.duracaoMinutos}
                         prioridade={bloco.tarefa?.prioridade}
-                        prazo={bloco.tarefa?.prazo}
                         projetoNome={bloco.tarefa?.projetoNome}
                         horarioPreferencial={bloco.habito?.horarioPreferencial}
                         horaInicio={bloco.horaInicio}
@@ -472,10 +472,8 @@ export function HomePage() {
                             ? () => void home.handleDividir(bloco.id)
                             : undefined
                         }
-                        motivoRecorrencia={
-                          ehBlocoHabito(bloco) ? 'Recorrente · dias do hábito' : null
-                        }
-                        mostrarJustificativa={ehRascunho}
+                        motivo={bloco.motivo}
+                        dataPlano={plano.data}
                         diff={ehNovo ? 'novo' : null}
                         onRemover={ehRascunho ? () => void home.handleRemover(bloco.id) : undefined}
                       />

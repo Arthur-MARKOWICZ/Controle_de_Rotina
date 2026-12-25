@@ -16,12 +16,16 @@ import {
   type ResultadoConclusaoHabito,
 } from '../habito/resultadoConclusaoHabito'
 import { rotuloEspera } from '../pendencia/api/espera'
+import type { MotivoBlocoResponse } from '../planner/api/planoApi'
 import { concluirTarefaDireto } from '../tarefa/api/tarefaApi'
 import { BlocoCard } from './BlocoCard'
 import type { usePlanoDoDia } from './usePlanoDoDia'
 
 type Props = {
   item: ItemExecucaoResponse
+  /** Vem de `plano.blocos`: a execução não repete o motivo. */
+  motivo?: MotivoBlocoResponse | null
+  dataPlano: string
   pendente: boolean
   home: ReturnType<typeof usePlanoDoDia>
   dataSelecionada: string
@@ -34,6 +38,8 @@ type Props = {
 /** Bloco do plano aprovado, com Iniciar e Concluir direto (animado) de tarefa ou hábito. */
 export function BlocoExecucaoItem({
   item,
+  motivo,
+  dataPlano,
   pendente,
   home,
   dataSelecionada,
@@ -154,6 +160,8 @@ export function BlocoExecucaoItem({
       prioridade={item.tarefaResumo?.prioridade}
       projetoNome={item.tarefaResumo?.projetoNome}
       horarioPreferencial={item.habitoResumo?.horarioPreferencial}
+      motivo={motivo}
+      dataPlano={dataPlano}
       horaInicio={item.bloco.horaInicio}
       foraDaJanela={item.bloco.foraDaJanela}
       statusExecucao={status}

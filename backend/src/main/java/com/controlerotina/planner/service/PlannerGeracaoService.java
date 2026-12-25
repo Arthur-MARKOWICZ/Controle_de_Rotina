@@ -243,16 +243,20 @@ public class PlannerGeracaoService {
                             planoRepository, blocoPlanoRepository, execucaoRepository, usuarioId, dia.data())
                     : List.of();
             List<BlocoPlano> blocos = alocacao.blocos().stream()
-                    .map(bloco -> new BlocoPlano(
-                            UUID.randomUUID(),
-                            planoId,
-                            bloco.tarefaId(),
-                            bloco.habitoId(),
-                            bloco.duracaoMinutos(),
-                            bloco.ordem(),
-                            agora,
-                            agora
-                    ))
+                    .map(bloco -> {
+                        BlocoPlano novo = new BlocoPlano(
+                                UUID.randomUUID(),
+                                planoId,
+                                bloco.tarefaId(),
+                                bloco.habitoId(),
+                                bloco.duracaoMinutos(),
+                                bloco.ordem(),
+                                agora,
+                                agora
+                        );
+                        novo.registrarMotivo(bloco.motivo());
+                        return novo;
+                    })
                     .toList();
             BlocosNasJanelas.posicionar(
                     BlocosNasJanelas.janelasDoDia(janelas, dia.data()),

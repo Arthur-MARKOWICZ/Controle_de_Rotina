@@ -113,6 +113,7 @@ public class PropostaService {
                     agora
             );
             copia.copiarHorario(concluido);
+            copia.registrarMotivo(concluido.getMotivo());
             BlocoPlano novo = blocoPlanoRepository.saveAndFlush(copia);
             Execucao execucao = execucaoRepository.findByBlocoPlanoId(concluido.getId())
                     .orElseThrow();

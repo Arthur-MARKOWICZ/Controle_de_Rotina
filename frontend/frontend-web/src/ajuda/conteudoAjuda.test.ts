@@ -59,6 +59,10 @@ describe('conteudoAjuda', () => {
     expect(secaoAjudaPorId('perfil')?.atencao).toMatch(/tempo de foco/i)
   })
 
+  it('plano explica que cada bloco mostra o motivo', () => {
+    expect(secaoAjudaPorId('plano')?.comoUsar.join(' ')).toMatch(/motivo/i)
+  })
+
   it('cada seção tem o que é, 3 a 5 dicas e recorte contextual com 2 ou 3 bullets', () => {
     for (const secao of SECOES_AJUDA) {
       expect(secao.oQueE.length).toBeGreaterThan(20)

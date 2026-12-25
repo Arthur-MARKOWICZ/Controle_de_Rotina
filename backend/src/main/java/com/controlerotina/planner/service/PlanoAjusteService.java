@@ -30,6 +30,7 @@ import com.controlerotina.planner.entity.BlocoPlano;
 import com.controlerotina.planner.entity.Plano;
 import com.controlerotina.planner.entity.StatusPlano;
 import com.controlerotina.planner.motor.ItemNaoAlocado;
+import com.controlerotina.planner.motor.MotivoBloco;
 import com.controlerotina.planner.motor.MotivoNaoAlocado;
 import com.controlerotina.planner.motor.MotorAlocacao;
 import com.controlerotina.planner.motor.PosicionadorJanelas;
@@ -238,6 +239,7 @@ public class PlanoAjusteService {
                     UUID.randomUUID(), plano.getId(), bloco.getTarefaId(), minutos, bloco.getOrdem() + i,
                     agora, agora);
             destino.atualizarDuracao(minutos, agora);
+            destino.registrarMotivo(bloco.getMotivo());
             destino.posicionar(parte.inicio());
             blocoPlanoRepository.save(destino);
         }
@@ -253,6 +255,7 @@ public class PlanoAjusteService {
                     BlocosNasJanelas.ocupados(atuais, concluidos),
                     List.of(novo));
         }
+        novo.registrarMotivo(MotivoBloco.de(MotivoBloco.Origem.MANUAL));
         blocoPlanoRepository.save(novo);
     }
 

@@ -1,8 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { render as renderizar, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConflitoBanner } from './ConflitoBanner'
+
+const render = (ui: ReactElement) => renderizar(ui, { wrapper: MemoryRouter })
 
 describe('ConflitoBanner', () => {
   it('T2: renderiza ação que dispara callback', async () => {
@@ -115,5 +119,56 @@ describe('ConflitoBanner', () => {
       />,
     )
     expect(screen.getByRole('status')).toHaveTextContent(/capacidade insuficiente/i)
+  })
+
+  const tarefa = { tipo: 'TAREFA' as const, id: 't-9', titulo: 'Revisar API', duracaoMinutos: 60, motivo: 'CAPACIDADE' }
+
+  it('mostra quanto ficou fora, o prazo e o link da tarefa', () => {
+    render(
+      <ConflitoBanner
+        mensagem="Não coube"
+        temConflito
+        itensNaoAlocados={[{ ...tarefa, minutosFora: 45, prazo: '2026-03-12' }]}
+      />,
+    )
+    const lista = screen.getByRole('list', { name: /itens não alocados/i })
+    expect(lista).toHaveTextContent('45min fora até o prazo 12/03')
+    expect(within(lista).getByRole('link')).toHaveAttribute('href', '/tarefas/t-9')
+  })
+
+  it('sem prazo mostra só o que ficou fora', () => {
+    render(
+      <ConflitoBanner
+        mensagem="Não coube"
+        temConflito
+        itensNaoAlocados={[{ ...tarefa, minutosFora: 45, prazo: null }]}
+      />,
+    )
+    const lista = screen.getByRole('list', { name: /itens não alocados/i })
+    expect(lista).toHaveTextContent('45min fora')
+    expect(lista).not.toHaveTextContent(/prazo/i)
+  })
+
+  it('item sem dados de saldo mantém a duração, com o link', () => {
+    render(<ConflitoBanner mensagem="Não coube" temConflito itensNaoAlocados={[tarefa]} />)
+    const lista = screen.getByRole('list', { name: /itens não alocados/i })
+    expect(lista).toHaveTextContent('1h · não coube na capacidade')
+    expect(within(lista).getByRole('link')).toHaveAttribute('href', '/tarefas/t-9')
+  })
+
+  it('hábito omitido tem link para o hábito', () => {
+    render(
+      <ConflitoBanner
+        mensagem="Não coube"
+        temConflito
+        itensNaoAlocados={[{ ...tarefa, tipo: 'HABITO', id: 'h-1', minutosFora: null, prazo: null }]}
+      />,
+    )
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/habitos/h-1')
+  })
+
+  it('sem conflito não há link de item', () => {
+    render(<ConflitoBanner mensagem="Ok" temConflito={false} itensNaoAlocados={[tarefa]} />)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })

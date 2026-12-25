@@ -3,11 +3,12 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { StatusExecucao } from '../execucao/api/execucaoApi'
+import type { MotivoBlocoResponse } from '../planner/api/planoApi'
 import { formatarCapacidadeMinutos } from '../planner/data'
 import { corDaLinha } from '../planner/linhaCor'
 import type { Prioridade } from '../tarefa/validation/tarefaForm'
 import { PrioridadeIcone } from '../tarefa/PrioridadeIcone'
-import { formatarJustificativaBloco } from './justificativa'
+import { formatarMotivoBloco } from './justificativa'
 import { labelPrioridade, labelStatusExecucao } from './labels'
 
 export type BlocoDiffMarker = 'novo' | 'removido'
@@ -20,16 +21,15 @@ type BlocoCardProps = {
   habitoId?: string | null
   duracaoMinutos: number
   prioridade?: Prioridade | null
-  /** API: `string | null`. Não use só `string | undefined` — ver README (null vs undefined). */
-  prazo?: string | null
   projetoNome?: string | null
   horarioPreferencial?: string | null
   horaInicio?: string | null
   foraDaJanela?: boolean
   /** Só no rascunho, em bloco que não coube e pode ser repartido. */
   onDividir?: () => void
-  motivoRecorrencia?: string | null
-  mostrarJustificativa?: boolean
+  motivo?: MotivoBlocoResponse | null
+  /** YYYY-MM-DD; referência do prazo no texto do motivo. */
+  dataPlano?: string
   diff?: BlocoDiffMarker | null
   statusExecucao?: StatusExecucao
   tempoRestanteLabel?: string | null
@@ -87,14 +87,13 @@ export function BlocoCard({
   habitoId = null,
   duracaoMinutos,
   prioridade = null,
-  prazo,
   projetoNome = null,
   horarioPreferencial = null,
   horaInicio = null,
   foraDaJanela = false,
   onDividir,
-  motivoRecorrencia = null,
-  mostrarJustificativa = false,
+  motivo = null,
+  dataPlano = '',
   diff = null,
   statusExecucao,
   tempoRestanteLabel,
@@ -106,10 +105,7 @@ export function BlocoCard({
   classeConclusao = '',
   efeitosConclusao = null,
 }: BlocoCardProps) {
-  const justificativa =
-    mostrarJustificativa && origem === 'TAREFA' && prazo && prioridade
-      ? formatarJustificativaBloco(prazo, prioridade)
-      : null
+  const textoMotivo = formatarMotivoBloco(motivo, dataPlano, projetoNome)
 
   const className = [
     'plano-bloco',
@@ -172,16 +168,9 @@ export function BlocoCard({
             </span>
           ) : null}
         </p>
-        {justificativa ? (
-          <p className="plano-bloco-justificativa" title={justificativa}>
-            {justificativa}
-          </p>
-        ) : null}
-        {origem === 'HABITO' && motivoRecorrencia ? (
-          <p className="plano-bloco-justificativa" title={motivoRecorrencia}>
-            {motivoRecorrencia}
-          </p>
-        ) : null}
+        <p className="plano-bloco-justificativa" title={textoMotivo}>
+          {textoMotivo}
+        </p>
       </div>
       {onDividir ? (
         <button

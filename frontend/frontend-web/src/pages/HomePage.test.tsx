@@ -549,14 +549,65 @@ describe('HomePage — plano do dia', () => {
       expect(planoApi.buscarPlano).toHaveBeenCalledWith({ data: '2026-10-20' })
     })
 
-    it('T1: bloco de rascunho mostra justificativa com prazo e prioridade em PT', async () => {
-      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoBase)
+    const planoComMotivo: PlanoResponse = {
+      ...planoBase,
+      blocos: [
+        {
+          ...planoBase.blocos[0],
+          motivo: {
+            origem: 'PRIORIDADE',
+            prioridade: 'ALTA',
+            prazo: '2026-10-22',
+            atrasada: false,
+            saldoMinutos: 60,
+          },
+        },
+      ],
+    }
+    const textoMotivo = 'Prazo 2 dias depois deste dia · prioridade alta · restavam 1h a planejar'
+
+    it('rascunho mostra o motivo registrado no bloco', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue(planoComMotivo)
 
       renderHome()
 
-      expect(
-        await screen.findByText(/prazo em 2 dias · prioridade alta/i),
-      ).toBeInTheDocument()
+      expect(await screen.findByText(textoMotivo)).toBeInTheDocument()
+    })
+
+    it('plano aprovado continua mostrando o motivo', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...planoComMotivo, status: 'APROVADO' })
+
+      renderHome()
+
+      expect(await screen.findByText(textoMotivo)).toBeInTheDocument()
+    })
+
+    it.each(['RASCUNHO', 'APROVADO'] as const)('bloco antigo em %s diz "Motivo não registrado"', async (status) => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({ ...planoBase, status })
+
+      renderHome()
+
+      expect(await screen.findByText('Motivo não registrado')).toBeInTheDocument()
+    })
+
+    it('plano aprovado tem link do item que não coube e não tem Adicionar', async () => {
+      vi.mocked(planoApi.buscarPlano).mockResolvedValue({
+        ...planoBase,
+        status: 'APROVADO',
+        temConflito: true,
+        mensagem: 'Não coube.',
+        itensNaoAlocados: [
+          { id: 't-9', tipo: 'TAREFA', titulo: 'Relatório', duracaoMinutos: 120, motivo: 'CAPACIDADE' },
+        ],
+      })
+      const user = userEvent.setup()
+      renderHome()
+
+      await user.click(await screen.findByRole('button', { name: /conflito no plano/i }))
+
+      const lista = screen.getByRole('list', { name: /itens não alocados/i })
+      expect(within(lista).getByRole('link')).toHaveAttribute('href', '/tarefas/t-9')
+      expect(within(lista).queryByRole('button', { name: /adicionar/i })).not.toBeInTheDocument()
     })
 
     it('mostra capacidade usada vs disponível', async () => {
