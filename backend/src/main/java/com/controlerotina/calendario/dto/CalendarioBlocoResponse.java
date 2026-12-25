@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 public record CalendarioBlocoResponse(
         UUID id,
         @Nullable UUID tarefaId,
+        @Nullable UUID habitoId,
         String titulo,
         int duracaoMinutos,
         int ordem,
@@ -23,6 +24,7 @@ public record CalendarioBlocoResponse(
         return new CalendarioBlocoResponse(
                 bloco.id(),
                 bloco.tarefaId(),
+                bloco.habitoId(),
                 bloco.titulo(),
                 bloco.duracaoMinutos(),
                 bloco.ordem(),

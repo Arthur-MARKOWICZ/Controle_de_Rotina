@@ -619,6 +619,10 @@
           "foraDaJanela" : {
             "type" : "boolean"
           },
+          "habitoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
           "horaInicio" : {
             "format" : "time-local",
             "type" : [ "null", "string" ]
@@ -643,7 +647,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "duracaoMinutos", "foraDaJanela", "horaInicio", "id", "ordem", "prioridade", "tarefaId", "titulo" ],
+        "required" : [ "duracaoMinutos", "foraDaJanela", "habitoId", "horaInicio", "id", "ordem", "prioridade", "tarefaId", "titulo" ],
         "type" : "object"
       },
       "CalendarioDiaResponse" : {

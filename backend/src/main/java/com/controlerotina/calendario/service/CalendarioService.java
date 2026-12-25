@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -20,6 +21,8 @@ import com.controlerotina.capacidade.dto.CapacidadeResolvidaResponse;
 import com.controlerotina.capacidade.entity.OrigemCapacidade;
 import com.controlerotina.capacidade.service.CapacidadeResolvidaService;
 import com.controlerotina.habito.dto.HabitoDoDiaResponse;
+import com.controlerotina.habito.entity.Habito;
+import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.habito.service.HabitoDoDiaService;
 import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.planner.entity.BlocoPlano;
@@ -39,19 +42,22 @@ public class CalendarioService {
     private final BlocoPlanoRepository blocoPlanoRepository;
     private final TarefaRepository tarefaRepository;
     private final HabitoDoDiaService habitoDoDiaService;
+    private final HabitoRepository habitoRepository;
 
     public CalendarioService(
             CapacidadeResolvidaService capacidadeResolvidaService,
             PlanoRepository planoRepository,
             BlocoPlanoRepository blocoPlanoRepository,
             TarefaRepository tarefaRepository,
-            HabitoDoDiaService habitoDoDiaService
+            HabitoDoDiaService habitoDoDiaService,
+            HabitoRepository habitoRepository
     ) {
         this.capacidadeResolvidaService = capacidadeResolvidaService;
         this.planoRepository = planoRepository;
         this.blocoPlanoRepository = blocoPlanoRepository;
         this.tarefaRepository = tarefaRepository;
         this.habitoDoDiaService = habitoDoDiaService;
+        this.habitoRepository = habitoRepository;
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +89,8 @@ public class CalendarioService {
                         .distinct()
                         .toList()
         );
+
+        Map<UUID, String> titulosDeHabitos = carregarTitulosDeHabitos(blocosPorPlano);
 
         var inicioPeriodo = dataDe.atStartOfDay(PeriodoBRT.ZONE).toInstant();
         var fimPeriodoExclusivo = dataAte.plusDays(1).atStartOfDay(PeriodoBRT.ZONE).toInstant();
@@ -123,11 +131,14 @@ public class CalendarioService {
                             Tarefa tarefa = bloco.getTarefaId() == null
                                     ? null
                                     : tarefasDeBlocos.get(bloco.getTarefaId());
-                            String titulo = tarefa != null ? tarefa.getTitulo() : "";
+                            String titulo = tarefa != null
+                                    ? tarefa.getTitulo()
+                                    : bloco.getHabitoId() == null ? "" : titulosDeHabitos.getOrDefault(bloco.getHabitoId(), "");
                             var prioridade = tarefa != null ? tarefa.getPrioridade() : null;
                             return new CalendarioAgregador.BlocoInput(
                                     bloco.getId(),
                                     bloco.getTarefaId(),
+                                    bloco.getHabitoId(),
                                     titulo,
                                     bloco.getDuracaoMinutos(),
                                     bloco.getOrdem(),
@@ -170,6 +181,20 @@ public class CalendarioService {
         }
         return blocoPlanoRepository.findByPlanoIdInOrderByOrdemAsc(planoIds).stream()
                 .collect(Collectors.groupingBy(BlocoPlano::getPlanoId));
+    }
+
+    private Map<UUID, String> carregarTitulosDeHabitos(Map<UUID, List<BlocoPlano>> blocosPorPlano) {
+        List<UUID> ids = blocosPorPlano.values().stream()
+                .flatMap(List::stream)
+                .map(BlocoPlano::getHabitoId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return habitoRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(Habito::getId, Habito::getTitulo));
     }
 
     private Map<UUID, Tarefa> carregarTarefas(List<UUID> tarefaIds) {

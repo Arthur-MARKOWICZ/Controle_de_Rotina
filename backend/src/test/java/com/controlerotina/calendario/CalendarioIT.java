@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.controlerotina.habito.entity.Habito;
+import com.controlerotina.habito.entity.StatusHabito;
+import com.controlerotina.habito.repository.HabitoRepository;
 import com.controlerotina.capacidade.entity.CapacidadeSemanal;
 import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.capacidade.repository.CapacidadeSemanalRepository;
@@ -80,6 +84,9 @@ class CalendarioIT {
     @Autowired
     CapacidadeSemanalRepository capacidadeSemanalRepository;
 
+    @Autowired
+    HabitoRepository habitoRepository;
+
     private String accessToken;
     private UUID usuarioId;
 
@@ -90,6 +97,7 @@ class CalendarioIT {
         jdbcTemplate.update("delete from bloco_plano");
         jdbcTemplate.update("delete from plano");
         jdbcTemplate.update("delete from tarefa");
+        jdbcTemplate.update("delete from habito");
         jdbcTemplate.update("delete from refresh_token");
         jdbcTemplate.update("delete from capacidade_override");
         jdbcTemplate.update("delete from capacidade_semanal");
@@ -238,6 +246,34 @@ class CalendarioIT {
         assertThat(blocos).hasSize(1);
         assertThat(blocos.get(0).get("titulo")).isEqualTo("Minha");
         assertThat(blocos.get(0).get("titulo")).isNotEqualTo("Do outro");
+    }
+
+    @Test
+    void blocoDeHabitoDeveDevolverTituloEHabitoId() {
+        UUID habitoId = UUID.randomUUID();
+        habitoRepository.save(new Habito(
+                habitoId, usuarioId, "Meditar", null, 30, Set.of(DiaSemana.TERCA), null,
+                StatusHabito.ATIVO, 0, 0, AGORA, AGORA));
+        UUID planoId = UUID.randomUUID();
+        planoRepository.save(new Plano(
+                planoId, usuarioId, TERCA, 1, StatusPlano.APROVADO,
+                false, null, null, AGORA, AGORA, AGORA));
+        blocoPlanoRepository.save(new BlocoPlano(
+                UUID.randomUUID(), planoId, null, habitoId, 30, 1, AGORA, AGORA));
+
+        ResponseEntity<Map> response = restTemplate.exchange(
+                "/calendario?dataDe=" + TERCA + "&dataAte=" + TERCA,
+                HttpMethod.GET,
+                autenticado(),
+                Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        Map plano = (Map) ((List<Map>) response.getBody().get("dias")).get(0).get("plano");
+        Map bloco = ((List<Map>) plano.get("blocos")).get(0);
+        assertThat(bloco.get("titulo")).isEqualTo("Meditar");
+        assertThat(bloco.get("habitoId")).isEqualTo(habitoId.toString());
+        assertThat(bloco.get("tarefaId")).isNull();
+        assertThat(bloco.get("prioridade")).isNull();
     }
 
     @Test
