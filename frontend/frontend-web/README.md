@@ -16,7 +16,7 @@ API no backend (`localhost:8080`) via proxy do Vite. Ver **[API_PROXY.md](./API_
 O `nginx.conf` faz o mesmo proxy. Após mudar prefixos da API:
 
 ```bash
-docker compose up -d --build frontend
+docker compose -f docker-compose.yml up -d --build frontend
 ```
 
 ## Scripts
@@ -82,4 +82,4 @@ expect(
 
 Mesma regra para `mock.calls`, `mock.results`, `mockResolvedValue`, `mockImplementation`, `mockReset`.
 
-Depois de alterar teste do front, rode `npm run build` em `frontend/frontend-web` **antes** do `docker compose ... --build frontend`.
+Depois de alterar teste do front, rode `npm run build` em `frontend/frontend-web` **antes** do `docker compose -f docker-compose.yml ... --build frontend`.
