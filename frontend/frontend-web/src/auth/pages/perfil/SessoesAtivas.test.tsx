@@ -255,6 +255,75 @@ describe('SessoesAtivas', () => {
     expect(document.activeElement).toBe(senha)
   })
 
+  it('encerrar a última sessão leva o foco ao título mesmo com foco em outro campo', async () => {
+    let liberarLista: (lista: typeof ATUAL[]) => void = () => undefined
+    vi.mocked(api.listarSessoes)
+      .mockResolvedValueOnce([ATUAL, OUTRA])
+      .mockResolvedValueOnce([ATUAL, OUTRA])
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            liberarLista = resolve
+          }),
+      )
+    vi.mocked(api.encerrarSessao).mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <label>
+            Senha atual
+            <input aria-label="Senha atual" />
+          </label>
+          <SessoesAtivas />
+        </MemoryRouter>
+      </ToastProvider>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Encerrar sessão em App Android' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Encerrar sessão' }))
+    const senha = screen.getByLabelText('Senha atual')
+    await user.click(senha)
+    liberarLista([ATUAL])
+    expect(await screen.findByText('Sessão encerrada.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sessões ativas' })).toHaveFocus())
+    expect(senha).not.toHaveFocus()
+  })
+
+  it('encerrar todas leva o foco ao título mesmo com foco em outro campo', async () => {
+    let liberarLista: (lista: typeof ATUAL[]) => void = () => undefined
+    vi.mocked(api.listarSessoes)
+      .mockResolvedValueOnce([ATUAL, OUTRA])
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            liberarLista = resolve
+          }),
+      )
+    vi.mocked(api.encerrarOutrasSessoes).mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <label>
+            Senha atual
+            <input aria-label="Senha atual" />
+          </label>
+          <SessoesAtivas />
+        </MemoryRouter>
+      </ToastProvider>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Encerrar todas as outras' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Encerrar todas as outras' }))
+    const senha = screen.getByLabelText('Senha atual')
+    await user.click(senha)
+    liberarLista([ATUAL])
+    expect(await screen.findByText('As outras sessões foram encerradas.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sessões ativas' })).toHaveFocus())
+    expect(senha).not.toHaveFocus()
+  })
+
   it('encerrar todas pede confirmação com o aviso dos agentes MCP', async () => {
     vi.mocked(api.listarSessoes).mockResolvedValue([ATUAL, OUTRA])
     vi.mocked(api.encerrarOutrasSessoes).mockResolvedValue(undefined)

@@ -29,6 +29,7 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
   const focoPendenteRef = useRef<string | 'titulo' | 'tentar' | 'todas' | null>(null)
   const tentarDeNovoRef = useRef<HTMLButtonElement>(null)
   const botaoTodasRef = useRef<HTMLButtonElement>(null)
+  const focoOrigemRetry = useRef(false)
   const [sessoes, setSessoes] = useState<SessaoAtiva[] | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erroCarga, setErroCarga] = useState<string | null>(null)
@@ -50,11 +51,13 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
       setSessoes(await listarSessoes())
       setErroCarga(null)
       if (novaTentativa) {
+        focoOrigemRetry.current = true
         focoPendenteRef.current = 'titulo'
       }
     } catch {
       setErroCarga('Não foi possível carregar as sessões.')
       if (novaTentativa) {
+        focoOrigemRetry.current = true
         focoPendenteRef.current = 'tentar'
       }
     } finally {
@@ -89,10 +92,10 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
       return
     }
     focoPendenteRef.current = null
-    if (alvoFoco === 'titulo' || alvoFoco === 'tentar') {
-      if (!focoDaTentativaPodeMover()) {
-        return
-      }
+    const veioDoRetry = focoOrigemRetry.current
+    focoOrigemRetry.current = false
+    if (veioDoRetry && (alvoFoco === 'titulo' || alvoFoco === 'tentar') && !focoDaTentativaPodeMover()) {
+      return
     }
     if (alvoFoco === 'titulo') {
       tituloRef.current?.focus()

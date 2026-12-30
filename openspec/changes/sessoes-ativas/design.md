@@ -49,7 +49,7 @@ Logout continua `LOGOUT` e o reuso após logout continua derrubando a família. 
 Rotação e revogação da mesma sessão chamam `pg_advisory_xact_lock` sobre o hash do `sessao_id`, na mesma ordem, e filtram sempre por `usuario_id`. A revogação repete o UPDATE (padrão MCP) para pegar o sucessor inserido pela rotação concorrente.
 
 ### D6. UI
-Web: card independente abaixo de "Alterar senha". `ConfirmDialog` ganha `tomConfirmar`, `focoInicial`, `conteudoExtra`, `confirmando`, `rotuloConfirmando`, todos opcionais. Android: tela empilhada a partir do Perfil. Textos da spec de design da issue.
+Web: card independente abaixo de "Alterar senha". `ConfirmDialog` ganha `tomConfirmar`, `focoInicial`, `conteudoExtra`, `confirmando`, `rotuloConfirmando`, todos opcionais. Na nova tentativa de carga, o foco só volta ao botão ou ao título se ainda estiver no botão, no `body` ou nulo; encerrar sessão continua levando o foco ao próximo controle ou ao título. Android: tela empilhada a partir do Perfil. O texto introdutório só entra na ordem de foco enquanto recebe o foco de fallback e permanece focável até perder esse foco. Textos da spec de design da issue.
 
 ## Risks / Trade-offs
 

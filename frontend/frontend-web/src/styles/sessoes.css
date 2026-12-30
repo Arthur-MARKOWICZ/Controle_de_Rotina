@@ -61,6 +61,22 @@
   color: var(--accent);
 }
 
+.sessoes-ativas .btn[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sessoes-ativas .btn[aria-busy='true'][aria-disabled='true'] {
+  cursor: wait;
+}
+
+.sessoes-ativas .btn--secondary[aria-disabled='true'],
+.sessoes-ativas .btn--secondary[aria-disabled='true']:hover,
+.sessoes-ativas .btn--secondary[aria-disabled='true']:active {
+  background: var(--surface);
+  color: var(--ink);
+}
+
 @media (max-width: 479px) {
   .sessoes-ativas__item {
     flex-direction: column;

@@ -24,10 +24,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -35,8 +37,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.controlerotina.mobile.AppDependencias
 import com.controlerotina.mobile.api.SessaoConta
+import com.controlerotina.mobile.estado.EstadoIntroFoco
 import com.controlerotina.mobile.estado.EstadoSessoesConta
+import com.controlerotina.mobile.estado.deveFocarIntroducao
 import com.controlerotina.mobile.estado.focoDepoisDeEncerrarSessao
+import com.controlerotina.mobile.estado.introMudouFoco
+import com.controlerotina.mobile.estado.pedirFocoIntroducao
 import com.controlerotina.mobile.estado.idsOutrasSessoes
 import com.controlerotina.mobile.estado.mensagemEncerrarTodasSessoes
 import com.controlerotina.mobile.estado.nomeDispositivoSessao
@@ -51,6 +57,7 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
     var alvo by remember { mutableStateOf<SessaoConta?>(null) }
     var todas by remember { mutableStateOf(false) }
     var focoPendente by remember { mutableStateOf<String?>(null) }
+    var introFoco by remember { mutableStateOf(EstadoIntroFoco()) }
     val focoIntroducao = remember { FocusRequester() }
     val focosEncerrar = remember { mutableMapOf<String, FocusRequester>() }
     val lancar: (suspend () -> Unit) -> Unit = { vm.escopo.launch { it() } }
@@ -59,7 +66,10 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
     val ocupado = estado.encerrandoId != null || estado.encerrandoTodas
 
     LaunchedEffect(Unit) { vm.carregar() }
-    AplicarFocoSessao(estado, focoPendente, focoIntroducao, focosEncerrar) { focoPendente = null }
+    AplicarFocoSessao(
+        estado, focoPendente, introFoco.focavel, focoIntroducao, focosEncerrar,
+        { introFoco = pedirFocoIntroducao(introFoco) },
+    ) { focoPendente = null }
     TelaDetalhe(
         "Sessões ativas",
         onVoltar = { deps.navegacao.voltar() },
@@ -71,7 +81,8 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
             ocupado = ocupado,
             agoraMs = vm.agoraMs(),
             focoIntroducao = focoIntroducao,
-            introducaoFocavel = focoPendente == "titulo",
+            introducaoFocavel = introFoco.focavel,
+            onIntroFoco = { focado -> introFoco = introMudouFoco(introFoco, focado) },
             focosEncerrar = focosEncerrar,
             onTentarDeNovo = { lancar { vm.carregar() } },
             onEncerrar = { alvo = it },
@@ -86,20 +97,14 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
         onCancelarUma = { alvo = null },
         onCancelarTodas = { todas = false },
         onConfirmarUma = { sessao ->
-            val idsAntes = idsOutras
             alvo = null
             lancar {
                 val ok = vm.encerrar(sessao.id)
                 val idsDepois = idsOutrasSessoes(vm.estado.value.itens)
-                focoPendente = focoDepoisDeEncerrarSessao(sessao.id, idsAntes, idsDepois, ok)
+                focoPendente = focoDepoisDeEncerrarSessao(sessao.id, idsOutras, idsDepois, ok)
             }
         },
-        onConfirmarTodas = {
-            todas = false
-            lancar {
-                if (vm.encerrarOutras()) focoPendente = "titulo"
-            }
-        },
+        onConfirmarTodas = { todas = false; lancar { if (vm.encerrarOutras()) focoPendente = "titulo" } },
     )
 }
 
@@ -107,13 +112,22 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
 private fun AplicarFocoSessao(
     estado: EstadoSessoesConta,
     pedido: String?,
+    introFocavel: Boolean,
     focoIntroducao: FocusRequester,
     focosEncerrar: Map<String, FocusRequester>,
+    onPedirIntro: () -> Unit,
     onAplicado: () -> Unit,
 ) {
-    LaunchedEffect(estado.encerrandoId, estado.encerrandoTodas, estado.itens, pedido) {
+    LaunchedEffect(estado.encerrandoId, estado.encerrandoTodas, estado.itens, pedido, introFocavel) {
         if (pedido == null || estado.encerrandoId != null || estado.encerrandoTodas) return@LaunchedEffect
-        val destino = if (pedido == "titulo") focoIntroducao else focosEncerrar[pedido] ?: focoIntroducao
+        val botao = focosEncerrar[pedido]
+        val usarIntro = deveFocarIntroducao(pedido, botao != null)
+        if (usarIntro && !introFocavel) {
+            onPedirIntro()
+            return@LaunchedEffect
+        }
+        if (usarIntro) withFrameNanos { }
+        val destino = if (usarIntro) focoIntroducao else botao ?: focoIntroducao
         runCatching { destino.requestFocus() }
         onAplicado()
     }
@@ -127,6 +141,7 @@ private fun CorpoSessoes(
     agoraMs: Long,
     focoIntroducao: FocusRequester,
     introducaoFocavel: Boolean,
+    onIntroFoco: (Boolean) -> Unit,
     focosEncerrar: MutableMap<String, FocusRequester>,
     onTentarDeNovo: () -> Unit,
     onEncerrar: (SessaoConta) -> Unit,
@@ -150,6 +165,7 @@ private fun CorpoSessoes(
             agoraMs = agoraMs,
             focoIntroducao = focoIntroducao,
             introducaoFocavel = introducaoFocavel,
+            onIntroFoco = onIntroFoco,
             focosEncerrar = focosEncerrar,
             onEncerrar = onEncerrar,
             onEncerrarTodas = onEncerrarTodas,
@@ -165,6 +181,7 @@ private fun ListaSessoes(
     agoraMs: Long,
     focoIntroducao: FocusRequester,
     introducaoFocavel: Boolean,
+    onIntroFoco: (Boolean) -> Unit,
     focosEncerrar: MutableMap<String, FocusRequester>,
     onEncerrar: (SessaoConta) -> Unit,
     onEncerrarTodas: () -> Unit,
@@ -179,6 +196,7 @@ private fun ListaSessoes(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .focusRequester(focoIntroducao)
+                .onFocusChanged { onIntroFoco(it.isFocused) }
                 .focusable(enabled = introducaoFocavel),
         )
         estado.erroAcao?.let {
