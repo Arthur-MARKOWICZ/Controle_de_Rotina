@@ -23,7 +23,7 @@ vi.mock('../../api/authApi', async (importOriginal) => ({
   logout: vi.fn(),
 }))
 
-const ANA = { id: '1', nome: 'Ana Silva', email: 'ana@email.com', xpTotal: 340, nivel: 3, xpNoNivel: 40, xpParaProximoNivel: 100, resumoEmail: false }
+const ANA = { id: '1', nome: 'Ana Silva', email: 'ana@email.com', xpTotal: 340, nivel: 3, xpNoNivel: 40, xpParaProximoNivel: 100, resumoEmail: false, emailVerificado: true }
 
 function renderizar(pagina: ReactElement) {
   return render(

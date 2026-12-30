@@ -58,7 +58,7 @@ As portas **5173**, **8080** e **5432** precisam estar livres. O `.env` é opcio
 | API | http://localhost:8080 (health: http://localhost:8080/actuator/health) |
 | PostgreSQL | localhost:5432 (`controle` / `controle`, DB `controle_rotina`) |
 
-A API leva alguns segundos para responder `UP`; acompanhe com `docker compose -f docker-compose.yml logs -f backend`. Depois crie a conta em http://localhost:5173/cadastro. Para parar: `docker compose -f docker-compose.yml down` (com `-v`, apaga também o banco).
+A API leva alguns segundos para responder `UP`; acompanhe com `docker compose -f docker-compose.yml logs -f backend`. Depois crie a conta em http://localhost:5173/cadastro. O cadastro envia um link de confirmação do e-mail (vale 24 h; sem `RESEND_API_KEY`, ele aparece no log do backend). Confirmar não é obrigatório para usar o app, só para ligar o resumo diário por e-mail. Para parar: `docker compose -f docker-compose.yml down` (com `-v`, apaga também o banco).
 
 As senhas e o segredo JWT padrão são só para desenvolvimento, e a web e o banco escutam em todas as interfaces: use em rede confiável.
 
@@ -109,7 +109,7 @@ cp .env.example .env
 | `APP_GOOGLE_CLIENT_ID`, `APP_GOOGLE_CLIENT_SECRET`, `APP_GOOGLE_REDIRECT_URI`, `APP_GOOGLE_TOKEN_ENCRYPTION_KEY` | Opcionais; as quatro ou nenhuma (pela metade, a API não sobe) |
 | `APP_SLACK_CLIENT_ID`, `APP_SLACK_CLIENT_SECRET`, `APP_SLACK_REDIRECT_URI`, `APP_SLACK_TOKEN_ENCRYPTION_KEY` | Opcionais; as quatro ou nenhuma |
 | `APP_NOTION_TOKEN_ENCRYPTION_KEY` | Opcional; liga a importação do Notion |
-| `RESEND_API_KEY` | Opcional; sem ela o link de redefinição de senha só aparece no log do backend |
+| `RESEND_API_KEY` | Opcional; sem ela os links de redefinição de senha e de confirmação de e-mail só aparecem no log do backend |
 | `MAIL_FROM`, `APP_BASE_URL` | Obrigatórias com `RESEND_API_KEY` |
 
 As do app Android (`mobile/.env`) estão em [`mobile/README.md`](mobile/README.md). O MCP não lê arquivo `.env`: passe as variáveis pelo ambiente ou pelo bloco `env` do host MCP; veja [`mcp/README.md`](mcp/README.md).

@@ -5,5 +5,7 @@ public interface EnviadorEmail {
 
     void enviarRedefinicaoSenha(String para, String nome, String link);
 
+    void enviarVerificacaoEmail(String para, String nome, String link);
+
     void enviarResumoDiario(String para, String nome, ResumoDiario resumo);
 }

@@ -73,6 +73,11 @@ class SenhaRedefinicaoIT {
                 }
 
                 @Override
+                public void enviarVerificacaoEmail(String para, String nome, String link) {
+                    // Coberto em EmailVerificacaoIT; aqui não pode poluir ENVIADOS.
+                }
+
+                @Override
                 public void enviarResumoDiario(String para, String nome, ResumoDiario resumo) {
                     throw new UnsupportedOperationException();
                 }

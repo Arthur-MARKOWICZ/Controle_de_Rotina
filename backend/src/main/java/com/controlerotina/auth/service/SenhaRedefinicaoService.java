@@ -89,6 +89,8 @@ public class SenhaRedefinicaoService {
         Usuario usuario = usuarioRepository.findByIdForUpdate(usado.getUsuarioId())
                 .orElseThrow(TokenRedefinicaoInvalidoException::new);
         usuario.atualizar(null, null, passwordEncoder.encode(novaSenha), agora);
+        // O link chegou por e-mail: prova o acesso ao endereço.
+        usuario.confirmarEmail(agora);
         // Quem redefine é o dono do endereço, que pode não ser quem criou a conta.
         usuario.desligarResumoEmail();
         refreshTokenService.revogarTodos(usuario.getId());

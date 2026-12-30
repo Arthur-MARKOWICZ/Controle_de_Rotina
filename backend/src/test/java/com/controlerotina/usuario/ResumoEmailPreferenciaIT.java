@@ -77,6 +77,37 @@ class ResumoEmailPreferenciaIT {
         assertThat(ligadoNoBanco(email)).isFalse();
     }
 
+    @Test
+    void deveRetornar409AoLigarSemEmailConfirmadoSemMudarNada() {
+        jdbc.update("UPDATE usuario SET email_verificado_em = NULL WHERE email = ?", email);
+
+        ResponseEntity<Map> resposta = alterar(token, Map.of("ativo", true));
+
+        assertThat(resposta.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(resposta.getBody()).containsEntry("title", "E-mail não confirmado");
+        assertThat(ligadoNoBanco(email)).isFalse();
+    }
+
+    @Test
+    void deveLigarDepoisDeConfirmarOEmail() {
+        jdbc.update("UPDATE usuario SET email_verificado_em = NULL WHERE email = ?", email);
+        assertThat(alterar(token, Map.of("ativo", true)).getStatusCode()).isEqualTo(CONFLICT);
+        jdbc.update("UPDATE usuario SET email_verificado_em = now() WHERE email = ?", email);
+
+        assertThat(alterar(token, Map.of("ativo", true)).getStatusCode()).isEqualTo(OK);
+        assertThat(ligadoNoBanco(email)).isTrue();
+    }
+
+    @Test
+    void contaNaoConfirmadaComResumoLigadoDevePoderDesligar() {
+        jdbc.update("UPDATE usuario SET email_verificado_em = NULL, resumo_email = true WHERE email = ?", email);
+
+        ResponseEntity<Map> resposta = alterar(token, Map.of("ativo", false));
+
+        assertThat(resposta.getStatusCode()).isEqualTo(OK);
+        assertThat(ligadoNoBanco(email)).isFalse();
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void repetirOMesmoValorNaoDeveSerErro(boolean ativo) {
@@ -210,6 +241,8 @@ class ResumoEmailPreferenciaIT {
     private String cadastrarELogar(String novoEmail) {
         assertThat(chamar(HttpMethod.POST, "/usuarios", null,
                 Map.of("nome", "Ana", "email", novoEmail, "senha", SENHA)).getStatusCode()).isEqualTo(CREATED);
+        // Ligar o resumo exige e-mail confirmado.
+        jdbc.update("UPDATE usuario SET email_verificado_em = now() WHERE email = ?", novoEmail);
         return chamar(HttpMethod.POST, "/auth/login", null, Map.of("email", novoEmail, "senha", SENHA))
                 .getBody().get("accessToken").toString();
     }

@@ -41,6 +41,9 @@ public class Usuario {
     @Column(name = "resumo_email_enviado_em")
     private LocalDate resumoEmailEnviadoEm;
 
+    @Column(name = "email_verificado_em")
+    private Instant emailVerificadoEm;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -66,9 +69,10 @@ public class Usuario {
             this.nome = nome;
         }
         if (email != null) {
-            // O endereço novo nunca é verificado: um erro de digitação mandaria tarefas a um estranho.
+            // O endereço novo ainda não é verificado: um erro de digitação mandaria tarefas a um estranho.
             if (!email.equals(this.email)) {
                 this.resumoEmail = false;
+                this.emailVerificadoEm = null;
             }
             this.email = email;
         }
@@ -76,6 +80,21 @@ public class Usuario {
             this.senhaHash = senhaHash;
         }
         this.updatedAt = updatedAt;
+    }
+
+    /** Mantém a data da primeira confirmação do endereço atual. */
+    public void confirmarEmail(Instant agora) {
+        if (emailVerificadoEm == null) {
+            this.emailVerificadoEm = agora;
+        }
+    }
+
+    public boolean isEmailVerificado() {
+        return emailVerificadoEm != null;
+    }
+
+    public Instant getEmailVerificadoEm() {
+        return emailVerificadoEm;
     }
 
     public void desligarResumoEmail() {

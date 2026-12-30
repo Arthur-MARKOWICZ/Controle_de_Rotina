@@ -21,6 +21,7 @@ export type UsuarioResponse = {
   xpNoNivel: number
   xpParaProximoNivel: number
   resumoEmail: boolean
+  emailVerificado: boolean
 }
 
 export class ApiError extends Error {
@@ -114,6 +115,20 @@ export async function redefinirSenha(token: string, novaSenha: string): Promise<
   if (!response.ok) {
     const { lerErroApi } = await import('./lerErroApi')
     throw await lerErroApi(response, 'Não foi possível redefinir a senha.')
+  }
+  await exigirSucessoSemCorpo(response)
+}
+
+/** Confirma o e-mail com o token do link. Token inválido, expirado ou usado: 400. */
+export async function confirmarEmail(token: string): Promise<void> {
+  const response = await fetch('/auth/email/confirmar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ token }),
+  })
+  if (!response.ok) {
+    const { lerErroApi } = await import('./lerErroApi')
+    throw await lerErroApi(response, 'Não foi possível confirmar o e-mail.')
   }
   await exigirSucessoSemCorpo(response)
 }

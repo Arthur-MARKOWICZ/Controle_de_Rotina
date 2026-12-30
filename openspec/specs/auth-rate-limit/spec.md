@@ -57,7 +57,7 @@ O limite do backend SHALL permitir ao menos 20 requisições por minuto por IP e
 - **THEN** a requisição de B é processada normalmente
 
 ### Requirement: Outros caminhos não são limitados
-Refresh, logout e requisições que não sejam `POST /auth/login`, `POST /usuarios`, `POST /auth/senha/esqueci` ou `POST /auth/senha/redefinir` SHALL NOT ser contadas no limite.
+Refresh, logout e requisições que não sejam `POST /auth/login`, `POST /usuarios`, `POST /auth/senha/esqueci`, `POST /auth/senha/redefinir`, `POST /auth/email/confirmar` ou as do fluxo de dispositivo SHALL NOT ser contadas no limite por IP.
 
 #### Scenario: Refresh após esgotar login
 - **GIVEN** um IP esgotou o limite de login
@@ -170,3 +170,14 @@ A chave do limite SHALL ser derivada de dados que o cliente não consegue forjar
 #### Scenario: Uso humano normal
 - **WHEN** o usuário consulta e aprova 2 códigos em um minuto
 - **THEN** nenhuma requisição recebe `429`
+
+### Requirement: Confirmação de e-mail é limitada por IP
+`POST /auth/email/confirmar` SHALL seguir o mesmo critério de login e cadastro: o Nginx tolera a rajada de 10 além da taxa base e o backend permite ao menos 20 por minuto por IP.
+
+#### Scenario: Excesso no Nginx
+- **WHEN** um IP faz 15 confirmações seguidas
+- **THEN** as 11 primeiras passam e a 12ª recebe `429`
+
+#### Scenario: Excesso no backend
+- **WHEN** um IP faz a 21ª requisição no mesmo minuto direto no backend
+- **THEN** recebe `429` com o título "Muitas tentativas"

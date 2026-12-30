@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.controlerotina.auth.service.DispositivoService;
+import com.controlerotina.auth.service.EmailVerificacaoService;
 import com.controlerotina.auth.service.RefreshTokenService;
 import com.controlerotina.auth.service.SenhaRedefinicaoService;
 
@@ -25,13 +26,16 @@ class RefreshTokenLimpezaJobDispositivoTest {
 
     @Mock RefreshTokenService refreshTokenService;
     @Mock SenhaRedefinicaoService senhaRedefinicaoService;
+
+    @Mock
+    EmailVerificacaoService emailVerificacaoService;
     @Mock DispositivoService dispositivoService;
 
     private RefreshTokenLimpezaJob job;
 
     @BeforeEach
     void setUp() {
-        job = new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService);
+        job = new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService);
     }
 
     @Test

@@ -24,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.controlerotina.auth.service.EmailVerificacaoService;
 import com.controlerotina.auth.service.RefreshTokenService;
 import com.controlerotina.calendario.service.IcalFeedService;
 import com.controlerotina.capacidade.service.CapacidadeSemanalService;
@@ -54,6 +55,9 @@ class UsuarioServiceTest {
     @Mock
     RefreshTokenService refreshTokenService;
 
+    @Mock
+    EmailVerificacaoService emailVerificacaoService;
+
     private UsuarioService usuarioService;
     private final List<Object> eventos = new ArrayList<>();
 
@@ -66,7 +70,8 @@ class UsuarioServiceTest {
                 Clock.fixed(AGORA, ZoneOffset.UTC),
                 eventos::add,
                 refreshTokenService,
-                icalFeedService
+                icalFeedService,
+                emailVerificacaoService
         );
     }
 

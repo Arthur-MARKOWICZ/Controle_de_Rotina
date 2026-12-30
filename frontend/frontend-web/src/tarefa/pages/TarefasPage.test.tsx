@@ -213,6 +213,7 @@ describe('TarefasPage', () => {
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
       resumoEmail: false,
+      emailVerificado: true,
     })
     vi.mocked(projetoApi.listarProjetos).mockReset()
     vi.mocked(projetoApi.listarProjetos).mockResolvedValue({
@@ -1324,6 +1325,7 @@ describe('TarefasPage', () => {
         xpNoNivel: 2,
         xpParaProximoNivel: 20,
         resumoEmail: false,
+        emailVerificado: true,
       })
       const user = setupUser()
       renderLista()

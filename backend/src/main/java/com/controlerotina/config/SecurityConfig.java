@@ -60,7 +60,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus").permitAll()
                         .requestMatchers(HttpMethod.POST, "/usuarios").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/refresh", "/auth/logout",
-                                "/auth/senha/esqueci", "/auth/senha/redefinir").permitAll()
+                                "/auth/senha/esqueci", "/auth/senha/redefinir", "/auth/email/confirmar").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/dispositivo/codigo", "/auth/dispositivo/token").permitAll()
                         .requestMatchers(HttpMethod.POST, "/integracoes/github/webhook").permitAll()
                         // Feed iCal: o token na URL é a credencial.

@@ -48,6 +48,20 @@ class LogEnviadorEmailTest {
     }
 
     @Test
+    void deveLogarLinkDeConfirmacaoQuandoPermitido() {
+        new LogEnviadorEmail(true).enviarVerificacaoEmail("a@x.com", "Ana", "http://x/confirmar-email#token=segredo");
+
+        assertThat(logado()).contains("http://x/confirmar-email#token=segredo");
+    }
+
+    @Test
+    void naoDeveLogarTokenDeConfirmacaoQuandoNaoPermitido() {
+        new LogEnviadorEmail(false).enviarVerificacaoEmail("a@x.com", "Ana", "http://x/confirmar-email#token=segredo");
+
+        assertThat(logado()).doesNotContain("segredo").contains("NÃO enviado");
+    }
+
+    @Test
     void configDeveLogarLinkSoEmLocalOuTestEUsarResendComChave() {
         EmailConfig config = new EmailConfig();
         EmailProperties semChave = new EmailProperties("", null, null, null);

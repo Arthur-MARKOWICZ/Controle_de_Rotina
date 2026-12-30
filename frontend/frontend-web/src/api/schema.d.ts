@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/email/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmar_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -1220,6 +1236,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/email/verificacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reenviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/export": {
         parameters: {
             query?: never;
@@ -2294,6 +2326,9 @@ export interface components {
             code: string;
             state: string;
         };
+        ConfirmarEmailRequest: {
+            token: string;
+        };
         ConfirmarInstalacaoGithubRequest: {
             /** Format: int64 */
             installationId: number;
@@ -2303,6 +2338,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             email: string;
+            /** Format: date-time */
+            emailVerificadoEm: null | string;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
@@ -3585,6 +3622,7 @@ export interface components {
         };
         UsuarioResponse: {
             email: string;
+            emailVerificado: boolean;
             /** Format: uuid */
             id: string;
             /** Format: int32 */
@@ -3804,6 +3842,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AccessTokenResponse"];
                 };
+            };
+        };
+    };
+    confirmar_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5874,6 +5934,24 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reenviar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

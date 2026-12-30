@@ -10,11 +10,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.controlerotina.auth.service.EmailVerificacaoService;
 import com.controlerotina.auth.service.RefreshTokenService;
 import com.controlerotina.calendario.service.IcalFeedService;
 import com.controlerotina.capacidade.service.CapacidadeSemanalService;
 import com.controlerotina.shared.exception.CredenciaisInvalidasException;
 import com.controlerotina.shared.exception.EmailJaCadastradoException;
+import com.controlerotina.shared.exception.EmailNaoConfirmadoException;
 import com.controlerotina.usuario.dto.AtualizarMeRequest;
 import com.controlerotina.usuario.dto.CadastroUsuarioRequest;
 import com.controlerotina.usuario.dto.ExcluirContaRequest;
@@ -32,6 +34,7 @@ public class UsuarioService {
     private final ApplicationEventPublisher eventos;
     private final RefreshTokenService refreshTokenService;
     private final IcalFeedService icalFeedService;
+    private final EmailVerificacaoService emailVerificacaoService;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
@@ -40,8 +43,10 @@ public class UsuarioService {
             Clock clock,
             ApplicationEventPublisher eventos,
             RefreshTokenService refreshTokenService,
-            IcalFeedService icalFeedService
+            IcalFeedService icalFeedService,
+            EmailVerificacaoService emailVerificacaoService
     ) {
+        this.emailVerificacaoService = emailVerificacaoService;
         this.refreshTokenService = refreshTokenService;
         this.icalFeedService = icalFeedService;
         this.eventos = eventos;
@@ -81,6 +86,7 @@ public class UsuarioService {
         }
         // Sem capacidade, o primeiro plano nasceria vazio (plans/negocio/capacidade-inicial-plano-vazio.md).
         capacidadeSemanalService.criarPadraoInicial(salvo.getId());
+        emailVerificacaoService.enviarNoCadastro(salvo);
         return UsuarioResponse.from(salvo);
     }
 
@@ -110,6 +116,7 @@ public class UsuarioService {
             throw new EmailJaCadastradoException(novoEmail);
         }
 
+        boolean trocouEmail = novoEmail != null && !novoEmail.equals(usuario.getEmail());
         usuario.atualizar(novoNome, novoEmail, novaSenhaHash, clock.instant());
         try {
             usuarioRepository.flush();
@@ -118,6 +125,9 @@ public class UsuarioService {
                 throw new EmailJaCadastradoException(novoEmail != null ? novoEmail : usuario.getEmail());
             }
             throw ex;
+        }
+        if (trocouEmail) {
+            emailVerificacaoService.aoTrocarEmail(usuario);
         }
         if (novaSenhaHash != null) {
             refreshTokenService.revogarTodos(usuarioId);
@@ -128,6 +138,12 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse alterarResumoEmail(UUID usuarioId, boolean ativo) {
+        // Lock na linha: uma troca de e-mail simultânea desconfirma a conta.
+        if (ativo && !usuarioRepository.findByIdForUpdate(usuarioId)
+                .orElseThrow(CredenciaisInvalidasException::new)
+                .isEmailVerificado()) {
+            throw new EmailNaoConfirmadoException();
+        }
         usuarioRepository.alterarResumoEmail(usuarioId, ativo);
         return buscarMe(usuarioId);
     }

@@ -25,6 +25,7 @@ vi.mock('../auth/api/meApi', () => ({
     xpNoNivel: 0,
     xpParaProximoNivel: 10,
     resumoEmail: false,
+    emailVerificado: true,
   }),
 }))
 vi.mock('../execucao/api/execucaoApi', async (importOriginal) => {

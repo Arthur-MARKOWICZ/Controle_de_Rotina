@@ -158,6 +158,7 @@ class SenhaRedefinicaoServiceTest {
         assertThat(ana.getUpdatedAt()).isEqualTo(AGORA);
         verify(refreshTokenService).revogarTodos(USUARIO);
         verify(icalFeedService).desativar(USUARIO);
+        assertThat(ana.isEmailVerificado()).isTrue();
     }
 
     @Test
@@ -170,6 +171,7 @@ class SenhaRedefinicaoServiceTest {
                     assertThat(ex.getBody().getTitle()).isEqualTo("Link inválido ou expirado");
                 });
         assertThat(ana.getSenhaHash()).isEqualTo("hash-antigo");
+        assertThat(ana.isEmailVerificado()).isFalse();
         verify(refreshTokenService, never()).revogarTodos(any());
         verify(icalFeedService, never()).desativar(any());
         verify(passwordEncoder, never()).encode(any());
