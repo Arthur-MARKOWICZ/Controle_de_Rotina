@@ -83,6 +83,14 @@ class SessoesContaApiTest {
     }
 
     @Test
+    fun encerrarSessaoCodificaSegmentoDoPath() = runTest {
+        val api = api { respond("", HttpStatusCode.NoContent) }
+        api.encerrarSessao("a/b c")
+        val req = requisicoes.last { it.method == HttpMethod.Delete && it.url.encodedPath.startsWith("/auth/sessoes/") }
+        assertEquals("/auth/sessoes/a%2Fb%20c", req.url.encodedPath)
+    }
+
+    @Test
     fun encerrarOutrasFazPost() = runTest {
         val api = api { respond("", HttpStatusCode.NoContent) }
         api.encerrarOutrasSessoes()

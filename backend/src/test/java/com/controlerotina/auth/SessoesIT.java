@@ -334,6 +334,65 @@ class SessoesIT {
                 "select count(*) from refresh_token where agente_id = ? and revoked_at is null",
                 Integer.class, agenteId);
         assertThat(ativos).isEqualTo(1);
+        String motivo = jdbc.queryForObject(
+                "select motivo_revogacao from refresh_token where agente_id = ? and revoked_at is null",
+                String.class, agenteId);
+        assertThat(motivo).isNull();
+    }
+
+    @Test
+    void cookieDeOutroUsuarioNaoDeveMarcarAtualNemRevogarOutras() {
+        Sessao a = login(emailA, null, null);
+        Sessao outraA = login(emailA, null, null);
+        Sessao b = login(emailB, null, null);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(a.access);
+        headers.add(HttpHeaders.COOKIE, "refresh_token=" + b.cookie);
+
+        ResponseEntity<List> lista = restTemplate.exchange(
+                "/auth/sessoes", HttpMethod.GET, new HttpEntity<>(headers), List.class);
+        ResponseEntity<Map> revogar = restTemplate.exchange(
+                "/auth/sessoes/revogar-outras", HttpMethod.POST, new HttpEntity<>(headers), Map.class);
+
+        assertThat(lista.getStatusCode()).isEqualTo(OK);
+        assertThat(lista.getBody()).hasSize(2);
+        assertThat(lista.getBody()).allSatisfy(item ->
+                assertThat(((Map<?, ?>) item).get("atual")).isEqualTo(false));
+        assertThat(revogar.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(revogar.getBody().get("title")).isEqualTo("Sessão atual não identificada");
+        Integer ativosA = jdbc.queryForObject(
+                "select count(*) from refresh_token where usuario_id = (select id from usuario where email = ?) and revoked_at is null and origem = 'WEB'",
+                Integer.class, emailA);
+        Integer ativosB = jdbc.queryForObject(
+                "select count(*) from refresh_token where usuario_id = (select id from usuario where email = ?) and revoked_at is null and origem = 'WEB'",
+                Integer.class, emailB);
+        assertThat(ativosA).isEqualTo(2);
+        assertThat(ativosB).isEqualTo(1);
+        assertThat(refreshBruto(a.cookie).getStatusCode()).isEqualTo(OK);
+        assertThat(refreshBruto(outraA.cookie).getStatusCode()).isEqualTo(OK);
+        assertThat(refreshBruto(b.cookie).getStatusCode()).isEqualTo(OK);
+    }
+
+    @Test
+    void logoutComTokenJaRotacionadoNaoDeveSobrescreverMotivoEDeveEncerrarACadeia() {
+        Sessao inicial = login(emailA, null, null);
+        Sessao renovada = refresh(inicial);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.COOKIE, "refresh_token=" + inicial.cookie);
+        ResponseEntity<Void> logout = restTemplate.exchange(
+                "/auth/logout", HttpMethod.POST, new HttpEntity<>(headers), Void.class);
+
+        assertThat(logout.getStatusCode().value()).isIn(200, 204);
+        String motivoAntigo = jdbc.queryForObject(
+                "select motivo_revogacao from refresh_token where token_hash = encode(sha256(convert_to(?, 'UTF8')), 'hex')",
+                String.class, inicial.cookie);
+        assertThat(motivoAntigo).isEqualTo("ROTACAO");
+        assertThat(refreshBruto(renovada.cookie).getStatusCode()).isEqualTo(UNAUTHORIZED);
+        Integer ativos = jdbc.queryForObject(
+                "select count(*) from refresh_token where sessao_id = ? and revoked_at is null",
+                Integer.class, idDaSessao(inicial.cookie));
+        assertThat(ativos).isZero();
     }
 
     @Test

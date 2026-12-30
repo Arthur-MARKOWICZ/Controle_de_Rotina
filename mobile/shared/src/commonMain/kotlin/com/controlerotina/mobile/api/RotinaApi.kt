@@ -1,6 +1,7 @@
 package com.controlerotina.mobile.api
 
 import io.ktor.http.HttpMethod
+import io.ktor.http.encodeURLPathPart
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 
@@ -109,7 +110,8 @@ class KtorRotinaApi(private val http: ApiHttp) : RotinaApi {
     override suspend fun listarSessoes() =
         http.requisitar(HttpMethod.Get, "/auth/sessoes", ListSerializer(SessaoConta.serializer()))
 
-    override suspend fun encerrarSessao(id: String) = http.enviar(HttpMethod.Delete, "/auth/sessoes/$id")
+    override suspend fun encerrarSessao(id: String) =
+        http.enviar(HttpMethod.Delete, "/auth/sessoes/${id.encodeURLPathPart()}")
 
     override suspend fun encerrarOutrasSessoes() = http.enviar(HttpMethod.Post, "/auth/sessoes/revogar-outras")
 

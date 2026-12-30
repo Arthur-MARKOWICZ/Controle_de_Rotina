@@ -122,9 +122,16 @@ public class RefreshTokenService {
         refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
                 .ifPresent(token -> {
                     garantirSessao(token);
-                    sessaoLock.lock(token.getSessaoId());
-                    if (token.getRevokedAt() == null) {
-                        token.revogar(clock.instant(), MotivoRevogacao.LOGOUT);
+                    refreshTokenRepository.flush();
+                    UUID sessaoId = token.getSessaoId();
+                    sessaoLock.lock(sessaoId);
+                    Instant agora = clock.instant();
+                    refreshTokenRepository.revogarSeAtivoComMotivo(token.getId(), agora, MotivoRevogacao.LOGOUT);
+                    if (sessaoId != null) {
+                        refreshTokenRepository.revogarCadeiaAtiva(
+                                token.getUsuarioId(), sessaoId, agora, MotivoRevogacao.LOGOUT);
+                        refreshTokenRepository.revogarCadeiaAtiva(
+                                token.getUsuarioId(), sessaoId, agora, MotivoRevogacao.LOGOUT);
                     }
                 });
     }

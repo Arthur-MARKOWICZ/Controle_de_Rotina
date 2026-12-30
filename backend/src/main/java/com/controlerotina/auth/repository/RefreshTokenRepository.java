@@ -64,6 +64,26 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
             """)
     int revogarSeAtivo(@Param("id") UUID id, @Param("agora") Instant agora);
 
+    /** Revoga o token só se ainda ativo; não sobrescreve ROTACAO/MANUAL já gravados. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update RefreshToken r
+            set r.revokedAt = :agora, r.motivoRevogacao = :motivo
+            where r.id = :id and r.revokedAt is null
+            """)
+    int revogarSeAtivoComMotivo(@Param("id") UUID id, @Param("agora") Instant agora,
+            @Param("motivo") MotivoRevogacao motivo);
+
+    /** Revoga tokens ainda ativos da cadeia, qualquer origem. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update RefreshToken r
+            set r.revokedAt = :agora, r.motivoRevogacao = :motivo
+            where r.usuarioId = :usuarioId and r.sessaoId = :sessaoId and r.revokedAt is null
+            """)
+    int revogarCadeiaAtiva(@Param("usuarioId") UUID usuarioId, @Param("sessaoId") UUID sessaoId,
+            @Param("agora") Instant agora, @Param("motivo") MotivoRevogacao motivo);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update RefreshToken r set r.revokedAt = :agora

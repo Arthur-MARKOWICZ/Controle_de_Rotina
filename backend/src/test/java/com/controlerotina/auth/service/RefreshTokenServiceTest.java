@@ -313,6 +313,23 @@ class RefreshTokenServiceTest {
     }
 
     @Test
+    void logoutNaoDeveSobrescreverMotivoDeTokenJaRevogado() {
+        RefreshToken revogado = token(USUARIO_A, "r", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(5));
+        revogado.revogar(AGORA.minusSeconds(5), com.controlerotina.auth.entity.MotivoRevogacao.ROTACAO);
+        UUID sessaoId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        revogado.atribuirSessao(sessaoId, AGORA.minusSeconds(30), "Chrome no Windows");
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("r"))).thenReturn(Optional.of(revogado));
+
+        service.revogar("r");
+
+        assertThat(revogado.getMotivoRevogacao()).isEqualTo(com.controlerotina.auth.entity.MotivoRevogacao.ROTACAO);
+        verify(refreshTokenRepository).revogarSeAtivoComMotivo(
+                revogado.getId(), AGORA, com.controlerotina.auth.entity.MotivoRevogacao.LOGOUT);
+        verify(refreshTokenRepository, org.mockito.Mockito.atLeastOnce()).revogarCadeiaAtiva(
+                USUARIO_A, sessaoId, AGORA, com.controlerotina.auth.entity.MotivoRevogacao.LOGOUT);
+    }
+
+    @Test
     void limparTokensAntigosComListaVaziaDeveRetornarZero() {
         when(refreshTokenRepository.deleteExpiradosOuRevogadosAntesDe(AGORA.minus(RefreshTokenService.JANELA_RETENCAO)))
                 .thenReturn(0);
