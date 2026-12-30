@@ -9,6 +9,7 @@ import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -140,6 +141,34 @@ class ExportIT {
         assertThat(ids(body, "pausasExecucao")).containsExactly(idsA.get("execucaoPausa").toString());
         assertThat(ids(body, "eventosXp")).containsExactly(idsA.get("xpEvento").toString());
         assertThat((List<?>) body.get("githubSugestoes")).isEmpty();
+        assertThat(ids(body, "marcos")).containsExactlyInAnyOrder(
+                idsA.get("marcoSemanas").toString(), idsA.get("marcoHoras").toString());
+    }
+
+    @Test
+    void deveExportarOsTresMarcosDoTitularENenhumDeOutroUsuario() {
+        UUID terceiro = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO marco (id, usuario_id, tipo, objetivo_id, limite, alcancado_em, created_at)
+                VALUES (?, ?, 'SEMANAS_CUMPRIDAS', NULL, 4, ?, now())
+                """, terceiro, usuarioId, LocalDate.of(2026, 11, 22));
+
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(ids(body, "marcos"))
+                .containsExactlyInAnyOrder(idsA.get("marcoSemanas").toString(), idsA.get("marcoHoras").toString(),
+                        terceiro.toString())
+                .doesNotContain(idsB.get("marcoSemanas").toString(), idsB.get("marcoHoras").toString());
+        assertThat(item(body, "marcos", terceiro))
+                .containsEntry("tipo", "SEMANAS_CUMPRIDAS")
+                .containsEntry("limite", 4)
+                .containsEntry("objetivoId", null)
+                .containsEntry("alcancadoEm", "2026-11-22");
+        assertThat(item(body, "marcos", idsA.get("marcoHoras")))
+                .containsEntry("tipo", "HORAS_OBJETIVO")
+                .containsEntry("limite", 10)
+                .containsEntry("objetivoId", idsA.get("objetivo").toString())
+                .containsEntry("alcancadoEm", "2026-11-20");
     }
 
     @Test
@@ -338,6 +367,7 @@ class ExportIT {
         assertThat((List<?>) body.get("vinculosTag")).isEmpty();
         assertThat((List<?>) body.get("blocosPlano")).isEmpty();
         assertThat((List<?>) body.get("janelasHorario")).isEmpty();
+        assertThat((List<?>) body.get("marcos")).isEmpty();
         assertThat(capacidadePadrao).isPositive();
         assertThat((List<?>) body.get("capacidadeSemanal")).hasSize((int) capacidadePadrao);
     }

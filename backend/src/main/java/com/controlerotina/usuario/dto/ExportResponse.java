@@ -18,6 +18,7 @@ import com.controlerotina.habito.entity.TipoHabito;
 import com.controlerotina.integracao.github.entity.StatusGithubSugestao;
 import com.controlerotina.integracao.google.dto.JanelaOcupacaoResponse;
 import com.controlerotina.integracao.google.entity.SituacaoConexaoGoogle;
+import com.controlerotina.marco.entity.TipoMarco;
 import com.controlerotina.objetivo.entity.StatusObjetivo;
 import com.controlerotina.pendencia.entity.TipoRecursoEspera;
 import com.controlerotina.planner.dto.ItemNaoAlocadoResponse;
@@ -57,6 +58,7 @@ public record ExportResponse(
         List<ExecucaoExport> execucoes,
         List<ExecucaoPausaExport> pausasExecucao,
         List<XpEventoExport> eventosXp,
+        List<MarcoExport> marcos,
         List<GithubSugestaoExport> githubSugestoes,
         @Nullable GithubInstalacaoExport githubInstalacao,
         @Nullable GoogleCalendarExport googleCalendar,
@@ -328,5 +330,16 @@ public record ExportResponse(
     }
 
     public record XpEventoExport(UUID id, TipoXpEvento tipo, UUID origemId, int quantidade, Instant createdAt) {
+    }
+
+    /** {@code limite} em semanas ou horas, conforme o tipo; objetivo só nos marcos de horas. */
+    public record MarcoExport(
+            UUID id,
+            TipoMarco tipo,
+            int limite,
+            @Nullable UUID objetivoId,
+            LocalDate alcancadoEm,
+            Instant createdAt
+    ) {
     }
 }

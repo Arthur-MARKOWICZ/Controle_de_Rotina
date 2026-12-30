@@ -2,10 +2,7 @@ import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 
 type OpcaoVisao<T extends string> = { valor: T; label: string }
 
-type Props<T extends string> = {
-  opcoes: OpcaoVisao<T>[]
-  visao: T
-  onVisaoChange: (visao: T) => void
+type Passos = {
   rotulo: string
   onAnterior: () => void
   onProximo: () => void
@@ -14,6 +11,15 @@ type Props<T extends string> = {
   rotuloProximo?: string
   podeAvancar?: boolean
 }
+
+/** Visão sem período: nenhum dos passos é informado, e eles não aparecem. */
+type SemPassos = Partial<Record<keyof Passos, undefined>>
+
+type Props<T extends string> = {
+  opcoes: OpcaoVisao<T>[]
+  visao: T
+  onVisaoChange: (visao: T) => void
+} & (Passos | SemPassos)
 
 export function PeriodoNav<T extends string>({
   opcoes,
@@ -46,31 +52,33 @@ export function PeriodoNav<T extends string>({
         ))}
       </div>
 
-      <div className="periodo-nav__passos" role="group" aria-label="Navegação do período">
-        <button
-          type="button"
-          className="btn btn--ghost btn--icon"
-          aria-label={rotuloAnterior}
-          onClick={onAnterior}
-        >
-          <CaretLeftIcon aria-hidden />
-        </button>
-        <button type="button" className="btn btn--secondary btn--sm" onClick={onHoje}>
-          Hoje
-        </button>
-        <button
-          type="button"
-          className="btn btn--ghost btn--icon"
-          aria-label={rotuloProximo}
-          disabled={!podeAvancar}
-          onClick={onProximo}
-        >
-          <CaretRightIcon aria-hidden />
-        </button>
-        <p className="periodo-nav__rotulo" aria-live="polite">
-          {rotulo}
-        </p>
-      </div>
+      {rotulo !== undefined ? (
+        <div className="periodo-nav__passos" role="group" aria-label="Navegação do período">
+          <button
+            type="button"
+            className="btn btn--ghost btn--icon"
+            aria-label={rotuloAnterior}
+            onClick={onAnterior}
+          >
+            <CaretLeftIcon aria-hidden />
+          </button>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={onHoje}>
+            Hoje
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--icon"
+            aria-label={rotuloProximo}
+            disabled={!podeAvancar}
+            onClick={onProximo}
+          >
+            <CaretRightIcon aria-hidden />
+          </button>
+          <p className="periodo-nav__rotulo" aria-live="polite">
+            {rotulo}
+          </p>
+        </div>
+      ) : null}
     </div>
   )
 }

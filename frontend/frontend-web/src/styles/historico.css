@@ -306,3 +306,85 @@
   font-weight: 600;
   font-size: var(--text-sm);
 }
+
+/* ——— Marcos ——— */
+
+.marcos-periodo {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.marcos-periodo p {
+  margin: 0;
+}
+
+.marcos-periodo p + p {
+  margin-top: var(--space-1);
+}
+
+.marcos-periodo strong,
+.marcos-lista strong {
+  font-weight: 600;
+}
+
+.marcos-periodo__data,
+.marcos-lista time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.marcos-lista {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.marcos-lista li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.marcos-ver-todos,
+.marcos-erro {
+  margin-top: var(--space-3);
+}
+
+/* Uma coluna por semana; os meses ocupam a linha de baixo, alinhados às semanas que começam neles. */
+.marcos-faixa {
+  display: grid;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  gap: var(--space-2) 3px;
+  margin-top: var(--space-5);
+}
+
+/* Contorno contra preenchimento: a diferença não depende só da cor. */
+.marcos-faixa__semana {
+  height: 2.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+
+.marcos-faixa__semana--cumprida {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+@media (forced-colors: active) {
+  .marcos-faixa__semana--cumprida {
+    border-color: Highlight;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+.marcos-faixa__mes {
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}

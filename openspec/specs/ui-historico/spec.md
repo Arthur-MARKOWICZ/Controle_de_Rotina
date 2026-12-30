@@ -6,7 +6,7 @@ Definir a página `/historico`: visões Dia e Semana, seletor Resumo/Tabela, com
 ## Requirements
 
 ### Requirement: Seletor Resumo / Tabela
-Além de Dia/Semana, a página MUST oferecer o seletor "Resumo | Tabela". A escolha MUST ser lembrada entre visitas. O padrão é Resumo.
+Além de Dia/Semana, a página MUST oferecer o seletor "Resumo | Tabela" nas visões Dia e Semana. A escolha MUST ser lembrada entre visitas. O padrão é Resumo. A visão Marcos MUST NOT mostrar o seletor nem alterar a escolha.
 
 #### Scenario: Escolha lembrada
 - **GIVEN** o usuário escolheu Tabela
@@ -16,6 +16,11 @@ Além de Dia/Semana, a página MUST oferecer o seletor "Resumo | Tabela". A esco
 #### Scenario: Padrão
 - **WHEN** o usuário abre a página pela primeira vez
 - **THEN** o Resumo está selecionado
+
+#### Scenario: Passar pela visão Marcos
+- **GIVEN** o usuário escolheu Tabela
+- **WHEN** abre a visão Marcos e volta para Semana
+- **THEN** o seletor não aparece em Marcos e a Tabela continua selecionada na volta
 
 ### Requirement: Conteúdo de Resumo e de Tabela
 Resumo MUST mostrar as 4 métricas com a referência de comparação uma única vez no cabeçalho do card ("comparado à semana passada" ou "ao dia anterior") e a variação em chip por métrica, mais o gráfico de XP na semana. Tabela MUST mostrar uma linha por dia da semana (tarefas, blocos, tempo, XP) e uma linha de total com a variação; na visão Dia MUST listar os blocos concluídos do dia.

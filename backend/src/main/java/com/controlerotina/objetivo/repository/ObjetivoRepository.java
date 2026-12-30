@@ -15,4 +15,6 @@ public interface ObjetivoRepository extends JpaRepository<Objetivo, UUID>, JpaSp
     Optional<Objetivo> findByIdAndUsuarioId(UUID id, UUID usuarioId);
 
     List<Objetivo> findByUsuarioIdAndIdIn(UUID usuarioId, Collection<UUID> ids);
+
+    List<Objetivo> findByUsuarioIdOrderById(UUID usuarioId);
 }

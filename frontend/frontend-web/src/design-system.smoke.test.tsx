@@ -104,6 +104,11 @@ vi.mock('./historico/api/historicoApi', () => ({
   consultarCalibracao: vi.fn(),
 }))
 
+vi.mock('./marco/api/marcoApi', () => ({
+  listarMarcos: vi.fn(async () => []),
+  consultarSemanasCumpridas: vi.fn(async () => ({ total: 0, semanas: [] })),
+}))
+
 vi.mock('./auth/api/meApi', () => ({
   buscarMe: vi.fn(),
   atualizarMe: vi.fn(),

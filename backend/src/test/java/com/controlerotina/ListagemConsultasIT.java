@@ -107,7 +107,9 @@ class ListagemConsultasIT {
         DECIDIR("/decidir?size=100"),
         EXECUCOES("/execucoes?data=" + DIA),
         PLANO("/planos?data=" + DIA),
-        CALENDARIO("/calendario?dataDe=" + DIA + "&dataAte=" + DIA);
+        CALENDARIO("/calendario?dataDe=" + DIA + "&dataAte=" + DIA),
+        MARCOS("/historico/marcos"),
+        SEMANAS_CUMPRIDAS("/historico/semanas-cumpridas");
 
         final String url;
 
@@ -268,9 +270,31 @@ class ListagemConsultasIT {
                             tarefaId);
                     criarBlocoDeHabito(u, i);
                 }
+                case MARCOS -> semearMarco(u, i);
+                case SEMANAS_CUMPRIDAS -> semearSemanaCumprida(u, i);
             }
         }
         return criados;
+    }
+
+    private void semearMarco(Usuario u, int i) {
+        jdbcTemplate.update("""
+                insert into marco (id, usuario_id, tipo, objetivo_id, limite, alcancado_em, created_at)
+                values (?, ?, 'HORAS_OBJETIVO', ?, 10, ?, now())
+                """, UUID.randomUUID(), u.id, criarObjetivo(u, u.prefixo + "Objetivo " + i), DIA.minusDays(i + 1));
+    }
+
+    /** Uma semana encerrada (a i-ésima para trás) com 3 dias de plano aprovado, todos concluídos. */
+    private void semearSemanaCumprida(Usuario u, int i) {
+        LocalDate segunda = PeriodoBRT.segundaDaSemana(DIA.minusDays(1)).minusWeeks(i + 1);
+        UUID tarefa = criar(u, "/tarefas", Map.of("titulo", u.prefixo + "Tarefa " + i, "duracaoMinutos", 90));
+        Instant agora = Instant.now();
+        for (int dia = 0; dia < 3; dia++) {
+            UUID plano = planoRepository.save(new Plano(UUID.randomUUID(), u.id, segunda.plusDays(dia), 1,
+                    StatusPlano.APROVADO, false, null, null, agora, agora, agora)).getId();
+            concluir(u, blocoPlanoRepository.save(
+                    new BlocoPlano(UUID.randomUUID(), plano, tarefa, 30, 1, agora, agora)));
+        }
     }
 
     /** Pai (projeto, tag, objetivo, espera) + filha (tag): cobre título do pai, filhos, restante e bloqueio. */
@@ -459,6 +483,14 @@ class ListagemConsultasIT {
             }
             case PLANO -> conferirBlocos(u, lista(((Map<?, ?>) corpo).get("blocos")), "tarefa", "habito", n);
             case CALENDARIO -> conferirCalendario(u, (Map<?, ?>) corpo, n);
+            case MARCOS -> conferirTitulos(lista(corpo), "objetivoTitulo", u.prefixo + "Objetivo ", n);
+            case SEMANAS_CUMPRIDAS -> {
+                Map<?, ?> resposta = (Map<?, ?>) corpo;
+                assertThat(resposta.get("total")).isEqualTo(n);
+                assertThat(lista(resposta.get("semanas"))).hasSize(26);
+                assertThat(lista(resposta.get("semanas")).stream()
+                        .filter(s -> Boolean.TRUE.equals(s.get("cumprida")))).hasSize(n);
+            }
         }
     }
 

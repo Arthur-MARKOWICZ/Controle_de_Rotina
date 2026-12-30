@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { adicionarDiasIso } from '../../capacidade/semana'
 import * as execucaoApi from '../../execucao/api/execucaoApi'
+import * as marcoApi from '../../marco/api/marcoApi'
 import * as historicoApi from '../api/historicoApi'
 import { HistoricoPage } from './HistoricoPage'
 
@@ -13,6 +14,11 @@ vi.mock('../api/historicoApi', () => ({
   consultarHistoricoSemana: vi.fn(),
   consultarSemanaPorDia: vi.fn(),
   consultarCalibracao: vi.fn(),
+}))
+
+vi.mock('../../marco/api/marcoApi', () => ({
+  listarMarcos: vi.fn(),
+  consultarSemanasCumpridas: vi.fn(),
 }))
 
 vi.mock('../../execucao/api/execucaoApi', async (importOriginal) => {
@@ -80,6 +86,8 @@ describe('HistoricoPage (T4)', () => {
     vi.mocked(historicoApi.consultarHistoricoSemana).mockReset()
     vi.mocked(historicoApi.consultarSemanaPorDia).mockReset()
     vi.mocked(execucaoApi.listarExecucoes).mockReset()
+    vi.mocked(marcoApi.listarMarcos).mockReset().mockResolvedValue([])
+    vi.mocked(marcoApi.consultarSemanasCumpridas).mockReset().mockResolvedValue({ total: 0, semanas: [] })
     vi.mocked(historicoApi.consultarSemanaPorDia).mockImplementation(async (inicio) =>
       Array.from({ length: 7 }, (_, i) => ({
         ...resumoVazio,

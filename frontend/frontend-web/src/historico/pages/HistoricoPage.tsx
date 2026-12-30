@@ -12,6 +12,11 @@ import { InlineAlert } from '../../feedback/InlineAlert'
 import { Skeleton } from '../../feedback/Skeleton'
 import { PageHeader } from '../../layout/PageHeader'
 import { PeriodoNav } from '../../layout/PeriodoNav'
+import { listarMarcos, type MarcoResponse } from '../../marco/api/marcoApi'
+import { MarcosDoPeriodo } from '../../marco/MarcosDoPeriodo'
+import { MarcosRecentes } from '../../marco/MarcosRecentes'
+import { useCarga } from '../../marco/useCarga'
+import { VisaoMarcos } from '../../marco/VisaoMarcos'
 import { listarExecucoes, type ItemExecucaoResponse } from '../../execucao/api/execucaoApi'
 import {
   consultarHistoricoDia,
@@ -30,17 +35,13 @@ import { GraficoXpSemana, type PontoXpDia } from '../GraficoXpSemana'
 import { ListaBlocosDia, TabelaSemana } from '../TabelaHistorico'
 import { Variacao } from '../Variacao'
 
-type VisaoHistorico = 'dia' | 'semana'
+type VisaoHistorico = 'dia' | 'semana' | 'marcos'
 
 const VISOES: { valor: VisaoHistorico; label: string }[] = [
   { valor: 'dia', label: 'Dia' },
   { valor: 'semana', label: 'Semana' },
+  { valor: 'marcos', label: 'Marcos' },
 ]
-
-const REFERENCIA_COMPARACAO: Record<VisaoHistorico, string> = {
-  dia: 'ao dia anterior',
-  semana: 'à semana passada',
-}
 
 type FormatoHistorico = 'resumo' | 'tabela'
 
@@ -145,12 +146,14 @@ function ResumoCard({
   resumo,
   anterior,
   referencia,
+  marcos,
 }: {
   titulo: string
   subtitulo: string
   resumo: HistoricoResumoResponse
   anterior: HistoricoResumoResponse
   referencia: string
+  marcos: MarcoResponse[]
 }) {
   return (
     <section className="historico-card card" aria-labelledby="historico-resumo-titulo">
@@ -191,12 +194,14 @@ function ResumoCard({
           />
         </dl>
       )}
+      <MarcosDoPeriodo marcos={marcos} inicio={resumo.periodo.inicio} fim={resumo.periodo.fim} />
     </section>
   )
 }
 
 export function HistoricoPage() {
   const [visao, setVisao] = useState<VisaoHistorico>('semana')
+  const [abriuPorVerTodos, setAbriuPorVerTodos] = useState(false)
   const [formato, setFormato] = useState<FormatoHistorico>(lerFormato)
   const [dataDia, setDataDia] = useState(() => formatarDataIso(new Date()))
   const [semanaInicio, setSemanaInicio] = useState(() => inicioSemana())
@@ -205,8 +210,15 @@ export function HistoricoPage() {
   const [carregando, setCarregando] = useState(true)
   const [tentativa, setTentativa] = useState(0)
   const [blocos, setBlocos] = useState<Blocos>({ tipo: 'carregando' })
+  const { carga: marcos, recarregar: recarregarMarcos } = useCarga(
+    listarMarcos,
+    'Não foi possível carregar os marcos.',
+  )
 
   useEffect(() => {
+    if (visao === 'marcos') {
+      return
+    }
     let ativo = true
     setCarregando(true)
     setErro(null)
@@ -264,6 +276,16 @@ export function HistoricoPage() {
     }
   }, [precisaBlocos, dataDia, tentativa])
 
+  function escolherVisao(proxima: VisaoHistorico) {
+    setAbriuPorVerTodos(false)
+    setVisao(proxima)
+  }
+
+  function verTodosOsMarcos() {
+    setAbriuPorVerTodos(true)
+    setVisao('marcos')
+  }
+
   function escolherFormato(proximo: FormatoHistorico) {
     setFormato(proximo)
     guardarFormato(proximo)
@@ -294,96 +316,108 @@ export function HistoricoPage() {
       subtitulo={subtitulo}
       resumo={conteudo.atual}
       anterior={conteudo.anterior}
-      referencia={REFERENCIA_COMPARACAO[visao]}
+      referencia={ehDia ? 'ao dia anterior' : 'à semana passada'}
+      marcos={marcos.tipo === 'pronto' ? marcos.dados : []}
     />
   ) : null
+
+  const passos =
+    visao === 'marcos'
+      ? {}
+      : {
+          rotulo: ehDia ? formatarDataCurtaPtBr(dataDia) : `Semana ${formatarIntervaloSemana(semanaInicio)}`,
+          onAnterior: () => andar(-1),
+          onProximo: () => andar(1),
+          onHoje: irParaHoje,
+          rotuloAnterior: ehDia ? 'Dia anterior' : 'Semana anterior',
+          rotuloProximo: ehDia ? 'Próximo dia' : 'Próxima semana',
+          podeAvancar: !ehDia || dataDia < hoje,
+        }
 
   return (
     <main className="historico-page">
       <PageHeader
         ajudaSecao="historico"
         title="Histórico"
-        description="Progresso do dia e da semana"
+        description={visao === 'marcos' ? 'Progresso ao longo dos meses' : 'Progresso do dia e da semana'}
         actions={
           <PeriodoNav
             opcoes={VISOES}
             visao={visao}
-            onVisaoChange={setVisao}
-            rotulo={
-              ehDia
-                ? formatarDataCurtaPtBr(dataDia)
-                : `Semana ${formatarIntervaloSemana(semanaInicio)}`
-            }
-            onAnterior={() => andar(-1)}
-            onProximo={() => andar(1)}
-            onHoje={irParaHoje}
-            rotuloAnterior={ehDia ? 'Dia anterior' : 'Semana anterior'}
-            rotuloProximo={ehDia ? 'Próximo dia' : 'Próxima semana'}
-            podeAvancar={!ehDia || dataDia < hoje}
+            onVisaoChange={escolherVisao}
+            {...passos}
           />
         }
       />
 
-      <div className="historico-formato">
-        <div className="segmented" role="radiogroup" aria-label="Formato">
-          {FORMATOS.map((opcao) => (
-            <button
-              key={opcao.valor}
-              type="button"
-              role="radio"
-              aria-checked={formato === opcao.valor}
-              className={formato === opcao.valor ? 'segmented__item segmented__item--ativo' : 'segmented__item'}
-              onClick={() => escolherFormato(opcao.valor)}
+      {visao === 'marcos' ? (
+        <VisaoMarcos marcos={marcos} onTentarDeNovo={recarregarMarcos} focarTitulo={abriuPorVerTodos} />
+      ) : (
+        <>
+          <div className="historico-formato">
+            <div className="segmented" role="radiogroup" aria-label="Formato">
+              {FORMATOS.map((opcao) => (
+                <button
+                  key={opcao.valor}
+                  type="button"
+                  role="radio"
+                  aria-checked={formato === opcao.valor}
+                  className={formato === opcao.valor ? 'segmented__item segmented__item--ativo' : 'segmented__item'}
+                  onClick={() => escolherFormato(opcao.valor)}
+                >
+                  {opcao.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {erro ? (
+            <div className="historico-erro">
+              <InlineAlert>{erro}</InlineAlert>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setTentativa((n) => n + 1)}>
+                Tentar de novo
+              </button>
+            </div>
+          ) : null}
+
+          {!conteudo && !erro ? <Skeleton variant="historico-metricas" /> : null}
+
+          {conteudo ? (
+            <div
+              className={
+                recarregando ? 'historico-conteudo historico-conteudo--recarregando' : 'historico-conteudo'
+              }
+              aria-busy={recarregando || undefined}
             >
-              {opcao.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {erro ? (
-        <div className="historico-erro">
-          <InlineAlert>{erro}</InlineAlert>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setTentativa((n) => n + 1)}>
-            Tentar de novo
-          </button>
-        </div>
-      ) : null}
-
-      {!conteudo && !erro ? <Skeleton variant="historico-metricas" /> : null}
-
-      {conteudo ? (
-        <div
-          className={
-            recarregando ? 'historico-conteudo historico-conteudo--recarregando' : 'historico-conteudo'
-          }
-          aria-busy={recarregando || undefined}
-        >
-          {formato === 'resumo' ? (
-            <>
-              {cartaoResumo}
-              {!ehDia && conteudo.pontosXp ? (
-                <GraficoXpSemana pontos={conteudo.pontosXp} hojeIso={hoje} />
+              {formato === 'resumo' ? (
+                <>
+                  {cartaoResumo}
+                  {!ehDia && conteudo.pontosXp ? (
+                    <GraficoXpSemana pontos={conteudo.pontosXp} hojeIso={hoje} />
+                  ) : null}
+                </>
               ) : null}
-            </>
-          ) : null}
-          {formato === 'tabela' && !ehDia && conteudo.dias ? (
-            <TabelaSemana dias={conteudo.dias} total={conteudo.atual} anterior={conteudo.anterior} />
-          ) : null}
-          {formato === 'tabela' && ehDia ? (
-            <>
-              {cartaoResumo}
-              {blocos.tipo === 'carregando' ? <Skeleton variant="historico-calibracao" /> : null}
-              {blocos.tipo === 'erro' ? <InlineAlert>{blocos.mensagem}</InlineAlert> : null}
-              {blocos.tipo === 'pronto' ? (
-                <ListaBlocosDia itens={blocos.itens} blocosConcluidosResumo={conteudo.atual.blocosConcluidos} />
+              {formato === 'tabela' && !ehDia && conteudo.dias ? (
+                <TabelaSemana dias={conteudo.dias} total={conteudo.atual} anterior={conteudo.anterior} />
               ) : null}
-            </>
+              {formato === 'tabela' && ehDia ? (
+                <>
+                  {cartaoResumo}
+                  {blocos.tipo === 'carregando' ? <Skeleton variant="historico-calibracao" /> : null}
+                  {blocos.tipo === 'erro' ? <InlineAlert>{blocos.mensagem}</InlineAlert> : null}
+                  {blocos.tipo === 'pronto' ? (
+                    <ListaBlocosDia itens={blocos.itens} blocosConcluidosResumo={conteudo.atual.blocosConcluidos} />
+                  ) : null}
+                </>
+              ) : null}
+            </div>
           ) : null}
-        </div>
-      ) : null}
 
-      <CartaoCalibracao />
+          <CartaoCalibracao />
+
+          <MarcosRecentes carga={marcos} onTentarDeNovo={recarregarMarcos} onVerTodos={verTodosOsMarcos} />
+        </>
+      )}
     </main>
   )
 }

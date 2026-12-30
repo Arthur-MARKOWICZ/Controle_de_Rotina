@@ -68,6 +68,24 @@ class ExclusaoContaIT {
     }
 
     @Test
+    void deveApagarOsMarcosDoUsuarioSemTocarNosDeOutro() {
+        UUID a = seeder.criarUsuario("marco-a-" + UUID.randomUUID() + "@email.com");
+        UUID b = seeder.criarUsuario("marco-b-" + UUID.randomUUID() + "@email.com");
+        seeder.popularTudo(a);
+        seeder.popularTudo(b);
+        assertThat(marcosDe(a)).isEqualTo(2);
+
+        tx.executeWithoutResult(status -> usuarioRepository.excluirPorId(a));
+
+        assertThat(marcosDe(a)).isZero();
+        assertThat(marcosDe(b)).isEqualTo(2);
+    }
+
+    private long marcosDe(UUID usuarioId) {
+        return jdbc.queryForObject("SELECT count(*) FROM marco WHERE usuario_id = ?", Long.class, usuarioId);
+    }
+
+    @Test
     void deveExcluirUsuarioSemNenhumDado() {
         UUID a = seeder.criarUsuario("vazio-" + UUID.randomUUID() + "@email.com");
 
