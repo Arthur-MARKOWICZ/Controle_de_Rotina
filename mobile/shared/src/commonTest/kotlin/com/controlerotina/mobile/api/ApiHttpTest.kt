@@ -77,6 +77,33 @@ class ApiHttpTest {
     }
 
     @Test
+    fun loginERefreshEnviamXClienteQuandoInformado() = runTest {
+        val http = ApiHttp(
+            MockEngine { req ->
+                requisicoes += req
+                when (req.caminho()) {
+                    "/auth/login" -> json(
+                        """{"accessToken":"a1"}""",
+                        setCookie = "refresh_token=r1; Path=/auth; HttpOnly",
+                    )
+                    "/auth/refresh" -> json(
+                        """{"accessToken":"a2"}""",
+                        setCookie = "refresh_token=r2; Path=/auth; HttpOnly",
+                    )
+                    else -> error("rota inesperada ${req.caminho()}")
+                }
+            },
+            "http://api.test/",
+            SecureTokenStoreEmMemoria(),
+            cliente = "android/debug",
+        )
+        http.login("x@y.z", "segredo")
+        http.restaurar()
+        assertEquals("android/debug", requisicoes.first { it.caminho() == "/auth/login" }.headers["X-Cliente"])
+        assertEquals("android/debug", requisicoes.first { it.caminho() == "/auth/refresh" }.headers["X-Cliente"])
+    }
+
+    @Test
     fun loginInvalidoViraErroHttp401() = runTest {
         val http = cliente {
             json("""{"status":401,"title":"Unauthorized","detail":"Credenciais inválidas"}""", HttpStatusCode.Unauthorized)

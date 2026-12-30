@@ -39,6 +39,9 @@ class RefreshTokenServiceTest {
     @Mock
     RefreshTokenRepository refreshTokenRepository;
 
+    @Mock
+    SessaoLock sessaoLock;
+
     private RefreshTokenService service;
 
     @BeforeEach
@@ -58,7 +61,8 @@ class RefreshTokenServiceTest {
                 refreshTokenRepository,
                 properties,
                 Clock.fixed(AGORA, ZoneOffset.UTC),
-                Duration.ofSeconds(10)
+                Duration.ofSeconds(10),
+                sessaoLock
         );
         // rotação gasta o token com UPDATE condicional; 1 = ainda estava ativo
         lenient().when(refreshTokenRepository.revogarSeAtivo(any(), any())).thenReturn(1);
@@ -354,6 +358,18 @@ class RefreshTokenServiceTest {
         assertThat(a.getRevokedAt()).isEqualTo(AGORA);
         assertThat(b.getRevokedAt()).isEqualTo(AGORA);
         verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(USUARIO_B);
+    }
+
+    @Test
+    void refreshDeSessaoRevogadaComoManualNaoDeveRevogarFamilia() {
+        RefreshToken revogado = token(USUARIO_A, "m", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(1));
+        revogado.revogar(AGORA.minusSeconds(1), com.controlerotina.auth.entity.MotivoRevogacao.MANUAL);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("m"))).thenReturn(Optional.of(revogado));
+
+        assertThatThrownBy(() -> service.rotacionar("m")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(any());
+        verify(refreshTokenRepository, never()).save(any());
     }
 
     @Test

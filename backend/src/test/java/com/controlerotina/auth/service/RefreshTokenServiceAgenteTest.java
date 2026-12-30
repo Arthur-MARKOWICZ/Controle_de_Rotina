@@ -41,6 +41,9 @@ class RefreshTokenServiceAgenteTest {
     @Mock
     RefreshTokenRepository repository;
 
+    @Mock
+    SessaoLock sessaoLock;
+
     private RefreshTokenService service;
 
     @BeforeEach
@@ -50,7 +53,7 @@ class RefreshTokenServiceAgenteTest {
                         Duration.ofMinutes(15), Duration.ofDays(5), Duration.ofDays(30),
                         "controle-rotina", "controle-rotina-api"),
                 new SecurityProperties.RefreshCookie("refresh_token", "/auth", true, false, "Lax"));
-        service = new RefreshTokenService(repository, properties, Clock.fixed(AGORA, ZoneOffset.UTC), Duration.ofSeconds(10));
+        service = new RefreshTokenService(repository, properties, Clock.fixed(AGORA, ZoneOffset.UTC), Duration.ofSeconds(10), sessaoLock);
         lenient().when(repository.revogarSeAtivo(any(), any())).thenReturn(1);
     }
 

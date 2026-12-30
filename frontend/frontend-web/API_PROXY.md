@@ -74,7 +74,7 @@ Só o Nginx ganhou regras de limite: `= /auth/dispositivo/codigo` usa a zona `au
 | Prefixo         | Controllers / uso                          |
 |-----------------|--------------------------------------------|
 | `/usuarios`     | cadastro                                   |
-| `/auth`         | login, refresh, logout, `senha/esqueci`, `senha/redefinir`, `dispositivo/*` (login do MCP por código) |
+| `/auth`         | login, refresh, logout, `senha/esqueci`, `senha/redefinir`, `dispositivo/*` (login do MCP por código), `sessoes` (listar e encerrar sessões web) |
 | `/me`           | perfil                                     |
 | `/tarefas`      | CRUD tarefas (SPA e API no mesmo path; ver nota abaixo) |
 | `/capacidades`  | semanal, overrides, resolvida              |

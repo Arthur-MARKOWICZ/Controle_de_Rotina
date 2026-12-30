@@ -15,6 +15,15 @@ data class ExcluirContaRequest(val senhaAtual: String)
 data class AccessTokenResponse(val accessToken: String)
 
 @Serializable
+data class SessaoConta(
+    val id: String,
+    val iniciadaEm: String,
+    val ultimoUsoEm: String? = null,
+    val dispositivo: String? = null,
+    val atual: Boolean = false,
+)
+
+@Serializable
 data class MeResponse(val email: String)
 
 @Serializable

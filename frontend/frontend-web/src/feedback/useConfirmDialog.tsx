@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 
 import { ConfirmDialog } from './ConfirmDialog'
 
@@ -8,6 +8,11 @@ type ConfirmRequest = {
   confirmLabel?: string
   cancelLabel?: string
   altLabel?: string
+  tomConfirmar?: 'primario' | 'perigo'
+  focoInicial?: 'cancelar' | 'confirmar'
+  conteudoExtra?: ReactNode
+  confirmando?: boolean
+  rotuloConfirmando?: string
 }
 
 type PendingConfirm = ConfirmRequest & {
@@ -31,6 +36,11 @@ export function useConfirmDialog() {
       confirmLabel={pending.confirmLabel}
       cancelLabel={pending.cancelLabel}
       altLabel={pending.altLabel}
+      tomConfirmar={pending.tomConfirmar}
+      focoInicial={pending.focoInicial}
+      conteudoExtra={pending.conteudoExtra}
+      confirmando={pending.confirmando}
+      rotuloConfirmando={pending.rotuloConfirmando}
       onAlt={() => {
         pending.resolve('alt')
         setPending(null)

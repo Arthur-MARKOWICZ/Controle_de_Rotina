@@ -14,6 +14,7 @@ import com.controlerotina.auth.cookie.RefreshCookieFactory;
 import com.controlerotina.auth.dto.AccessTokenResponse;
 import com.controlerotina.auth.dto.LoginRequest;
 import com.controlerotina.auth.service.AuthService;
+import com.controlerotina.auth.service.DispositivoResumo;
 
 import jakarta.validation.Valid;
 
@@ -30,16 +31,22 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AccessTokenResponse> login(@Valid @RequestBody LoginRequest request) {
-        AuthService.SessaoTokens sessao = authService.login(request);
+    public ResponseEntity<AccessTokenResponse> login(
+            @Valid @RequestBody LoginRequest request,
+            @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
+            @RequestHeader(value = "X-Cliente", required = false) String cliente
+    ) {
+        AuthService.SessaoTokens sessao = authService.login(request, DispositivoResumo.de(cliente, userAgent));
         return comCookie(sessao.access(), refreshCookieFactory.criar(sessao.refreshToken(), sessao.lembrar()));
     }
 
     @PostMapping("/refresh")
     public ResponseEntity<AccessTokenResponse> refresh(
-            @CookieValue(value = "refresh_token", required = false) String refreshToken
+            @CookieValue(value = "refresh_token", required = false) String refreshToken,
+            @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
+            @RequestHeader(value = "X-Cliente", required = false) String cliente
     ) {
-        AuthService.SessaoTokens sessao = authService.refresh(refreshToken);
+        AuthService.SessaoTokens sessao = authService.refresh(refreshToken, DispositivoResumo.de(cliente, userAgent));
         return comCookie(sessao.access(), refreshCookieFactory.criar(sessao.refreshToken(), sessao.lembrar()));
     }
 

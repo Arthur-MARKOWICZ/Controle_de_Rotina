@@ -23,6 +23,7 @@ class RotinaApplication : Application() {
             baseUrl = BuildConfig.API_BASE_URL,
             webBaseUrl = BuildConfig.WEB_BASE_URL,
             versaoInstalada = if (BuildConfig.DEBUG) "" else BuildConfig.VERSION_NAME,
+            versaoCliente = BuildConfig.VERSION_NAME.ifBlank { "debug" },
             tokenStore = KeystoreTokenStore(this),
             preferencias = DataStorePreferencias(this),
             notificador = NotificadorAndroid(this),

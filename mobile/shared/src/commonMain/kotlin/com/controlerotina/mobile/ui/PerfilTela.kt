@@ -75,6 +75,10 @@ fun PerfilTela(deps: AppDependencias, modifier: Modifier) {
                 Text("Central de ajuda")
             }
             OutlinedButton(
+                onClick = { deps.navegacao.abrir(Destino.SessoesAtivas) },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Sessões ativas") }
+            OutlinedButton(
                 onClick = {
                     saindo = true
                     deps.escopo.launch { deps.sessao.sair() }

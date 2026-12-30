@@ -20,6 +20,7 @@ import com.controlerotina.mobile.estado.PerfilViewModel
 import com.controlerotina.mobile.estado.ProjetoDetalheViewModel
 import com.controlerotina.mobile.estado.ProjetosViewModel
 import com.controlerotina.mobile.estado.SessaoAtivaStore
+import com.controlerotina.mobile.estado.SessoesContaViewModel
 import com.controlerotina.mobile.estado.SessaoViewModel
 import com.controlerotina.mobile.estado.SugestoesGithubViewModel
 import com.controlerotina.mobile.estado.TarefasViewModel
@@ -77,8 +78,10 @@ class AppDependencias(
     val webBaseUrl: String = "",
     /** `versionName` instalado; vazio desliga o aviso de atualização (debug e testes). */
     versaoInstalada: String = "",
+    /** Versão enviada em `X-Cliente`; em debug precisa ser não vazia. */
+    versaoCliente: String = versaoInstalada.ifBlank { "debug" },
 ) {
-    private val http = ApiHttp(engine, baseUrl, tokenStore)
+    private val http = ApiHttp(engine, baseUrl, tokenStore, cliente = "android/${versaoCliente.ifBlank { "debug" }}")
     val urlEsqueciSenha: String = urlEsqueciSenha(baseUrl, webBaseUrl)
     val urlAjuda: String = urlAjuda(baseUrl, webBaseUrl)
     fun urlAjudaSecao(secao: String): String = urlAjuda(baseUrl, webBaseUrl, secao)
@@ -149,6 +152,7 @@ class AppDependencias(
         preferenciasLembretes, agendador, permissao, api, preferenciasHabitos, agendadorHabitos, clock, fuso, agendaHabitos,
     )
     val sugestoesGithubVm = SugestoesGithubViewModel(api, sessaoAtiva, escopo)
+    val sessoesContaVm = SessoesContaViewModel(api, sessaoAtiva, escopo)
 
     // H-06: salvar ou excluir hábito reagenda os lembretes já ligados (design D8).
     val habitoFormVm = HabitoFormViewModel(api, sessaoAtiva, aoMudar = { lembretesVm.reagendarLigados() })
@@ -191,6 +195,7 @@ class AppDependencias(
         projetosVm.limpar()
         decidirVm.limpar()
         sugestoesGithubVm.limpar()
+        sessoesContaVm.limpar()
         opcoesProjeto.limpar()
         perfilVm.limpar()
         navegacao.limpar()

@@ -30,7 +30,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["revogar"];
+        delete: operations["revogar_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -191,6 +191,54 @@ export interface paths {
         put?: never;
         post: operations["redefinir"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_11"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessoes/revogar-outras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revogarOutras"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revogar"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3337,6 +3385,16 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        SessaoResponse: {
+            atual: boolean;
+            dispositivo: null | string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            iniciadaEm: string;
+            /** Format: date-time */
+            ultimoUsoEm: null | string;
+        };
         SessaoTarefaRequest: {
             /** Format: uuid */
             blocoId?: string;
@@ -3677,7 +3735,7 @@ export interface operations {
             };
         };
     };
-    revogar: {
+    revogar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3810,7 +3868,10 @@ export interface operations {
     login: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "User-Agent"?: string;
+                "X-Cliente"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3856,7 +3917,10 @@ export interface operations {
     refresh: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "User-Agent"?: string;
+                "X-Cliente"?: string;
+            };
             path?: never;
             cookie?: {
                 refresh_token?: string;
@@ -3909,6 +3973,68 @@ export interface operations {
                 "application/json": components["schemas"]["RedefinirSenhaRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listar_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                refresh_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessaoResponse"][];
+                };
+            };
+        };
+    };
+    revogarOutras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                refresh_token?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revogar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

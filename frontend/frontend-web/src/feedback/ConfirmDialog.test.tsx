@@ -97,6 +97,23 @@ describe('ConfirmDialog (T2)', () => {
     expect(screen.getByRole('button', { name: /^voltar$/i })).toBeInTheDocument()
   })
 
+  it('tom perigo usa botão destrutivo e foco em Cancelar', () => {
+    render(
+      <ConfirmDialog
+        open
+        title="Encerrar sessão?"
+        message="msg"
+        confirmLabel="Encerrar sessão"
+        tomConfirmar="perigo"
+        focoInicial="cancelar"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Encerrar sessão' })).toHaveClass('btn--danger')
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+  })
+
   it('Cancelar chama onCancel', async () => {
     const onCancel = vi.fn()
     const user = userEvent.setup()

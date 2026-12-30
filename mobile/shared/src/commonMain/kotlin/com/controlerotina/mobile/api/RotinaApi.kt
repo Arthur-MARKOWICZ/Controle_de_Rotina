@@ -8,6 +8,10 @@ import kotlinx.serialization.json.JsonObject
 interface RotinaApi {
     suspend fun me(): MeResponse
 
+    suspend fun listarSessoes(): List<SessaoConta>
+    suspend fun encerrarSessao(id: String)
+    suspend fun encerrarOutrasSessoes()
+
     /** `GET /me/export`: todos os dados do titular em JSON (LGPD). */
     suspend fun exportarDados(): ByteArray
 
@@ -101,6 +105,13 @@ val STATUS_ABERTOS = listOf(StatusTarefa.PENDENTE, StatusTarefa.EM_PROGRESSO, St
 class KtorRotinaApi(private val http: ApiHttp) : RotinaApi {
 
     override suspend fun me() = http.requisitar(HttpMethod.Get, "/me", MeResponse.serializer())
+
+    override suspend fun listarSessoes() =
+        http.requisitar(HttpMethod.Get, "/auth/sessoes", ListSerializer(SessaoConta.serializer()))
+
+    override suspend fun encerrarSessao(id: String) = http.enviar(HttpMethod.Delete, "/auth/sessoes/$id")
+
+    override suspend fun encerrarOutrasSessoes() = http.enviar(HttpMethod.Post, "/auth/sessoes/revogar-outras")
 
     override suspend fun exportarDados(): ByteArray = http.baixar("/me/export")
 

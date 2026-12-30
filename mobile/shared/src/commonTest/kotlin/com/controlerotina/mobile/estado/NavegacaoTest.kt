@@ -59,4 +59,14 @@ class NavegacaoTest {
         assertTrue(nav.voltar())
         assertEquals(Destino.Perfil, nav.pilha.value.last())
     }
+
+    @Test
+    fun sessoesAtivasEmpilhaSobrePerfilEVoltarRetornaAoPerfil() {
+        val nav = Navegacao()
+        nav.abrir(Destino.Perfil)
+        nav.abrir(Destino.SessoesAtivas)
+        assertEquals(listOf(Destino.Perfil, Destino.SessoesAtivas), nav.pilha.value)
+        assertTrue(nav.voltar())
+        assertEquals(Destino.Perfil, nav.pilha.value.last())
+    }
 }

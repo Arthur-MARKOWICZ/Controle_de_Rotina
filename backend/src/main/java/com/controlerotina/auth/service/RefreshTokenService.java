@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.controlerotina.auth.entity.MotivoRevogacao;
 import com.controlerotina.auth.entity.OrigemSessao;
 import com.controlerotina.auth.entity.RefreshToken;
 import com.controlerotina.auth.repository.RefreshTokenRepository;
@@ -25,21 +26,29 @@ public class RefreshTokenService {
     private final SecurityProperties securityProperties;
     private final Clock clock;
     private final Duration janelaReuso;
+    private final SessaoLock sessaoLock;
 
     public RefreshTokenService(
             RefreshTokenRepository refreshTokenRepository,
             SecurityProperties securityProperties,
             Clock clock,
-            @Value("${app.security.refresh-reuse-window:10s}") Duration janelaReuso
+            @Value("${app.security.refresh-reuse-window:10s}") Duration janelaReuso,
+            SessaoLock sessaoLock
     ) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.securityProperties = securityProperties;
         this.clock = clock;
         this.janelaReuso = janelaReuso;
+        this.sessaoLock = sessaoLock;
     }
 
     @Transactional
     public String emitir(UUID usuarioId, boolean lembrar) {
+        return emitir(usuarioId, lembrar, null);
+    }
+
+    @Transactional
+    public String emitir(UUID usuarioId, boolean lembrar, String dispositivo) {
         Instant agora = clock.instant();
         String token = TokenOpaco.gerar();
         RefreshToken refreshToken = new RefreshToken(
@@ -50,6 +59,8 @@ public class RefreshTokenService {
                 agora,
                 lembrar
         );
+        refreshToken.atribuirSessao(UUID.randomUUID(), agora, dispositivo);
+        refreshToken.registrarUso(agora);
         refreshTokenRepository.save(refreshToken);
         return token;
     }
@@ -87,6 +98,22 @@ public class RefreshTokenService {
         return token;
     }
 
+    /**
+     * Identifica a sessão do cookie sem disparar detecção de reuso. Token inexistente, de outro usuário
+     * ou já inativo → {@code null}.
+     */
+    @Transactional(readOnly = true)
+    public RefreshToken sessaoAtualDoCookie(String tokenBruto, UUID usuarioId) {
+        if (tokenBruto == null || tokenBruto.isBlank() || usuarioId == null) {
+            return null;
+        }
+        return refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
+                .filter(token -> usuarioId.equals(token.getUsuarioId()))
+                .filter(token -> token.getOrigem() == OrigemSessao.WEB)
+                .filter(token -> token.isAtivo(clock.instant()))
+                .orElse(null);
+    }
+
     @Transactional
     public void revogar(String tokenBruto) {
         if (tokenBruto == null || tokenBruto.isBlank()) {
@@ -94,14 +121,21 @@ public class RefreshTokenService {
         }
         refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
                 .ifPresent(token -> {
+                    garantirSessao(token);
+                    sessaoLock.lock(token.getSessaoId());
                     if (token.getRevokedAt() == null) {
-                        token.revogar(clock.instant());
+                        token.revogar(clock.instant(), MotivoRevogacao.LOGOUT);
                     }
                 });
     }
 
     @Transactional(noRollbackFor = CredenciaisInvalidasException.class)
     public Rotacao rotacionar(String tokenBruto) {
+        return rotacionar(tokenBruto, null);
+    }
+
+    @Transactional(noRollbackFor = CredenciaisInvalidasException.class)
+    public Rotacao rotacionar(String tokenBruto, String dispositivo) {
         if (tokenBruto == null || tokenBruto.isBlank()) {
             throw new CredenciaisInvalidasException();
         }
@@ -109,9 +143,14 @@ public class RefreshTokenService {
         RefreshToken atual = refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
                 .orElseThrow(CredenciaisInvalidasException::new);
 
+        garantirSessao(atual);
+        sessaoLock.lock(atual.getSessaoId());
+        atual = refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
+                .orElseThrow(CredenciaisInvalidasException::new);
+
         Instant agora = clock.instant();
         if (atual.getRevokedAt() != null) {
-            reagirAoReuso(atual, atual.getRevokedAt(), agora);
+            recusarSeManualOuReuso(atual, atual.getRevokedAt(), atual.getMotivoRevogacao(), agora);
             throw new CredenciaisInvalidasException();
         }
         if (!atual.getExpiresAt().isAfter(agora)) {
@@ -119,15 +158,25 @@ public class RefreshTokenService {
         }
         // Gasta o token só se ainda ativo: 0 linhas = outro pedido (ou a revogação do agente) chegou antes.
         if (refreshTokenRepository.revogarSeAtivo(atual.getId(), agora) == 0) {
-            reagirAoReuso(atual, refreshTokenRepository.revokedAtDe(atual.getId()), agora);
+            recusarSeManualOuReuso(
+                    atual,
+                    refreshTokenRepository.revokedAtDe(atual.getId()),
+                    refreshTokenRepository.motivoRevogacaoDe(atual.getId()),
+                    agora);
             throw new CredenciaisInvalidasException();
         }
         String novoToken = TokenOpaco.gerar();
+        Instant inicio = atual.getSessaoIniciadaEm() != null ? atual.getSessaoIniciadaEm() : atual.getCreatedAt();
+        String dispositivoSucessor = dispositivo != null ? dispositivo : atual.getDispositivo();
         RefreshToken novo = atual.getOrigem() == OrigemSessao.MCP
                 ? RefreshToken.paraAgente(UUID.randomUUID(), atual.getUsuarioId(), TokenOpaco.hash(novoToken),
                         agora.plus(securityProperties.jwt().ttlRefresh(true)), agora, atual.getRotulo(), atual.getAgenteId())
                 : new RefreshToken(UUID.randomUUID(), atual.getUsuarioId(), TokenOpaco.hash(novoToken),
                         agora.plus(securityProperties.jwt().ttlRefresh(atual.isLembrar())), agora, atual.isLembrar());
+        UUID sessaoId = atual.getSessaoId() != null
+                ? atual.getSessaoId()
+                : (atual.getOrigem() == OrigemSessao.MCP ? atual.getAgenteId() : UUID.randomUUID());
+        novo.atribuirSessao(sessaoId, inicio, dispositivoSucessor);
         novo.registrarUso(agora);
         refreshTokenRepository.save(novo);
         limparTokensAntigos();
@@ -143,12 +192,50 @@ public class RefreshTokenService {
     /** Revoga todos os refresh tokens ativos do usuário (redefinição e troca de senha). */
     @Transactional
     public void revogarTodos(UUID usuarioId) {
-        revogarFamilia(usuarioId, clock.instant());
+        revogarFamilia(usuarioId, clock.instant(), MotivoRevogacao.SENHA);
     }
 
     @Transactional(readOnly = true)
     public List<RefreshToken> listarAgentes(UUID usuarioId) {
         return refreshTokenRepository.findAgentesAtivos(usuarioId, clock.instant());
+    }
+
+    @Transactional
+    public List<RefreshToken> listarSessoesWeb(UUID usuarioId) {
+        List<RefreshToken> ativas = refreshTokenRepository.findSessoesWebAtivas(usuarioId, clock.instant());
+        for (RefreshToken token : ativas) {
+            garantirSessao(token);
+        }
+        return ativas;
+    }
+
+    /**
+     * Revoga a cadeia da sessão do usuário. {@code false} só se a sessão nunca existiu para ele.
+     * Já encerrada → {@code true} (idempotente).
+     */
+    @Transactional
+    public boolean revogarSessao(UUID usuarioId, UUID sessaoId) {
+        if (sessaoId == null || !refreshTokenRepository.existsByUsuarioIdAndSessaoId(usuarioId, sessaoId)) {
+            return false;
+        }
+        sessaoLock.lock(sessaoId);
+        Instant agora = clock.instant();
+        refreshTokenRepository.revogarSessao(usuarioId, sessaoId, agora, MotivoRevogacao.MANUAL);
+        refreshTokenRepository.revogarSessao(usuarioId, sessaoId, agora, MotivoRevogacao.MANUAL);
+        return true;
+    }
+
+    /** Revoga as sessões WEB ativas, exceto {@code sessaoAtualId}. Agentes MCP ficam de fora. */
+    @Transactional
+    public void revogarOutrasSessoes(UUID usuarioId, UUID sessaoAtualId) {
+        Instant agora = clock.instant();
+        for (RefreshToken token : refreshTokenRepository.findSessoesWebAtivas(usuarioId, agora)) {
+            garantirSessao(token);
+            if (sessaoAtualId.equals(token.getSessaoId())) {
+                continue;
+            }
+            revogarSessao(usuarioId, token.getSessaoId());
+        }
     }
 
     /** Revoga o token ativo do agente; false se for de outro usuário, inexistente ou já revogado. */
@@ -166,6 +253,38 @@ public class RefreshTokenService {
                 + refreshTokenRepository.revogarAgente(usuarioId, agenteId, agora);
     }
 
+    private void garantirSessao(RefreshToken token) {
+        if (token.getSessaoId() != null) {
+            return;
+        }
+        UUID sessaoId = token.getOrigem() == OrigemSessao.MCP && token.getAgenteId() != null
+                ? token.getAgenteId()
+                : UUID.randomUUID();
+        Instant inicio = token.getSessaoIniciadaEm() != null ? token.getSessaoIniciadaEm() : token.getCreatedAt();
+        token.atribuirSessao(sessaoId, inicio, token.getDispositivo());
+    }
+
+    /**
+     * MANUAL (inclusive token anterior da mesma sessão) → só 401. Caso contrário, reuso como antes.
+     * A checagem de MANUAL vem antes da janela de 10 s.
+     */
+    private void recusarSeManualOuReuso(RefreshToken atual, Instant revogadoEm, MotivoRevogacao motivo, Instant agora) {
+        if (foiRevogadaManualmente(atual, motivo)) {
+            return;
+        }
+        reagirAoReuso(atual, revogadoEm, agora);
+    }
+
+    private boolean foiRevogadaManualmente(RefreshToken atual, MotivoRevogacao motivo) {
+        if (motivo == MotivoRevogacao.MANUAL) {
+            return true;
+        }
+        UUID sessaoId = atual.getSessaoId() != null
+                ? atual.getSessaoId()
+                : refreshTokenRepository.sessaoIdDe(atual.getId());
+        return sessaoId != null && refreshTokenRepository.existeRevogacaoManual(atual.getUsuarioId(), sessaoId);
+    }
+
     /**
      * Reuso de web = possível roubo (derruba a família); de agente MCP derruba só aquele agente. Exceção: token gasto
      * por rotação há menos que a janela é a corrida de duas abas, não roubo (D13): 401 sem efeito colateral.
@@ -178,13 +297,13 @@ public class RefreshTokenService {
         if (atual.getOrigem() == OrigemSessao.MCP) {
             revogarTokensDoAgente(atual.getUsuarioId(), atual.getAgenteId(), agora);
         } else {
-            revogarFamilia(atual.getUsuarioId(), agora);
+            revogarFamilia(atual.getUsuarioId(), agora, MotivoRevogacao.REUSO);
         }
     }
 
-    private void revogarFamilia(UUID usuarioId, Instant agora) {
+    private void revogarFamilia(UUID usuarioId, Instant agora, MotivoRevogacao motivo) {
         for (RefreshToken token : refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(usuarioId)) {
-            token.revogar(agora);
+            token.revogar(agora, motivo);
         }
     }
 

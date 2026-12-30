@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 type ConfirmDialogProps = {
   open: boolean
@@ -11,6 +11,11 @@ type ConfirmDialogProps = {
   /** Terceira escolha opcional, entre cancelar e confirmar. */
   altLabel?: string
   onAlt?: () => void
+  tomConfirmar?: 'primario' | 'perigo'
+  focoInicial?: 'cancelar' | 'confirmar'
+  conteudoExtra?: ReactNode
+  confirmando?: boolean
+  rotuloConfirmando?: string
 }
 
 export function ConfirmDialog({
@@ -23,6 +28,11 @@ export function ConfirmDialog({
   onCancel,
   altLabel,
   onAlt,
+  tomConfirmar = 'primario',
+  focoInicial,
+  conteudoExtra,
+  confirmando = false,
+  rotuloConfirmando = 'Confirmando…',
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -43,6 +53,11 @@ export function ConfirmDialog({
     if (dialog && !dialog.open) {
       dialog.showModal()
     }
+    if (focoInicial === 'cancelar') {
+      dialog?.querySelector<HTMLButtonElement>('button')?.focus()
+    } else if (focoInicial === 'confirmar') {
+      dialog?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()
+    }
     return () => {
       if (dialog?.open) {
         dialog.close()
@@ -56,7 +71,7 @@ export function ConfirmDialog({
       queueMicrotask(devolverFoco)
       requestAnimationFrame(devolverFoco)
     }
-  }, [open])
+  }, [open, focoInicial])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -96,17 +111,30 @@ export function ConfirmDialog({
         <p id={messageId} className="confirm-dialog__message">
           {message}
         </p>
+        {conteudoExtra}
         <div className="confirm-dialog__actions">
-          <button type="button" className="btn btn--secondary" onClick={onCancel}>
+          <button
+            type="button"
+            className="btn btn--secondary"
+            onClick={onCancel}
+            disabled={confirmando}
+            autoFocus={focoInicial === 'cancelar'}
+          >
             {cancelLabel}
           </button>
           {altLabel ? (
-            <button type="button" className="btn btn--secondary" onClick={onAlt}>
+            <button type="button" className="btn btn--secondary" onClick={onAlt} disabled={confirmando}>
               {altLabel}
             </button>
           ) : null}
-          <button type="submit" className="btn btn--primary">
-            {confirmLabel}
+          <button
+            type="submit"
+            className={tomConfirmar === 'perigo' ? 'btn btn--danger' : 'btn btn--primary'}
+            disabled={confirmando}
+            aria-busy={confirmando}
+            autoFocus={focoInicial === 'confirmar'}
+          >
+            {confirmando ? rotuloConfirmando : confirmLabel}
           </button>
         </div>
       </form>

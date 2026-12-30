@@ -4,11 +4,13 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ToastProvider } from '../../../feedback/ToastProvider'
 import { ThemeProvider } from '../../../theme/ThemeProvider'
 import { THEME_STORAGE_KEY } from '../../../theme/themePreference'
 import * as authApi from '../../api/authApi'
 import { ApiError } from '../../api/authApi'
 import * as meApi from '../../api/meApi'
+import * as sessaoApi from '../../api/sessaoApi'
 import { AuthProvider } from '../../session/AuthContext'
 import { clearAccessToken, getAccessToken, setAccessToken } from '../../session/tokenStore'
 import { PerfilPage } from '../PerfilPage'
@@ -18,6 +20,11 @@ import { PerfilSegurancaPage } from './PerfilSegurancaPage'
 import { PerfilXpPage } from './PerfilXpPage'
 
 vi.mock('../../api/meApi', () => ({ buscarMe: vi.fn(), atualizarMe: vi.fn() }))
+vi.mock('../../api/sessaoApi', () => ({
+  listarSessoes: vi.fn(),
+  encerrarSessao: vi.fn(),
+  encerrarOutrasSessoes: vi.fn(),
+}))
 vi.mock('../../api/authApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/authApi')>()),
   logout: vi.fn(),
@@ -29,7 +36,9 @@ function renderizar(pagina: ReactElement) {
   return render(
     <ThemeProvider>
       <AuthProvider>
-        <MemoryRouter>{pagina}</MemoryRouter>
+        <ToastProvider>
+          <MemoryRouter>{pagina}</MemoryRouter>
+        </ToastProvider>
       </AuthProvider>
     </ThemeProvider>,
   )
@@ -40,6 +49,15 @@ beforeEach(() => {
   document.documentElement.removeAttribute('data-theme')
   vi.mocked(meApi.buscarMe).mockReset().mockResolvedValue(ANA)
   vi.mocked(meApi.atualizarMe).mockReset()
+  vi.mocked(sessaoApi.listarSessoes).mockReset().mockResolvedValue([
+    {
+      id: 's1',
+      iniciadaEm: '2026-12-12T11:14:00Z',
+      ultimoUsoEm: '2026-12-30T12:00:00Z',
+      dispositivo: 'Chrome no Windows',
+      atual: true,
+    },
+  ])
 })
 
 describe('PerfilPage (hub)', () => {
@@ -184,12 +202,13 @@ describe('PerfilContaPage', () => {
 
 describe('PerfilSegurancaPage', () => {
   async function preencher(atual: string, nova: string, conf: string) {
+    const user = userEvent.setup({ delay: null })
     await screen.findByLabelText(/^senha atual$/i)
     await waitFor(() => expect(meApi.buscarMe).toHaveBeenCalled())
-    if (atual) await userEvent.type(screen.getByLabelText(/^senha atual$/i), atual)
-    await userEvent.type(screen.getByLabelText(/^nova senha$/i), nova)
-    await userEvent.type(screen.getByLabelText(/confirmar nova senha/i), conf)
-    await userEvent.click(screen.getByRole('button', { name: /salvar/i }))
+    if (atual) await user.type(screen.getByLabelText(/^senha atual$/i), atual)
+    await user.type(screen.getByLabelText(/^nova senha$/i), nova)
+    await user.type(screen.getByLabelText(/confirmar nova senha/i), conf)
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
   }
 
   it('exige senha atual', async () => {

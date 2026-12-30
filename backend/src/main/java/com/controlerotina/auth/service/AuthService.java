@@ -43,6 +43,11 @@ public class AuthService {
 
     @Transactional
     public SessaoTokens login(LoginRequest request) {
+        return login(request, null);
+    }
+
+    @Transactional
+    public SessaoTokens login(LoginRequest request, String dispositivo) {
         String email = request.email().trim().toLowerCase();
         Usuario usuario = usuarioRepository.findByEmail(email).orElse(null);
         String hashParaComparar = usuario != null ? usuario.getSenhaHash() : HASH_FICTICIO;
@@ -54,13 +59,22 @@ public class AuthService {
 
         boolean lembrar = Boolean.TRUE.equals(request.lembrar());
         String accessToken = jwtService.emitirAccessToken(usuario.getId());
-        String refreshToken = refreshTokenService.emitir(usuario.getId(), lembrar);
+        String refreshToken = dispositivo == null
+                ? refreshTokenService.emitir(usuario.getId(), lembrar)
+                : refreshTokenService.emitir(usuario.getId(), lembrar, dispositivo);
         return new SessaoTokens(new AccessTokenResponse(accessToken), refreshToken, lembrar);
     }
 
     @Transactional(noRollbackFor = CredenciaisInvalidasException.class)
     public SessaoTokens refresh(String refreshTokenBruto) {
-        RefreshTokenService.Rotacao rotacao = refreshTokenService.rotacionar(refreshTokenBruto);
+        return refresh(refreshTokenBruto, null);
+    }
+
+    @Transactional(noRollbackFor = CredenciaisInvalidasException.class)
+    public SessaoTokens refresh(String refreshTokenBruto, String dispositivo) {
+        RefreshTokenService.Rotacao rotacao = dispositivo == null
+                ? refreshTokenService.rotacionar(refreshTokenBruto)
+                : refreshTokenService.rotacionar(refreshTokenBruto, dispositivo);
         String accessToken = jwtService.emitirAccessToken(rotacao.usuarioId(), rotacao.origem());
         return new SessaoTokens(new AccessTokenResponse(accessToken), rotacao.novoToken(), rotacao.lembrar());
     }
