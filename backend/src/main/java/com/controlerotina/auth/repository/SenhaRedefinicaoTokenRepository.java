@@ -17,8 +17,11 @@ public interface SenhaRedefinicaoTokenRepository extends JpaRepository<SenhaRede
 
     Optional<SenhaRedefinicaoToken> findFirstByUsuarioIdOrderByCreatedAtDesc(UUID usuarioId);
 
-    /** Marca como usado só se ainda válido; devolve 0 se já usado, vencido ou inexistente (vence uma só requisição). */
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    /**
+     * Marca como usado só se ainda válido; devolve 0 se já usado, vencido ou inexistente (vence uma só requisição).
+     * Não limpa o contexto: o usuário já travado precisa continuar gerenciado.
+     */
+    @Modifying(flushAutomatically = true)
     @Query("""
             update SenhaRedefinicaoToken t set t.usedAt = :agora
             where t.tokenHash = :hash and t.usedAt is null and t.expiresAt > :agora

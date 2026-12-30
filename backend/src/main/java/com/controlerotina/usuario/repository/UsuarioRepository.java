@@ -47,6 +47,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     @Query("select u from Usuario u where u.id = :id")
     Optional<Usuario> findByIdForUpdate(@Param("id") UUID id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.email = :email")
+    Optional<Usuario> findByEmailForUpdate(@Param("email") String email);
+
     /**
      * Apaga o usuário e, pelo ON DELETE CASCADE do banco (V29), tudo que pertence a ele.
      * Não carrega entidades: a cascata é do banco, não do JPA. Exige transação ativa: as FKs

@@ -14,11 +14,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +40,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -95,6 +99,8 @@ class SenhaRedefinicaoIT {
     JdbcTemplate jdbc;
     @Autowired
     SenhaRedefinicaoTokenRepository tokenRepository;
+    @Autowired
+    TransactionTemplate transacao;
 
     private String email;
 
@@ -105,6 +111,59 @@ class SenhaRedefinicaoIT {
         assertThat(restTemplate.postForEntity("/usuarios",
                 json(Map.of("nome", "Ana <Teste>", "email", email, "senha", SENHA)), Map.class).getStatusCode())
                 .isEqualTo(CREATED);
+    }
+
+    @Test
+    void pedidoDuranteATrocaDeEmailNaoDeveDeixarTokenValidoDoEnderecoAntigo() {
+        String novo = "novo-" + email;
+
+        CompletableFuture<ResponseEntity<?>> pedido = durantePendenteTrocaDeEmail(novo, () -> esqueci(email));
+
+        assertThat(pedido.join().getStatusCode()).isEqualTo(ACCEPTED);
+        assertThat(tokensPendentes(novo)).isZero();
+    }
+
+    @Test
+    void redefinirDuranteATrocaDeEmailDeveRecusarSemDeadlockNemConfirmarOEnderecoNovo() throws Exception {
+        String novo = "novo-" + email;
+        esqueci(email);
+        String token = tokenDoEmailPara(email);
+
+        CompletableFuture<ResponseEntity<?>> redefinicao =
+                durantePendenteTrocaDeEmail(novo, () -> redefinir(token, NOVA));
+
+        assertThat(redefinicao.join().getStatusCode()).isEqualTo(BAD_REQUEST);
+        assertThat(jdbc.queryForObject("SELECT email_verificado_em IS NULL FROM usuario WHERE email = ?",
+                Boolean.class, novo)).isTrue();
+    }
+
+    /**
+     * Imita o PUT /me parado no meio: usuário travado com o endereço novo, a chamada concorrente disparada e
+     * bloqueada, e só então os tokens pendentes invalidados e o commit.
+     */
+    private CompletableFuture<ResponseEntity<?>> durantePendenteTrocaDeEmail(
+            String novo, Supplier<ResponseEntity<?>> concorrente) {
+        return transacao.execute(status -> {
+            jdbc.update("UPDATE usuario SET email = ? WHERE email = ?", novo, email);
+            CompletableFuture<ResponseEntity<?>> chamada = CompletableFuture.supplyAsync(concorrente);
+            Instant limite = Instant.now().plusSeconds(10);
+            while (jdbc.queryForObject("SELECT count(*) FROM pg_locks WHERE NOT granted", Integer.class) == 0) {
+                assertThat(Instant.now()).isBefore(limite);
+                LockSupport.parkNanos(20_000_000);
+            }
+            jdbc.update("""
+                    UPDATE senha_redefinicao_token SET used_at = now()
+                     WHERE used_at IS NULL AND usuario_id = (SELECT id FROM usuario WHERE email = ?)
+                    """, novo);
+            return chamada;
+        });
+    }
+
+    private int tokensPendentes(String doEmail) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM senha_redefinicao_token
+                 WHERE used_at IS NULL AND usuario_id = (SELECT id FROM usuario WHERE email = ?)
+                """, Integer.class, doEmail);
     }
 
     @Test
