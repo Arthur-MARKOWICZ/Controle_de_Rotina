@@ -68,6 +68,12 @@
   align-items: center;
   color: var(--muted);
   font-size: 0.9rem;
+  min-width: 0;
+}
+
+.habito-card__meta-medida {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .habito-card__dias {
@@ -918,4 +924,74 @@
   margin: 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.habito-card--com-metrica {
+  position: relative;
+}
+
+.habito-card__metrica {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.habito-card__metrica .habito-metrica__linha {
+  margin-top: 0;
+}
+
+.habito-card__metrica .habito-metrica__valor {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.habito-metrica__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.habito-card__metrica--bloqueado {
+  opacity: 0.85;
+}
+
+.habito-card__fora-do-dia {
+  color: var(--muted);
+}
+
+.habitos-aviso-dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+@media (min-width: 1024px) {
+  .habito-card__metrica .habito-metrica {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .habito-card__metrica .habito-metrica__linha {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .habito-card__metrica .habito-metrica__barra {
+    flex: 1 0 100%;
+    order: 3;
+  }
+
+  .habito-card__metrica .habito-metrica__acoes {
+    margin-top: 0;
+    margin-left: auto;
+    order: 2;
+  }
+
+  .habito-card__metrica .habito-metrica__linha {
+    order: 1;
+  }
 }

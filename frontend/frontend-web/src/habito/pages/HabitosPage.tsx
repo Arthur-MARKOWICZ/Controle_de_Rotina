@@ -1,5 +1,5 @@
 import { CheckIcon } from '@phosphor-icons/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '../../auth/api/authApi'
@@ -18,7 +18,9 @@ import {
   reativarHabito,
   restaurarHabito,
   reordenarHabitos,
+  type HabitoDoDia,
   type HabitoResponse,
+  type MetricaDia,
   type PageHabito,
 } from '../api/habitoApi'
 import { HabitoCard } from '../HabitoCard'
@@ -27,6 +29,8 @@ import { TagFiltroPopover } from '../../tag/TagFiltroPopover'
 import { lerTagIdsDaUrl, escreverTagIdsNaUrl } from '../../tag/listaTagUrl'
 import { ordenarPorTagMatch } from '../../tag/tagMatch'
 import { PageHeader } from '../../layout/PageHeader'
+import { dataHojeIso } from '../../planner/data'
+import { diaSemanaDeDataIso } from '../../home/explicacaoReservas'
 
 const DRAWER_STATE: HabitoDrawerState = { daLista: true }
 
@@ -56,6 +60,10 @@ function HabitosLista({
   visao,
   acaoId,
   feitosHoje,
+  doDiaPorId,
+  doDiaFalhou,
+  dataDoDia,
+  onMetricaAtualizada,
   onConcluido,
   onPausar,
   onReativar,
@@ -68,6 +76,10 @@ function HabitosLista({
   visao: Visao
   acaoId: string | null
   feitosHoje: Set<string>
+  doDiaPorId: Map<string, HabitoDoDia>
+  doDiaFalhou: boolean
+  dataDoDia: string
+  onMetricaAtualizada: (resposta: MetricaDia) => void
   onConcluido: () => void
   onPausar: (id: string) => void
   onReativar: (id: string) => void
@@ -99,11 +111,36 @@ function HabitosLista({
         if (!habito) {
           return null
         }
+        const doDia = doDiaPorId.get(habito.id) ?? null
+        const metrica = habito.tipo === 'METRICA'
+        const ativoHoje =
+          visao === 'ATIVO' &&
+          !habito.deletada &&
+          habito.status === 'ATIVO' &&
+          habito.diasSemana.includes(diaSemanaDeDataIso(dataDoDia))
+        const metricaElegivel = Boolean(metrica && doDia && !doDiaFalhou && visao === 'ATIVO')
+        const metricaBloqueada = Boolean(metrica && doDiaFalhou && ativoHoje)
+        const foraDoDia = Boolean(
+          visao === 'ATIVO' &&
+            !habito.deletada &&
+            habito.status === 'ATIVO' &&
+            !doDiaFalhou &&
+            !doDia,
+        )
         return (
           <HabitoCard
             key={habito.id}
-            habito={habito}
+            habito={
+              metricaElegivel && doDia
+                ? { ...habito, streakAtual: doDia.streakAtual }
+                : habito
+            }
             feitoHoje={feitosHoje.has(habito.id)}
+            metricaDoDia={metricaElegivel ? doDia : null}
+            metricaBloqueada={metricaBloqueada}
+            foraDoDia={foraDoDia}
+            dataDoDia={dataDoDia}
+            onMetricaAtualizada={onMetricaAtualizada}
             onConcluido={onConcluido}
             acaoId={acaoId}
             onPausar={onPausar}
@@ -141,6 +178,15 @@ export function HabitosPage() {
   const [acaoId, setAcaoId] = useState<string | null>(null)
   const [recarregarEm, setRecarregarEm] = useState(0)
   const [feitosHoje, setFeitosHoje] = useState<Set<string>>(new Set())
+  const [doDiaPorId, setDoDiaPorId] = useState<Map<string, HabitoDoDia>>(new Map())
+  const [doDiaFalhou, setDoDiaFalhou] = useState(false)
+  const [dataDoDia, setDataDoDia] = useState(() => dataHojeIso())
+  const [tentandoDoDia, setTentandoDoDia] = useState(false)
+  const [anuncioDoDia, setAnuncioDoDia] = useState('')
+  const cargaSeqRef = useRef(0)
+  const versaoMetricaRef = useRef<Map<string, number>>(new Map())
+  const avisoDoDiaRef = useRef<HTMLDivElement>(null)
+  const recuperadoRef = useRef<HTMLParagraphElement>(null)
 
   function escreverUrl(proximo: { visao: Visao; page: number; tagIds: string[] }) {
     let params = new URLSearchParams()
@@ -168,8 +214,30 @@ export function HabitosPage() {
     escreverUrl({ visao, page: 0, tagIds: proximos })
   }
 
+  function aplicarDoDia(itens: HabitoDoDia[], data: string, seqInicio: number) {
+    const mapa = new Map(itens.map((item) => [item.id, item]))
+    setDoDiaPorId((atual) => {
+      const proximo = new Map(mapa)
+      for (const [id, versao] of versaoMetricaRef.current) {
+        if (versao > seqInicio && atual.has(id)) {
+          proximo.set(id, atual.get(id) as HabitoDoDia)
+        }
+      }
+      setFeitosHoje(
+        new Set(
+          [...proximo.values()].filter((h) => h.cumprido).map((h) => h.id),
+        ),
+      )
+      return proximo
+    })
+    setDoDiaFalhou(false)
+    setDataDoDia(data)
+  }
+
   useEffect(() => {
     let ativo = true
+    const seqInicio = cargaSeqRef.current + 1
+    cargaSeqRef.current = seqInicio
 
     async function carregar() {
       const primeiraCarga = resultado == null
@@ -177,12 +245,12 @@ export function HabitosPage() {
         setCarregando(true)
       }
       setErro(null)
-      // Selo é informação auxiliar: falha na lista do dia = sem selo, sem erro.
-      const doDia = listarHabitosDoDia()
-        .then((itens) => new Set(itens.filter((h) => h.cumprido).map((h) => h.id)))
-        .catch(() => new Set<string>())
+      const data = dataHojeIso()
+      const doDia = listarHabitosDoDia(data)
+        .then((itens) => ({ ok: true as const, itens }))
+        .catch(() => ({ ok: false as const, itens: [] as HabitoDoDia[] }))
       try {
-        const data = await listarHabitos(
+        const paginaHabitos = await listarHabitos(
           visao === 'EXCLUIDOS'
             ? { somenteDeletadas: true, page, size: 20, tagIds: tagIds.length ? tagIds : undefined }
             : {
@@ -192,10 +260,18 @@ export function HabitosPage() {
                 tagIds: tagIds.length ? tagIds : undefined,
               },
         )
-        const feitos = await doDia
+        const dia = await doDia
         if (ativo) {
-          setResultado(data)
-          setFeitosHoje(feitos)
+          setResultado(paginaHabitos)
+          setDataDoDia(data)
+          if (dia.ok) {
+            aplicarDoDia(dia.itens, data, seqInicio)
+            setAnuncioDoDia('')
+          } else {
+            setDoDiaFalhou(true)
+            setDoDiaPorId(new Map())
+            setFeitosHoje(new Set())
+          }
         }
       } catch {
         if (ativo) {
@@ -214,6 +290,55 @@ export function HabitosPage() {
       ativo = false
     }
   }, [visao, page, tagIds, recarregarEm])
+
+  const aoMetricaAtualizada = useCallback((resposta: MetricaDia) => {
+    const versao = cargaSeqRef.current + 1
+    versaoMetricaRef.current.set(resposta.habitoId, versao)
+    setDoDiaPorId((atual) => {
+      const item = atual.get(resposta.habitoId)
+      if (!item) {
+        return atual
+      }
+      const proximo = new Map(atual)
+      proximo.set(resposta.habitoId, {
+        ...item,
+        valor: resposta.valor,
+        metaDiaria: resposta.metaDia,
+        estado: resposta.estado,
+        superou: resposta.superou,
+        xpDoDia: resposta.xpDoDia,
+        streakAtual: resposta.streakAtual,
+        cumprido: resposta.valor > 0,
+      })
+      return proximo
+    })
+    setFeitosHoje((atual) => {
+      const proximo = new Set(atual)
+      if (resposta.valor > 0) {
+        proximo.add(resposta.habitoId)
+      } else {
+        proximo.delete(resposta.habitoId)
+      }
+      return proximo
+    })
+  }, [])
+
+  async function tentarDoDiaDeNovo() {
+    setTentandoDoDia(true)
+    const data = dataDoDia || dataHojeIso()
+    const seqInicio = cargaSeqRef.current
+    try {
+      const itens = await listarHabitosDoDia(data)
+      aplicarDoDia(itens, data, seqInicio)
+      setAnuncioDoDia('Progresso de hoje carregado.')
+      queueMicrotask(() => recuperadoRef.current?.focus())
+    } catch {
+      setDoDiaFalhou(true)
+      queueMicrotask(() => avisoDoDiaRef.current?.querySelector('button')?.focus())
+    } finally {
+      setTentandoDoDia(false)
+    }
+  }
 
   const aoCriar = useCallback((_habito: HabitoResponse) => {
     setRecarregarEm((n) => n + 1)
@@ -330,6 +455,24 @@ export function HabitosPage() {
 
       {erro ? <InlineAlert>{erro}</InlineAlert> : null}
 
+      {doDiaFalhou && !carregando ? (
+        <div className="habitos-aviso-dia" ref={avisoDoDiaRef}>
+          <InlineAlert>Não foi possível carregar o progresso de hoje dos hábitos.</InlineAlert>
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={() => void tentarDoDiaDeNovo()}
+            disabled={tentandoDoDia}
+            aria-busy={tentandoDoDia ? true : undefined}
+          >
+            Tentar de novo
+          </button>
+        </div>
+      ) : null}
+      <p className="visually-hidden" aria-live="polite" tabIndex={-1} ref={recuperadoRef}>
+        {anuncioDoDia}
+      </p>
+
       {carregando ? <Skeleton variant="tarefas-lista" /> : null}
 
       {!carregando && resultado ? (
@@ -378,6 +521,10 @@ export function HabitosPage() {
               visao={visao}
               acaoId={acaoId}
               feitosHoje={feitosHoje}
+              doDiaPorId={doDiaPorId}
+              doDiaFalhou={doDiaFalhou}
+              dataDoDia={dataDoDia}
+              onMetricaAtualizada={aoMetricaAtualizada}
               onConcluido={() => setRecarregarEm((n) => n + 1)}
               onPausar={(id) => void handlePausar(id)}
               onReativar={(id) => void handleReativar(id)}

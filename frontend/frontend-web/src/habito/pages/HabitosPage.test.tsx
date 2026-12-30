@@ -571,15 +571,17 @@ describe('HabitosPage', () => {
         () => Promise.reject(new SyntaxError('Unexpected token \'<\', "<!doctype"')),
       ],
       ['JSON inválido', () => Promise.reject(new SyntaxError('JSON inválido'))],
-    ])('falha %s na lista do dia mantém cards normais, sem erro', async (_nome, falha) => {
+    ])('falha %s na lista do dia mantém cards de tempo normais e avisa o progresso', async (_nome, falha) => {
       vi.mocked(habitoApi.listarHabitosDoDia).mockImplementation(falha)
       renderLista()
 
       expect(await screen.findByRole('button', { name: /iniciar correr/i })).toBeInTheDocument()
       expect(screen.queryByText(/feito hoje/i)).not.toBeInTheDocument()
-      expect(screen.queryByText(/não foi possível carregar/i)).not.toBeInTheDocument()
+      expect(
+        screen.getByText('Não foi possível carregar o progresso de hoje dos hábitos.'),
+      ).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /concluir correr/i })).toBeInTheDocument()
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
       expect(screen.getByText('1 hábito')).toBeInTheDocument()
       expect(screen.getAllByRole('link', { name: 'Correr' })).toHaveLength(1)
       expect(habitoApi.listarHabitos).toHaveBeenCalledTimes(1)
