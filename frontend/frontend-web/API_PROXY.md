@@ -39,14 +39,14 @@ curl -s "http://localhost:8080/actuator/health"
 docker compose -f docker-compose.yml ps backend
 ```
 
-## Rate limiting (cadastro, login e recuperação de senha)
+## Rate limiting (cadastro, login, recuperação de senha e confirmação de e-mail)
 
-Proteção contra abuso em **`POST /usuarios`**, **`POST /auth/login`**, **`POST /auth/senha/esqueci`** e **`POST /auth/senha/redefinir`** (5 req/min por IP, burst 10, mesma zona `auth_abuse`).  
+Proteção contra abuso em **`POST /usuarios`**, **`POST /auth/login`**, **`POST /auth/senha/esqueci`**, **`POST /auth/senha/redefinir`** e **`POST /auth/email/confirmar`** (5 req/min por IP, burst 10, mesma zona `auth_abuse`).  
 `POST /auth/refresh` **não** é limitado.
 
 | Camada | Onde | Como |
 |--------|------|------|
-| Nginx (edge) | `nginx.conf` | `limit_req_zone` `auth_abuse` + `limit_req` em `/usuarios`, `= /auth/login`, `= /auth/senha/esqueci` e `= /auth/senha/redefinir`; status `429` |
+| Nginx (edge) | `nginx.conf` | `limit_req_zone` `auth_abuse` + `limit_req` em `/usuarios`, `= /auth/login`, `= /auth/senha/esqueci`, `= /auth/senha/redefinir` e `= /auth/email/confirmar`; status `429` |
 | Spring (API) | `app.rate-limit` em `application.yml` | Filtro por IP; cobre acesso direto à porta `8080` |
 
 Propriedades do backend:
@@ -74,7 +74,7 @@ Só o Nginx ganhou regras de limite: `= /auth/dispositivo/codigo` usa a zona `au
 | Prefixo         | Controllers / uso                          |
 |-----------------|--------------------------------------------|
 | `/usuarios`     | cadastro                                   |
-| `/auth`         | login, refresh, logout, `senha/esqueci`, `senha/redefinir`, `dispositivo/*` (login do MCP por código) |
+| `/auth`         | login, refresh, logout, `senha/esqueci`, `senha/redefinir`, `email/confirmar`, `dispositivo/*` (login do MCP por código) |
 | `/me`           | perfil                                     |
 | `/tarefas`      | CRUD tarefas (SPA e API no mesmo path; ver nota abaixo) |
 | `/capacidades`  | semanal, overrides, resolvida              |

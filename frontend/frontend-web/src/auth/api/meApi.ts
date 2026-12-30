@@ -1,6 +1,7 @@
 import { type UsuarioResponse } from './authApi'
+import { notificarConta } from './contaEventos'
 import { lerErroApi } from './lerErroApi'
-import { apiFetch } from '../session/apiClient'
+import { apiFetch, readApiJson } from '../session/apiClient'
 
 export type AtualizarMeRequest = {
   senhaAtual: string
@@ -16,7 +17,7 @@ export async function buscarMe(): Promise<UsuarioResponse> {
     throw await lerErroApi(response, 'Não foi possível carregar o perfil.')
   }
 
-  return (await response.json()) as UsuarioResponse
+  return notificarConta((await response.json()) as UsuarioResponse)
 }
 
 export async function atualizarMe(body: AtualizarMeRequest): Promise<UsuarioResponse> {
@@ -30,7 +31,7 @@ export async function atualizarMe(body: AtualizarMeRequest): Promise<UsuarioResp
     throw await lerErroApi(response, 'Não foi possível atualizar o perfil.')
   }
 
-  return (await response.json()) as UsuarioResponse
+  return notificarConta((await response.json()) as UsuarioResponse)
 }
 
 export async function atualizarResumoEmail(ativo: boolean): Promise<UsuarioResponse> {
@@ -44,7 +45,20 @@ export async function atualizarResumoEmail(ativo: boolean): Promise<UsuarioRespo
     throw await lerErroApi(response, 'Não foi possível salvar o resumo por e-mail.')
   }
 
-  return (await response.json()) as UsuarioResponse
+  return notificarConta((await response.json()) as UsuarioResponse)
+}
+
+/** `POST /me/email/verificacao`: novo link de confirmação (202 sem corpo). */
+export async function reenviarVerificacao(): Promise<void> {
+  const response = await apiFetch('/me/email/verificacao', { method: 'POST' })
+
+  if (!response.ok) {
+    throw await lerErroApi(response, 'Não foi possível reenviar o e-mail de confirmação.')
+  }
+  // Corpo HTML (proxy sem o prefixo) não é sucesso.
+  if ((await response.clone().text()).trim()) {
+    await readApiJson<unknown>(response)
+  }
 }
 
 export type ArquivoExportado = { blob: Blob; nomeArquivo: string }

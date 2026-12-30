@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.controlerotina.auth.service.DispositivoService;
+import com.controlerotina.auth.service.EmailVerificacaoService;
 import com.controlerotina.auth.service.RefreshTokenService;
 import com.controlerotina.auth.service.SenhaRedefinicaoService;
 
@@ -20,11 +21,15 @@ public class RefreshTokenLimpezaJob {
 
     private final DispositivoService dispositivoService;
 
+    private final EmailVerificacaoService emailVerificacaoService;
+
     public RefreshTokenLimpezaJob(
             RefreshTokenService refreshTokenService,
             SenhaRedefinicaoService senhaRedefinicaoService,
-            DispositivoService dispositivoService
+            DispositivoService dispositivoService,
+            EmailVerificacaoService emailVerificacaoService
     ) {
+        this.emailVerificacaoService = emailVerificacaoService;
         this.dispositivoService = dispositivoService;
         this.refreshTokenService = refreshTokenService;
         this.senhaRedefinicaoService = senhaRedefinicaoService;
@@ -39,6 +44,10 @@ public class RefreshTokenLimpezaJob {
         int redefinicoes = senhaRedefinicaoService.limparAntigos();
         if (redefinicoes > 0) {
             log.info("Removidos {} tokens de redefinição de senha vencidos/usados antigos", redefinicoes);
+        }
+        int verificacoes = emailVerificacaoService.limparAntigos();
+        if (verificacoes > 0) {
+            log.info("Removidos {} tokens de confirmação de e-mail antigos", verificacoes);
         }
         int autorizacoes = dispositivoService.limparAntigos();
         if (autorizacoes > 0) {

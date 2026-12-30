@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 import { ControleAvisoBloco } from '../../../aviso/ControleAvisoBloco'
 import { InlineAlert } from '../../../feedback/InlineAlert'
+import { aoMudarConta } from '../../api/contaEventos'
 import { atualizarResumoEmail } from '../../api/meApi'
 import { CampoSenha } from '../../components/CampoSenha'
 import { isEmailValido } from '../../validation/email'
@@ -23,6 +24,9 @@ export function PerfilContaPage() {
     setAvisoResumo(null)
   })
 
+  // O aviso do topo relê a conta no foco: acompanha a confirmação feita em outra aba.
+  useEffect(() => aoMudarConta(setMe), [setMe])
+
   const [salvandoResumo, setSalvandoResumo] = useState(false)
   const [avisoResumo, setAvisoResumo] = useState<{ erro: boolean; texto: string } | null>(null)
 
@@ -38,6 +42,9 @@ export function PerfilContaPage() {
       setSalvandoResumo(false)
     }
   }
+
+  // Só ligar exige confirmação; quem já recebe consegue desligar.
+  const resumoBloqueado = me !== null && me.emailVerificado === false && !me.resumoEmail
 
   const nomeAtual = nome ?? me?.nome ?? ''
   const emailAtual = email ?? me?.email ?? ''
@@ -89,11 +96,14 @@ export function PerfilContaPage() {
             role="switch"
             aria-describedby="perfil-resumo-dica"
             checked={me?.resumoEmail ?? false}
-            disabled={salvandoResumo}
+            disabled={salvandoResumo || resumoBloqueado}
             onChange={(e) => void alternarResumo(e.target.checked)}
           />
           <span>Resumo diário por e-mail</span>
         </label>
+        {resumoBloqueado ? (
+          <p className="perfil-card__descricao">Para ligar o resumo, confirme o e-mail da sua conta.</p>
+        ) : null}
         {avisoResumo?.erro ? <InlineAlert>{avisoResumo.texto}</InlineAlert> : null}
         {avisoResumo && !avisoResumo.erro ? <p className="auth-success" role="status">{avisoResumo.texto}</p> : null}
       </section>

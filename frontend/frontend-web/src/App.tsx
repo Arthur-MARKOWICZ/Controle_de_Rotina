@@ -26,6 +26,10 @@ const CadastroPage = paginaSobDemanda(
   async () => ({ default: (await import('./auth/pages/CadastroPage')).CadastroPage }),
   carregando,
 )
+const ConfirmarEmailPage = paginaSobDemanda(
+  async () => ({ default: (await import('./auth/pages/ConfirmarEmailPage')).ConfirmarEmailPage }),
+  carregando,
+)
 const EsqueciSenhaPage = paginaSobDemanda(
   async () => ({ default: (await import('./auth/pages/EsqueciSenhaPage')).EsqueciSenhaPage }),
   carregando,
@@ -181,6 +185,7 @@ function Rotas() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
         <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+        <Route path="/confirmar-email" element={<ConfirmarEmailPage />} />
         <Route path="/privacidade" element={<PrivacidadePage />} />
         <Route path="/termos" element={<TermosPage />} />
         <Route path="/ajuda" element={<AjudaPage />} />

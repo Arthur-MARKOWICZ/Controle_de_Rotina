@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.controlerotina.auth.service.DispositivoService;
+import com.controlerotina.auth.service.EmailVerificacaoService;
 import com.controlerotina.auth.service.RefreshTokenService;
 import com.controlerotina.auth.service.SenhaRedefinicaoService;
 
@@ -25,13 +26,16 @@ class RefreshTokenLimpezaJobTest {
     SenhaRedefinicaoService senhaRedefinicaoService;
 
     @Mock
+    EmailVerificacaoService emailVerificacaoService;
+
+    @Mock
     DispositivoService dispositivoService;
 
     @Test
     void deveDelegarLimpezaAoService() {
         when(refreshTokenService.limparTokensAntigos()).thenReturn(4);
 
-        new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService).limparTokensAntigos();
+        new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService).limparTokensAntigos();
 
         verify(refreshTokenService).limparTokensAntigos();
     }
@@ -40,7 +44,7 @@ class RefreshTokenLimpezaJobTest {
     void listaVaziaNaoDeveLancar() {
         when(refreshTokenService.limparTokensAntigos()).thenReturn(0);
 
-        assertThatCode(() -> new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService).limparTokensAntigos())
+        assertThatCode(() -> new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService).limparTokensAntigos())
                 .doesNotThrowAnyException();
         verify(refreshTokenService).limparTokensAntigos();
     }
@@ -48,7 +52,7 @@ class RefreshTokenLimpezaJobTest {
     @Test
     void deveAceitarNenhumTokenRemovidoEmChamadaSeguinte() {
         when(refreshTokenService.limparTokensAntigos()).thenReturn(2, 0);
-        RefreshTokenLimpezaJob job = new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService);
+        RefreshTokenLimpezaJob job = new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService);
 
         job.limparTokensAntigos();
         job.limparTokensAntigos();
@@ -60,14 +64,14 @@ class RefreshTokenLimpezaJobTest {
     void devePropagarFalhaDoServiceSemEngolir() {
         when(refreshTokenService.limparTokensAntigos()).thenThrow(new IllegalStateException("falha no banco"));
 
-        assertThatThrownBy(() -> new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService).limparTokensAntigos())
+        assertThatThrownBy(() -> new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService).limparTokensAntigos())
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("falha no banco");
     }
 
     @Test
     void naoDeveChamarLimpezaAntesDeExecutarOJob() {
-        new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService);
+        new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService);
         verify(refreshTokenService, times(0)).limparTokensAntigos();
     }
 
@@ -75,7 +79,7 @@ class RefreshTokenLimpezaJobTest {
     void deveTratarRemocaoDeUmUnicoTokenExpirado() {
         when(refreshTokenService.limparTokensAntigos()).thenReturn(1);
 
-        assertThatCode(() -> new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService).limparTokensAntigos())
+        assertThatCode(() -> new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService).limparTokensAntigos())
                 .doesNotThrowAnyException();
         verify(refreshTokenService).limparTokensAntigos();
     }
@@ -85,7 +89,7 @@ class RefreshTokenLimpezaJobTest {
         when(refreshTokenService.limparTokensAntigos())
                 .thenThrow(new IllegalStateException("timeout"))
                 .thenReturn(0);
-        RefreshTokenLimpezaJob job = new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService);
+        RefreshTokenLimpezaJob job = new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService);
 
         assertThatThrownBy(job::limparTokensAntigos).isInstanceOf(IllegalStateException.class);
         assertThatCode(job::limparTokensAntigos).doesNotThrowAnyException();
@@ -97,8 +101,16 @@ class RefreshTokenLimpezaJobTest {
         when(refreshTokenService.limparTokensAntigos()).thenReturn(0);
         when(senhaRedefinicaoService.limparAntigos()).thenReturn(3);
 
-        new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService).limparTokensAntigos();
+        new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService).limparTokensAntigos();
 
         verify(senhaRedefinicaoService).limparAntigos();
+    }
+
+    @Test
+    void deveLimparTokensDeVerificacaoDeEmailJuntoComOsOutros() {
+        new RefreshTokenLimpezaJob(refreshTokenService, senhaRedefinicaoService, dispositivoService, emailVerificacaoService)
+                .limparTokensAntigos();
+
+        verify(emailVerificacaoService).limparAntigos();
     }
 }

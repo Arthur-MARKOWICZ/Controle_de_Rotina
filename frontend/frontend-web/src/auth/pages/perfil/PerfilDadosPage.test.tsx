@@ -62,6 +62,7 @@ describe('PerfilDadosPage', () => {
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
       resumoEmail: false,
+      emailVerificado: true,
     })
     createObjectURL.mockClear()
     revokeObjectURL.mockClear()
