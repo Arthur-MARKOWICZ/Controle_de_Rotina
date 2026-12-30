@@ -65,27 +65,18 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
         onVoltar = { deps.navegacao.voltar() },
         modifier = modifier,
     ) {
-        when {
-            estado.carregando -> Box(
-                Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite },
-            ) { Carregando() }
-            estado.erro != null && estado.itens.isEmpty() ->
-                Box(Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Assertive }) {
-                    Aviso("Não foi possível carregar as sessões.", null, "Tentar de novo") {
-                        lancar { vm.carregar() }
-                    }
-                }
-            else -> ListaSessoes(
-                estado = estado,
-                outras = outras,
-                ocupado = ocupado,
-                agoraMs = vm.agoraMs(),
-                focoIntroducao = focoIntroducao,
-                focosEncerrar = focosEncerrar,
-                onEncerrar = { alvo = it },
-                onEncerrarTodas = { todas = true },
-            )
-        }
+        CorpoSessoes(
+            estado = estado,
+            outras = outras,
+            ocupado = ocupado,
+            agoraMs = vm.agoraMs(),
+            focoIntroducao = focoIntroducao,
+            introducaoFocavel = focoPendente == "titulo",
+            focosEncerrar = focosEncerrar,
+            onTentarDeNovo = { lancar { vm.carregar() } },
+            onEncerrar = { alvo = it },
+            onEncerrarTodas = { todas = true },
+        )
     }
 
     DialogosSessoes(
@@ -103,7 +94,12 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
                 focoPendente = focoDepoisDeEncerrarSessao(sessao.id, idsAntes, idsDepois, ok)
             }
         },
-        onConfirmarTodas = { todas = false; lancar { vm.encerrarOutras() } },
+        onConfirmarTodas = {
+            todas = false
+            lancar {
+                if (vm.encerrarOutras()) focoPendente = "titulo"
+            }
+        },
     )
 }
 
@@ -115,11 +111,49 @@ private fun AplicarFocoSessao(
     focosEncerrar: Map<String, FocusRequester>,
     onAplicado: () -> Unit,
 ) {
-    LaunchedEffect(estado.encerrandoId, estado.itens, pedido) {
-        if (pedido == null || estado.encerrandoId != null) return@LaunchedEffect
-        onAplicado()
+    LaunchedEffect(estado.encerrandoId, estado.encerrandoTodas, estado.itens, pedido) {
+        if (pedido == null || estado.encerrandoId != null || estado.encerrandoTodas) return@LaunchedEffect
         val destino = if (pedido == "titulo") focoIntroducao else focosEncerrar[pedido] ?: focoIntroducao
         runCatching { destino.requestFocus() }
+        onAplicado()
+    }
+}
+
+@Composable
+private fun CorpoSessoes(
+    estado: EstadoSessoesConta,
+    outras: List<SessaoConta>,
+    ocupado: Boolean,
+    agoraMs: Long,
+    focoIntroducao: FocusRequester,
+    introducaoFocavel: Boolean,
+    focosEncerrar: MutableMap<String, FocusRequester>,
+    onTentarDeNovo: () -> Unit,
+    onEncerrar: (SessaoConta) -> Unit,
+    onEncerrarTodas: () -> Unit,
+) {
+    when {
+        estado.carregando -> Box(
+            Modifier.fillMaxSize().semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = "Carregando sessões"
+            },
+        ) { Carregando() }
+        estado.erro != null && estado.itens.isEmpty() ->
+            Box(Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Assertive }) {
+                Aviso("Não foi possível carregar as sessões.", null, "Tentar de novo", onAcao = onTentarDeNovo)
+            }
+        else -> ListaSessoes(
+            estado = estado,
+            outras = outras,
+            ocupado = ocupado,
+            agoraMs = agoraMs,
+            focoIntroducao = focoIntroducao,
+            introducaoFocavel = introducaoFocavel,
+            focosEncerrar = focosEncerrar,
+            onEncerrar = onEncerrar,
+            onEncerrarTodas = onEncerrarTodas,
+        )
     }
 }
 
@@ -130,6 +164,7 @@ private fun ListaSessoes(
     ocupado: Boolean,
     agoraMs: Long,
     focoIntroducao: FocusRequester,
+    introducaoFocavel: Boolean,
     focosEncerrar: MutableMap<String, FocusRequester>,
     onEncerrar: (SessaoConta) -> Unit,
     onEncerrarTodas: () -> Unit,
@@ -142,7 +177,9 @@ private fun ListaSessoes(
             "Veja onde sua conta está conectada e encerre sessões que você não reconhece.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.focusRequester(focoIntroducao).focusable(),
+            modifier = Modifier
+                .focusRequester(focoIntroducao)
+                .focusable(enabled = introducaoFocavel),
         )
         estado.erroAcao?.let {
             Text(

@@ -75,6 +75,11 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
     return ids[indice + 1] ?? ids[indice - 1] ?? 'titulo'
   }
 
+  function focoDaTentativaPodeMover() {
+    const ativo = document.activeElement
+    return ativo == null || ativo === document.body || ativo === tentarDeNovoRef.current
+  }
+
   useEffect(() => {
     if (ocupado || tentando) {
       return
@@ -84,6 +89,11 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
       return
     }
     focoPendenteRef.current = null
+    if (alvoFoco === 'titulo' || alvoFoco === 'tentar') {
+      if (!focoDaTentativaPodeMover()) {
+        return
+      }
+    }
     if (alvoFoco === 'titulo') {
       tituloRef.current?.focus()
       return
@@ -164,7 +174,7 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
         Veja onde sua conta está conectada e encerre sessões que você não reconhece.
       </p>
 
-      {carregando ? (
+      {carregando || tentando ? (
         <p className="sessoes-ativas__carregando" role="status">
           Carregando sessões…
         </p>
@@ -177,8 +187,13 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
             ref={tentarDeNovoRef}
             type="button"
             className="btn btn--secondary"
-            onClick={() => void carregar(true)}
-            disabled={tentando}
+            onClick={() => {
+              if (tentando) {
+                return
+              }
+              void carregar(true)
+            }}
+            aria-disabled={tentando}
             aria-busy={tentando}
           >
             Tentar de novo

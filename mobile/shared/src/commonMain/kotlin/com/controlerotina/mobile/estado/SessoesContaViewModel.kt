@@ -60,15 +60,7 @@ class SessoesContaViewModel(
         var ok = false
         try {
             val atuais = api.listarSessoes()
-            val presente = atuais.any { it.id == id }
-            api.encerrarSessao(id)
-            val depois = ordenarSessoesConta(api.listarSessoes())
-            if (minha == geracao) {
-                _estado.update { it.copy(itens = depois, encerrandoId = null) }
-                val aviso = if (presente && aindaAtiva) "Sessão encerrada." else "Essa sessão já estava encerrada."
-                sessaoAtiva.avisar(aviso)
-                ok = true
-            }
+            ok = encerrarSeGeracaoAtual(id, minha, atuais, aindaAtiva)
         } catch (e: CancellationException) {
             throw e
         } catch (_: ApiErro) {
@@ -76,6 +68,35 @@ class SessoesContaViewModel(
                 _estado.update {
                     it.copy(encerrandoId = null, erroAcao = "Não foi possível encerrar a sessão. Tente novamente.")
                 }
+            }
+        }
+        return ok
+    }
+
+    private suspend fun encerrarSeGeracaoAtual(
+        id: String,
+        minha: Int,
+        atuais: List<SessaoConta>,
+        aindaAtiva: Boolean,
+    ): Boolean {
+        var ok = false
+        if (minha == geracao) {
+            val presente = atuais.any { it.id == id }
+            api.encerrarSessao(id)
+            ok = concluirEncerrar(minha, presente, aindaAtiva)
+        }
+        return ok
+    }
+
+    private suspend fun concluirEncerrar(minha: Int, presente: Boolean, aindaAtiva: Boolean): Boolean {
+        var ok = false
+        if (minha == geracao) {
+            val depois = ordenarSessoesConta(api.listarSessoes())
+            if (minha == geracao) {
+                _estado.update { it.copy(itens = depois, encerrandoId = null) }
+                val aviso = if (presente && aindaAtiva) "Sessão encerrada." else "Essa sessão já estava encerrada."
+                sessaoAtiva.avisar(aviso)
+                ok = true
             }
         }
         return ok

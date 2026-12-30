@@ -185,10 +185,12 @@ describe('SessoesAtivas', () => {
     await user.click(botao)
 
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as sessões.')
-    expect(botao).toBeDisabled()
+    expect(botao).toHaveAttribute('aria-disabled', 'true')
     expect(botao).toHaveAttribute('aria-busy', 'true')
+    expect(botao).not.toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando sessões…')
     rejeitar(new Error('ainda falhou'))
-    await waitFor(() => expect(botao).toBeEnabled())
+    await waitFor(() => expect(botao).not.toHaveAttribute('aria-disabled', 'true'))
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toHaveFocus()
     expect(document.activeElement).not.toBe(document.body)
   })
@@ -210,10 +212,47 @@ describe('SessoesAtivas', () => {
     await user.click(botao)
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as sessões.')
     expect(botao).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando sessões…')
     resolver([ATUAL])
     expect(await screen.findByText('Este dispositivo')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Sessões ativas' })).toHaveFocus())
     expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it('nova tentativa não rouba o foco de outro campo nem apaga o que foi digitado', async () => {
+    let resolver: (lista: typeof ATUAL[]) => void = () => undefined
+    vi.mocked(api.listarSessoes)
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolver = resolve
+          }),
+      )
+    const user = userEvent.setup()
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <label>
+            Senha atual
+            <input aria-label="Senha atual" />
+          </label>
+          <SessoesAtivas />
+        </MemoryRouter>
+      </ToastProvider>,
+    )
+
+    const botao = await screen.findByRole('button', { name: 'Tentar de novo' })
+    await user.click(botao)
+    const senha = screen.getByLabelText('Senha atual')
+    await user.click(senha)
+    await user.type(senha, 'Segredo1!')
+    expect(senha).toHaveFocus()
+    resolver([ATUAL])
+    expect(await screen.findByText('Este dispositivo')).toBeInTheDocument()
+    expect(senha).toHaveFocus()
+    expect(senha).toHaveValue('Segredo1!')
+    expect(document.activeElement).toBe(senha)
   })
 
   it('encerrar todas pede confirmação com o aviso dos agentes MCP', async () => {

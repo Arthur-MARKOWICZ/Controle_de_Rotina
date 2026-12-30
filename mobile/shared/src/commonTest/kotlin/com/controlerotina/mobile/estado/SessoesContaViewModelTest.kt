@@ -164,6 +164,7 @@ class SessoesContaViewModelTest {
         assertTrue(vm.estado.value.carregando)
         assertNull(vm.estado.value.encerrandoId)
         assertNull(vm.estado.value.erroAcao)
+        assertFalse(api.chamadas.any { it.startsWith("encerrarSessao:") })
     }
 
     @Test
@@ -198,5 +199,23 @@ class SessoesContaViewModelTest {
         assertNull(vm.estado.value.erroAcao)
         assertTrue(vm.estado.value.itens.isEmpty())
         assertTrue(vm.estado.value.carregando)
+    }
+
+    @Test
+    fun erroDeEncerrarOutrasAtrasadoDepoisDeLimparNaoRepoeErro() = runTest {
+        api.sessoes = listOf(atual, outra)
+        val vm = SessoesContaViewModel(api, sessao, backgroundScope)
+        vm.carregar()
+        api.falhaEncerrarOutras = ApiErro.Http(500, null)
+        val espera = CompletableDeferred<Unit>()
+        api.antesDeListarSessoes = { espera.await() }
+        val acao = async(start = CoroutineStart.UNDISPATCHED) { vm.encerrarOutras() }
+        vm.limpar()
+        espera.complete(Unit)
+        assertFalse(acao.await())
+        assertNull(vm.estado.value.erroAcao)
+        assertTrue(vm.estado.value.itens.isEmpty())
+        assertTrue(vm.estado.value.carregando)
+        assertFalse(vm.estado.value.encerrandoTodas)
     }
 }

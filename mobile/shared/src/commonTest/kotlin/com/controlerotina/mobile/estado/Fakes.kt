@@ -154,8 +154,10 @@ class FakeRotinaApi : RotinaApi {
         registrar("encerrarSessao:$id")
         sessoes = sessoes.filter { it.id != id }
     }
+    var falhaEncerrarOutras: ApiErro? = null
     override suspend fun encerrarOutrasSessoes() {
         registrar("encerrarOutras")
+        falhaEncerrarOutras?.let { throw it }
         sessoes = sessoes.filter { it.atual }
     }
 
