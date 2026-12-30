@@ -148,4 +148,55 @@ class SessoesContaViewModelTest {
         assertTrue(vm.estado.value.carregando)
         assertTrue(vm.estado.value.itens.isEmpty())
     }
+
+    @Test
+    fun encerrarAtrasadoDepoisDeLimparNaoRepoeListaAnterior() = runTest {
+        api.sessoes = listOf(atual, outra)
+        val vm = SessoesContaViewModel(api, sessao, backgroundScope)
+        vm.carregar()
+        val espera = CompletableDeferred<Unit>()
+        api.antesDeListarSessoes = { espera.await() }
+        val acao = async(start = CoroutineStart.UNDISPATCHED) { vm.encerrar("b") }
+        vm.limpar()
+        espera.complete(Unit)
+        acao.await()
+        assertTrue(vm.estado.value.itens.isEmpty())
+        assertTrue(vm.estado.value.carregando)
+        assertNull(vm.estado.value.encerrandoId)
+        assertNull(vm.estado.value.erroAcao)
+    }
+
+    @Test
+    fun encerrarOutrasAtrasadoDepoisDeLimparNaoRepoeListaAnterior() = runTest {
+        api.sessoes = listOf(atual, outra)
+        val vm = SessoesContaViewModel(api, sessao, backgroundScope)
+        vm.carregar()
+        val espera = CompletableDeferred<Unit>()
+        api.antesDeListarSessoes = { espera.await() }
+        val acao = async(start = CoroutineStart.UNDISPATCHED) { vm.encerrarOutras() }
+        vm.limpar()
+        espera.complete(Unit)
+        acao.await()
+        assertTrue(vm.estado.value.itens.isEmpty())
+        assertTrue(vm.estado.value.carregando)
+        assertFalse(vm.estado.value.encerrandoTodas)
+        assertNull(vm.estado.value.erroAcao)
+    }
+
+    @Test
+    fun erroDeEncerrarAtrasadoDepoisDeLimparNaoRepoeErro() = runTest {
+        api.sessoes = listOf(atual, outra)
+        val vm = SessoesContaViewModel(api, sessao, backgroundScope)
+        vm.carregar()
+        val espera = CompletableDeferred<Unit>()
+        api.antesDeListarSessoes = { espera.await() }
+        api.falhaSessoes = ApiErro.Http(500, null)
+        val acao = async(start = CoroutineStart.UNDISPATCHED) { vm.encerrar("b") }
+        vm.limpar()
+        espera.complete(Unit)
+        assertFalse(acao.await())
+        assertNull(vm.estado.value.erroAcao)
+        assertTrue(vm.estado.value.itens.isEmpty())
+        assertTrue(vm.estado.value.carregando)
+    }
 }

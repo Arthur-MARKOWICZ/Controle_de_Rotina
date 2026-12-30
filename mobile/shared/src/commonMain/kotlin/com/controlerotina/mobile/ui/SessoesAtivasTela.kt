@@ -30,7 +30,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -52,7 +51,7 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
     var alvo by remember { mutableStateOf<SessaoConta?>(null) }
     var todas by remember { mutableStateOf(false) }
     var focoPendente by remember { mutableStateOf<String?>(null) }
-    val focoTitulo = remember { FocusRequester() }
+    val focoIntroducao = remember { FocusRequester() }
     val focosEncerrar = remember { mutableMapOf<String, FocusRequester>() }
     val lancar: (suspend () -> Unit) -> Unit = { vm.escopo.launch { it() } }
     val outras = estado.itens.filter { !it.atual }
@@ -60,7 +59,7 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
     val ocupado = estado.encerrandoId != null || estado.encerrandoTodas
 
     LaunchedEffect(Unit) { vm.carregar() }
-    AplicarFocoSessao(estado, focoPendente, focoTitulo, focosEncerrar) { focoPendente = null }
+    AplicarFocoSessao(estado, focoPendente, focoIntroducao, focosEncerrar) { focoPendente = null }
     TelaDetalhe(
         "Sessões ativas",
         onVoltar = { deps.navegacao.voltar() },
@@ -81,7 +80,7 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
                 outras = outras,
                 ocupado = ocupado,
                 agoraMs = vm.agoraMs(),
-                focoTitulo = focoTitulo,
+                focoIntroducao = focoIntroducao,
                 focosEncerrar = focosEncerrar,
                 onEncerrar = { alvo = it },
                 onEncerrarTodas = { todas = true },
@@ -112,15 +111,15 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
 private fun AplicarFocoSessao(
     estado: EstadoSessoesConta,
     pedido: String?,
-    focoTitulo: FocusRequester,
+    focoIntroducao: FocusRequester,
     focosEncerrar: Map<String, FocusRequester>,
     onAplicado: () -> Unit,
 ) {
     LaunchedEffect(estado.encerrandoId, estado.itens, pedido) {
         if (pedido == null || estado.encerrandoId != null) return@LaunchedEffect
         onAplicado()
-        val destino = if (pedido == "titulo") focoTitulo else focosEncerrar[pedido] ?: focoTitulo
-        destino.requestFocus()
+        val destino = if (pedido == "titulo") focoIntroducao else focosEncerrar[pedido] ?: focoIntroducao
+        runCatching { destino.requestFocus() }
     }
 }
 
@@ -130,7 +129,7 @@ private fun ListaSessoes(
     outras: List<SessaoConta>,
     ocupado: Boolean,
     agoraMs: Long,
-    focoTitulo: FocusRequester,
+    focoIntroducao: FocusRequester,
     focosEncerrar: MutableMap<String, FocusRequester>,
     onEncerrar: (SessaoConta) -> Unit,
     onEncerrarTodas: () -> Unit,
@@ -140,17 +139,10 @@ private fun ListaSessoes(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            "Sessões ativas",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .focusRequester(focoTitulo)
-                .focusable()
-                .semantics { heading() },
-        )
-        Text(
             "Veja onde sua conta está conectada e encerre sessões que você não reconhece.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.focusRequester(focoIntroducao).focusable(),
         )
         estado.erroAcao?.let {
             Text(

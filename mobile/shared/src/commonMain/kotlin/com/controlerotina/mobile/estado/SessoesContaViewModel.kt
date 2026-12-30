@@ -54,47 +54,62 @@ class SessoesContaViewModel(
 
     suspend fun encerrar(id: String): Boolean {
         if (_estado.value.encerrandoId != null || _estado.value.encerrandoTodas) return false
+        val minha = geracao
         val aindaAtiva = _estado.value.itens.any { it.id == id }
         _estado.update { it.copy(encerrandoId = id, erroAcao = null) }
-        return try {
+        var ok = false
+        try {
             val atuais = api.listarSessoes()
             val presente = atuais.any { it.id == id }
             api.encerrarSessao(id)
             val depois = ordenarSessoesConta(api.listarSessoes())
-            _estado.update { it.copy(itens = depois, encerrandoId = null) }
-            sessaoAtiva.avisar(if (presente && aindaAtiva) "Sessão encerrada." else "Essa sessão já estava encerrada.")
-            true
+            if (minha == geracao) {
+                _estado.update { it.copy(itens = depois, encerrandoId = null) }
+                val aviso = if (presente && aindaAtiva) "Sessão encerrada." else "Essa sessão já estava encerrada."
+                sessaoAtiva.avisar(aviso)
+                ok = true
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: ApiErro) {
-            _estado.update {
-                it.copy(encerrandoId = null, erroAcao = "Não foi possível encerrar a sessão. Tente novamente.")
+            if (minha == geracao) {
+                _estado.update {
+                    it.copy(encerrandoId = null, erroAcao = "Não foi possível encerrar a sessão. Tente novamente.")
+                }
             }
-            false
         }
+        return ok
     }
 
     suspend fun encerrarOutras(): Boolean {
         if (_estado.value.encerrandoId != null || _estado.value.encerrandoTodas) return false
+        val minha = geracao
         _estado.update { it.copy(encerrandoTodas = true, erroAcao = null) }
-        return try {
+        var ok = false
+        try {
             api.encerrarOutrasSessoes()
             val depois = ordenarSessoesConta(api.listarSessoes())
-            _estado.update { it.copy(itens = depois, encerrandoTodas = false) }
-            sessaoAtiva.avisar("As outras sessões foram encerradas.")
-            true
+            if (minha == geracao) {
+                _estado.update { it.copy(itens = depois, encerrandoTodas = false) }
+                sessaoAtiva.avisar("As outras sessões foram encerradas.")
+                ok = true
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: ApiErro) {
-            runCatching { ordenarSessoesConta(api.listarSessoes()) }
-                .onSuccess { lista -> _estado.update { it.copy(itens = lista) } }
-            _estado.update {
-                it.copy(
-                    encerrandoTodas = false,
-                    erroAcao = "Não foi possível encerrar as outras sessões. Tente novamente.",
-                )
+            val lista = runCatching { ordenarSessoesConta(api.listarSessoes()) }.getOrNull()
+            if (minha == geracao) {
+                if (lista != null) {
+                    _estado.update { it.copy(itens = lista) }
+                }
+                _estado.update {
+                    it.copy(
+                        encerrandoTodas = false,
+                        erroAcao = "Não foi possível encerrar as outras sessões. Tente novamente.",
+                    )
+                }
             }
-            false
         }
+        return ok
     }
 }
