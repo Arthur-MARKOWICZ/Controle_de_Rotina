@@ -1,27 +1,11 @@
 import { MinusIcon, PlusIcon } from '@phosphor-icons/react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useId } from 'react'
 import { Link } from 'react-router-dom'
 
 import { ConclusaoEfeitos } from '../conclusao/ConclusaoEfeitos'
-import { classesConclusao, duracaoConclusaoMs, movimentoReduzido } from '../conclusao/useConclusaoAnimada'
 import { InlineAlert } from '../feedback/InlineAlert'
-import { useToast } from '../feedback/ToastProvider'
-import { dataHojeIso } from '../planner/data'
-import { useXpProgress } from '../xp/XpProgressContext'
-import {
-  definirValorMetrica,
-  lancarMetrica,
-  type HabitoDoDia,
-  type MetricaDia,
-} from './api/habitoApi'
-import {
-  estadoMetrica,
-  interpretarValorExato,
-  MENSAGEM_VALOR_INVALIDO,
-  percentualMetrica,
-  rotuloEstadoMetrica,
-  xpMetricaDia,
-} from './metrica'
+import type { HabitoDoDia } from './api/habitoApi'
+import { useHabitoMetrica } from './useHabitoMetrica'
 
 type Props = {
   habito: HabitoDoDia
@@ -34,166 +18,25 @@ type Props = {
  * do servidor. Em falha, o valor volta ao último confirmado.
  */
 export function HabitoMetricaItem({ habito, data }: Props) {
-  const toast = useToast()
-  const { progresso, aplicarProgresso } = useXpProgress()
-  const meta = habito.metaDiaria ?? 1
-  const unidade = habito.unidade ?? ''
-  const valorServidor = habito.valor ?? 0
-  const editavel = data === dataHojeIso()
-
-  const [valor, setValor] = useState(valorServidor)
-  const [xp, setXp] = useState(habito.xpDoDia ?? xpMetricaDia(valorServidor, meta))
-  // A sequência muda com o lançamento (0 → 1 no primeiro toque, volta ao desfazer): vale a do servidor.
-  const [streak, setStreak] = useState(habito.streakAtual)
-  const [editando, setEditando] = useState(false)
-  const [texto, setTexto] = useState('')
-  const [erroValor, setErroValor] = useState<string | null>(null)
-
-  const confirmadoRef = useRef({ valor: valorServidor, xp: habito.xpDoDia ?? 0 })
-  const filaRef = useRef<Promise<void>>(Promise.resolve())
-  const pendentesRef = useRef(0)
-  const nivelRef = useRef<number | null>(progresso?.nivel ?? null)
-  nivelRef.current = progresso?.nivel ?? nivelRef.current
-  const montadoRef = useRef(true)
-  const efeitoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [efeito, setEfeito] = useState<{ celebra: boolean; xp: number; reduzido: boolean } | null>(
-    null,
-  )
+  const metrica = useHabitoMetrica({ habito, data })
   const tituloId = useId()
   const campoId = useId()
-
-  useEffect(() => {
-    montadoRef.current = true
-    return () => {
-      montadoRef.current = false
-      if (efeitoTimerRef.current) {
-        clearTimeout(efeitoTimerRef.current)
-      }
-    }
-  }, [])
-
-  /** Chip de XP (ganho > 0) e celebração (cruzou a meta): só depois da confirmação do servidor. */
-  function mostrarEfeito(celebra: boolean, xp: number) {
-    if (!montadoRef.current || (!celebra && xp <= 0)) {
-      return
-    }
-    const reduzido = movimentoReduzido()
-    if (reduzido && !celebra) {
-      return
-    }
-    const ms = duracaoConclusaoMs(reduzido)
-    if (ms <= 0) {
-      return
-    }
-    if (efeitoTimerRef.current) {
-      clearTimeout(efeitoTimerRef.current)
-    }
-    setEfeito({ celebra, xp, reduzido })
-    efeitoTimerRef.current = setTimeout(() => {
-      efeitoTimerRef.current = null
-      setEfeito(null)
-    }, ms)
-  }
-
-  // O servidor mudou por fora (refetch da lista, outro dispositivo): adota enquanto não há toque em voo.
-  useEffect(() => {
-    if (pendentesRef.current > 0) {
-      return
-    }
-    confirmadoRef.current = { valor: valorServidor, xp: habito.xpDoDia ?? 0 }
-    setValor(valorServidor)
-    setXp(habito.xpDoDia ?? xpMetricaDia(valorServidor, meta))
-    setStreak(habito.streakAtual)
-  }, [valorServidor, habito.xpDoDia, habito.streakAtual, meta])
-
-  function enfileirar(chamada: () => Promise<MetricaDia>, mensagemFalha: string) {
-    pendentesRef.current += 1
-    filaRef.current = filaRef.current.then(async () => {
-      try {
-        const resposta = await chamada()
-        const estadoAntes = estadoMetrica(confirmadoRef.current.valor, resposta.metaDia)
-        const nivelAntes = nivelRef.current
-        confirmadoRef.current = { valor: resposta.valor, xp: resposta.xpDoDia }
-        setStreak(resposta.streakAtual)
-        aplicarProgresso(resposta.progresso)
-        nivelRef.current = resposta.progresso.nivel
-        if (nivelAntes != null && resposta.progresso.nivel > nivelAntes) {
-          toast.success(`Nível ${resposta.progresso.nivel}!`)
-        }
-        mostrarEfeito(
-          estadoAntes !== 'COMPLETO' && resposta.estado === 'COMPLETO',
-          resposta.xpDoDia - resposta.xpAnterior,
-        )
-      } catch (error) {
-        toast.error(error instanceof Error && error.message ? error.message : mensagemFalha)
-      } finally {
-        pendentesRef.current -= 1
-        if (pendentesRef.current === 0) {
-          setValor(confirmadoRef.current.valor)
-          setXp(confirmadoRef.current.xp)
-        }
-      }
-    })
-  }
-
-  function lancar(delta: number) {
-    if (!editavel || valor + delta < 0) {
-      return
-    }
-    const proximo = valor + delta
-    setValor(proximo)
-    setXp(xpMetricaDia(proximo, meta))
-    enfileirar(() => lancarMetrica(habito.id, delta), 'Não foi possível registrar o lançamento.')
-  }
-
-  function abrirEdicao() {
-    if (!editavel) {
-      return
-    }
-    setTexto(String(valor))
-    setErroValor(null)
-    setEditando(true)
-  }
-
-  function confirmarValor(event: FormEvent) {
-    event.preventDefault()
-    const exato = interpretarValorExato(texto)
-    if (exato === null) {
-      setErroValor(MENSAGEM_VALOR_INVALIDO)
-      return
-    }
-    setEditando(false)
-    setErroValor(null)
-    setValor(exato)
-    setXp(xpMetricaDia(exato, meta))
-    enfileirar(() => definirValorMetrica(habito.id, exato), 'Não foi possível registrar o valor.')
-  }
-
-  const estado = estadoMetrica(valor, meta)
-  const rotulo = rotuloEstadoMetrica(valor, meta)
-  const percentual = percentualMetrica(valor, meta)
-  const classesEfeito = !efeito
-    ? ''
-    : efeito.celebra
-      ? classesConclusao('animando', { reduzido: efeito.reduzido, recolhe: false })
-      : 'conclusao--xp-solto conclusao--movimento'
-  const resumo = `${valor}/${meta}${unidade ? ` ${unidade}` : ''}`
 
   return (
     <li
       className={[
         'habito-do-dia__item habito-metrica',
-        `habito-metrica--${estado.toLowerCase()}`,
-        classesEfeito,
+        `habito-metrica--${metrica.estado.toLowerCase()}`,
+        metrica.classesEfeito,
       ]
         .filter(Boolean)
         .join(' ')}
       aria-labelledby={tituloId}
     >
-      {efeito?.celebra ? (
-        <ConclusaoEfeitos xp={efeito.xp} reduzido={efeito.reduzido} />
-      ) : efeito ? (
-        <span className="conclusao__xp" aria-hidden="true">{`+${efeito.xp} XP`}</span>
+      {metrica.efeito?.celebra ? (
+        <ConclusaoEfeitos xp={metrica.efeito.xp} reduzido={metrica.efeito.reduzido} />
+      ) : metrica.efeito ? (
+        <span className="conclusao__xp" aria-hidden="true">{`+${metrica.efeito.xp} XP`}</span>
       ) : null}
       <div className="habito-do-dia__corpo">
         <Link id={tituloId} to={`/habitos/${habito.id}`} className="habito-do-dia__nome">
@@ -203,11 +46,11 @@ export function HabitoMetricaItem({ habito, data }: Props) {
           {habito.horarioPreferencial
             ? `preferência ${habito.horarioPreferencial.slice(0, 5)} · `
             : ''}
-          streak {streak}
+          streak {metrica.streak}
         </p>
         <div className="habito-metrica__linha">
-          {editando ? (
-            <form className="habito-metrica__form" onSubmit={confirmarValor} noValidate>
+          {metrica.editando ? (
+            <form className="habito-metrica__form" onSubmit={metrica.confirmarValor} noValidate>
               <label htmlFor={campoId} className="visually-hidden">
                 {`Valor de hoje de ${habito.titulo}`}
               </label>
@@ -216,10 +59,10 @@ export function HabitoMetricaItem({ habito, data }: Props) {
                 type="text"
                 inputMode="numeric"
                 className="habito-metrica__input"
-                value={texto}
+                value={metrica.texto}
                 autoFocus
-                aria-invalid={erroValor ? true : undefined}
-                onChange={(e) => setTexto(e.target.value)}
+                aria-invalid={metrica.erroValor ? true : undefined}
+                onChange={(e) => metrica.setTexto(e.target.value)}
               />
               <button type="submit" className="btn btn--primary btn--sm">
                 Salvar
@@ -227,7 +70,7 @@ export function HabitoMetricaItem({ habito, data }: Props) {
               <button
                 type="button"
                 className="btn btn--ghost btn--sm"
-                onClick={() => setEditando(false)}
+                onClick={() => metrica.cancelarEdicao()}
               >
                 Cancelar
               </button>
@@ -236,41 +79,45 @@ export function HabitoMetricaItem({ habito, data }: Props) {
             <button
               type="button"
               className="habito-metrica__valor"
-              onClick={abrirEdicao}
-              disabled={!editavel}
-              aria-label={editavel ? `Valor de hoje: ${resumo}. Tocar para editar` : `Valor: ${resumo}`}
+              onClick={metrica.abrirEdicao}
+              disabled={!metrica.editavel}
+              aria-label={
+                metrica.editavel
+                  ? `Valor de hoje: ${metrica.resumo}. Tocar para editar`
+                  : `Valor: ${metrica.resumo}`
+              }
             >
-              {resumo}
+              {metrica.resumo}
             </button>
           )}
-          {rotulo ? (
-            <span className={`habito-metrica__estado habito-metrica__estado--${estado.toLowerCase()}`}>
-              {rotulo}
+          {metrica.rotulo ? (
+            <span
+              className={`habito-metrica__estado habito-metrica__estado--${metrica.estado.toLowerCase()}`}
+            >
+              {metrica.rotulo}
             </span>
           ) : null}
-          {xp > 0 ? <span className="habito-metrica__xp">{`+${xp} XP`}</span> : null}
+          {metrica.xp > 0 ? <span className="habito-metrica__xp">{`+${metrica.xp} XP`}</span> : null}
         </div>
-        {erroValor ? (
-          <InlineAlert>{erroValor}</InlineAlert>
-        ) : null}
+        {metrica.erroValor ? <InlineAlert>{metrica.erroValor}</InlineAlert> : null}
         <div
           className="habito-metrica__barra"
           role="progressbar"
           aria-label={`Progresso de ${habito.titulo}`}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={percentual}
+          aria-valuenow={metrica.percentual}
         >
-          <span style={{ width: `${percentual}%` }} />
+          <span style={{ width: `${metrica.percentual}%` }} />
         </div>
       </div>
-      {editavel ? (
+      {metrica.editavel ? (
         <div className="habito-do-dia__acoes">
           <button
             type="button"
             className="btn btn--secondary btn--sm"
-            disabled={valor <= 0}
-            onClick={() => lancar(-1)}
+            disabled={metrica.valor <= 0}
+            onClick={() => metrica.lancar(-1)}
             aria-label={`Desfazer 1 de ${habito.titulo}`}
           >
             <MinusIcon aria-hidden />1
@@ -278,7 +125,7 @@ export function HabitoMetricaItem({ habito, data }: Props) {
           <button
             type="button"
             className="btn btn--primary btn--sm"
-            onClick={() => lancar(1)}
+            onClick={() => metrica.lancar(1)}
             aria-label={`Adicionar 1 a ${habito.titulo}`}
           >
             <PlusIcon aria-hidden />1
@@ -286,7 +133,7 @@ export function HabitoMetricaItem({ habito, data }: Props) {
           <button
             type="button"
             className="btn btn--primary btn--sm"
-            onClick={() => lancar(5)}
+            onClick={() => metrica.lancar(5)}
             aria-label={`Adicionar 5 a ${habito.titulo}`}
           >
             <PlusIcon aria-hidden />5
