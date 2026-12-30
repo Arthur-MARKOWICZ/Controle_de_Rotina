@@ -145,8 +145,6 @@ public class RefreshTokenService {
 
         garantirSessao(atual);
         sessaoLock.lock(atual.getSessaoId());
-        atual = refreshTokenRepository.findByTokenHash(TokenOpaco.hash(tokenBruto))
-                .orElseThrow(CredenciaisInvalidasException::new);
 
         Instant agora = clock.instant();
         if (atual.getRevokedAt() != null) {
@@ -215,7 +213,9 @@ public class RefreshTokenService {
      */
     @Transactional
     public boolean revogarSessao(UUID usuarioId, UUID sessaoId) {
-        if (sessaoId == null || !refreshTokenRepository.existsByUsuarioIdAndSessaoId(usuarioId, sessaoId)) {
+        if (sessaoId == null
+                || !refreshTokenRepository.existsByUsuarioIdAndSessaoIdAndOrigem(
+                        usuarioId, sessaoId, OrigemSessao.WEB)) {
             return false;
         }
         sessaoLock.lock(sessaoId);
@@ -229,13 +229,17 @@ public class RefreshTokenService {
     @Transactional
     public void revogarOutrasSessoes(UUID usuarioId, UUID sessaoAtualId) {
         Instant agora = clock.instant();
-        for (RefreshToken token : refreshTokenRepository.findSessoesWebAtivas(usuarioId, agora)) {
+        List<RefreshToken> ativas = refreshTokenRepository.findSessoesWebAtivas(usuarioId, agora);
+        for (RefreshToken token : ativas) {
             garantirSessao(token);
-            if (sessaoAtualId.equals(token.getSessaoId())) {
-                continue;
-            }
-            revogarSessao(usuarioId, token.getSessaoId());
         }
+        refreshTokenRepository.flush();
+        ativas.stream()
+                .map(RefreshToken::getSessaoId)
+                .filter(id -> id != null && !sessaoAtualId.equals(id))
+                .distinct()
+                .sorted()
+                .forEach(id -> revogarSessao(usuarioId, id));
     }
 
     /** Revoga o token ativo do agente; false se for de outro usuário, inexistente ou já revogado. */

@@ -23,6 +23,13 @@ const OUTRA = {
   dispositivo: 'App Android',
   atual: false,
 }
+const OUTRA_2 = {
+  id: 's-outra-2',
+  iniciadaEm: '2026-12-21T10:00:00Z',
+  ultimoUsoEm: '2026-12-30T10:00:00Z',
+  dispositivo: 'Firefox no Linux',
+  atual: false,
+}
 
 function renderizar() {
   return render(
@@ -47,6 +54,9 @@ describe('SessoesAtivas', () => {
 
     expect(await screen.findByText('Chrome no Windows')).toBeInTheDocument()
     expect(screen.getByText('Este dispositivo')).toBeInTheDocument()
+    expect(screen.getByText('Chrome no Windows').closest('p')).toHaveTextContent(
+      'Chrome no Windows, Este dispositivo',
+    )
     expect(screen.getByText('Ativa agora')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Encerrar sessão em App Android' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Encerrar sessão em Chrome no Windows' })).not.toBeInTheDocument()
@@ -98,6 +108,25 @@ describe('SessoesAtivas', () => {
     await waitFor(() => expect(screen.queryByText('App Android')).not.toBeInTheDocument())
   })
 
+  it('após encerrar com duas outras sessões o foco vai para a próxima', async () => {
+    vi.mocked(api.listarSessoes)
+      .mockResolvedValueOnce([ATUAL, OUTRA, OUTRA_2])
+      .mockResolvedValueOnce([ATUAL, OUTRA, OUTRA_2])
+      .mockResolvedValueOnce([ATUAL, OUTRA_2])
+    vi.mocked(api.encerrarSessao).mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderizar()
+
+    await user.click(await screen.findByRole('button', { name: 'Encerrar sessão em App Android' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Encerrar sessão' }))
+
+    expect(await screen.findByText('Sessão encerrada.')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Encerrar sessão em Firefox no Linux' })).toHaveFocus(),
+    )
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
   it('sessão já encerrada mostra o aviso específico', async () => {
     vi.mocked(api.listarSessoes)
       .mockResolvedValueOnce([ATUAL, OUTRA])
@@ -114,16 +143,19 @@ describe('SessoesAtivas', () => {
   })
 
   it('erro ao encerrar mantém o item e mostra a mensagem', async () => {
-    vi.mocked(api.listarSessoes).mockResolvedValue([ATUAL, OUTRA])
+    vi.mocked(api.listarSessoes).mockResolvedValue([ATUAL, OUTRA, OUTRA_2])
     vi.mocked(api.encerrarSessao).mockRejectedValue(new Error('falhou'))
     const user = userEvent.setup()
     renderizar()
 
-    await user.click(await screen.findByRole('button', { name: 'Encerrar sessão em App Android' }))
+    const botao = await screen.findByRole('button', { name: 'Encerrar sessão em App Android' })
+    await user.click(botao)
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Encerrar sessão' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível encerrar a sessão. Tente novamente.')
     expect(screen.getByText('App Android')).toBeInTheDocument()
+    await waitFor(() => expect(botao).toHaveFocus())
+    expect(document.activeElement).not.toBe(document.body)
   })
 
   it('falha ao carregar mostra Tentar de novo', async () => {

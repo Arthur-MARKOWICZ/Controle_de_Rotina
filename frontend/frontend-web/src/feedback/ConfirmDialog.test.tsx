@@ -114,6 +114,24 @@ describe('ConfirmDialog (T2)', () => {
     expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
   })
 
+  it('foco inicial em Cancelar ignora botão extra antes das ações', () => {
+    render(
+      <ConfirmDialog
+        open
+        title="Encerrar sessão?"
+        message="msg"
+        confirmLabel="Encerrar sessão"
+        tomConfirmar="perigo"
+        focoInicial="cancelar"
+        conteudoExtra={<button type="button">Ação extra</button>}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Ação extra' })).not.toHaveFocus()
+  })
+
   it('Cancelar chama onCancel', async () => {
     const onCancel = vi.fn()
     const user = userEvent.setup()

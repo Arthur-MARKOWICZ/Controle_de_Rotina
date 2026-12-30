@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.controlerotina.auth.entity.MotivoRevogacao;
+import com.controlerotina.auth.entity.OrigemSessao;
 import com.controlerotina.auth.entity.RefreshToken;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
@@ -45,7 +46,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
     List<RefreshToken> findByUsuarioIdAndSessaoId(UUID usuarioId, UUID sessaoId);
 
-    boolean existsByUsuarioIdAndSessaoId(UUID usuarioId, UUID sessaoId);
+    boolean existsByUsuarioIdAndSessaoIdAndOrigem(UUID usuarioId, UUID sessaoId, OrigemSessao origem);
 
     @Query("""
             select count(r) > 0 from RefreshToken r
@@ -75,7 +76,9 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     @Query("""
             update RefreshToken r
             set r.revokedAt = :agora, r.motivoRevogacao = :motivo
-            where r.usuarioId = :usuarioId and r.sessaoId = :sessaoId and r.revokedAt is null
+            where r.usuarioId = :usuarioId and r.sessaoId = :sessaoId
+              and r.origem = com.controlerotina.auth.entity.OrigemSessao.WEB
+              and r.revokedAt is null
             """)
     int revogarSessao(@Param("usuarioId") UUID usuarioId, @Param("sessaoId") UUID sessaoId,
             @Param("agora") Instant agora, @Param("motivo") MotivoRevogacao motivo);

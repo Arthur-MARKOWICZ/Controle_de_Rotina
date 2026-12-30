@@ -316,6 +316,27 @@ class SessoesIT {
     }
 
     @Test
+    void deveRetornar404AoTentarEncerrarAgenteMcpPelaRotaDeSessoes() {
+        Sessao a = login(emailA, null, null);
+        String cookieAgente = conectarAgente(a.access);
+        UUID agenteId = jdbc.queryForObject(
+                "select agente_id from refresh_token where token_hash = encode(sha256(convert_to(?, 'UTF8')), 'hex')",
+                UUID.class, cookieAgente);
+
+        ResponseEntity<Map> revogar = restTemplate.exchange(
+                "/auth/sessoes/" + agenteId, HttpMethod.DELETE, autenticado(a), Map.class);
+
+        assertThat(revogar.getStatusCode()).isEqualTo(NOT_FOUND);
+        assertThat(revogar.getBody().get("title")).isEqualTo("Sessão não encontrada");
+        assertThat(refreshBruto(cookieAgente).getStatusCode()).isEqualTo(OK);
+        assertThat(listar(a).getBody()).hasSize(1);
+        Integer ativos = jdbc.queryForObject(
+                "select count(*) from refresh_token where agente_id = ? and revoked_at is null",
+                Integer.class, agenteId);
+        assertThat(ativos).isEqualTo(1);
+    }
+
+    @Test
     void tokenAtivoSemSessaoIdDeveReceberAtribuicaoPreguicosaNaLista() {
         Sessao a = login(emailA, null, null);
         UUID usuarioId = jdbc.queryForObject("select id from usuario where email = ?", UUID.class, emailA);

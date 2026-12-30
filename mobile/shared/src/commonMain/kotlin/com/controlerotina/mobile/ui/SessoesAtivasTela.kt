@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -58,7 +57,7 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
         when {
             estado.carregando -> Carregando()
             estado.erro != null && estado.itens.isEmpty() ->
-                Aviso("Não foi possível carregar as sessões", null, "Tentar de novo") { lancar { vm.carregar() } }
+                Aviso("Não foi possível carregar as sessões.", null, "Tentar de novo") { lancar { vm.carregar() } }
             else -> ListaSessoes(
                 estado = estado,
                 outras = outras,
@@ -217,7 +216,7 @@ private fun ItemSessao(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(nome, style = MaterialTheme.typography.titleSmall)
+                Text(nome, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
                 if (sessao.atual) Etiqueta("Este dispositivo", paleta.accentSoft, paleta.accent)
             }
             Text(

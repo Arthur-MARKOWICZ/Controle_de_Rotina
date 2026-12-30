@@ -41,7 +41,7 @@ class SessoesContaViewModelTest {
         api.falhaSessoes = ApiErro.Rede(RuntimeException("timeout"))
         val vm = SessoesContaViewModel(api, sessao, backgroundScope)
         vm.carregar()
-        assertEquals("Não foi possível carregar as sessões", vm.estado.value.erro)
+        assertEquals("Não foi possível carregar as sessões.", vm.estado.value.erro)
     }
 
     @Test

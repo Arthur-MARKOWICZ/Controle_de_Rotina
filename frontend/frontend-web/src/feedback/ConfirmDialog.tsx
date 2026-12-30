@@ -35,6 +35,7 @@ export function ConfirmDialog({
   rotuloConfirmando = 'Confirmando…',
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const cancelarRef = useRef<HTMLButtonElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const titleId = useId()
   const messageId = useId()
@@ -54,7 +55,7 @@ export function ConfirmDialog({
       dialog.showModal()
     }
     if (focoInicial === 'cancelar') {
-      dialog?.querySelector<HTMLButtonElement>('button')?.focus()
+      cancelarRef.current?.focus()
     } else if (focoInicial === 'confirmar') {
       dialog?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus()
     }
@@ -114,6 +115,7 @@ export function ConfirmDialog({
         {conteudoExtra}
         <div className="confirm-dialog__actions">
           <button
+            ref={cancelarRef}
             type="button"
             className="btn btn--secondary"
             onClick={onCancel}

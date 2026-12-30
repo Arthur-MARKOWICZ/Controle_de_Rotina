@@ -26,6 +26,7 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
   const toast = useToast()
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const botoesRef = useRef<Record<string, HTMLButtonElement | null>>({})
+  const focoPendenteRef = useRef<string | 'titulo' | null>(null)
   const [sessoes, setSessoes] = useState<SessaoAtiva[] | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erroCarga, setErroCarga] = useState<string | null>(null)
@@ -60,22 +61,38 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
   const outras = (sessoes ?? []).filter((s) => !s.atual)
   const ocupado = encerrandoId !== null || encerrandoTodas
 
-  function focarDepoisDeEncerrar(id: string) {
-    const ids = outras.map((s) => s.id)
+  function alvoFocoAposEncerrar(id: string, ids: string[]) {
     const indice = ids.indexOf(id)
-    const proximo = ids[indice + 1] ?? ids[indice - 1]
-    if (proximo && botoesRef.current[proximo]) {
-      botoesRef.current[proximo]?.focus()
+    return ids[indice + 1] ?? ids[indice - 1] ?? 'titulo'
+  }
+
+  useEffect(() => {
+    if (ocupado) {
+      return
+    }
+    const alvoFoco = focoPendenteRef.current
+    if (!alvoFoco) {
+      return
+    }
+    focoPendenteRef.current = null
+    if (alvoFoco === 'titulo') {
+      tituloRef.current?.focus()
+      return
+    }
+    const botao = botoesRef.current[alvoFoco]
+    if (botao && !botao.disabled) {
+      botao.focus()
       return
     }
     tituloRef.current?.focus()
-  }
+  }, [ocupado, sessoes])
 
   async function confirmarUma() {
     if (!alvo) {
       return
     }
     const sessao = alvo
+    const idsAntes = outras.map((s) => s.id)
     setAlvo(null)
     setEncerrandoId(sessao.id)
     setErroAcao(null)
@@ -85,10 +102,10 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
       await encerrarSessao(sessao.id)
       setSessoes(await listarSessoes())
       toast.success(aindaAtiva ? 'Sessão encerrada.' : 'Essa sessão já estava encerrada.')
-      queueMicrotask(() => focarDepoisDeEncerrar(sessao.id))
+      focoPendenteRef.current = alvoFocoAposEncerrar(sessao.id, idsAntes)
     } catch {
       setErroAcao('Não foi possível encerrar a sessão. Tente novamente.')
-      queueMicrotask(() => botoesRef.current[sessao.id]?.focus())
+      focoPendenteRef.current = sessao.id
     } finally {
       setEncerrandoId(null)
     }
@@ -102,7 +119,7 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
       await encerrarOutrasSessoes()
       setSessoes(await listarSessoes())
       toast.success('As outras sessões foram encerradas.')
-      queueMicrotask(() => tituloRef.current?.focus())
+      focoPendenteRef.current = 'titulo'
     } catch {
       try {
         setSessoes(await listarSessoes())
@@ -159,7 +176,12 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
                 <div className="sessoes-ativas__info">
                   <p className="sessoes-ativas__nome">
                     <strong>{nome}</strong>
-                    {sessao.atual ? <span className="badge sessoes-ativas__selo">Este dispositivo</span> : null}
+                    {sessao.atual ? (
+                      <>
+                        <span className="visually-hidden">, </span>
+                        <span className="badge sessoes-ativas__selo">Este dispositivo</span>
+                      </>
+                    ) : null}
                   </p>
                   <p className="sessoes-ativas__meta">{sessao.atual ? 'Ativa agora' : textoUltimaRenovacao(sessao.ultimoUsoEm)}</p>
                   <p className="sessoes-ativas__meta">{textoEntrouEm(sessao.iniciadaEm)}</p>

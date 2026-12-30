@@ -42,9 +42,8 @@ class SessoesContaViewModel(
             _estado.update { it.copy(itens = itens, carregando = false, erro = null) }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ApiErro) {
-            mensagemDeErro(e)
-            _estado.update { it.copy(carregando = false, erro = "Não foi possível carregar as sessões") }
+        } catch (_: ApiErro) {
+            _estado.update { it.copy(carregando = false, erro = "Não foi possível carregar as sessões.") }
         }
     }
 
@@ -62,8 +61,7 @@ class SessoesContaViewModel(
             true
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ApiErro) {
-            mensagemDeErro(e)
+        } catch (_: ApiErro) {
             _estado.update {
                 it.copy(encerrandoId = null, erroAcao = "Não foi possível encerrar a sessão. Tente novamente.")
             }
@@ -82,8 +80,7 @@ class SessoesContaViewModel(
             true
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ApiErro) {
-            mensagemDeErro(e)
+        } catch (_: ApiErro) {
             runCatching { api.listarSessoes().sortedWith(ordemSessoes()) }
                 .onSuccess { lista -> _estado.update { it.copy(itens = lista) } }
             _estado.update {
