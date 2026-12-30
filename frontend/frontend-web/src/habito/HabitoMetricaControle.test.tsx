@@ -58,7 +58,7 @@ function renderControle(
   onAtualizado = vi.fn(),
 ) {
   const { bloqueado, ...habito } = extra
-  return render(
+  const view = render(
     <ToastProvider>
       <HabitoMetricaControle
         habito={{ ...ler, ...habito }}
@@ -68,6 +68,21 @@ function renderControle(
       />
     </ToastProvider>,
   )
+  return {
+    ...view,
+    rerenderControle(proximo: Partial<typeof ler>) {
+      view.rerender(
+        <ToastProvider>
+          <HabitoMetricaControle
+            habito={{ ...ler, ...habito, ...proximo }}
+            data={hoje}
+            bloqueado={bloqueado}
+            onAtualizado={onAtualizado}
+          />
+        </ToastProvider>,
+      )
+    },
+  }
 }
 
 describe('HabitoMetricaControle', () => {
@@ -192,6 +207,87 @@ describe('HabitoMetricaControle', () => {
     await user.click(mais)
 
     expect(await screen.findByText('Ler: 3 de 20 páginas. Parcial. 2 XP hoje.')).toBeInTheDocument()
+  })
+
+  it('−1 sem zerar e depois valor exato 0 devolve o foco ao botão do valor', async () => {
+    vi.mocked(habitoApi.lancarMetrica).mockResolvedValue(resposta(2, 1))
+    vi.mocked(habitoApi.definirValorMetrica).mockResolvedValue(resposta(0, 0, 2))
+    const user = userEvent.setup()
+    renderControle({ valor: 3, xpDoDia: 2 })
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer 1 de Ler' }))
+    expect(await screen.findByRole('button', { name: /2\/20 páginas/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /valor de hoje: 2\/20 páginas/i }))
+    const campo = screen.getByLabelText(/valor de hoje de ler/i)
+    await user.clear(campo)
+    await user.type(campo, '0')
+    await user.click(screen.getByRole('button', { name: /^salvar$/i }))
+
+    expect(await screen.findByRole('button', { name: /0\/20 páginas/ })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Adicionar 1 a Ler' })).not.toHaveFocus()
+  })
+
+  it('reversão de −1 que não zerou não rouba o foco', async () => {
+    vi.mocked(habitoApi.lancarMetrica).mockRejectedValue(new ApiError(500, 'Erro interno'))
+    const user = userEvent.setup()
+    renderControle({ valor: 3, xpDoDia: 2 })
+    const menos = screen.getByRole('button', { name: 'Desfazer 1 de Ler' })
+
+    await user.click(menos)
+
+    expect(await screen.findByText('Erro interno')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /3\/20 páginas/ })).toBeInTheDocument()
+    expect(menos).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Adicionar 1 a Ler' })).not.toHaveFocus()
+  })
+
+  it('refetch que zera o valor não rouba o foco depois de um −1 anterior', async () => {
+    vi.mocked(habitoApi.lancarMetrica).mockResolvedValue(resposta(2, 1))
+    const user = userEvent.setup()
+    const { rerenderControle } = renderControle({ valor: 3, xpDoDia: 2 })
+    const mais = screen.getByRole('button', { name: 'Adicionar 1 a Ler' })
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer 1 de Ler' }))
+    expect(await screen.findByRole('button', { name: /2\/20 páginas/ })).toBeInTheDocument()
+    const valorBtn = screen.getByRole('button', { name: /valor de hoje: 2\/20 páginas/i })
+    valorBtn.focus()
+
+    rerenderControle({ valor: 0, xpDoDia: 0 })
+
+    expect(await screen.findByRole('button', { name: /0\/20 páginas/ })).toBeInTheDocument()
+    expect(valorBtn).toHaveFocus()
+    expect(mais).not.toHaveFocus()
+  })
+
+  it('reversão de −1 que tinha zerado devolve o foco ao −1', async () => {
+    vi.mocked(habitoApi.lancarMetrica).mockRejectedValue(new ApiError(500, 'Erro interno'))
+    const user = userEvent.setup()
+    renderControle({ valor: 1, xpDoDia: 1 })
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer 1 de Ler' }))
+
+    expect(await screen.findByText('Erro interno')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /1\/20 páginas/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Desfazer 1 de Ler' })).toHaveFocus()
+  })
+
+  it('fila com falha no meio e sucesso no último anuncia o resultado final', async () => {
+    vi.mocked(habitoApi.lancarMetrica)
+      .mockRejectedValueOnce(new ApiError(500, 'Erro interno'))
+      .mockResolvedValueOnce(resposta(13, 7))
+    const user = userEvent.setup()
+    renderControle()
+    const mais = screen.getByRole('button', { name: 'Adicionar 1 a Ler' })
+
+    await user.click(mais)
+    await user.click(mais)
+
+    expect(await screen.findByText('Erro interno')).toBeInTheDocument()
+    expect(await screen.findByText('Ler: 13 de 20 páginas. Parcial. 7 XP hoje.')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Ler: não foi possível registrar. Valor de volta a 12 de 20 páginas.'),
+    ).not.toBeInTheDocument()
   })
 
   it('valor exato válido chama PUT e Cancelar devolve o foco', async () => {

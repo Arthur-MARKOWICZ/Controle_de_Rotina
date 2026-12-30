@@ -43,6 +43,7 @@ export function HabitoMetricaControle({
   const menosUmRef = useRef<HTMLButtonElement>(null)
   const devolverFocoRef = useRef(false)
   const menosTinhaFocoRef = useRef(false)
+  const focoMovidoParaMaisRef = useRef(false)
 
   useEffect(() => {
     onEfeito?.(bloqueado ? null : metrica.efeito)
@@ -62,9 +63,21 @@ export function HabitoMetricaControle({
   }, [metrica.erroValor])
 
   useEffect(() => {
-    if (metrica.valor <= 0 && menosTinhaFocoRef.current) {
-      menosTinhaFocoRef.current = false
-      maisUmRef.current?.focus()
+    if (metrica.valor <= 0) {
+      if (menosTinhaFocoRef.current) {
+        menosTinhaFocoRef.current = false
+        maisUmRef.current?.focus()
+        focoMovidoParaMaisRef.current = true
+      }
+      return
+    }
+    menosTinhaFocoRef.current = false
+    if (!focoMovidoParaMaisRef.current) {
+      return
+    }
+    focoMovidoParaMaisRef.current = false
+    if (document.activeElement === maisUmRef.current || document.activeElement === document.body) {
+      menosUmRef.current?.focus()
     }
   }, [metrica.valor])
 
@@ -145,7 +158,10 @@ export function HabitoMetricaControle({
             ref={valorBtnRef}
             type="button"
             className="habito-metrica__valor"
-            onClick={metrica.abrirEdicao}
+            onClick={() => {
+              focoMovidoParaMaisRef.current = false
+              metrica.abrirEdicao()
+            }}
             disabled={bloqueado || !metrica.editavel}
             aria-label={
               bloqueado
@@ -185,7 +201,9 @@ export function HabitoMetricaControle({
           className="btn btn--secondary btn--sm"
           disabled={bloqueado || metrica.valor <= 0}
           onClick={() => {
-            menosTinhaFocoRef.current = document.activeElement === menosUmRef.current
+            const tinhaFoco = document.activeElement === menosUmRef.current
+            menosTinhaFocoRef.current = tinhaFoco && metrica.valor - 1 <= 0
+            focoMovidoParaMaisRef.current = false
             metrica.lancar(-1)
           }}
           aria-label={`Desfazer 1 de ${habito.titulo}`}
@@ -197,7 +215,10 @@ export function HabitoMetricaControle({
           type="button"
           className="btn btn--primary btn--sm"
           disabled={bloqueado}
-          onClick={() => metrica.lancar(1)}
+          onClick={() => {
+            focoMovidoParaMaisRef.current = false
+            metrica.lancar(1)
+          }}
           aria-label={`Adicionar 1 a ${habito.titulo}`}
         >
           <PlusIcon aria-hidden />1
@@ -206,7 +227,10 @@ export function HabitoMetricaControle({
           type="button"
           className="btn btn--primary btn--sm"
           disabled={bloqueado}
-          onClick={() => metrica.lancar(5)}
+          onClick={() => {
+            focoMovidoParaMaisRef.current = false
+            metrica.lancar(5)
+          }}
           aria-label={`Adicionar 5 a ${habito.titulo}`}
         >
           <PlusIcon aria-hidden />5

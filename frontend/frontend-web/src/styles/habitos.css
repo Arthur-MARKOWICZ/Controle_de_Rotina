@@ -68,10 +68,13 @@
   align-items: center;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.habito-card--com-metrica .habito-card__meta {
   min-width: 0;
 }
 
-.habito-card__meta-medida {
+.habito-card--com-metrica .habito-card__meta-medida {
   max-width: 100%;
   overflow-wrap: anywhere;
 }

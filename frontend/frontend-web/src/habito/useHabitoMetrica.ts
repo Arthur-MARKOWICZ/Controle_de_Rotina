@@ -88,7 +88,7 @@ export function useHabitoMetrica({
   })
   const filaRef = useRef<Promise<void>>(Promise.resolve())
   const pendentesRef = useRef(0)
-  const falhouNaFilaRef = useRef(false)
+  const ultimoFalhouRef = useRef(false)
   const nivelRef = useRef<number | null>(progresso?.nivel ?? null)
   nivelRef.current = progresso?.nivel ?? nivelRef.current
   const montadoRef = useRef(true)
@@ -155,7 +155,7 @@ export function useHabitoMetrica({
       return
     }
     const atual = confirmadoRef.current
-    if (falhouNaFilaRef.current) {
+    if (ultimoFalhouRef.current) {
       const unidadeTxt = unidade ? ` ${unidade}` : ''
       setAnuncio(
         `${habito.titulo}: não foi possível registrar. Valor de volta a ${atual.valor} de ${atual.meta}${unidadeTxt}.`,
@@ -163,7 +163,7 @@ export function useHabitoMetrica({
     } else {
       setAnuncio(textoAnuncioMetrica(habito.titulo, atual.valor, atual.meta, unidade, atual.xp))
     }
-    falhouNaFilaRef.current = false
+    ultimoFalhouRef.current = false
   }
 
   function enfileirar(chamada: () => Promise<MetricaDia>, mensagemFalha: string) {
@@ -191,8 +191,9 @@ export function useHabitoMetrica({
           resposta.xpDoDia - resposta.xpAnterior,
         )
         onAtualizadoRef.current?.(resposta)
+        ultimoFalhouRef.current = false
       } catch (error) {
-        falhouNaFilaRef.current = true
+        ultimoFalhouRef.current = true
         toast.error(error instanceof Error && error.message ? error.message : mensagemFalha)
       } finally {
         pendentesRef.current -= 1

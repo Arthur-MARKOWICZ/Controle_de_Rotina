@@ -327,7 +327,7 @@ export function HabitoCard({
               {dias}
             </span>
           ) : null}
-          <span className="habito-card__meta-medida">
+          <span className={metrica ? 'habito-card__meta-medida' : undefined}>
             {metrica
               ? `Meta ${habito.metaDiaria ?? 0} ${habito.unidade ?? ''}/dia`
               : formatarCapacidadeMinutos(habito.duracaoMinutos ?? 0)}
