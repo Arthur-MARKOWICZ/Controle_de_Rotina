@@ -168,6 +168,54 @@ describe('SessoesAtivas', () => {
     expect(await screen.findByText('Este dispositivo')).toBeInTheDocument()
   })
 
+  it('nova tentativa mantém o erro e, se falhar de novo, devolve o foco ao botão', async () => {
+    let rejeitar: (erro: Error) => void = () => undefined
+    vi.mocked(api.listarSessoes)
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejeitar = reject
+          }),
+      )
+    const user = userEvent.setup()
+    renderizar()
+
+    const botao = await screen.findByRole('button', { name: 'Tentar de novo' })
+    await user.click(botao)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as sessões.')
+    expect(botao).toBeDisabled()
+    expect(botao).toHaveAttribute('aria-busy', 'true')
+    rejeitar(new Error('ainda falhou'))
+    await waitFor(() => expect(botao).toBeEnabled())
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toHaveFocus()
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it('nova tentativa com sucesso leva o foco ao título', async () => {
+    let resolver: (lista: typeof ATUAL[]) => void = () => undefined
+    vi.mocked(api.listarSessoes)
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolver = resolve
+          }),
+      )
+    const user = userEvent.setup()
+    renderizar()
+
+    const botao = await screen.findByRole('button', { name: 'Tentar de novo' })
+    await user.click(botao)
+    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as sessões.')
+    expect(botao).toHaveAttribute('aria-busy', 'true')
+    resolver([ATUAL])
+    expect(await screen.findByText('Este dispositivo')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sessões ativas' })).toHaveFocus())
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
   it('encerrar todas pede confirmação com o aviso dos agentes MCP', async () => {
     vi.mocked(api.listarSessoes).mockResolvedValue([ATUAL, OUTRA])
     vi.mocked(api.encerrarOutrasSessoes).mockResolvedValue(undefined)
@@ -184,5 +232,22 @@ describe('SessoesAtivas', () => {
     vi.mocked(api.listarSessoes).mockResolvedValue([ATUAL])
     await user.click(within(dialogo).getByRole('button', { name: 'Encerrar todas as outras' }))
     expect(await screen.findByText('As outras sessões foram encerradas.')).toBeInTheDocument()
+  })
+
+  it('erro ao encerrar todas devolve o foco ao botão', async () => {
+    vi.mocked(api.listarSessoes).mockResolvedValue([ATUAL, OUTRA])
+    vi.mocked(api.encerrarOutrasSessoes).mockRejectedValue(new Error('falhou'))
+    const user = userEvent.setup()
+    renderizar()
+
+    const botao = await screen.findByRole('button', { name: 'Encerrar todas as outras' })
+    await user.click(botao)
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Encerrar todas as outras' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível encerrar as outras sessões. Tente novamente.',
+    )
+    await waitFor(() => expect(botao).toHaveFocus())
+    expect(document.activeElement).not.toBe(document.body)
   })
 })

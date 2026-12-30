@@ -1,5 +1,6 @@
 package com.controlerotina.mobile.estado
 
+import com.controlerotina.mobile.api.SessaoConta
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
@@ -28,6 +29,57 @@ private fun textoRenovacaoPorMinutos(minutos: Int, iso: String): String = when {
     minutos < MINUTOS_HORA -> "Última renovação: há $minutos min"
     minutos < HORAS_DIA * MINUTOS_HORA -> "Última renovação: há ${minutos / MINUTOS_HORA} h"
     else -> "Última renovação: ${formatarDataHoraSessao(iso)}"
+}
+
+fun ordenarSessoesConta(itens: List<SessaoConta>): List<SessaoConta> {
+    if (itens.size <= 1) {
+        return itens
+    }
+    return itens.sortedWith(
+        compareBy<SessaoConta> { if (it.atual) 0 else 1 }
+            .thenByDescending { it.ultimoUsoEm ?: "" }
+            .thenByDescending { it.iniciadaEm },
+    )
+}
+
+fun idsOutrasSessoes(itens: List<SessaoConta>): List<String> {
+    val outras = itens.filter { sessao -> !sessao.atual }
+    val ids = outras.map { sessao -> sessao.id }
+    return ids
+}
+
+fun focoAposEncerrarSessao(idEncerrado: String, idsOutras: List<String>): String {
+    val indice = idsOutras.indexOf(idEncerrado)
+    val proxima = if (indice >= 0) idsOutras.getOrNull(indice + 1) else null
+    val anterior = if (indice > 0) idsOutras.getOrNull(indice - 1) else null
+    val vazia = idsOutras.isEmpty()
+    val ausente = !vazia && indice < 0
+    return when {
+        vazia -> "titulo"
+        ausente -> idsOutras.first()
+        proxima != null -> proxima
+        anterior != null -> anterior
+        else -> "titulo"
+    }
+}
+
+fun focoDepoisDeEncerrarSessao(
+    idEncerrado: String,
+    idsAntes: List<String>,
+    idsDepois: List<String>,
+    sucesso: Boolean,
+): String {
+    val candidato = focoAposEncerrarSessao(idEncerrado, idsAntes)
+    val aindaPresente = candidato != "titulo" && candidato in idsDepois
+    val restantes = idsDepois.filter { it != idEncerrado }
+    val manterBotao = !sucesso && idEncerrado in idsDepois
+    val seguirCandidato = sucesso && aindaPresente
+    val base = if (sucesso) restantes else idsAntes
+    return when {
+        manterBotao -> idEncerrado
+        seguirCandidato -> candidato
+        else -> focoAposEncerrarSessao(idEncerrado, base)
+    }
 }
 
 fun mensagemEncerrarTodasSessoes(quantidade: Int): String {

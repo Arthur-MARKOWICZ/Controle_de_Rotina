@@ -28,21 +28,26 @@ class SessoesContaViewModel(
 ) {
     private val _estado = MutableStateFlow(EstadoSessoesConta())
     val estado: StateFlow<EstadoSessoesConta> = _estado.asStateFlow()
+    private var geracao = 0
 
     fun agoraMs(): Long = clock.now().toEpochMilliseconds()
 
     fun limpar() {
+        geracao += 1
         _estado.value = EstadoSessoesConta()
     }
 
     suspend fun carregar() {
+        val minha = geracao
         _estado.update { it.copy(carregando = it.itens.isEmpty(), erro = null) }
         try {
-            val itens = api.listarSessoes().sortedWith(ordemSessoes())
+            val itens = ordenarSessoesConta(api.listarSessoes())
+            if (minha != geracao) return
             _estado.update { it.copy(itens = itens, carregando = false, erro = null) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: ApiErro) {
+            if (minha != geracao) return
             _estado.update { it.copy(carregando = false, erro = "Não foi possível carregar as sessões.") }
         }
     }
@@ -55,7 +60,7 @@ class SessoesContaViewModel(
             val atuais = api.listarSessoes()
             val presente = atuais.any { it.id == id }
             api.encerrarSessao(id)
-            val depois = api.listarSessoes().sortedWith(ordemSessoes())
+            val depois = ordenarSessoesConta(api.listarSessoes())
             _estado.update { it.copy(itens = depois, encerrandoId = null) }
             sessaoAtiva.avisar(if (presente && aindaAtiva) "Sessão encerrada." else "Essa sessão já estava encerrada.")
             true
@@ -74,14 +79,14 @@ class SessoesContaViewModel(
         _estado.update { it.copy(encerrandoTodas = true, erroAcao = null) }
         return try {
             api.encerrarOutrasSessoes()
-            val depois = api.listarSessoes().sortedWith(ordemSessoes())
+            val depois = ordenarSessoesConta(api.listarSessoes())
             _estado.update { it.copy(itens = depois, encerrandoTodas = false) }
             sessaoAtiva.avisar("As outras sessões foram encerradas.")
             true
         } catch (e: CancellationException) {
             throw e
         } catch (_: ApiErro) {
-            runCatching { api.listarSessoes().sortedWith(ordemSessoes()) }
+            runCatching { ordenarSessoesConta(api.listarSessoes()) }
                 .onSuccess { lista -> _estado.update { it.copy(itens = lista) } }
             _estado.update {
                 it.copy(
@@ -92,7 +97,4 @@ class SessoesContaViewModel(
             false
         }
     }
-
-    private fun ordemSessoes() = compareBy<SessaoConta> { if (it.atual) 0 else 1 }
-        .thenByDescending { it.ultimoUsoEm ?: "" }
 }

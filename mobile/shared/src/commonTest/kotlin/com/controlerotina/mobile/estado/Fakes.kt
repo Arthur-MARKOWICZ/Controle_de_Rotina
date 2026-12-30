@@ -143,8 +143,10 @@ class FakeRotinaApi : RotinaApi {
 
     var sessoes: List<com.controlerotina.mobile.api.SessaoConta> = emptyList()
     var falhaSessoes: ApiErro? = null
+    var antesDeListarSessoes: (suspend () -> Unit)? = null
     override suspend fun listarSessoes(): List<com.controlerotina.mobile.api.SessaoConta> {
         registrar("listarSessoes")
+        antesDeListarSessoes?.invoke()
         falhaSessoes?.let { throw it }
         return sessoes
     }

@@ -2,6 +2,7 @@ package com.controlerotina.mobile.estado
 
 import com.controlerotina.mobile.api.ApiErro
 import com.controlerotina.mobile.api.SessaoConta
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -107,5 +108,44 @@ class SessoesContaViewModelTest {
         assertFalse(vm.encerrar("b"))
         assertEquals("Não foi possível encerrar a sessão. Tente novamente.", vm.estado.value.erroAcao)
         assertEquals(listOf("a", "b"), vm.estado.value.itens.map { it.id })
+    }
+
+    @Test
+    fun semRenovacaoDesempataPelaEntradaMaisRecente() = runTest {
+        val antiga = SessaoConta("c", "2026-12-01T10:00:00Z", null, "Firefox", false)
+        val nova = SessaoConta("d", "2026-12-20T10:00:00Z", null, "Safari", false)
+        api.sessoes = listOf(antiga, outra, nova, atual)
+        val vm = SessoesContaViewModel(api, sessao, backgroundScope)
+        vm.carregar()
+        assertEquals(listOf("a", "b", "d", "c"), vm.estado.value.itens.map { it.id })
+    }
+
+    @Test
+    fun respostaAtrasadaDepoisDeLimparNaoRepoeListaAnterior() = runTest {
+        val espera = CompletableDeferred<Unit>()
+        api.antesDeListarSessoes = { espera.await() }
+        api.sessoes = listOf(atual, outra)
+        val vm = SessoesContaViewModel(api, sessao, backgroundScope)
+        val carga = async(start = CoroutineStart.UNDISPATCHED) { vm.carregar() }
+        vm.limpar()
+        espera.complete(Unit)
+        carga.await()
+        assertTrue(vm.estado.value.itens.isEmpty())
+        assertTrue(vm.estado.value.carregando)
+    }
+
+    @Test
+    fun erroAtrasadoDepoisDeLimparNaoRepoeErroDaContaAnterior() = runTest {
+        val espera = CompletableDeferred<Unit>()
+        api.antesDeListarSessoes = { espera.await() }
+        api.falhaSessoes = ApiErro.Rede(RuntimeException("timeout"))
+        val vm = SessoesContaViewModel(api, sessao, backgroundScope)
+        val carga = async(start = CoroutineStart.UNDISPATCHED) { vm.carregar() }
+        vm.limpar()
+        espera.complete(Unit)
+        carga.await()
+        assertNull(vm.estado.value.erro)
+        assertTrue(vm.estado.value.carregando)
+        assertTrue(vm.estado.value.itens.isEmpty())
     }
 }

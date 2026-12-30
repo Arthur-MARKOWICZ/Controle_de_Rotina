@@ -1,6 +1,8 @@
 package com.controlerotina.mobile.ui
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,14 +26,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.controlerotina.mobile.AppDependencias
 import com.controlerotina.mobile.api.SessaoConta
 import com.controlerotina.mobile.estado.EstadoSessoesConta
+import com.controlerotina.mobile.estado.focoDepoisDeEncerrarSessao
+import com.controlerotina.mobile.estado.idsOutrasSessoes
 import com.controlerotina.mobile.estado.mensagemEncerrarTodasSessoes
 import com.controlerotina.mobile.estado.nomeDispositivoSessao
 import com.controlerotina.mobile.estado.textoEntrouEmSessao
@@ -44,25 +51,38 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
     val estado by vm.estado.collectAsState()
     var alvo by remember { mutableStateOf<SessaoConta?>(null) }
     var todas by remember { mutableStateOf(false) }
+    var focoPendente by remember { mutableStateOf<String?>(null) }
+    val focoTitulo = remember { FocusRequester() }
+    val focosEncerrar = remember { mutableMapOf<String, FocusRequester>() }
     val lancar: (suspend () -> Unit) -> Unit = { vm.escopo.launch { it() } }
     val outras = estado.itens.filter { !it.atual }
+    val idsOutras = idsOutrasSessoes(estado.itens)
     val ocupado = estado.encerrandoId != null || estado.encerrandoTodas
 
     LaunchedEffect(Unit) { vm.carregar() }
+    AplicarFocoSessao(estado, focoPendente, focoTitulo, focosEncerrar) { focoPendente = null }
     TelaDetalhe(
         "Sessões ativas",
         onVoltar = { deps.navegacao.voltar() },
         modifier = modifier,
     ) {
         when {
-            estado.carregando -> Carregando()
+            estado.carregando -> Box(
+                Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite },
+            ) { Carregando() }
             estado.erro != null && estado.itens.isEmpty() ->
-                Aviso("Não foi possível carregar as sessões.", null, "Tentar de novo") { lancar { vm.carregar() } }
+                Box(Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Assertive }) {
+                    Aviso("Não foi possível carregar as sessões.", null, "Tentar de novo") {
+                        lancar { vm.carregar() }
+                    }
+                }
             else -> ListaSessoes(
                 estado = estado,
                 outras = outras,
                 ocupado = ocupado,
                 agoraMs = vm.agoraMs(),
+                focoTitulo = focoTitulo,
+                focosEncerrar = focosEncerrar,
                 onEncerrar = { alvo = it },
                 onEncerrarTodas = { todas = true },
             )
@@ -76,14 +96,32 @@ fun SessoesAtivasTela(deps: AppDependencias, modifier: Modifier) {
         onCancelarUma = { alvo = null },
         onCancelarTodas = { todas = false },
         onConfirmarUma = { sessao ->
+            val idsAntes = idsOutras
             alvo = null
-            lancar { vm.encerrar(sessao.id) }
+            lancar {
+                val ok = vm.encerrar(sessao.id)
+                val idsDepois = idsOutrasSessoes(vm.estado.value.itens)
+                focoPendente = focoDepoisDeEncerrarSessao(sessao.id, idsAntes, idsDepois, ok)
+            }
         },
-        onConfirmarTodas = {
-            todas = false
-            lancar { vm.encerrarOutras() }
-        },
+        onConfirmarTodas = { todas = false; lancar { vm.encerrarOutras() } },
     )
+}
+
+@Composable
+private fun AplicarFocoSessao(
+    estado: EstadoSessoesConta,
+    pedido: String?,
+    focoTitulo: FocusRequester,
+    focosEncerrar: Map<String, FocusRequester>,
+    onAplicado: () -> Unit,
+) {
+    LaunchedEffect(estado.encerrandoId, estado.itens, pedido) {
+        if (pedido == null || estado.encerrandoId != null) return@LaunchedEffect
+        onAplicado()
+        val destino = if (pedido == "titulo") focoTitulo else focosEncerrar[pedido] ?: focoTitulo
+        destino.requestFocus()
+    }
 }
 
 @Composable
@@ -92,6 +130,8 @@ private fun ListaSessoes(
     outras: List<SessaoConta>,
     ocupado: Boolean,
     agoraMs: Long,
+    focoTitulo: FocusRequester,
+    focosEncerrar: MutableMap<String, FocusRequester>,
     onEncerrar: (SessaoConta) -> Unit,
     onEncerrarTodas: () -> Unit,
 ) {
@@ -99,6 +139,14 @@ private fun ListaSessoes(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Text(
+            "Sessões ativas",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .focusRequester(focoTitulo)
+                .focusable()
+                .semantics { heading() },
+        )
         Text(
             "Veja onde sua conta está conectada e encerre sessões que você não reconhece.",
             style = MaterialTheme.typography.bodyMedium,
@@ -118,6 +166,7 @@ private fun ListaSessoes(
                 agoraMs = agoraMs,
                 ocupado = ocupado,
                 encerrando = estado.encerrandoId == sessao.id,
+                focoEncerrar = focosEncerrar.getOrPut(sessao.id) { FocusRequester() },
                 onEncerrar = { onEncerrar(sessao) },
             )
         }
@@ -202,6 +251,7 @@ private fun ItemSessao(
     agoraMs: Long,
     ocupado: Boolean,
     encerrando: Boolean,
+    focoEncerrar: FocusRequester,
     onEncerrar: () -> Unit,
 ) {
     val nome = nomeDispositivoSessao(sessao.dispositivo)
@@ -235,7 +285,9 @@ private fun ItemSessao(
                 onClick = onEncerrar,
                 enabled = !ocupado,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.semantics { contentDescription = "Encerrar sessão em $nome" },
+                modifier = Modifier
+                    .focusRequester(focoEncerrar)
+                    .semantics { contentDescription = "Encerrar sessão em $nome" },
             ) { Text(if (encerrando) "Encerrando…" else "Encerrar") }
         }
     }

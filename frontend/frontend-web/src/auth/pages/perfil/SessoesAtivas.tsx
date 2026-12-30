@@ -26,7 +26,9 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
   const toast = useToast()
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const botoesRef = useRef<Record<string, HTMLButtonElement | null>>({})
-  const focoPendenteRef = useRef<string | 'titulo' | null>(null)
+  const focoPendenteRef = useRef<string | 'titulo' | 'tentar' | 'todas' | null>(null)
+  const tentarDeNovoRef = useRef<HTMLButtonElement>(null)
+  const botaoTodasRef = useRef<HTMLButtonElement>(null)
   const [sessoes, setSessoes] = useState<SessaoAtiva[] | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [erroCarga, setErroCarga] = useState<string | null>(null)
@@ -42,12 +44,19 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
       setTentando(true)
     } else {
       setCarregando(true)
+      setErroCarga(null)
     }
-    setErroCarga(null)
     try {
       setSessoes(await listarSessoes())
+      setErroCarga(null)
+      if (novaTentativa) {
+        focoPendenteRef.current = 'titulo'
+      }
     } catch {
       setErroCarga('Não foi possível carregar as sessões.')
+      if (novaTentativa) {
+        focoPendenteRef.current = 'tentar'
+      }
     } finally {
       setCarregando(false)
       setTentando(false)
@@ -67,7 +76,7 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
   }
 
   useEffect(() => {
-    if (ocupado) {
+    if (ocupado || tentando) {
       return
     }
     const alvoFoco = focoPendenteRef.current
@@ -79,13 +88,26 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
       tituloRef.current?.focus()
       return
     }
+    if (alvoFoco === 'tentar') {
+      tentarDeNovoRef.current?.focus()
+      return
+    }
+    if (alvoFoco === 'todas') {
+      const todasBtn = botaoTodasRef.current
+      if (todasBtn && !todasBtn.disabled) {
+        todasBtn.focus()
+        return
+      }
+      tituloRef.current?.focus()
+      return
+    }
     const botao = botoesRef.current[alvoFoco]
     if (botao && !botao.disabled) {
       botao.focus()
       return
     }
     tituloRef.current?.focus()
-  }, [ocupado, sessoes])
+  }, [ocupado, tentando, sessoes, erroCarga])
 
   async function confirmarUma() {
     if (!alvo) {
@@ -127,6 +149,7 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
         /* a lista anterior permanece se a recarga também falhar */
       }
       setErroAcao('Não foi possível encerrar as outras sessões. Tente novamente.')
+      focoPendenteRef.current = 'todas'
     } finally {
       setEncerrandoTodas(false)
     }
@@ -151,6 +174,7 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
         <>
           <InlineAlert>Não foi possível carregar as sessões.</InlineAlert>
           <button
+            ref={tentarDeNovoRef}
             type="button"
             className="btn btn--secondary"
             onClick={() => void carregar(true)}
@@ -214,6 +238,7 @@ export function SessoesAtivas({ recarregarQuando = null }: Props) {
       {outras.length > 0 ? (
         <div className="sessoes-ativas__rodape">
           <button
+            ref={botaoTodasRef}
             type="button"
             className="btn btn--ghost btn--danger"
             disabled={ocupado}
