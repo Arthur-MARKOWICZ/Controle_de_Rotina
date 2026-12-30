@@ -788,6 +788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/historico/marcos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["marcos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/historico/semana": {
         parameters: {
             query?: never;
@@ -812,6 +828,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["semanaPorDia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/historico/semanas-cumpridas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["semanasCumpridas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2494,6 +2526,7 @@ export interface components {
             habitos: components["schemas"]["HabitoExport"][];
             itensDecidir: components["schemas"]["ItemDecidirExport"][];
             janelasHorario: components["schemas"]["JanelaHorarioExport"][];
+            marcos: components["schemas"]["MarcoExport"][];
             notion: components["schemas"]["NotionExport"] | null;
             objetivos: components["schemas"]["ObjetivoExport"][];
             pausasExecucao: components["schemas"]["ExecucaoPausaExport"][];
@@ -2847,6 +2880,31 @@ export interface components {
             email: string;
             lembrar?: boolean;
             senha: string;
+        };
+        MarcoExport: {
+            /** Format: date */
+            alcancadoEm: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            limite: number;
+            /** Format: uuid */
+            objetivoId: null | string;
+            /** @enum {string} */
+            tipo: "HORAS_OBJETIVO" | "SEMANAS_CUMPRIDAS";
+        };
+        MarcoResponse: {
+            /** Format: date */
+            alcancadoEm: string;
+            /** Format: int32 */
+            limite: number;
+            /** Format: uuid */
+            objetivoId: null | string;
+            objetivoTitulo: null | string;
+            /** @enum {string} */
+            tipo: "HORAS_OBJETIVO" | "SEMANAS_CUMPRIDAS";
         };
         MetricaDiaResponse: {
             /** Format: date */
@@ -3268,6 +3326,16 @@ export interface components {
         };
         ResumoEmailRequest: {
             ativo: boolean;
+        };
+        SemanaCumprida: {
+            cumprida: boolean;
+            /** Format: date */
+            inicio: string;
+        };
+        SemanasCumpridasResponse: {
+            semanas: components["schemas"]["SemanaCumprida"][];
+            /** Format: int32 */
+            total: number;
         };
         SessaoTarefaRequest: {
             /** Format: uuid */
@@ -5061,6 +5129,26 @@ export interface operations {
             };
         };
     };
+    marcos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarcoResponse"][];
+                };
+            };
+        };
+    };
     semana: {
         parameters: {
             query?: {
@@ -5101,6 +5189,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HistoricoResumoResponse"][];
+                };
+            };
+        };
+    };
+    semanasCumpridas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SemanasCumpridasResponse"];
                 };
             };
         };

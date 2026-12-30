@@ -31,6 +31,7 @@ import com.controlerotina.integracao.google.entity.GoogleCalendarOcupacao;
 import com.controlerotina.integracao.notion.entity.NotionConexao;
 import com.controlerotina.integracao.slack.entity.SlackConexao;
 import com.controlerotina.historico.PeriodoBRT;
+import com.controlerotina.marco.entity.Marco;
 import com.controlerotina.objetivo.entity.Objetivo;
 import com.controlerotina.objetivo.entity.ObjetivoHabito;
 import com.controlerotina.objetivo.entity.ObjetivoProjeto;
@@ -171,6 +172,10 @@ public class ExportService {
                 doUsuario(XpEvento.class, usuarioId).stream()
                         .map(x -> new ExportResponse.XpEventoExport(x.getId(), x.getTipo(), x.getOrigemId(),
                                 x.getQuantidade(), x.getCreatedAt()))
+                        .toList(),
+                doUsuario(Marco.class, usuarioId).stream()
+                        .map(m -> new ExportResponse.MarcoExport(m.getId(), m.getTipo(), m.getLimite(),
+                                m.getObjetivoId(), m.getAlcancadoEm(), m.getCreatedAt()))
                         .toList(),
                 doUsuario(GithubSugestao.class, usuarioId).stream()
                         .map(s -> new ExportResponse.GithubSugestaoExport(

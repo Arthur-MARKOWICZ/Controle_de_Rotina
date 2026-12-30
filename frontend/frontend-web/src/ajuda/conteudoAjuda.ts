@@ -261,13 +261,14 @@ export const SECOES_AJUDA: AjudaSecao[] = [
   {
     id: 'historico',
     titulo: 'Histórico',
-    palavrasChave: ['progresso', 'xp', 'semana', 'calibração'],
+    palavrasChave: ['progresso', 'xp', 'semana', 'calibração', 'marcos', 'semana cumprida'],
     oQueE:
       'O histórico mostra o progresso do dia e da semana: o que foi executado, o XP e a calibração das estimativas.',
     comoUsar: [
       'Olhe o dia para conferir o que realmente foi feito.',
       'Use a semana para ver ritmo, não só um dia isolado.',
       'A calibração compara o tempo estimado com o tempo real de foco.',
+      'Em Marcos, veja as semanas cumpridas e as horas alcançadas em cada objetivo. Semana cumprida é a que terminou com ao menos 80% dos minutos do plano aprovado concluídos, com plano em pelo menos 3 dias.',
     ],
     atencao:
       'O tempo real usado no XP e na calibração desconta pausas. Conclusão direta sem timer segue a regra própria da tarefa.',

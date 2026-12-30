@@ -17,7 +17,7 @@ export function PrivacidadePage() {
         </li>
         <li>
           <strong>Conteúdo que você cria:</strong> tarefas, projetos, objetivos, hábitos, tags,
-          planos, histórico de execução e pontos de XP.
+          planos, histórico de execução, pontos de XP e marcos de constância.
         </li>
         <li>
           <strong>Integração com o Google Calendar</strong> (opcional): o token de acesso offline

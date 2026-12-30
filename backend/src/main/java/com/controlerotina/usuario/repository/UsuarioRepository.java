@@ -24,6 +24,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
     List<Usuario> findByResumoEmailTrue();
 
+    @Query("select u.id from Usuario u")
+    List<UUID> listarIds();
+
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Usuario u set u.resumoEmail = :ativo where u.id = :id")

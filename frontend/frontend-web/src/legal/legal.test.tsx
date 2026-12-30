@@ -66,6 +66,11 @@ describe('páginas legais públicas', () => {
     expect(screen.getByText(/desconectar o notion apaga o token/i)).toBeInTheDocument()
   })
 
+  it('deveCitarOsMarcosEntreOsDadosGuardados', () => {
+    renderEm('/privacidade')
+    expect(screen.getByText('Conteúdo que você cria:').closest('li')).toHaveTextContent(/marcos/i)
+  })
+
   it('deveCitarOResumoDiarioPorEmailOpcional', () => {
     renderEm('/privacidade')
     const trecho = screen.getAllByText(/resumo (diário )?por e-mail/i)[0]

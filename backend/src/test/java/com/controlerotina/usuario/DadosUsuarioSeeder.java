@@ -113,6 +113,14 @@ public final class DadosUsuarioSeeder {
                 INSERT INTO objetivo (id, usuario_id, titulo, status, arquivado_em, created_at, updated_at)
                 VALUES (?, ?, 'Objetivo velho', 'ARQUIVADO', ?, ?, ?)
                 """, objetivoArquivado, usuarioId, agora, agora, agora);
+        jdbc.update("""
+                INSERT INTO marco (id, usuario_id, tipo, objetivo_id, limite, alcancado_em, created_at)
+                VALUES (?, ?, 'SEMANAS_CUMPRIDAS', NULL, 1, ?, ?)
+                """, novo(ids, "marcoSemanas"), usuarioId, LocalDate.of(2026, 11, 22), agora);
+        jdbc.update("""
+                INSERT INTO marco (id, usuario_id, tipo, objetivo_id, limite, alcancado_em, created_at)
+                VALUES (?, ?, 'HORAS_OBJETIVO', ?, 10, ?, ?)
+                """, novo(ids, "marcoHoras"), usuarioId, objetivo, LocalDate.of(2026, 11, 20), agora);
         jdbc.update("INSERT INTO objetivo_tarefa (objetivo_id, tarefa_id) VALUES (?, ?)", objetivo, tarefa);
         jdbc.update("INSERT INTO objetivo_habito (objetivo_id, habito_id) VALUES (?, ?)", objetivo, habito);
         jdbc.update("INSERT INTO objetivo_projeto (objetivo_id, projeto_id) VALUES (?, ?)", objetivo, projeto);

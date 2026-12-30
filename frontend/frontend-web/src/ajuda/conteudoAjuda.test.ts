@@ -73,6 +73,14 @@ describe('conteudoAjuda', () => {
     }
   })
 
+  it('histórico explica o que é semana cumprida e é encontrado por marcos', () => {
+    const texto = JSON.stringify(secaoAjudaPorId('historico'))
+    expect(texto).toMatch(/semana cumprida/i)
+    expect(texto).toMatch(/80%/)
+    expect(texto).toMatch(/3 dias/)
+    expect(filtrarSecoesAjuda('marcos').some((secao) => secao.id === 'historico')).toBe(true)
+  })
+
   it('deveExplicarModoFocoQuandoSecaoPlano', () => {
     expect(JSON.stringify(secaoAjudaPorId('plano'))).toMatch(/modo foco/i)
   })

@@ -1783,6 +1783,12 @@
             },
             "type" : "array"
           },
+          "marcos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MarcoExport"
+            },
+            "type" : "array"
+          },
           "notion" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/NotionExport"
@@ -1862,7 +1868,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "notion", "objetivos", "pausasExecucao", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "marcos", "notion", "objetivos", "pausasExecucao", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -2721,6 +2727,61 @@
           }
         },
         "required" : [ "email", "senha" ],
+        "type" : "object"
+      },
+      "MarcoExport" : {
+        "properties" : {
+          "alcancadoEm" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "limite" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "objetivoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "tipo" : {
+            "enum" : [ "HORAS_OBJETIVO", "SEMANAS_CUMPRIDAS" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "alcancadoEm", "createdAt", "id", "limite", "objetivoId", "tipo" ],
+        "type" : "object"
+      },
+      "MarcoResponse" : {
+        "properties" : {
+          "alcancadoEm" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "limite" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "objetivoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "objetivoTitulo" : {
+            "type" : [ "null", "string" ]
+          },
+          "tipo" : {
+            "enum" : [ "HORAS_OBJETIVO", "SEMANAS_CUMPRIDAS" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "alcancadoEm", "limite", "objetivoId", "objetivoTitulo", "tipo" ],
         "type" : "object"
       },
       "MetricaDiaResponse" : {
@@ -3824,6 +3885,35 @@
           }
         },
         "required" : [ "ativo" ],
+        "type" : "object"
+      },
+      "SemanaCumprida" : {
+        "properties" : {
+          "cumprida" : {
+            "type" : "boolean"
+          },
+          "inicio" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "cumprida", "inicio" ],
+        "type" : "object"
+      },
+      "SemanasCumpridasResponse" : {
+        "properties" : {
+          "semanas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SemanaCumprida"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "semanas", "total" ],
         "type" : "object"
       },
       "SessaoTarefaRequest" : {
@@ -6457,6 +6547,27 @@
         "tags" : [ "historico-controller" ]
       }
     },
+    "/historico/marcos" : {
+      "get" : {
+        "operationId" : "marcos",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MarcoResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "historico-controller" ]
+      }
+    },
     "/historico/semana" : {
       "get" : {
         "operationId" : "semana",
@@ -6505,6 +6616,24 @@
                     "$ref" : "#/components/schemas/HistoricoResumoResponse"
                   },
                   "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "historico-controller" ]
+      }
+    },
+    "/historico/semanas-cumpridas" : {
+      "get" : {
+        "operationId" : "semanasCumpridas",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SemanasCumpridasResponse"
                 }
               }
             },

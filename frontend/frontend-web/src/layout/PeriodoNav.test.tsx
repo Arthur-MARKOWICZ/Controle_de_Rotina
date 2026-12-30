@@ -147,4 +147,29 @@ describe('PeriodoNav', () => {
     expect(screen.getByRole('button', { name: 'Semana passada' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeInTheDocument()
   })
+
+  it('sem os passos mostra só o seletor de visão', () => {
+    render(<PeriodoNav opcoes={opcoes} visao="mes" onVisaoChange={vi.fn()} />)
+
+    expect(screen.getByRole('radio', { name: 'Mês' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('group', { name: 'Navegação do período' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('o tipo não aceita rótulo sem as ações dos passos', () => {
+    // @ts-expect-error rotulo exige onAnterior, onProximo e onHoje
+    render(<PeriodoNav opcoes={opcoes} visao="mes" onVisaoChange={vi.fn()} rotulo="outubro" />)
+
+    expect(screen.getByText('outubro')).toBeInTheDocument()
+  })
+
+  it('sem os passos ainda troca a visão', async () => {
+    const onVisaoChange = vi.fn()
+    const user = userEvent.setup()
+    render(<PeriodoNav opcoes={opcoes} visao="mes" onVisaoChange={onVisaoChange} />)
+
+    await user.click(screen.getByRole('radio', { name: 'Semana' }))
+
+    expect(onVisaoChange).toHaveBeenCalledWith('semana')
+  })
 })
