@@ -141,6 +141,26 @@ class FakeRotinaApi : RotinaApi {
 
     override suspend fun me(): MeResponse = MeResponse("x@y.z").also { registrar("me") }
 
+    var sessoes: List<com.controlerotina.mobile.api.SessaoConta> = emptyList()
+    var falhaSessoes: ApiErro? = null
+    var antesDeListarSessoes: (suspend () -> Unit)? = null
+    override suspend fun listarSessoes(): List<com.controlerotina.mobile.api.SessaoConta> {
+        registrar("listarSessoes")
+        antesDeListarSessoes?.invoke()
+        falhaSessoes?.let { throw it }
+        return sessoes
+    }
+    override suspend fun encerrarSessao(id: String) {
+        registrar("encerrarSessao:$id")
+        sessoes = sessoes.filter { it.id != id }
+    }
+    var falhaEncerrarOutras: ApiErro? = null
+    override suspend fun encerrarOutrasSessoes() {
+        registrar("encerrarOutras")
+        falhaEncerrarOutras?.let { throw it }
+        sessoes = sessoes.filter { it.atual }
+    }
+
     var conteudoExport: ByteArray = """{"versao":1}""".encodeToByteArray()
 
     override suspend fun exportarDados(): ByteArray { registrar("exportar"); return conteudoExport }

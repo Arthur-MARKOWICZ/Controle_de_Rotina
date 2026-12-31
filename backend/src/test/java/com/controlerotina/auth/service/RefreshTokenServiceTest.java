@@ -39,6 +39,9 @@ class RefreshTokenServiceTest {
     @Mock
     RefreshTokenRepository refreshTokenRepository;
 
+    @Mock
+    SessaoLock sessaoLock;
+
     private RefreshTokenService service;
 
     @BeforeEach
@@ -58,7 +61,8 @@ class RefreshTokenServiceTest {
                 refreshTokenRepository,
                 properties,
                 Clock.fixed(AGORA, ZoneOffset.UTC),
-                Duration.ofSeconds(10)
+                Duration.ofSeconds(10),
+                sessaoLock
         );
         // rotação gasta o token com UPDATE condicional; 1 = ainda estava ativo
         lenient().when(refreshTokenRepository.revogarSeAtivo(any(), any())).thenReturn(1);
@@ -309,6 +313,23 @@ class RefreshTokenServiceTest {
     }
 
     @Test
+    void logoutNaoDeveSobrescreverMotivoDeTokenJaRevogado() {
+        RefreshToken revogado = token(USUARIO_A, "r", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(5));
+        revogado.revogar(AGORA.minusSeconds(5), com.controlerotina.auth.entity.MotivoRevogacao.ROTACAO);
+        UUID sessaoId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        revogado.atribuirSessao(sessaoId, AGORA.minusSeconds(30), "Chrome no Windows");
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("r"))).thenReturn(Optional.of(revogado));
+
+        service.revogar("r");
+
+        assertThat(revogado.getMotivoRevogacao()).isEqualTo(com.controlerotina.auth.entity.MotivoRevogacao.ROTACAO);
+        verify(refreshTokenRepository).revogarSeAtivoComMotivo(
+                revogado.getId(), AGORA, com.controlerotina.auth.entity.MotivoRevogacao.LOGOUT);
+        verify(refreshTokenRepository, org.mockito.Mockito.atLeastOnce()).revogarCadeiaAtiva(
+                USUARIO_A, sessaoId, AGORA, com.controlerotina.auth.entity.MotivoRevogacao.LOGOUT);
+    }
+
+    @Test
     void limparTokensAntigosComListaVaziaDeveRetornarZero() {
         when(refreshTokenRepository.deleteExpiradosOuRevogadosAntesDe(AGORA.minus(RefreshTokenService.JANELA_RETENCAO)))
                 .thenReturn(0);
@@ -357,11 +378,250 @@ class RefreshTokenServiceTest {
     }
 
     @Test
+    void refreshDeSessaoRevogadaComoManualNaoDeveRevogarFamilia() {
+        RefreshToken revogado = token(USUARIO_A, "m", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(1));
+        revogado.revogar(AGORA.minusSeconds(1), com.controlerotina.auth.entity.MotivoRevogacao.MANUAL);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("m"))).thenReturn(Optional.of(revogado));
+
+        assertThatThrownBy(() -> service.rotacionar("m")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(any());
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
     void revogarTodosSemTokensAtivosNaoDeveFalhar() {
         when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A)).thenReturn(List.of());
 
         service.revogarTodos(USUARIO_A);
 
         verify(refreshTokenRepository).findByUsuarioIdAndRevokedAtIsNull(USUARIO_A);
+    }
+
+    @Test
+    void deveAceitarRefreshAtivo() {
+        RefreshToken ativo = token(USUARIO_A, "ok", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("ok"))).thenReturn(Optional.of(ativo));
+
+        assertThat(service.exigirAtivo("ok")).isSameAs(ativo);
+    }
+
+    @Test
+    void deveRejeitarRefreshRevogadoOuExpiradoAoExigirAtivo() {
+        RefreshToken revogado = token(USUARIO_A, "rev", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(5));
+        RefreshToken expirado = token(USUARIO_A, "exp", AGORA.minusSeconds(1), null);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("rev"))).thenReturn(Optional.of(revogado));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("exp"))).thenReturn(Optional.of(expirado));
+
+        assertThatThrownBy(() -> service.exigirAtivo("rev")).isInstanceOf(CredenciaisInvalidasException.class);
+        assertThatThrownBy(() -> service.exigirAtivo("exp")).isInstanceOf(CredenciaisInvalidasException.class);
+    }
+
+    @Test
+    void cookieAusenteEmBrancoOuSemUsuarioNaoIdentificaSessao() {
+        assertThat(service.sessaoAtualDoCookie(null, USUARIO_A)).isNull();
+        assertThat(service.sessaoAtualDoCookie("  ", USUARIO_A)).isNull();
+        assertThat(service.sessaoAtualDoCookie("cookie", null)).isNull();
+        verify(refreshTokenRepository, never()).findByTokenHash(any());
+    }
+
+    @Test
+    void cookieDeOutroUsuarioAgenteOuInativoNaoIdentificaSessao() {
+        RefreshToken deOutro = token(USUARIO_B, "b", AGORA.plus(Duration.ofDays(1)), null);
+        RefreshToken agente = RefreshToken.paraAgente(
+                UUID.randomUUID(), USUARIO_A, TokenOpaco.hash("mcp"), AGORA.plus(Duration.ofDays(1)), AGORA, "Cursor",
+                UUID.randomUUID());
+        RefreshToken revogado = token(USUARIO_A, "off", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(1));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("b"))).thenReturn(Optional.of(deOutro));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("mcp"))).thenReturn(Optional.of(agente));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("off"))).thenReturn(Optional.of(revogado));
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("sumido"))).thenReturn(Optional.empty());
+
+        assertThat(service.sessaoAtualDoCookie("b", USUARIO_A)).isNull();
+        assertThat(service.sessaoAtualDoCookie("mcp", USUARIO_A)).isNull();
+        assertThat(service.sessaoAtualDoCookie("off", USUARIO_A)).isNull();
+        assertThat(service.sessaoAtualDoCookie("sumido", USUARIO_A)).isNull();
+    }
+
+    @Test
+    void cookieWebAtivoDoProprioUsuarioIdentificaSessao() {
+        RefreshToken ativo = token(USUARIO_A, "web", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("web"))).thenReturn(Optional.of(ativo));
+
+        assertThat(service.sessaoAtualDoCookie("web", USUARIO_A)).isSameAs(ativo);
+    }
+
+    @Test
+    void rotacionarEmBrancoDeveRecusarSemConsultarRepositorio() {
+        assertThatThrownBy(() -> service.rotacionar(null)).isInstanceOf(CredenciaisInvalidasException.class);
+        assertThatThrownBy(() -> service.rotacionar(" ")).isInstanceOf(CredenciaisInvalidasException.class);
+        verify(refreshTokenRepository, never()).findByTokenHash(any());
+    }
+
+    @Test
+    void rotacaoDevePreservarInicioDaSessaoETrocarDispositivoQuandoInformado() {
+        when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(refreshTokenRepository.deleteExpiradosOuRevogadosAntesDe(any())).thenReturn(0);
+        RefreshToken atual = token(USUARIO_A, "sess", AGORA.plus(Duration.ofDays(1)), null);
+        Instant inicio = AGORA.minus(Duration.ofDays(2));
+        UUID sessaoId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        atual.atribuirSessao(sessaoId, inicio, "Chrome no Windows");
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("sess"))).thenReturn(Optional.of(atual));
+
+        service.rotacionar("sess", "App Android");
+
+        ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
+        verify(refreshTokenRepository).save(captor.capture());
+        assertThat(captor.getValue().getSessaoId()).isEqualTo(sessaoId);
+        assertThat(captor.getValue().getSessaoIniciadaEm()).isEqualTo(inicio);
+        assertThat(captor.getValue().getDispositivo()).isEqualTo("App Android");
+    }
+
+    @Test
+    void logoutDeTokenDesconhecidoNaoDeveRevogarNada() {
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("nada"))).thenReturn(Optional.empty());
+
+        service.revogar("nada");
+
+        verify(refreshTokenRepository, never()).revogarSeAtivoComMotivo(any(), any(), any());
+        verify(sessaoLock, never()).lock(any());
+    }
+
+    @Test
+    void logoutDeTokenSemSessaoNaoDeveRevogarCadeia() {
+        RefreshToken semSessao = token(USUARIO_A, "solto", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("solto"))).thenReturn(Optional.of(semSessao));
+        org.mockito.Mockito.doAnswer(inv -> {
+            limparSessao(semSessao);
+            return null;
+        }).when(refreshTokenRepository).flush();
+
+        service.revogar("solto");
+
+        verify(refreshTokenRepository).revogarSeAtivoComMotivo(
+                semSessao.getId(), AGORA, com.controlerotina.auth.entity.MotivoRevogacao.LOGOUT);
+        verify(refreshTokenRepository, never()).revogarCadeiaAtiva(any(), any(), any(), any());
+    }
+
+    @Test
+    void revogarSessaoNulaDeveRetornarFalseSemTravar() {
+        assertThat(service.revogarSessao(USUARIO_A, null)).isFalse();
+        verify(sessaoLock, never()).lock(any());
+        verify(refreshTokenRepository, never()).existsByUsuarioIdAndSessaoIdAndOrigem(any(), any(), any());
+    }
+
+    @Test
+    void revogarSessaoInexistenteDeveRetornarFalse() {
+        UUID sessao = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        when(refreshTokenRepository.existsByUsuarioIdAndSessaoIdAndOrigem(
+                USUARIO_A, sessao, com.controlerotina.auth.entity.OrigemSessao.WEB)).thenReturn(false);
+
+        assertThat(service.revogarSessao(USUARIO_A, sessao)).isFalse();
+        verify(refreshTokenRepository, never()).revogarSessao(any(), any(), any(), any());
+    }
+
+    @Test
+    void listarSessoesDeveAtribuirIdQuandoTokenWebAindaNaoTemSessao() {
+        RefreshToken semSessao = token(USUARIO_A, "legado", AGORA.plus(Duration.ofDays(1)), null);
+        Instant inicio = AGORA.minusSeconds(90);
+        semSessao.atribuirSessao(null, inicio, null);
+        when(refreshTokenRepository.findSessoesWebAtivas(USUARIO_A, AGORA)).thenReturn(List.of(semSessao));
+
+        assertThat(service.listarSessoesWeb(USUARIO_A)).containsExactly(semSessao);
+        assertThat(semSessao.getSessaoId()).isNotNull();
+        assertThat(semSessao.getSessaoIniciadaEm()).isEqualTo(inicio);
+    }
+
+    @Test
+    void listarSessoesDeveUsarAgenteIdQuandoTokenMcpEstaSemSessao() {
+        UUID agenteId = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        RefreshToken mcp = RefreshToken.paraAgente(
+                UUID.randomUUID(), USUARIO_A, TokenOpaco.hash("mcp"), AGORA.plus(Duration.ofDays(1)), AGORA, "Cursor",
+                agenteId);
+        limparSessao(mcp);
+        RefreshToken mcpSemAgente = RefreshToken.paraAgente(
+                UUID.randomUUID(), USUARIO_A, TokenOpaco.hash("mcp2"), AGORA.plus(Duration.ofDays(1)), AGORA, "Cursor",
+                agenteId);
+        limparSessao(mcpSemAgente);
+        limparAgente(mcpSemAgente);
+        when(refreshTokenRepository.findSessoesWebAtivas(USUARIO_A, AGORA)).thenReturn(List.of(mcp, mcpSemAgente));
+
+        service.listarSessoesWeb(USUARIO_A);
+
+        assertThat(mcp.getSessaoId()).isEqualTo(agenteId);
+        assertThat(mcpSemAgente.getSessaoId()).isNotNull().isNotEqualTo(agenteId);
+    }
+
+    @Test
+    void refreshDeTokenAnteriorDeSessaoRevogadaManualmenteNaoDeveDerrubarFamilia() {
+        RefreshToken anterior = token(USUARIO_A, "ant", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(2));
+        UUID sessaoId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        anterior.atribuirSessao(sessaoId, AGORA.minusSeconds(30), "Chrome no Windows");
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("ant"))).thenReturn(Optional.of(anterior));
+        when(refreshTokenRepository.existeRevogacaoManual(USUARIO_A, sessaoId)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.rotacionar("ant")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        verify(refreshTokenRepository, never()).findByUsuarioIdAndRevokedAtIsNull(any());
+    }
+
+    @Test
+    void refreshRevogadoSemSessaoConhecidaDeveSeguirRegraDeReuso() {
+        RefreshToken revogado = token(USUARIO_A, "orfao", AGORA.plus(Duration.ofDays(1)), AGORA.minusSeconds(30));
+        RefreshToken irmao = token(USUARIO_A, "irmao", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findByTokenHash(TokenOpaco.hash("orfao"))).thenReturn(Optional.of(revogado));
+        when(refreshTokenRepository.findByUsuarioIdAndRevokedAtIsNull(USUARIO_A)).thenReturn(List.of(irmao));
+
+        assertThatThrownBy(() -> service.rotacionar("orfao")).isInstanceOf(CredenciaisInvalidasException.class);
+
+        assertThat(irmao.getRevokedAt()).isEqualTo(AGORA);
+    }
+
+    @Test
+    void revogarOutrasDeveIgnorarSessaoAtualETokenSemId() {
+        UUID atualId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        UUID outraId = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        RefreshToken atual = token(USUARIO_A, "atual", AGORA.plus(Duration.ofDays(1)), null);
+        atual.atribuirSessao(atualId, AGORA, null);
+        RefreshToken outra = token(USUARIO_A, "outra", AGORA.plus(Duration.ofDays(1)), null);
+        outra.atribuirSessao(outraId, AGORA, null);
+        RefreshToken semId = token(USUARIO_A, "sem", AGORA.plus(Duration.ofDays(1)), null);
+        when(refreshTokenRepository.findSessoesWebAtivas(USUARIO_A, AGORA)).thenReturn(List.of(atual, outra, semId));
+        when(refreshTokenRepository.existsByUsuarioIdAndSessaoIdAndOrigem(
+                USUARIO_A, outraId, com.controlerotina.auth.entity.OrigemSessao.WEB)).thenReturn(true);
+        org.mockito.Mockito.doAnswer(inv -> {
+            limparSessao(semId);
+            return null;
+        }).when(refreshTokenRepository).flush();
+
+        service.revogarOutrasSessoes(USUARIO_A, atualId);
+
+        verify(refreshTokenRepository, org.mockito.Mockito.times(2)).revogarSessao(
+                USUARIO_A, outraId, AGORA, com.controlerotina.auth.entity.MotivoRevogacao.MANUAL);
+        verify(refreshTokenRepository, never()).revogarSessao(
+                org.mockito.ArgumentMatchers.eq(USUARIO_A),
+                org.mockito.ArgumentMatchers.eq(atualId),
+                any(),
+                any());
+    }
+
+    private static void limparSessao(RefreshToken token) {
+        try {
+            var campo = RefreshToken.class.getDeclaredField("sessaoId");
+            campo.setAccessible(true);
+            campo.set(token, null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void limparAgente(RefreshToken token) {
+        try {
+            var campo = RefreshToken.class.getDeclaredField("agenteId");
+            campo.setAccessible(true);
+            campo.set(token, null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

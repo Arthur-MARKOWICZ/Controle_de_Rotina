@@ -3931,6 +3931,30 @@
         "required" : [ "semanas", "total" ],
         "type" : "object"
       },
+      "SessaoResponse" : {
+        "properties" : {
+          "atual" : {
+            "type" : "boolean"
+          },
+          "dispositivo" : {
+            "type" : [ "null", "string" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "iniciadaEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ultimoUsoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          }
+        },
+        "required" : [ "atual", "dispositivo", "id", "iniciadaEm", "ultimoUsoEm" ],
+        "type" : "object"
+      },
       "SessaoTarefaRequest" : {
         "properties" : {
           "blocoId" : {
@@ -4742,7 +4766,7 @@
     },
     "/auth/dispositivo/agentes/{id}" : {
       "delete" : {
-        "operationId" : "revogar",
+        "operationId" : "revogar_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4903,6 +4927,21 @@
     "/auth/login" : {
       "post" : {
         "operationId" : "login",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "User-Agent",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Cliente",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4964,6 +5003,20 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "in" : "header",
+          "name" : "User-Agent",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Cliente",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -5020,6 +5073,74 @@
           }
         },
         "tags" : [ "senha-redefinicao-controller" ]
+      }
+    },
+    "/auth/sessoes" : {
+      "get" : {
+        "operationId" : "listar_11",
+        "parameters" : [ {
+          "in" : "cookie",
+          "name" : "refresh_token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SessaoResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sessao-controller" ]
+      }
+    },
+    "/auth/sessoes/revogar-outras" : {
+      "post" : {
+        "operationId" : "revogarOutras",
+        "parameters" : [ {
+          "in" : "cookie",
+          "name" : "refresh_token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sessao-controller" ]
+      }
+    },
+    "/auth/sessoes/{id}" : {
+      "delete" : {
+        "operationId" : "revogar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "sessao-controller" ]
       }
     },
     "/calendario" : {

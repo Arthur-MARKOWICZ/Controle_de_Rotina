@@ -4,9 +4,10 @@ import { InlineAlert } from '../../../feedback/InlineAlert'
 import { CampoSenha } from '../../components/CampoSenha'
 import { isSenhaForte } from '../../validation/senhaForte'
 import { PerfilSubpagina } from './PerfilSubpagina'
+import { SessoesAtivas } from './SessoesAtivas'
 import { useEnvioPerfil, useMe } from './usePerfil'
 
-/** /perfil/seguranca: troca de senha. */
+/** /perfil/seguranca: troca de senha e sessões ativas. */
 export function PerfilSegurancaPage() {
   const { me, setMe, carregando, erro: erroCarga } = useMe()
   const [senhaAtual, setSenhaAtual] = useState('')
@@ -33,7 +34,12 @@ export function PerfilSegurancaPage() {
   }
 
   return (
-    <PerfilSubpagina titulo="Segurança" descricao="Troque a senha de acesso." carregando={carregando} erro={erroCarga}>
+    <PerfilSubpagina
+      titulo="Segurança"
+      descricao="Troque a senha e gerencie suas sessões ativas."
+      carregando={carregando}
+      erro={erroCarga}
+    >
       <section className="card perfil-card perfil-card--estreito" aria-labelledby="perfil-seguranca-titulo">
         <h2 id="perfil-seguranca-titulo" className="perfil-card__titulo">
           Alterar senha
@@ -55,6 +61,7 @@ export function PerfilSegurancaPage() {
           </button>
         </form>
       </section>
+      <SessoesAtivas recarregarQuando={envio.sucesso} />
     </PerfilSubpagina>
   )
 }

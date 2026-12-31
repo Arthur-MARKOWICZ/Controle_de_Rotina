@@ -48,6 +48,19 @@ public class RefreshToken {
     @Column(name = "ultimo_uso_em")
     private Instant ultimoUsoEm;
 
+    @Column(name = "sessao_id")
+    private UUID sessaoId;
+
+    @Column(name = "sessao_iniciada_em")
+    private Instant sessaoIniciadaEm;
+
+    @Column(name = "dispositivo", length = 80)
+    private String dispositivo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "motivo_revogacao", length = 16)
+    private MotivoRevogacao motivoRevogacao;
+
     protected RefreshToken() {
     }
 
@@ -67,6 +80,8 @@ public class RefreshToken {
         token.origem = OrigemSessao.MCP;
         token.rotulo = rotulo;
         token.agenteId = agenteId;
+        token.sessaoId = agenteId;
+        token.sessaoIniciadaEm = createdAt;
         return token;
     }
 
@@ -118,11 +133,48 @@ public class RefreshToken {
         return createdAt;
     }
 
+    public UUID getSessaoId() {
+        return sessaoId;
+    }
+
+    public Instant getSessaoIniciadaEm() {
+        return sessaoIniciadaEm;
+    }
+
+    public String getDispositivo() {
+        return dispositivo;
+    }
+
+    public MotivoRevogacao getMotivoRevogacao() {
+        return motivoRevogacao;
+    }
+
+    public void atribuirSessao(UUID sessaoId, Instant iniciadaEm, String dispositivo) {
+        this.sessaoId = sessaoId;
+        this.sessaoIniciadaEm = iniciadaEm;
+        if (dispositivo != null) {
+            this.dispositivo = dispositivo;
+        }
+    }
+
+    public void atualizarDispositivo(String dispositivo) {
+        if (dispositivo != null && !dispositivo.isBlank()) {
+            this.dispositivo = dispositivo;
+        }
+    }
+
     public boolean isAtivo(Instant agora) {
         return revokedAt == null && expiresAt.isAfter(agora);
     }
 
     public void revogar(Instant agora) {
+        revogar(agora, null);
+    }
+
+    public void revogar(Instant agora, MotivoRevogacao motivo) {
         this.revokedAt = agora;
+        if (motivo != null) {
+            this.motivoRevogacao = motivo;
+        }
     }
 }

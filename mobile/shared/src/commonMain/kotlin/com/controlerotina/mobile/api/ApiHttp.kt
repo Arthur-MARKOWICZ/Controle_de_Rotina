@@ -6,6 +6,7 @@ import com.controlerotina.mobile.sessao.lerRefreshDeSetCookie
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.request
@@ -77,6 +78,8 @@ class ApiHttp(
     engine: HttpClientEngine,
     baseUrl: String,
     private val store: SecureTokenStore,
+    /** Cabeçalho informativo `X-Cliente`; vazio omite. Nunca usado para autorização. */
+    private val cliente: String = "",
 ) : Autenticador {
     private val base = baseUrl.trimEnd('/')
     private val client = HttpClient(engine) {
@@ -268,11 +271,7 @@ class ApiHttp(
                         else -> parameter(chave, valor)
                     }
                 }
-                header(HttpHeaders.Accept, "application/json, application/problem+json")
-                val publica = caminho == "/auth/login" || caminho == "/auth/refresh"
-                if (bearer != null && !publica) header(HttpHeaders.Authorization, "Bearer $bearer")
-                // O cookie de refresh tem Path=/auth: nunca sai para as outras rotas.
-                if (cookie != null) header(HttpHeaders.Cookie, cookie)
+                aplicarCabecalhos(caminho, bearer, cookie)
                 if (corpo != null) {
                     contentType(ContentType.Application.Json)
                     setBody(corpo)
@@ -283,6 +282,19 @@ class ApiHttp(
         } catch (e: Exception) {
             throw ApiErro.Rede(e)
         }
+    }
+
+    private fun HttpRequestBuilder.aplicarCabecalhos(
+        caminho: String,
+        bearer: String?,
+        cookie: String?,
+    ) {
+        header(HttpHeaders.Accept, "application/json, application/problem+json")
+        if (cliente.isNotBlank()) header("X-Cliente", cliente)
+        val publica = caminho == "/auth/login" || caminho == "/auth/refresh"
+        if (bearer != null && !publica) header(HttpHeaders.Authorization, "Bearer $bearer")
+        // O cookie de refresh tem Path=/auth: nunca sai para as outras rotas.
+        if (cookie != null) header(HttpHeaders.Cookie, cookie)
     }
 
     private suspend fun aplicarSetCookie(resposta: HttpResponse) {

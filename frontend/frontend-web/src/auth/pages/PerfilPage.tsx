@@ -62,7 +62,7 @@ export function PerfilPage() {
           </section>
           <div className="perfil-atalhos">
             <Atalho to="/perfil/conta" titulo="Conta" texto="Nome e email." Icon={UserIcon} />
-            <Atalho to="/perfil/seguranca" titulo="Segurança" texto="Trocar a senha." Icon={LockKeyIcon} />
+            <Atalho to="/perfil/seguranca" titulo="Segurança" texto="Alterar a senha e ver sessões ativas." Icon={LockKeyIcon} />
             <Atalho to="/perfil/aparencia" titulo="Aparência" texto="Tema claro, escuro ou do sistema." Icon={PaletteIcon} />
             <Link to="/perfil/xp" className="card perfil-atalho perfil-atalho--xp">
               <LightningIcon aria-hidden weight="fill" className="perfil-atalho__icone" />
