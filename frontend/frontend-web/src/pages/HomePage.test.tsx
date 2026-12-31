@@ -227,6 +227,7 @@ describe('HomePage — plano do dia', () => {
       xpNoNivel: 5,
       xpParaProximoNivel: 10,
       resumoEmail: false,
+      emailVerificado: true,
     })
     vi.mocked(capacidadeResolvidaApi.consultarCapacidadeResolvida).mockResolvedValue([
       { data: '2026-10-20', horas: 2, origem: 'SEMANAL', minutosOcupados: 0 },

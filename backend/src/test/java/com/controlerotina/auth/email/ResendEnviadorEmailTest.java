@@ -113,6 +113,55 @@ class ResendEnviadorEmailTest {
         assertThat(output.getAll()).contains("ana@x.com").contains(LINK);
     }
 
+    private static final String LINK_CONFIRMACAO = "https://app.x.com/confirmar-email#token=" + TOKEN;
+
+    @Test
+    void deveEnviarAConfirmacaoComLinkEOrientacaoParaIgnorar() {
+        servidor.expect(requestTo(URL)).andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.to[0]").value("ana@x.com"))
+                .andExpect(jsonPath("$.html").value(org.hamcrest.Matchers.containsString(LINK_CONFIRMACAO)))
+                .andExpect(jsonPath("$.html").value(org.hamcrest.Matchers.containsString("ignore")))
+                .andExpect(jsonPath("$.text").value(org.hamcrest.Matchers.containsString(LINK_CONFIRMACAO)))
+                .andExpect(jsonPath("$.text").value(org.hamcrest.Matchers.containsString("ignore")))
+                .andRespond(withSuccess("{\"id\":\"1\"}", MediaType.APPLICATION_JSON));
+
+        enviador.enviarVerificacaoEmail("ana@x.com", "Ana", LINK_CONFIRMACAO);
+
+        servidor.verify();
+    }
+
+    @Test
+    void deveEscaparONomeNoHtmlDaConfirmacao() {
+        servidor.expect(requestTo(URL))
+                .andExpect(jsonPath("$.html").value(org.hamcrest.Matchers.containsString("&lt;b&gt;Ana")))
+                .andRespond(withSuccess());
+
+        enviador.enviarVerificacaoEmail("ana@x.com", "<b>Ana", LINK_CONFIRMACAO);
+
+        servidor.verify();
+    }
+
+    @Test
+    void naoDevePropagarFalhaNaConfirmacaoENaoDeveLogarOToken(CapturedOutput output) {
+        servidor.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+
+        assertThatCode(() -> enviador.enviarVerificacaoEmail("ana@x.com", "Ana", LINK_CONFIRMACAO))
+                .doesNotThrowAnyException();
+
+        assertThat(output.getAll()).contains("status 502").doesNotContain(TOKEN).doesNotContain("re_chave");
+    }
+
+    @Test
+    void naoDevePropagarTimeoutNaConfirmacaoENaoDeveLogarOToken(CapturedOutput output) {
+        servidor.expect(requestTo(URL))
+                .andRespond(withException(new SocketTimeoutException("read timed out " + LINK_CONFIRMACAO)));
+
+        assertThatCode(() -> enviador.enviarVerificacaoEmail("ana@x.com", "Ana", LINK_CONFIRMACAO))
+                .doesNotThrowAnyException();
+
+        assertThat(output.getAll()).contains("Falha ao enviar").doesNotContain(TOKEN);
+    }
+
     @Test
     void configDeveEscolherLogSemChaveEResendComChave() {
         EmailConfig config = new EmailConfig();

@@ -44,6 +44,18 @@ public class ResendEnviadorEmail implements EnviadorEmail {
     }
 
     @Override
+    public void enviarVerificacaoEmail(String para, String nome, String link) {
+        String aviso = "Se você não criou esta conta, ignore este e-mail.";
+        String html = "<p>Olá, " + HtmlUtils.htmlEscape(nome) + ".</p>"
+                + "<p>Confirme o seu e-mail. O link vale por 24 horas e só pode ser usado uma vez:</p>"
+                + "<p><a href=\"" + link + "\">Confirmar e-mail</a></p>"
+                + "<p>" + aviso + "</p>";
+        String texto = "Olá, " + umaLinha(nome) + ".\n\nConfirme o seu e-mail (vale por 24 horas, uso único):\n" + link
+                + "\n\n" + aviso;
+        postar(para, "Confirme o seu e-mail", html, texto, "confirmação");
+    }
+
+    @Override
     public void enviarResumoDiario(String para, String nome, ResumoDiario resumo) {
         String dia = DIA_MES.format(resumo.data());
         StringBuilder html = new StringBuilder("<p>Olá, " + HtmlUtils.htmlEscape(nome) + ".</p>");

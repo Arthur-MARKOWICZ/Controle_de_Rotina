@@ -27,6 +27,15 @@ public class LogEnviadorEmail implements EnviadorEmail {
     }
 
     @Override
+    public void enviarVerificacaoEmail(String para, String nome, String link) {
+        if (logarLink) {
+            log.info("E-mail de confirmação (sem RESEND_API_KEY, não enviado) para {}: {}", para, link);
+        } else {
+            log.warn("E-mail de confirmação NÃO enviado para {}: defina RESEND_API_KEY, MAIL_FROM e APP_BASE_URL.", para);
+        }
+    }
+
+    @Override
     public void enviarResumoDiario(String para, String nome, ResumoDiario resumo) {
         log.warn("Resumo diário NÃO enviado: defina RESEND_API_KEY, MAIL_FROM e APP_BASE_URL.");
     }

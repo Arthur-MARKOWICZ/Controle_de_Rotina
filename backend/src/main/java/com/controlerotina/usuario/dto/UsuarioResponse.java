@@ -13,7 +13,8 @@ public record UsuarioResponse(
         int nivel,
         int xpNoNivel,
         int xpParaProximoNivel,
-        boolean resumoEmail
+        boolean resumoEmail,
+        boolean emailVerificado
 ) {
 
     public static UsuarioResponse from(Usuario usuario) {
@@ -26,7 +27,8 @@ public record UsuarioResponse(
                 progresso.nivel(),
                 progresso.xpNoNivel(),
                 progresso.xpParaProximoNivel(),
-                usuario.isResumoEmail()
+                usuario.isResumoEmail(),
+                usuario.isEmailVerificado()
         );
     }
 }

@@ -75,6 +75,24 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    void deveAceitar20EBloquearA21aConfirmacaoDeEmail() throws Exception {
+        AuthRateLimitFilter prod = new AuthRateLimitFilter(new RateLimitProperties(true, 20, null), CLOCK);
+        for (int i = 0; i < 20; i++) {
+            MockHttpServletResponse ok = new MockHttpServletResponse();
+            prod.doFilter(post("/auth/email/confirmar", "10.0.0.1"), ok, countingChain);
+            assertThat(ok.getStatus()).isNotEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        }
+        MockHttpServletResponse bloqueada = new MockHttpServletResponse();
+
+        prod.doFilter(post("/auth/email/confirmar", "10.0.0.1"), bloqueada, countingChain);
+
+        assertThat(bloqueada.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        assertThat(JSON.readTree(bloqueada.getContentAsByteArray()).get("title").asString())
+                .isEqualTo("Muitas tentativas");
+        assertThat(chainCalls.get()).isEqualTo(20);
+    }
+
+    @Test
     void naoDeveLimitarRefresh() throws Exception {
         for (int i = 0; i < 6; i++) {
             MockHttpServletResponse response = new MockHttpServletResponse();

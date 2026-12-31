@@ -4,7 +4,7 @@ Cada unidade com lógica segue o 1+3+3. Tempo por `Clock` fixo. Mocks do Vitest 
 
 ## 1. Banco
 
-- [x] 1.1 Criar `V51__refresh_token_sessao.sql` com colunas anuláveis, índice parcial e backfill dos tokens ativos (MCP: `sessao_id = agente_id`). Conferir inserts diretos em `AuthSessaoIT`.
+- [x] 1.1 Criar `V52__refresh_token_sessao.sql` com colunas anuláveis, índice parcial e backfill dos tokens ativos (MCP: `sessao_id = agente_id`). Conferir inserts diretos em `AuthSessaoIT`.
 
 ## 2. Backend: sessão e revogação
 

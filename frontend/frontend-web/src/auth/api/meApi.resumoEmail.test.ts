@@ -13,6 +13,7 @@ const ME = {
   xpNoNivel: 0,
   xpParaProximoNivel: 10,
   resumoEmail: true,
+  emailVerificado: true,
 }
 
 function responder(status: number, corpo: unknown) {

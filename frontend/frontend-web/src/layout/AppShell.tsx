@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
+import { AvisoEmailNaoConfirmado } from '../auth/components/AvisoEmailNaoConfirmado'
 import { useAvisoBloco } from '../aviso/useAvisoBloco'
 import { LogoRotina } from '../brand/LogoRotina'
 import { SessaoAtivaProvider } from '../execucao/SessaoAtivaContext'
@@ -268,6 +269,7 @@ export function AppShell() {
 
                 <div className="app-shell__main">
                   <BarraSuperior onBuscar={abrirPaleta} />
+                  <AvisoEmailNaoConfirmado />
                   <ConteudoRota />
                 </div>
 

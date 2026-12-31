@@ -39,6 +39,10 @@ public record EmailProperties(
         return base() + "/redefinir-senha#token=" + token;
     }
 
+    public String linkVerificacao(String token) {
+        return base() + "/confirmar-email#token=" + token;
+    }
+
     /** Tela onde se desliga o resumo diário. */
     public String linkConta() {
         return base() + "/perfil/conta";

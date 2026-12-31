@@ -52,13 +52,13 @@ public class SenhaRedefinicaoService {
 
     /**
      * Conta inexistente ou pedido dentro do intervalo: não faz nada (o chamador responde 202 igual).
-     * shortcut: dois pedidos simultâneos podem passar juntos pelo intervalo; vale o último token, o primeiro
-     * é invalidado, então só há um e-mail extra. Travar a linha do usuário se isso virar abuso.
+     * A linha do usuário fica travada até o commit: uma troca de e-mail simultânea ou invalida este token, ou
+     * termina antes e o endereço antigo já não é encontrado.
      */
     @Transactional
     public void solicitar(String emailBruto) {
         String email = emailBruto.trim().toLowerCase();
-        Usuario usuario = usuarioRepository.findByEmail(email).orElse(null);
+        Usuario usuario = usuarioRepository.findByEmailForUpdate(email).orElse(null);
         if (usuario == null) {
             return;
         }
@@ -81,14 +81,19 @@ public class SenhaRedefinicaoService {
     public void redefinir(String token, String novaSenha) {
         Instant agora = clock.instant();
         String hash = TokenOpaco.hash(token);
+        UUID usuarioId = tokenRepository.findByTokenHash(hash)
+                .orElseThrow(TokenRedefinicaoInvalidoException::new)
+                .getUsuarioId();
+        // Trava o usuário antes do token, na mesma ordem da troca de e-mail (evita deadlock).
+        Usuario usuario = usuarioRepository.findByIdForUpdate(usuarioId)
+                .orElseThrow(TokenRedefinicaoInvalidoException::new);
+        // Revalidado já com o lock: a troca de e-mail pode ter invalidado o token enquanto se esperava.
         if (tokenRepository.consumir(hash, agora) == 0) {
             throw new TokenRedefinicaoInvalidoException();
         }
-        SenhaRedefinicaoToken usado = tokenRepository.findByTokenHash(hash)
-                .orElseThrow(TokenRedefinicaoInvalidoException::new);
-        Usuario usuario = usuarioRepository.findByIdForUpdate(usado.getUsuarioId())
-                .orElseThrow(TokenRedefinicaoInvalidoException::new);
         usuario.atualizar(null, null, passwordEncoder.encode(novaSenha), agora);
+        // O link chegou por e-mail: prova o acesso ao endereço.
+        usuario.confirmarEmail(agora);
         // Quem redefine é o dono do endereço, que pode não ser quem criou a conta.
         usuario.desligarResumoEmail();
         refreshTokenService.revogarTodos(usuario.getId());

@@ -125,6 +125,7 @@ describe('CadastroPage', () => {
       xpNoNivel: 0,
       xpParaProximoNivel: 10,
       resumoEmail: false,
+      emailVerificado: true,
     })
     const user = userEvent.setup()
     renderCadastro()

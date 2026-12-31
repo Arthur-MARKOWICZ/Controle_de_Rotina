@@ -4,6 +4,7 @@ import { rotuloPorRota, tituloPorRota } from './documentTitle'
 
 describe('tituloPorRota (T4)', () => {
   it('define títulos esperados para rotas protegidas e auth', () => {
+    expect(tituloPorRota('/confirmar-email')).toBe('Confirmar e-mail · Controle de Rotina')
     expect(tituloPorRota('/plano')).toBe('Plano · Controle de Rotina')
     expect(tituloPorRota('/tarefas')).toBe('Tarefas · Controle de Rotina')
     expect(tituloPorRota('/tarefas/nova')).toBe('Nova tarefa · Controle de Rotina')

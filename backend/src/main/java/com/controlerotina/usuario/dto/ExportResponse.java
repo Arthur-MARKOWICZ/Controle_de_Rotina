@@ -118,6 +118,7 @@ public record ExportResponse(
             int xpTotal,
             int nivel,
             boolean resumoEmail,
+            @Nullable Instant emailVerificadoEm,
             Instant createdAt,
             Instant updatedAt
     ) {

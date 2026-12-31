@@ -9,7 +9,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.http.HttpStatus.CREATED;
 
 import java.sql.Timestamp;
@@ -116,7 +115,7 @@ class ResumoEmailJobIT {
 
         job.enviarResumos();
 
-        verifyNoInteractions(enviador);
+        verify(enviador, never()).enviarResumoDiario(anyString(), anyString(), any());
         assertThat(enviadoEm(usuarioA)).isNull();
     }
 
@@ -171,7 +170,7 @@ class ResumoEmailJobIT {
 
         job.enviarResumos();
 
-        verifyNoInteractions(enviador);
+        verify(enviador, never()).enviarResumoDiario(anyString(), anyString(), any());
         assertThat(enviadoEm(usuarioA)).isNull();
     }
 
@@ -209,7 +208,7 @@ class ResumoEmailJobIT {
         boolean obteve = lock.tryWithLock(ResumoEmailJob.LOCK_RESUMO_EMAIL, job::enviarResumos);
 
         assertThat(obteve).isTrue();
-        verifyNoInteractions(enviador);
+        verify(enviador, never()).enviarResumoDiario(anyString(), anyString(), any());
         assertThat(enviadoEm(usuarioA)).isNull();
     }
 
@@ -281,6 +280,18 @@ class ResumoEmailJobIT {
         ArgumentCaptor<ResumoDiario> resumo = ArgumentCaptor.forClass(ResumoDiario.class);
         verify(enviador, times(1)).enviarResumoDiario(eq(emailDe(usuario)), eq("Ana"), resumo.capture());
         return resumo.getValue();
+    }
+
+    @Test
+    void contaNaoConfirmadaComResumoJaLigadoDeveContinuarRecebendo() {
+        ligar(usuarioA);
+        comPlano(usuarioA, "APROVADO", "Tarefa");
+        assertThat(jdbc.queryForObject("SELECT email_verificado_em FROM usuario WHERE id = ?",
+                java.sql.Timestamp.class, usuarioA)).isNull();
+
+        job.enviarResumos();
+
+        verify(enviador, times(1)).enviarResumoDiario(eq(emailDe(usuarioA)), anyString(), any());
     }
 
     private UUID novoUsuario(String email) {

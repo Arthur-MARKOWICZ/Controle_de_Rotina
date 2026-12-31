@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, type UsuarioResponse } from '../../api/authApi'
+import { notificarConta } from '../../api/contaEventos'
 import * as meApi from '../../api/meApi'
 import { AuthProvider } from '../../session/AuthContext'
 import { PerfilContaPage } from './PerfilContaPage'
@@ -19,6 +20,7 @@ const ANA: UsuarioResponse = {
   xpNoNivel: 0,
   xpParaProximoNivel: 10,
   resumoEmail: false,
+  emailVerificado: true,
 }
 
 function renderizar() {
@@ -140,5 +142,52 @@ describe('PerfilContaPage: resumo por e-mail', () => {
 
     await waitFor(async () => expect(await controle()).not.toBeChecked())
     expect(screen.queryByText('Resumo diário ligado.')).not.toBeInTheDocument()
+  })
+
+  it('não confirmado e desligado: controle indisponível com a explicação', async () => {
+    vi.mocked(meApi.buscarMe).mockResolvedValue({ ...ANA, emailVerificado: false })
+    renderizar()
+
+    const switchResumo = await controle()
+
+    expect(switchResumo).toBeDisabled()
+    expect(switchResumo.closest('section')).toHaveTextContent(/confirm(e|ar) (o |seu )?e-mail/i)
+    await userEvent.click(switchResumo)
+    expect(meApi.atualizarResumoEmail).not.toHaveBeenCalled()
+  })
+
+  it('não confirmado e já ligado: consegue desligar e depois não religa', async () => {
+    const ligado = { ...ANA, emailVerificado: false, resumoEmail: true }
+    vi.mocked(meApi.buscarMe).mockResolvedValue(ligado)
+    vi.mocked(meApi.atualizarResumoEmail).mockResolvedValue({ ...ligado, resumoEmail: false })
+    renderizar()
+    expect(await controle()).toBeEnabled()
+
+    await userEvent.click(await controle())
+
+    expect(vi.mocked(meApi.atualizarResumoEmail).mock.calls).toEqual([[false]])
+    await waitFor(async () => expect(await controle()).toBeDisabled())
+    expect(await controle()).not.toBeChecked()
+  })
+
+  it('confirmado: controle disponível e sem a explicação', async () => {
+    renderizar()
+
+    const switchResumo = await controle()
+
+    expect(switchResumo).toBeEnabled()
+    expect(switchResumo.closest('section')).not.toHaveTextContent(/confirm(e|ar) (o |seu )?e-mail/i)
+  })
+
+  it('libera o controle quando a conta relida chega confirmada', async () => {
+    vi.mocked(meApi.buscarMe).mockResolvedValue({ ...ANA, emailVerificado: false })
+    renderizar()
+    expect(await controle()).toBeDisabled()
+
+    act(() => {
+      notificarConta(ANA)
+    })
+
+    expect(await controle()).toBeEnabled()
   })
 })

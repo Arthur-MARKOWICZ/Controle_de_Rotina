@@ -35,7 +35,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> LIMITADOS = Set.of(
             "/auth/login", "/usuarios", "/auth/senha/esqueci", "/auth/senha/redefinir",
-            "/auth/dispositivo/codigo");
+            "/auth/email/confirmar", "/auth/dispositivo/codigo");
     private static final String TOKEN = "/auth/dispositivo/token";
     private static final String CONSULTA = "/auth/dispositivo/autorizacoes/{userCode}";
     private static final List<String> DECISOES = List.of(CONSULTA + "/aprovar", CONSULTA + "/negar");

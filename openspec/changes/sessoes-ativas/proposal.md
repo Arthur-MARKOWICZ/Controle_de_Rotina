@@ -6,7 +6,7 @@ Quem perde um aparelho não consegue ver nem revogar os logins abertos. A lista 
 
 ## What Changes
 
-- Migration Flyway **V51**: colunas anuláveis em `refresh_token` (`sessao_id`, `sessao_iniciada_em`, `dispositivo`, `motivo_revogacao`) e índice parcial dos tokens ativos por `(usuario_id, sessao_id)`. Backfill dos tokens ativos. Atribuição preguiçosa na rotação para tokens sem `sessao_id`.
+- Migration Flyway **V52**: colunas anuláveis em `refresh_token` (`sessao_id`, `sessao_iniciada_em`, `dispositivo`, `motivo_revogacao`) e índice parcial dos tokens ativos por `(usuario_id, sessao_id)`. Backfill dos tokens ativos. Atribuição preguiçosa na rotação para tokens sem `sessao_id`.
 - Login cria `sessao_id` novo. A rotação copia `sessao_id`, `sessao_iniciada_em` e `dispositivo` (atualiza o dispositivo se o cliente informar). `OrigemSessao` continua `WEB`/`MCP`. Android identificado pelo cabeçalho informativo `X-Cliente: android/<versão>` (nunca usado para autorização). Sem IP.
 - Endpoints autenticados, fora da allowlist MCP, com 403 explícito para token `origem=MCP`:
   - `GET /auth/sessoes`
@@ -32,7 +32,7 @@ Fora de escopo: renomear sessão, IP, geolocalização, corte imediato do access
 
 ## Impact
 
-- **Backend**: `auth` (entidade, repositório, `RefreshTokenService`, `AuthService`, controllers), migration V51, testes IT.
+- **Backend**: `auth` (entidade, repositório, `RefreshTokenService`, `AuthService`, controllers), migration V52, testes IT.
 - **Contrato**: `contract/openapi.json` e `schema.d.ts` da web e do MCP.
 - **Web**: `/perfil/seguranca`, `ConfirmDialog`, cliente `/auth/sessoes`.
 - **Android**: Perfil, navegação, `ApiHttp` (`X-Cliente`).

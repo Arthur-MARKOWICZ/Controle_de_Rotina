@@ -1081,6 +1081,17 @@
         "required" : [ "code", "state" ],
         "type" : "object"
       },
+      "ConfirmarEmailRequest" : {
+        "properties" : {
+          "token" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "token" ],
+        "type" : "object"
+      },
       "ConfirmarInstalacaoGithubRequest" : {
         "properties" : {
           "installationId" : {
@@ -1105,6 +1116,10 @@
           "email" : {
             "type" : "string"
           },
+          "emailVerificadoEm" : {
+            "format" : "date-time",
+            "type" : [ "null", "string" ]
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -1128,7 +1143,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "createdAt", "email", "id", "nivel", "nome", "resumoEmail", "updatedAt", "xpTotal" ],
+        "required" : [ "createdAt", "email", "emailVerificadoEm", "id", "nivel", "nome", "resumoEmail", "updatedAt", "xpTotal" ],
         "type" : "object"
       },
       "CriarCapacidadeOverrideItemRequest" : {
@@ -4570,6 +4585,9 @@
           "email" : {
             "type" : "string"
           },
+          "emailVerificado" : {
+            "type" : "boolean"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -4597,7 +4615,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "email", "id", "nivel", "nome", "resumoEmail", "xpNoNivel", "xpParaProximoNivel", "xpTotal" ],
+        "required" : [ "email", "emailVerificado", "id", "nivel", "nome", "resumoEmail", "xpNoNivel", "xpParaProximoNivel", "xpTotal" ],
         "type" : "object"
       },
       "VinculoObjetivoExport" : {
@@ -4883,6 +4901,27 @@
           }
         },
         "tags" : [ "dispositivo-controller" ]
+      }
+    },
+    "/auth/email/confirmar" : {
+      "post" : {
+        "operationId" : "confirmar_3",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmarEmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "email-verificacao-controller" ]
       }
     },
     "/auth/login" : {
@@ -7451,6 +7490,17 @@
           }
         },
         "tags" : [ "me-controller" ]
+      }
+    },
+    "/me/email/verificacao" : {
+      "post" : {
+        "operationId" : "reenviar",
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "email-verificacao-controller" ]
       }
     },
     "/me/export" : {

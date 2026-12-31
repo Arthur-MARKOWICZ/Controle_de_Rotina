@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -66,7 +68,7 @@ class SenhaRedefinicaoServiceTest {
 
     @Test
     void solicitarDeveGravarSoOHashPublicarEventoEInvalidarPendentes() {
-        when(usuarioRepository.findByEmail("ana@x.com")).thenReturn(Optional.of(ana));
+        when(usuarioRepository.findByEmailForUpdate("ana@x.com")).thenReturn(Optional.of(ana));
         when(tokenRepository.findFirstByUsuarioIdOrderByCreatedAtDesc(USUARIO)).thenReturn(Optional.empty());
 
         servico(AGORA).solicitar("ana@x.com");
@@ -84,7 +86,7 @@ class SenhaRedefinicaoServiceTest {
 
     @Test
     void solicitarDeveNormalizarMaiusculasEEspacos() {
-        when(usuarioRepository.findByEmail("ana@x.com")).thenReturn(Optional.of(ana));
+        when(usuarioRepository.findByEmailForUpdate("ana@x.com")).thenReturn(Optional.of(ana));
         when(tokenRepository.findFirstByUsuarioIdOrderByCreatedAtDesc(USUARIO)).thenReturn(Optional.empty());
 
         servico(AGORA).solicitar("  Ana@X.com ");
@@ -94,7 +96,7 @@ class SenhaRedefinicaoServiceTest {
 
     @Test
     void solicitarComContaInexistenteNaoDeveCriarTokenNemEvento() {
-        when(usuarioRepository.findByEmail("x@x.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.findByEmailForUpdate("x@x.com")).thenReturn(Optional.empty());
 
         servico(AGORA).solicitar("x@x.com");
 
@@ -105,7 +107,7 @@ class SenhaRedefinicaoServiceTest {
 
     @Test
     void solicitarDentroDe60sNaoDeveCriarNovoTokenNemEvento() {
-        when(usuarioRepository.findByEmail("ana@x.com")).thenReturn(Optional.of(ana));
+        when(usuarioRepository.findByEmailForUpdate("ana@x.com")).thenReturn(Optional.of(ana));
         when(tokenRepository.findFirstByUsuarioIdOrderByCreatedAtDesc(USUARIO))
                 .thenReturn(Optional.of(tokenCriadoEm(AGORA)));
 
@@ -118,7 +120,7 @@ class SenhaRedefinicaoServiceTest {
 
     @Test
     void solicitarAos59sAindaDeveBloquearEAos60sDeveLiberar() {
-        when(usuarioRepository.findByEmail("ana@x.com")).thenReturn(Optional.of(ana));
+        when(usuarioRepository.findByEmailForUpdate("ana@x.com")).thenReturn(Optional.of(ana));
         when(tokenRepository.findFirstByUsuarioIdOrderByCreatedAtDesc(USUARIO))
                 .thenReturn(Optional.of(tokenCriadoEm(AGORA)));
 
@@ -131,7 +133,7 @@ class SenhaRedefinicaoServiceTest {
 
     @Test
     void solicitarApos61sDeveInvalidarOAnteriorEEnviarNovo() {
-        when(usuarioRepository.findByEmail("ana@x.com")).thenReturn(Optional.of(ana));
+        when(usuarioRepository.findByEmailForUpdate("ana@x.com")).thenReturn(Optional.of(ana));
         when(tokenRepository.findFirstByUsuarioIdOrderByCreatedAtDesc(USUARIO))
                 .thenReturn(Optional.of(tokenCriadoEm(AGORA)));
         Instant depois = AGORA.plusSeconds(61);
@@ -158,10 +160,13 @@ class SenhaRedefinicaoServiceTest {
         assertThat(ana.getUpdatedAt()).isEqualTo(AGORA);
         verify(refreshTokenService).revogarTodos(USUARIO);
         verify(icalFeedService).desativar(USUARIO);
+        assertThat(ana.isEmailVerificado()).isTrue();
     }
 
     @Test
     void redefinirComTokenNaoConsumivelDeveLancar400SemTrocarSenha() {
+        when(tokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(tokenCriadoEm(AGORA)));
+        when(usuarioRepository.findByIdForUpdate(USUARIO)).thenReturn(Optional.of(ana));
         when(tokenRepository.consumir(anyString(), any())).thenReturn(0);
 
         assertThatThrownBy(() -> servico(AGORA).redefinir("expirado-usado-ou-inexistente", "Nova@1234"))
@@ -170,6 +175,7 @@ class SenhaRedefinicaoServiceTest {
                     assertThat(ex.getBody().getTitle()).isEqualTo("Link inválido ou expirado");
                 });
         assertThat(ana.getSenhaHash()).isEqualTo("hash-antigo");
+        assertThat(ana.isEmailVerificado()).isFalse();
         verify(refreshTokenService, never()).revogarTodos(any());
         verify(icalFeedService, never()).desativar(any());
         verify(passwordEncoder, never()).encode(any());
@@ -177,7 +183,6 @@ class SenhaRedefinicaoServiceTest {
 
     @Test
     void redefinirComUsuarioSumidoDeveLancarOMesmoErro() {
-        when(tokenRepository.consumir(anyString(), any())).thenReturn(1);
         when(tokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(tokenCriadoEm(AGORA)));
         when(usuarioRepository.findByIdForUpdate(USUARIO)).thenReturn(Optional.empty());
 
@@ -190,12 +195,27 @@ class SenhaRedefinicaoServiceTest {
     @Test
     void redefinirDeveConsumirComOInstanteDoClockParaTratarOLimiteDeExpiracao() {
         Instant limite = AGORA.plus(Duration.ofMinutes(30));
+        when(tokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(tokenCriadoEm(AGORA)));
+        when(usuarioRepository.findByIdForUpdate(USUARIO)).thenReturn(Optional.of(ana));
         when(tokenRepository.consumir(anyString(), any())).thenReturn(0);
 
         assertThatThrownBy(() -> servico(limite).redefinir("tok", "Nova@1234"))
                 .isInstanceOf(TokenRedefinicaoInvalidoException.class);
 
         verify(tokenRepository).consumir(TokenOpaco.hash("tok"), limite);
+    }
+
+    @Test
+    void redefinirDeveTravarOUsuarioAntesDeConsumirOToken() {
+        when(tokenRepository.findByTokenHash(TokenOpaco.hash("tok"))).thenReturn(Optional.of(tokenCriadoEm(AGORA)));
+        when(usuarioRepository.findByIdForUpdate(USUARIO)).thenReturn(Optional.of(ana));
+        when(tokenRepository.consumir(TokenOpaco.hash("tok"), AGORA)).thenReturn(1);
+
+        servico(AGORA).redefinir("tok", "Nova@1234");
+
+        InOrder ordem = inOrder(usuarioRepository, tokenRepository);
+        ordem.verify(usuarioRepository).findByIdForUpdate(USUARIO);
+        ordem.verify(tokenRepository).consumir(TokenOpaco.hash("tok"), AGORA);
     }
 
     // ---- limpeza
