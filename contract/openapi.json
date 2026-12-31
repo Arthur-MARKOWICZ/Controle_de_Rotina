@@ -136,6 +136,73 @@
         "required" : [ "criadoEm", "id", "rotulo", "ultimoUsoEm" ],
         "type" : "object"
       },
+      "AlvoEvolucaoResponse" : {
+        "properties" : {
+          "pontos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PontoAlvoResponse"
+            },
+            "type" : "array"
+          },
+          "unidade" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "pontos", "unidade", "valor" ],
+        "type" : "object"
+      },
+      "AlvoLoteRequest" : {
+        "properties" : {
+          "somarDoHabito" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "unidade" : {
+            "type" : [ "null", "string" ]
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "AlvoObjetivoExport" : {
+        "properties" : {
+          "habitoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "unidade" : {
+            "type" : [ "null", "string" ]
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "habitoId", "unidade", "valor" ],
+        "type" : "object"
+      },
+      "AlvoRequest" : {
+        "properties" : {
+          "habitoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "unidade" : {
+            "type" : [ "null", "string" ]
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "AtualizarCapacidadeOverrideRequest" : {
         "properties" : {
           "data" : {
@@ -261,6 +328,19 @@
         },
         "type" : "object"
       },
+      "AtualizarLancamentoRequest" : {
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : [ "null", "string" ]
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "AtualizarMeRequest" : {
         "properties" : {
           "email" : {
@@ -287,9 +367,20 @@
       },
       "AtualizarObjetivoRequest" : {
         "properties" : {
+          "alvo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AlvoRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "descricao" : {
             "maxLength" : 500,
             "minLength" : 0,
+            "type" : [ "null", "string" ]
+          },
+          "inicio" : {
+            "format" : "date",
             "type" : [ "null", "string" ]
           },
           "prazo" : {
@@ -1330,11 +1421,40 @@
         },
         "type" : "object"
       },
+      "CriarLancamentoRequest" : {
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : [ "null", "string" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "id" ],
+        "type" : "object"
+      },
       "CriarObjetivoRequest" : {
         "properties" : {
+          "alvo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AlvoRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "descricao" : {
             "maxLength" : 500,
             "minLength" : 0,
+            "type" : [ "null", "string" ]
+          },
+          "inicio" : {
+            "format" : "date",
             "type" : [ "null", "string" ]
           },
           "prazo" : {
@@ -1348,6 +1468,17 @@
           }
         },
         "required" : [ "titulo" ],
+        "type" : "object"
+      },
+      "CriarObjetivosLoteRequest" : {
+        "properties" : {
+          "metas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemLoteObjetivoRequest"
+            },
+            "type" : [ "array", "null" ]
+          }
+        },
         "type" : "object"
       },
       "CriarProjetoRequest" : {
@@ -1798,6 +1929,12 @@
             },
             "type" : "array"
           },
+          "lancamentosObjetivo" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LancamentoObjetivoExport"
+            },
+            "type" : "array"
+          },
           "marcos" : {
             "items" : {
               "$ref" : "#/components/schemas/MarcoExport"
@@ -1883,7 +2020,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "marcos", "notion", "objetivos", "pausasExecucao", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
+        "required" : [ "blocosPlano", "capacidadeOverrides", "capacidadeSemanal", "conta", "eventosXp", "execucoes", "geradoEm", "githubInstalacao", "githubSugestoes", "googleCalendar", "habitoMetricaDias", "habitos", "itensDecidir", "janelasHorario", "lancamentosObjetivo", "marcos", "notion", "objetivos", "pausasExecucao", "pendencias", "planos", "projetos", "reservasProjeto", "slack", "tags", "tarefas", "versao", "vinculosObjetivo", "vinculosTag" ],
         "type" : "object"
       },
       "GithubInstalacaoExport" : {
@@ -2565,6 +2702,47 @@
         "required" : [ "bloco", "execucao", "habitoResumo", "tarefaResumo" ],
         "type" : "object"
       },
+      "ItemLoteObjetivoRequest" : {
+        "properties" : {
+          "alvo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AlvoLoteRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "habitoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "habitoNovo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CriarHabitoRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "inicio" : {
+            "format" : "date",
+            "type" : [ "null", "string" ]
+          },
+          "prazo" : {
+            "format" : "date",
+            "type" : [ "null", "string" ]
+          },
+          "titulo" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "titulo" ],
+        "type" : "object"
+      },
       "ItemNaoAlocadoResponse" : {
         "properties" : {
           "duracaoMinutos" : {
@@ -2676,6 +2854,65 @@
           }
         },
         "required" : [ "fim", "inicio" ],
+        "type" : "object"
+      },
+      "LancamentoObjetivoExport" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "objetivoId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "createdAt", "data", "id", "objetivoId", "updatedAt", "valor" ],
+        "type" : "object"
+      },
+      "LancamentoResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "foraDoPeriodo" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "createdAt", "data", "foraDoPeriodo", "id", "updatedAt", "valor" ],
         "type" : "object"
       },
       "LancarMetricaRequest" : {
@@ -2901,8 +3138,57 @@
         "required" : [ "conectadoEm" ],
         "type" : "object"
       },
+      "ObjetivoAlvoResponse" : {
+        "properties" : {
+          "avanco" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fonte" : {
+            "enum" : [ "HABITO", "MANUAL" ],
+            "type" : "string"
+          },
+          "habitoExcluido" : {
+            "type" : "boolean"
+          },
+          "habitoId" : {
+            "format" : "uuid",
+            "type" : [ "null", "string" ]
+          },
+          "habitoTitulo" : {
+            "type" : [ "null", "string" ]
+          },
+          "percentual" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ritmo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/RitmoResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "unidade" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "avanco", "fonte", "habitoExcluido", "habitoId", "habitoTitulo", "percentual", "ritmo", "unidade", "valor" ],
+        "type" : "object"
+      },
       "ObjetivoEvolucaoResponse" : {
         "properties" : {
+          "alvo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AlvoEvolucaoResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "antesDoHistorico" : {
             "format" : "int32",
             "type" : "integer"
@@ -2914,11 +3200,18 @@
             "type" : "array"
           }
         },
-        "required" : [ "antesDoHistorico", "pontos" ],
+        "required" : [ "alvo", "antesDoHistorico", "pontos" ],
         "type" : "object"
       },
       "ObjetivoExport" : {
         "properties" : {
+          "alvo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AlvoObjetivoExport"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "arquivadoEm" : {
             "format" : "date-time",
             "type" : [ "null", "string" ]
@@ -2938,6 +3231,10 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "inicio" : {
+            "format" : "date",
+            "type" : [ "null", "string" ]
+          },
           "prazo" : {
             "format" : "date",
             "type" : [ "null", "string" ]
@@ -2954,7 +3251,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "arquivadoEm", "concluidoEm", "createdAt", "descricao", "id", "prazo", "status", "titulo", "updatedAt" ],
+        "required" : [ "alvo", "arquivadoEm", "concluidoEm", "createdAt", "descricao", "id", "inicio", "prazo", "status", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "ObjetivoItemHabitoResponse" : {
@@ -3071,6 +3368,13 @@
       },
       "ObjetivoResponse" : {
         "properties" : {
+          "alvo" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/ObjetivoAlvoResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "arquivadoEm" : {
             "format" : "date-time",
             "type" : [ "null", "string" ]
@@ -3089,6 +3393,10 @@
           "id" : {
             "format" : "uuid",
             "type" : "string"
+          },
+          "inicio" : {
+            "format" : "date",
+            "type" : [ "null", "string" ]
           },
           "prazo" : {
             "format" : "date",
@@ -3113,7 +3421,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "arquivadoEm", "concluidoEm", "createdAt", "descricao", "id", "prazo", "progresso", "status", "titulo", "updatedAt" ],
+        "required" : [ "alvo", "arquivadoEm", "concluidoEm", "createdAt", "descricao", "id", "inicio", "prazo", "progresso", "status", "titulo", "updatedAt" ],
         "type" : "object"
       },
       "ObjetivoResumoResponse" : {
@@ -3210,6 +3518,21 @@
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/HabitoResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ],
+        "type" : "object"
+      },
+      "PagedModelLancamentoResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LancamentoResponse"
             },
             "type" : "array"
           },
@@ -3481,6 +3804,24 @@
           }
         },
         "required" : [ "blocos", "createdAt", "data", "geradoEm", "id", "itensNaoAlocados", "mensagem", "propostaId", "propostaPendente", "status", "temConflito", "updatedAt", "versao" ],
+        "type" : "object"
+      },
+      "PontoAlvoResponse" : {
+        "properties" : {
+          "acumulado" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "valorNoDia" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "acumulado", "data", "valorNoDia" ],
         "type" : "object"
       },
       "PontoEvolucaoResponse" : {
@@ -3900,6 +4241,20 @@
           }
         },
         "required" : [ "ativo" ],
+        "type" : "object"
+      },
+      "RitmoResponse" : {
+        "properties" : {
+          "esperado" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "situacao" : {
+            "enum" : [ "ATRASADA", "NO_RITMO" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "esperado", "situacao" ],
         "type" : "object"
       },
       "SemanaCumprida" : {
@@ -5077,7 +5432,7 @@
     },
     "/auth/sessoes" : {
       "get" : {
-        "operationId" : "listar_11",
+        "operationId" : "listar_12",
         "parameters" : [ {
           "in" : "cookie",
           "name" : "refresh_token",
@@ -5329,7 +5684,7 @@
     },
     "/capacidades/overrides" : {
       "get" : {
-        "operationId" : "listar_8",
+        "operationId" : "listar_9",
         "parameters" : [ {
           "in" : "query",
           "name" : "incluirDeletadas",
@@ -5381,7 +5736,7 @@
         "tags" : [ "capacidade-override-controller" ]
       },
       "post" : {
-        "operationId" : "criar_8",
+        "operationId" : "criar_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5557,7 +5912,7 @@
     },
     "/capacidades/semanal" : {
       "get" : {
-        "operationId" : "listar_7",
+        "operationId" : "listar_8",
         "parameters" : [ {
           "in" : "query",
           "name" : "incluirDeletadas",
@@ -5593,7 +5948,7 @@
         "tags" : [ "capacidade-semanal-controller" ]
       },
       "post" : {
-        "operationId" : "criar_7",
+        "operationId" : "criar_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5731,7 +6086,7 @@
     },
     "/decidir" : {
       "get" : {
-        "operationId" : "listar_6",
+        "operationId" : "listar_7",
         "parameters" : [ {
           "in" : "query",
           "name" : "promovidos",
@@ -5774,7 +6129,7 @@
         "tags" : [ "decidir-controller" ]
       },
       "post" : {
-        "operationId" : "criar_6",
+        "operationId" : "criar_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5918,7 +6273,7 @@
     },
     "/execucoes" : {
       "get" : {
-        "operationId" : "listar_10",
+        "operationId" : "listar_11",
         "parameters" : [ {
           "in" : "query",
           "name" : "data",
@@ -6099,7 +6454,7 @@
     },
     "/habitos" : {
       "get" : {
-        "operationId" : "listar_5",
+        "operationId" : "listar_6",
         "parameters" : [ {
           "in" : "query",
           "name" : "status",
@@ -6158,7 +6513,7 @@
         "tags" : [ "habito-controller" ]
       },
       "post" : {
-        "operationId" : "criar_5",
+        "operationId" : "criar_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -6917,7 +7272,7 @@
     },
     "/integracoes/github/sugestoes" : {
       "get" : {
-        "operationId" : "listar_9",
+        "operationId" : "listar_10",
         "parameters" : [ {
           "in" : "query",
           "name" : "projetoId",
@@ -7565,6 +7920,22 @@
           }
         }, {
           "in" : "query",
+          "name" : "ano",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "semPeriodo",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
           "name" : "pageable",
           "required" : true,
           "schema" : {
@@ -7607,6 +7978,37 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "objetivo-controller" ]
+      }
+    },
+    "/objetivos/lote" : {
+      "post" : {
+        "operationId" : "criarLote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CriarObjetivosLoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ObjetivoResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "objetivo-controller" ]
@@ -7807,6 +8209,146 @@
           }
         },
         "tags" : [ "objetivo-controller" ]
+      }
+    },
+    "/objetivos/{objetivoId}/lancamentos" : {
+      "get" : {
+        "operationId" : "listar_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "objetivoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pageable",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/Pageable"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelLancamentoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "objetivo-lancamento-controller" ]
+      },
+      "post" : {
+        "operationId" : "criar_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "objetivoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CriarLancamentoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LancamentoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "objetivo-lancamento-controller" ]
+      }
+    },
+    "/objetivos/{objetivoId}/lancamentos/{id}" : {
+      "delete" : {
+        "operationId" : "remover",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "objetivoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "objetivo-lancamento-controller" ]
+      },
+      "patch" : {
+        "operationId" : "corrigir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "objetivoId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AtualizarLancamentoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LancamentoResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "objetivo-lancamento-controller" ]
       }
     },
     "/planos" : {

@@ -38,6 +38,9 @@ import com.controlerotina.objetivo.repository.ObjetivoRepository;
 import com.controlerotina.objetivo.repository.ObjetivoTarefaRepository;
 import com.controlerotina.projeto.entity.Projeto;
 import com.controlerotina.projeto.repository.ProjetoRepository;
+import com.controlerotina.shared.exception.HabitoFonteDoAlvoException;
+import com.controlerotina.shared.exception.HabitoNaoEncontradoException;
+import com.controlerotina.shared.exception.HabitoNaoMetricaException;
 import com.controlerotina.shared.exception.ObjetivoNaoAtivoException;
 import com.controlerotina.shared.exception.ObjetivoNaoEncontradoException;
 import com.controlerotina.tarefa.entity.Tarefa;
@@ -118,6 +121,9 @@ public class ObjetivoVinculoService {
         Set<UUID> aRemover = new HashSet<>(atuais);
         aRemover.removeAll(incoming);
         if (!aRemover.isEmpty()) {
+            if (objetivoRepository.existsByIdInAndAlvoHabitoId(aRemover, habitoId)) {
+                throw new HabitoFonteDoAlvoException();
+            }
             objetivoHabitoRepository.deleteByHabitoIdAndObjetivoIdIn(habitoId, aRemover);
         }
 
@@ -130,6 +136,36 @@ public class ObjetivoVinculoService {
                     .toList());
         }
         return resumir(objetivos);
+    }
+
+    /** Vínculo da fonte do alvo: como {@link #vincular}, mas só aceita hábito de métrica. */
+    @Transactional
+    public void vincularHabito(UUID usuarioId, Objetivo objetivo, UUID habitoId) {
+        if (!habitoDoUsuario(usuarioId, habitoId).isMetrica()) {
+            throw new HabitoNaoMetricaException();
+        }
+        vincular(usuarioId, objetivo, habitoId);
+    }
+
+    /** Só acrescenta, sem mexer nos outros vínculos. A meta precisa estar ativa apenas quando o vínculo é novo. */
+    @Transactional
+    public void vincular(UUID usuarioId, Objetivo objetivo, UUID habitoId) {
+        habitoDoUsuario(usuarioId, habitoId);
+        boolean vinculado = objetivoHabitoRepository.findByHabitoId(habitoId).stream()
+                .anyMatch(vinculo -> vinculo.getObjetivoId().equals(objetivo.getId()));
+        if (vinculado) {
+            return;
+        }
+        if (objetivo.getStatus() != StatusObjetivo.ATIVO) {
+            throw new ObjetivoNaoAtivoException();
+        }
+        objetivoHabitoRepository.save(new ObjetivoHabito(objetivo.getId(), habitoId, clock.instant()));
+    }
+
+    private Habito habitoDoUsuario(UUID usuarioId, UUID habitoId) {
+        return habitoRepository.findByIdAndUsuarioId(habitoId, usuarioId)
+                .filter(encontrado -> !encontrado.isDeletado())
+                .orElseThrow(HabitoNaoEncontradoException::new);
     }
 
     @Transactional

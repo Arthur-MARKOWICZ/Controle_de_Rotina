@@ -15,6 +15,7 @@ function serie(
 ): SerieEvolucao {
   const resposta: EvolucaoApi = {
     antesDoHistorico,
+    alvo: null,
     pontos: pontos.map(([data, minutosNoDia, minutosAcumulados]) => ({ data, minutosNoDia, minutosAcumulados })),
   }
   const montada = montarSerie(resposta, objetivo, HOJE)
@@ -165,5 +166,54 @@ describe('ObjetivoEvolucao', () => {
       .map((t) => t.textContent)
       .filter((t) => /^\d{2}\/\d{2}$/.test(t ?? ''))
     expect(rotulosDeData).toEqual(['30/11', '01/12'])
+  })
+})
+
+describe('ObjetivoEvolucao em livros', () => {
+  const meta = {
+    status: 'ATIVO',
+    concluidoEm: null,
+    arquivadoEm: null,
+    alvo: {
+      valor: 12, unidade: 'livros', fonte: 'MANUAL', avanco: 3, percentual: 25,
+      habitoId: null, habitoTitulo: null, habitoExcluido: false, ritmo: null,
+    },
+  } as const
+  const montada = () =>
+    montarSerie(
+      {
+        antesDoHistorico: 0,
+        pontos: [],
+        alvo: {
+          valor: 12,
+          unidade: 'livros',
+          pontos: [
+            { data: '2026-11-10', valorNoDia: 1, acumulado: 1 },
+            { data: '2026-11-20', valorNoDia: 2, acumulado: 3 },
+          ],
+        },
+      },
+      meta,
+      HOJE,
+    )
+
+  it('mostra total e tabela em livros', () => {
+    const { container } = renderEvolucao({ serie: montada() })
+
+    expect(container.querySelector('.objetivo-evolucao__resumo')).toHaveTextContent(/^3 livros$/)
+    const tabela = screen.getByRole('table', { name: 'Avanço por dia em livros' })
+    const linhas = within(tabela).getAllByRole('row')
+    expect(linhas).toHaveLength(3)
+    expect(within(linhas[2]).getAllByRole('cell').map((c) => c.textContent)).toEqual([
+      '20/11/2026',
+      '2 livros',
+      '3 livros',
+    ])
+  })
+
+  it('o gráfico sobe nos dois dias', () => {
+    const { container } = renderEvolucao({ serie: montada() })
+
+    expect(container.querySelectorAll('circle.objetivo-evolucao__ponto')).toHaveLength(2)
   })
 })

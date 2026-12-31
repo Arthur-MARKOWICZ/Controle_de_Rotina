@@ -59,4 +59,12 @@ public interface HabitoRepository extends JpaRepository<Habito, UUID>, JpaSpecif
                AND h.deletedAt IS NULL
             """)
     int findMaxOrdemAtivos(@Param("usuarioId") UUID usuarioId);
+
+    /** Inclui excluídos: a soma da meta continua depois que o hábito fonte é apagado. */
+    @Query("""
+            SELECT new com.controlerotina.habito.repository.HabitoFonteLinha(h.id, h.titulo, h.unidade, h.deletedAt)
+              FROM Habito h
+             WHERE h.id IN :ids
+            """)
+    List<HabitoFonteLinha> listarFontes(@Param("ids") Collection<UUID> ids);
 }

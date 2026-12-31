@@ -3,6 +3,8 @@ package com.controlerotina.objetivo.service;
 import java.time.Instant;
 import java.time.LocalDate;
 
+import org.jspecify.annotations.Nullable;
+
 import com.controlerotina.capacidade.entity.DiaSemana;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.entity.StatusHabito;
@@ -40,8 +42,36 @@ final class RegrasContagemObjetivo {
         return habito.getDeletedAt() == null && habito.getStatus() == StatusHabito.ATIVO && !habito.isMetrica();
     }
 
+    /** Meta com início depois de hoje: ainda não conta progresso nem evolução. */
+    static boolean naoIniciado(Objetivo objetivo, LocalDate hoje) {
+        return objetivo.getInicio() != null && objetivo.getInicio().isAfter(hoje);
+    }
+
+    /**
+     * Período em que o avanço conta no alvo: do início da meta até o mais cedo entre hoje, o prazo e o
+     * dia do encerramento. Sem início, conta desde o dia do vínculo na fonte hábito
+     * ({@code vinculoCreatedAt}) e sem limite na fonte manual ({@code null}).
+     * Diferente da {@link #janela}: o alvo conta desde o início mesmo que o vínculo seja posterior.
+     */
+    static Janela periodoAlvo(Objetivo objetivo, @Nullable Instant vinculoCreatedAt, LocalDate hoje) {
+        LocalDate inicio = objetivo.getInicio();
+        if (inicio == null) {
+            inicio = vinculoCreatedAt == null
+                    ? LocalDate.MIN
+                    : vinculoCreatedAt.atZone(PeriodoBRT.ZONE).toLocalDate();
+        }
+        return new Janela(inicio, fim(objetivo, hoje));
+    }
+
     static Janela janela(Objetivo objetivo, Instant vinculoCreatedAt, LocalDate hoje) {
         LocalDate inicio = vinculoCreatedAt.atZone(PeriodoBRT.ZONE).toLocalDate();
+        if (objetivo.getInicio() != null && objetivo.getInicio().isAfter(inicio)) {
+            inicio = objetivo.getInicio();
+        }
+        return new Janela(inicio, fim(objetivo, hoje));
+    }
+
+    private static LocalDate fim(Objetivo objetivo, LocalDate hoje) {
         LocalDate fim = hoje;
         if (objetivo.getPrazo() != null && objetivo.getPrazo().isBefore(hoje)) {
             fim = objetivo.getPrazo();
@@ -57,7 +87,7 @@ final class RegrasContagemObjetivo {
         if (freeze != null && freeze.isBefore(fim)) {
             fim = freeze;
         }
-        return new Janela(inicio, fim);
+        return fim;
     }
 
     static int diasEsperados(Habito habito, Janela janela) {

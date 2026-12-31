@@ -47,6 +47,9 @@ import com.controlerotina.objetivo.repository.ObjetivoTarefaRepository;
 import com.controlerotina.projeto.entity.Projeto;
 import com.controlerotina.projeto.entity.StatusProjeto;
 import com.controlerotina.projeto.repository.ProjetoRepository;
+import com.controlerotina.shared.exception.HabitoFonteDoAlvoException;
+import com.controlerotina.shared.exception.HabitoNaoEncontradoException;
+import com.controlerotina.shared.exception.HabitoNaoMetricaException;
 import com.controlerotina.shared.exception.ObjetivoNaoAtivoException;
 import com.controlerotina.shared.exception.ObjetivoNaoEncontradoException;
 import com.controlerotina.shared.exception.SubtarefaObjetivoException;
@@ -309,6 +312,90 @@ class ObjetivoVinculoServiceTest {
         verify(objetivoHabitoRepository, never()).deleteByHabitoIdAndObjetivoIdIn(any(), any());
         verify(objetivoHabitoRepository, never()).deleteAllByHabitoId(any());
         verify(objetivoHabitoRepository, never()).saveAll(any());
+    }
+
+    // ---------- hábito fonte do alvo (#317) ----------
+
+    @Test
+    void deveVincularOHabitoFonteSemMexerNosOutrosVinculos() {
+        stubHabitoFonte(habitoMetrica());
+        Objetivo meta = objetivo(OBJETIVO_A, "A", StatusObjetivo.ATIVO);
+        when(objetivoHabitoRepository.findByHabitoId(HABITO_ID))
+                .thenReturn(List.of(new ObjetivoHabito(OBJETIVO_B, HABITO_ID, ANTES)));
+
+        service.vincularHabito(USUARIO, meta, HABITO_ID);
+
+        ArgumentCaptor<ObjetivoHabito> salvo = ArgumentCaptor.forClass(ObjetivoHabito.class);
+        verify(objetivoHabitoRepository).save(salvo.capture());
+        assertThat(salvo.getValue().getObjetivoId()).isEqualTo(OBJETIVO_A);
+        assertThat(salvo.getValue().getCreatedAt()).isEqualTo(AGORA);
+        verify(objetivoHabitoRepository, never()).deleteByHabitoIdAndObjetivoIdIn(any(), any());
+    }
+
+    @Test
+    void deveAceitarHabitoJaVinculadoEmMetaEncerradaSemCriarOutroVinculo() {
+        stubHabitoFonte(habitoMetrica());
+        when(objetivoHabitoRepository.findByHabitoId(HABITO_ID))
+                .thenReturn(List.of(new ObjetivoHabito(OBJETIVO_A, HABITO_ID, ANTES)));
+
+        service.vincularHabito(USUARIO, objetivo(OBJETIVO_A, "A", StatusObjetivo.CONCLUIDO), HABITO_ID);
+
+        verify(objetivoHabitoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveRetornar409AoCriarVinculoDaFonteEmMetaEncerrada() {
+        stubHabitoFonte(habitoMetrica());
+
+        assertErro(
+                () -> service.vincularHabito(USUARIO, objetivo(OBJETIVO_A, "A", StatusObjetivo.ARQUIVADO), HABITO_ID),
+                ObjetivoNaoAtivoException.class, 409, "Meta não está ativa");
+        verify(objetivoHabitoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveRetornar409QuandoAFonteEHabitoDeTempo() {
+        stubHabitoFonte(new Habito(HABITO_ID, USUARIO, "Ler", null, 30, Set.of(), null,
+                StatusHabito.ATIVO, 0, 0, ANTES, ANTES));
+
+        assertErro(
+                () -> service.vincularHabito(USUARIO, objetivo(OBJETIVO_A, "A", StatusObjetivo.ATIVO), HABITO_ID),
+                HabitoNaoMetricaException.class, 409, "Hábito não é de métrica");
+        verify(objetivoHabitoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveRetornar404QuandoAFonteEDeOutroUsuarioOuExcluida() {
+        Objetivo meta = objetivo(OBJETIVO_A, "A", StatusObjetivo.ATIVO);
+        when(habitoRepository.findByIdAndUsuarioId(HABITO_ID, USUARIO)).thenReturn(Optional.empty());
+        assertErro(() -> service.vincularHabito(USUARIO, meta, HABITO_ID),
+                HabitoNaoEncontradoException.class, 404, "Hábito não encontrado");
+
+        Habito excluido = habitoMetrica();
+        excluido.softDelete(ANTES);
+        stubHabitoFonte(excluido);
+        assertErro(() -> service.vincularHabito(USUARIO, meta, HABITO_ID),
+                HabitoNaoEncontradoException.class, 404, "Hábito não encontrado");
+        verify(objetivoHabitoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveDesvincularAMetaEmQueOHabitoEAFonte() {
+        when(objetivoHabitoRepository.findByHabitoId(HABITO_ID))
+                .thenReturn(List.of(new ObjetivoHabito(OBJETIVO_A, HABITO_ID, ANTES)));
+        when(objetivoRepository.existsByIdInAndAlvoHabitoId(Set.of(OBJETIVO_A), HABITO_ID)).thenReturn(true);
+
+        assertErro(() -> service.substituirObjetivosHabito(USUARIO, HABITO_ID, List.of()),
+                HabitoFonteDoAlvoException.class, 409, "Hábito é a fonte do alvo");
+        verify(objetivoHabitoRepository, never()).deleteByHabitoIdAndObjetivoIdIn(any(), any());
+    }
+
+    private void stubHabitoFonte(Habito habito) {
+        when(habitoRepository.findByIdAndUsuarioId(HABITO_ID, USUARIO)).thenReturn(Optional.of(habito));
+    }
+
+    private static Habito habitoMetrica() {
+        return Habito.metrica(HABITO_ID, USUARIO, "Correr", null, "km", 5, Set.of(), null, ANTES, ANTES);
     }
 
     @Test

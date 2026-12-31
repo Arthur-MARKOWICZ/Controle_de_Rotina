@@ -285,6 +285,7 @@ class JwtAuthenticationFilterTest {
             "DELETE,/projetos/7f000000-0000-0000-0000-000000000001/esperas/7f000000-0000-0000-0000-000000000002",
             "GET,/objetivos/7f000000-0000-0000-0000-000000000001/itens",
             "GET,/objetivos/7f000000-0000-0000-0000-000000000001/evolucao",
+            "POST,/objetivos/lote",
             "GET,/tags/7f000000-0000-0000-0000-000000000001"})
     void agenteMcpForaDaAllowlistDeveReceber403SemChamarOControlador(String metodo, String path) throws Exception {
         MockHttpServletResponse response = comoAgente(metodo, path);

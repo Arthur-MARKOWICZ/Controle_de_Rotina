@@ -228,6 +228,97 @@
   gap: var(--space-2);
 }
 
+.objetivos-filtro-ano {
+  max-width: 12rem;
+  margin-top: var(--space-3);
+}
+
+.objetivo-alvo-fonte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.objetivo-alvo-fonte label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.objetivo-detalhe__origem {
+  color: var(--muted);
+}
+
+.objetivo-alvo-aviso {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* ——— Lançamentos ——— */
+
+.objetivo-lancamentos {
+  margin: var(--space-4) 0;
+  min-width: 0;
+}
+
+.objetivo-lancamentos__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.objetivo-lancamentos__form .field {
+  flex: 0 1 12rem;
+  min-width: 0;
+}
+
+.objetivo-lancamentos__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.objetivo-lancamentos__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.objetivo-lancamentos__item .objetivo-lancamentos__form {
+  margin: 0;
+}
+
+.objetivo-lancamentos__data,
+.objetivo-lancamentos__aviso,
+.objetivo-lancamentos__vazio {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.objetivo-lancamentos__acoes {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.objetivo-detalhe__comeca {
+  color: var(--muted);
+}
+
 /* ——— Detalhe do objetivo ——— */
 
 .objetivo-detalhe__meta {
@@ -463,5 +554,155 @@
 @media (max-width: 640px) {
   .objetivos-header {
     flex-direction: column;
+  }
+}
+
+/* ——— Planejar o ano ——— */
+
+.planejar-ano {
+  max-width: 10rem;
+}
+
+.planejar-passos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.planejar-passos [aria-current='step'] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.planejar-titulo {
+  margin: 0 0 var(--space-2);
+  font-size: 1.25rem;
+}
+
+.planejar-conteudo {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.planejar-lista {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.planejar-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.planejar-linha__remover {
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: var(--space-5);
+}
+
+.planejar-linha__erro {
+  grid-column: 1 / -1;
+}
+
+.planejar-meta {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.planejar-meta legend {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.planejar-meta__periodo {
+  margin: var(--space-2) 0;
+}
+
+.planejar-meta__falha {
+  margin-bottom: var(--space-4);
+}
+
+.planejar-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.planejar-opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.planejar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.linha-do-ano {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.linha-do-ano__mes {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+/* Borda grossa e sublinhado: o intervalo não depende só da cor. */
+.linha-do-ano__mes--marcado {
+  border: 3px solid var(--accent);
+  background: var(--raised);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.linha-do-ano__mes[aria-disabled='true'] {
+  color: var(--muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .linha-do-ano {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .planejar-linha {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .planejar-linha__nome {
+    grid-column: 1 / -1;
   }
 }

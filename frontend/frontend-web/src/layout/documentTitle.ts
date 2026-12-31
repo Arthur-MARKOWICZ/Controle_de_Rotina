@@ -13,6 +13,7 @@ const ROTULOS: [RegExp, string][] = [
   [/^\/projetos\/[^/]+$/, 'Projeto'],
   [/^\/metas$/, 'Metas'],
   [/^\/metas\/nova$/, 'Nova meta'],
+  [/^\/metas\/planejar$/, 'Planejar o ano'],
   [/^\/metas\/[^/]+$/, 'Meta'],
   [/^\/metas\/[^/]+\/editar$/, 'Editar meta'],
   [/^\/habitos$/, 'Hábitos'],

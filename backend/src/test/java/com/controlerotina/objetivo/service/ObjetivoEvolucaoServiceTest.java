@@ -38,7 +38,9 @@ import com.controlerotina.execucao.repository.MinutoTarefaLinha;
 import com.controlerotina.habito.entity.Habito;
 import com.controlerotina.habito.entity.StatusHabito;
 import com.controlerotina.historico.PeriodoBRT;
+import com.controlerotina.objetivo.dto.AlvoEvolucaoResponse;
 import com.controlerotina.objetivo.dto.ObjetivoEvolucaoResponse;
+import com.controlerotina.objetivo.dto.PontoAlvoResponse;
 import com.controlerotina.objetivo.dto.ObjetivoProgressoResponse;
 import com.controlerotina.objetivo.dto.OrigemVinculoObjetivo;
 import com.controlerotina.objetivo.dto.PontoEvolucaoResponse;
@@ -73,6 +75,8 @@ class ObjetivoEvolucaoServiceTest {
     TarefaRepository tarefaRepository;
     @Mock
     ExecucaoRepository execucaoRepository;
+    @Mock
+    ObjetivoAlvoService objetivoAlvoService;
 
     private ObjetivoEvolucaoService service;
 
@@ -212,7 +216,7 @@ class ObjetivoEvolucaoServiceTest {
         ObjetivoEvolucaoResponse evolucao = service.calcular(
                 objetivo(), conjunto(raiz(tarefa(TAREFA_A, StatusTarefa.CANCELADA, 60))));
 
-        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of()));
+        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of(), null));
         verify(execucaoRepository, never()).listarMinutosConcluidosPorTarefas(any(), any(), any());
     }
 
@@ -223,7 +227,7 @@ class ObjetivoEvolucaoServiceTest {
 
         ObjetivoEvolucaoResponse evolucao = service.calcular(objetivo(), conjunto(raiz(apagada)));
 
-        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of()));
+        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of(), null));
         verify(execucaoRepository, never()).listarMinutosConcluidosPorTarefas(any(), any(), any());
     }
 
@@ -231,7 +235,7 @@ class ObjetivoEvolucaoServiceTest {
     void deveDevolverVazioParaObjetivoSemItens() {
         ObjetivoEvolucaoResponse evolucao = service.calcular(objetivo(), ObjetivoConjunto.vazio());
 
-        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of()));
+        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of(), null));
         verify(execucaoRepository, never()).listarMinutosConcluidosPorTarefas(any(), any(), any());
         verify(execucaoRepository, never()).listarCumprimentosHabitosNoIntervalo(any(), any(), any(), any(), any());
     }
@@ -241,7 +245,7 @@ class ObjetivoEvolucaoServiceTest {
         ObjetivoEvolucaoResponse evolucao = service.calcular(objetivo(),
                 conjuntoHabito(habito(StatusHabito.PAUSADO, 30, todosOsDias()), instanteBrt(dia(2))));
 
-        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of()));
+        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of(), null));
         verify(execucaoRepository, never()).listarCumprimentosHabitosNoIntervalo(any(), any(), any(), any(), any());
     }
 
@@ -307,7 +311,7 @@ class ObjetivoEvolucaoServiceTest {
 
         ObjetivoEvolucaoResponse evolucao = service.calcular(objetivo(), conjuntoHabito(habito, instanteBrt(dia(2))));
 
-        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of()));
+        assertThat(evolucao).isEqualTo(new ObjetivoEvolucaoResponse(0, List.of(), null));
     }
 
     // --- virada de mês e meia-noite em BRT -----------------------------------------------------
@@ -436,12 +440,60 @@ class ObjetivoEvolucaoServiceTest {
         assertThat(evolucao.pontos()).containsExactly(new PontoEvolucaoResponse(dia(3), 30, 30));
     }
 
+    // ---------- início da meta (#315) ----------
+
+    @Test
+    void deveVirVaziaNaVesperaDoInicioAs2330BrtSemConsultarExecucoes() {
+        Objetivo objetivo = objetivo();
+        objetivo.definirInicio(LocalDate.of(2027, 1, 1));
+
+        ObjetivoEvolucaoResponse evolucao = serviceCom(Instant.parse("2027-01-01T02:30:00Z"))
+                .calcular(objetivo, conjunto(raiz(finalizada(TAREFA_A, 60, ANTES))));
+
+        assertThat(evolucao.antesDoHistorico()).isZero();
+        assertThat(evolucao.pontos()).isEmpty();
+        verify(execucaoRepository, never()).listarMinutosConcluidosPorTarefas(any(), any(), any());
+    }
+
+    @Test
+    void deveTerminarNoMesmoValorDoProgressoComJanelaLimitadaPeloInicio() {
+        Instant agora = Instant.parse("2027-01-03T15:00:00Z");
+        Objetivo objetivo = objetivo();
+        objetivo.definirInicio(LocalDate.of(2027, 1, 2));
+        ObjetivoConjunto conjunto = conjuntoHabito(
+                habito(StatusHabito.ATIVO, 30, todosOsDias()), instanteBrt(LocalDate.of(2026, 12, 28)));
+        when(execucaoRepository.listarCumprimentosHabitosNoIntervalo(any(), any(), any(), any(), any()))
+                .thenReturn(List.of(
+                        cumprimento(LocalDate.of(2027, 1, 1), 30),
+                        cumprimento(LocalDate.of(2027, 1, 2), 20)));
+
+        ObjetivoEvolucaoResponse evolucao = serviceCom(agora).calcular(objetivo, conjunto);
+
+        assertThat(evolucao.pontos()).containsExactly(
+                new PontoEvolucaoResponse(LocalDate.of(2027, 1, 2), 20, 20));
+        assertThat(progressoCom(agora).calcular(objetivo, conjunto))
+                .isEqualTo(new ObjetivoProgressoResponse(33, 20, 60));
+    }
+
+    // --- alvo (#318) ---------------------------------------------------------------------------
+
+    @Test
+    void deveIncluirAEvolucaoDoAlvoSemMudarOsCamposEmMinutos() {
+        AlvoEvolucaoResponse alvo = new AlvoEvolucaoResponse(12, "livros",
+                List.of(new PontoAlvoResponse(LocalDate.of(2026, 11, 3), 1, 1)));
+        Objetivo objetivo = new Objetivo(OBJETIVO_ID, USUARIO, "Ler", null, null, ANTES);
+        when(objetivoAlvoService.evolucao(objetivo)).thenReturn(alvo);
+
+        assertThat(service.calcular(objetivo, ObjetivoConjunto.vazio()))
+                .isEqualTo(new ObjetivoEvolucaoResponse(0, List.of(), alvo));
+    }
+
     // --- helpers -------------------------------------------------------------------------------
 
     private ObjetivoEvolucaoService serviceCom(Instant instante) {
         return new ObjetivoEvolucaoService(
                 objetivoRepository, objetivoVinculoService, tarefaRepository, execucaoRepository,
-                pausaLeituraIdentidade(),
+                pausaLeituraIdentidade(), objetivoAlvoService,
                 Clock.fixed(instante, ZoneOffset.UTC));
     }
 

@@ -114,6 +114,11 @@ describe('AjudaPage', () => {
     expect(screen.getByText(/só o tempo de foco/)).toBeInTheDocument()
   })
 
+  it('a seção de metas explica o "Planejar o ano"', () => {
+    renderAjuda()
+    expect(screen.getByText(/monte as metas em três passos/i)).toBeInTheDocument()
+  })
+
   it('clique no índice foca o h2 da seção', async () => {
     const user = userEvent.setup()
     renderAjuda()

@@ -126,8 +126,8 @@ class ExportIT {
         assertThat(ids(body, "habitos")).hasSize(2);
         assertThat(ids(body, "itensDecidir")).containsExactly(idsA.get("itemDecidir").toString());
         assertThat(ids(body, "pendencias")).containsExactly(idsA.get("espera").toString());
-        assertThat(ids(body, "objetivos")).hasSize(2);
-        assertThat((List<?>) body.get("vinculosObjetivo")).hasSize(3);
+        assertThat(ids(body, "objetivos")).hasSize(3);
+        assertThat((List<?>) body.get("vinculosObjetivo")).hasSize(4);
         assertThat(ids(body, "capacidadeOverrides")).containsExactly(idsA.get("capacidadeOverride").toString());
         assertThat(ids(body, "janelasHorario")).containsExactly(idsA.get("janelaHorario").toString());
         assertThat(item(body, "janelasHorario", idsA.get("janelaHorario")))
@@ -285,6 +285,42 @@ class ExportIT {
         assertThat(item(body, "objetivos", idsA.get("objetivoArquivado")))
                 .containsEntry("status", "ARQUIVADO")
                 .extractingByKey("arquivadoEm").isNotNull();
+    }
+
+    @Test
+    void deveExportarAlvoELancamentosInclusiveDeMetaArquivadaSoDoDono() {
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "objetivos", idsA.get("objetivoArquivado")).get("alvo"))
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP)
+                .containsEntry("valor", 12).containsEntry("unidade", "livros").containsEntry("habitoId", null);
+        assertThat(ids(body, "lancamentosObjetivo")).containsExactlyInAnyOrder(
+                idsA.get("lancamento").toString(), idsA.get("lancamentoArquivado").toString());
+        assertThat(item(body, "lancamentosObjetivo", idsA.get("lancamentoArquivado")))
+                .containsEntry("objetivoId", idsA.get("objetivoArquivado").toString())
+                .containsEntry("data", "2026-11-19")
+                .containsEntry("valor", 2);
+    }
+
+    @Test
+    void deveExportarOHabitoFonteDoAlvo() {
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        Map<String, Object> esperado = new java.util.HashMap<>();
+        esperado.put("valor", 500);
+        esperado.put("unidade", null);
+        esperado.put("habitoId", idsA.get("habito").toString());
+        assertThat(item(body, "objetivos", idsA.get("objetivoDoHabito")).get("alvo")).isEqualTo(esperado);
+    }
+
+    @Test
+    void deveExportarInicioDaMeta() {
+        jdbc.update("UPDATE objetivo SET inicio = '2026-01-02' WHERE id = ?", idsA.get("objetivo"));
+
+        Map<String, Object> body = chamar(HttpMethod.GET, "/me/export", accessToken).getBody();
+
+        assertThat(item(body, "objetivos", idsA.get("objetivo"))).containsEntry("inicio", "2026-01-02");
+        assertThat(item(body, "objetivos", idsA.get("objetivoArquivado"))).containsEntry("inicio", null);
     }
 
     @Test

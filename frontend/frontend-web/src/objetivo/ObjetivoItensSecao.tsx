@@ -23,6 +23,8 @@ type Props = {
   itens: ObjetivoItens | null
   carregando: boolean
   erro: string | null
+  /** Meta que ainda não começou não convida a vincular. */
+  semConvite?: boolean
 }
 
 type LinhaProps = {
@@ -54,7 +56,7 @@ export function totalItens(itens: ObjetivoItens | null): number {
 }
 
 /** Itens ligados ao objetivo, agrupados em tarefas, hábitos e projetos. */
-export function ObjetivoItensSecao({ itens, carregando, erro }: Props) {
+export function ObjetivoItensSecao({ itens, carregando, erro, semConvite = false }: Props) {
   const tituloId = useId()
   const total = totalItens(itens)
   const vazio = !carregando && erro == null && itens != null && total === 0
@@ -71,7 +73,7 @@ export function ObjetivoItensSecao({ itens, carregando, erro }: Props) {
       {vazio ? (
         <div className="objetivos-empty" role="status">
           <p className="objetivos-empty__titulo">Nenhum item vinculado</p>
-          <p>Vincule pelo formulário de uma tarefa, de um hábito ou de um projeto.</p>
+          {semConvite ? null : <p>Vincule pelo formulário de uma tarefa, de um hábito ou de um projeto.</p>}
         </div>
       ) : null}
 

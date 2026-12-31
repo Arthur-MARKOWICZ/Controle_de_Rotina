@@ -24,6 +24,8 @@ function objetivo(id: string, titulo: string, parcial: Partial<ObjetivoResponse>
     createdAt: '2026-11-01T12:00:00Z',
     updatedAt: '2026-11-01T12:00:00Z',
     progresso: null,
+    inicio: null,
+    alvo: null,
     ...parcial,
   }
 }

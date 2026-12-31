@@ -7,6 +7,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -20,11 +21,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.controlerotina.objetivo.dto.AtualizarObjetivoRequest;
 import com.controlerotina.objetivo.dto.CriarObjetivoRequest;
+import com.controlerotina.objetivo.dto.CriarObjetivosLoteRequest;
 import com.controlerotina.objetivo.dto.ObjetivoEvolucaoResponse;
 import com.controlerotina.objetivo.dto.ObjetivoItensResponse;
 import com.controlerotina.objetivo.dto.ObjetivoResponse;
 import com.controlerotina.objetivo.entity.StatusObjetivo;
 import com.controlerotina.objetivo.service.ObjetivoEvolucaoService;
+import com.controlerotina.objetivo.service.ObjetivoPlanejamentoService;
 import com.controlerotina.objetivo.service.ObjetivoService;
 import com.controlerotina.objetivo.service.ObjetivoVinculoService;
 
@@ -40,15 +43,18 @@ public class ObjetivoController {
     private final ObjetivoService objetivoService;
     private final ObjetivoVinculoService objetivoVinculoService;
     private final ObjetivoEvolucaoService objetivoEvolucaoService;
+    private final ObjetivoPlanejamentoService objetivoPlanejamentoService;
 
     public ObjetivoController(
             ObjetivoService objetivoService,
             ObjetivoVinculoService objetivoVinculoService,
-            ObjetivoEvolucaoService objetivoEvolucaoService
+            ObjetivoEvolucaoService objetivoEvolucaoService,
+            ObjetivoPlanejamentoService objetivoPlanejamentoService
     ) {
         this.objetivoService = objetivoService;
         this.objetivoVinculoService = objetivoVinculoService;
         this.objetivoEvolucaoService = objetivoEvolucaoService;
+        this.objetivoPlanejamentoService = objetivoPlanejamentoService;
     }
 
     @PostMapping
@@ -60,13 +66,26 @@ public class ObjetivoController {
         return objetivoService.criar(usuarioId, request);
     }
 
+    /** 201 ao criar; 200 quando todas as metas do lote já existem. */
+    @PostMapping("/lote")
+    public ResponseEntity<List<ObjetivoResponse>> criarLote(
+            @AuthenticationPrincipal UUID usuarioId,
+            @Valid @RequestBody CriarObjetivosLoteRequest request
+    ) {
+        ObjetivoPlanejamentoService.Criacao criacao = objetivoPlanejamentoService.criar(usuarioId, request.metas());
+        return ResponseEntity.status(criacao.criado() ? HttpStatus.CREATED : HttpStatus.OK).body(criacao.metas());
+    }
+
     @GetMapping
     public PagedModel<ObjetivoResponse> listar(
             @AuthenticationPrincipal UUID usuarioId,
             @RequestParam(required = false) List<StatusObjetivo> status,
+            @RequestParam(required = false) Integer ano,
+            @RequestParam(defaultValue = "false") boolean semPeriodo,
             Pageable pageable
     ) {
-        return new PagedModel<>(objetivoService.listar(usuarioId, status, normalizarPageable(pageable)));
+        return new PagedModel<>(objetivoService.listar(
+                usuarioId, status, ano, semPeriodo, normalizarPageable(pageable)));
     }
 
     @GetMapping("/{id}")

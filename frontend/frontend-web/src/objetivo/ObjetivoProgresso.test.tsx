@@ -21,7 +21,7 @@ describe('ObjetivoProgresso', () => {
     expect(barra).toHaveAttribute('aria-valuenow', '40')
     expect(barra).toHaveAttribute('aria-valuemin', '0')
     expect(barra).toHaveAttribute('aria-valuemax', '100')
-    expect(barra).toHaveAttribute('aria-valuetext', '40%, 2h de 5h concluídas')
+    expect(barra).toHaveAttribute('aria-valuetext', '40% cumprido até hoje, 2h de 5h')
     expect(preenchimento().style.width).toBe('40%')
   })
 
@@ -32,7 +32,7 @@ describe('ObjetivoProgresso', () => {
     expect(preenchimento().style.width).toBe('0%')
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuetext',
-      '0%, 0min de 1h 30min concluídas',
+      '0% cumprido até hoje, 0min de 1h 30min',
     )
   })
 
@@ -102,6 +102,24 @@ describe('ObjetivoProgresso', () => {
 
     const legenda = container.querySelector('.objetivo-progresso__legenda')
     expect(legenda).toHaveAttribute('aria-hidden', 'true')
-    expect(legenda).toHaveTextContent('40% · 2h de 5h concluídas')
+    expect(legenda).toHaveTextContent('40% cumprido até hoje · 2h de 5h')
+  })
+})
+
+describe('ObjetivoProgresso: meta encerrada', () => {
+  it('diz "cumprido", sem "até hoje", na legenda e no valor legível', () => {
+    render(
+      <ObjetivoProgresso
+        titulo="Perder 5 kg"
+        progresso={{ percentual: 60, minutosConcluidos: 60, minutosTotais: 100 }}
+        tamanho="compacto"
+        encerrada
+      />,
+    )
+
+    const barra = screen.getByRole('progressbar')
+    expect(barra).toHaveAttribute('aria-valuetext', '60% cumprido, 1h de 1h 40min')
+    expect(barra.nextSibling).toHaveTextContent('60% cumprido · 1h de 1h 40min')
+    expect(screen.queryByText(/até hoje/)).not.toBeInTheDocument()
   })
 })

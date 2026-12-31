@@ -5,8 +5,16 @@ import { truncarDescricao } from '../lista/truncarDescricao'
 import type { ObjetivoResponse } from './api/objetivoApi'
 import { ACOES_POR_STATUS, ROTULO_ACAO, type AcaoObjetivo } from './acoesObjetivo'
 import type { ObjetivoDrawerState } from './ObjetivoDrawer'
+import { ObjetivoAvanco } from './ObjetivoAvanco'
 import { ObjetivoProgresso } from './ObjetivoProgresso'
-import { rotuloArquivamento, rotuloConclusao, rotuloPrazo, situacaoPrazo } from './prazoObjetivo'
+import {
+  naoIniciada,
+  rotuloArquivamento,
+  rotuloConclusao,
+  rotuloInicio,
+  rotuloPrazo,
+  situacaoPrazo,
+} from './prazoObjetivo'
 
 type Props = {
   objetivo: ObjetivoResponse
@@ -33,6 +41,7 @@ export function ObjetivoCard({ objetivo, hojeIso, acaoEmAndamento, bloqueado, on
         .filter((rotulo): rotulo is string => rotulo != null)
         .join(' · ') || null
   const descricao = truncarDescricao(objetivo.descricao)
+  const futura = ativo && naoIniciada(objetivo.inicio, hojeIso)
 
   const classes = [
     'objetivo-card',
@@ -58,12 +67,23 @@ export function ObjetivoCard({ objetivo, hojeIso, acaoEmAndamento, bloqueado, on
           </p>
         ) : null}
         {descricao ? <p className="objetivo-card__descricao">{descricao}</p> : null}
-        <ObjetivoProgresso
-          titulo={objetivo.titulo}
-          progresso={objetivo.progresso}
-          tamanho="compacto"
-          semProgresso="Vincule tarefas, hábitos ou projetos para medir o progresso."
-        />
+        {futura ? (
+          <p className="objetivo-card__prazo">{rotuloInicio(objetivo.inicio, hojeIso)}</p>
+        ) : objetivo.alvo ? (
+          <ObjetivoAvanco titulo={objetivo.titulo} alvo={objetivo.alvo} tamanho="compacto" comRitmo={ativo} />
+        ) : (
+          <ObjetivoProgresso
+            titulo={objetivo.titulo}
+            progresso={objetivo.progresso}
+            tamanho="compacto"
+            encerrada={!ativo}
+            semProgresso={
+              naoIniciada(objetivo.inicio, hojeIso)
+                ? null
+                : 'Vincule tarefas, hábitos ou projetos para medir o progresso.'
+            }
+          />
+        )}
       </div>
       <div className="objetivo-card__acoes">
         <Link to={`${detalhe}/editar`} state={estado} className="btn btn--ghost btn--sm">

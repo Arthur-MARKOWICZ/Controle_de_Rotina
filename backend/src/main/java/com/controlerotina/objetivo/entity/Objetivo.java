@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,6 +16,9 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "objetivo")
 public class Objetivo {
+
+    public static final int ALVO_VALOR_MAXIMO = 10_000_000;
+    public static final int ALVO_UNIDADE_MAXIMA = 30;
 
     @Id
     private UUID id;
@@ -28,7 +33,20 @@ public class Objetivo {
     private String descricao;
 
     @Column
+    private LocalDate inicio;
+
+    @Column
     private LocalDate prazo;
+
+    @Column(name = "alvo_valor")
+    private Integer alvoValor;
+
+    @Column(name = "alvo_unidade", length = ALVO_UNIDADE_MAXIMA)
+    private String alvoUnidade;
+
+    /** Preenchido: o alvo é somado deste hábito de métrica, e a unidade é a dele. */
+    @Column(name = "alvo_habito_id")
+    private UUID alvoHabitoId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -85,6 +103,34 @@ public class Objetivo {
 
     public String getDescricao() {
         return descricao;
+    }
+
+    public @Nullable LocalDate getInicio() {
+        return inicio;
+    }
+
+    /** Define ou remove ({@code null}) o início. A coerência com o prazo é conferida no service. */
+    public void definirInicio(@Nullable LocalDate inicio) {
+        this.inicio = inicio;
+    }
+
+    public @Nullable Integer getAlvoValor() {
+        return alvoValor;
+    }
+
+    public @Nullable String getAlvoUnidade() {
+        return alvoUnidade;
+    }
+
+    public @Nullable UUID getAlvoHabitoId() {
+        return alvoHabitoId;
+    }
+
+    /** Define o alvo (com unidade ou hábito, nunca os dois), ou o remove com tudo nulo. */
+    public void definirAlvo(@Nullable Integer valor, @Nullable String unidade, @Nullable UUID habitoId) {
+        this.alvoValor = valor;
+        this.alvoUnidade = unidade;
+        this.alvoHabitoId = habitoId;
     }
 
     public LocalDate getPrazo() {

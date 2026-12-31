@@ -49,6 +49,7 @@ public class ObjetivoEvolucaoService {
     private final TarefaRepository tarefaRepository;
     private final ExecucaoRepository execucaoRepository;
     private final ExecucaoPausaLeitura pausaLeitura;
+    private final ObjetivoAlvoService objetivoAlvoService;
     private final Clock clock;
 
     public ObjetivoEvolucaoService(
@@ -57,6 +58,7 @@ public class ObjetivoEvolucaoService {
             TarefaRepository tarefaRepository,
             ExecucaoRepository execucaoRepository,
             ExecucaoPausaLeitura pausaLeitura,
+            ObjetivoAlvoService objetivoAlvoService,
             Clock clock
     ) {
         this.objetivoRepository = objetivoRepository;
@@ -64,6 +66,7 @@ public class ObjetivoEvolucaoService {
         this.tarefaRepository = tarefaRepository;
         this.execucaoRepository = execucaoRepository;
         this.pausaLeitura = pausaLeitura;
+        this.objetivoAlvoService = objetivoAlvoService;
         this.clock = clock;
     }
 
@@ -77,6 +80,9 @@ public class ObjetivoEvolucaoService {
     @Transactional(readOnly = true)
     public ObjetivoEvolucaoResponse calcular(Objetivo objetivo, ObjetivoConjunto conjunto) {
         LocalDate hoje = LocalDate.now(clock.withZone(PeriodoBRT.ZONE));
+        if (RegrasContagemObjetivo.naoIniciado(objetivo, hoje)) {
+            return new ObjetivoEvolucaoResponse(0, List.of(), objetivoAlvoService.evolucao(objetivo));
+        }
         Map<LocalDate, Integer> porDia = new TreeMap<>();
         int antesDoHistorico = 0;
 
@@ -92,7 +98,7 @@ public class ObjetivoEvolucaoService {
             acumulado += dia.getValue();
             pontos.add(new PontoEvolucaoResponse(dia.getKey(), dia.getValue(), acumulado));
         }
-        return new ObjetivoEvolucaoResponse(antesDoHistorico, pontos);
+        return new ObjetivoEvolucaoResponse(antesDoHistorico, pontos, objetivoAlvoService.evolucao(objetivo));
     }
 
     /** Soma as tarefas em {@code porDia} e devolve os minutos sem data (finalizadas antes do registro). */

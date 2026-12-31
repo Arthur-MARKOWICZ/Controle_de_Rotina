@@ -36,6 +36,8 @@ function objetivo(parcial: Partial<ObjetivoResponse> = {}): ObjetivoResponse {
     createdAt: '2026-11-01T12:00:00Z',
     updatedAt: '2026-11-01T12:00:00Z',
     progresso: null,
+    inicio: null,
+    alvo: null,
     ...parcial,
   }
 }
@@ -81,6 +83,14 @@ describe('ObjetivosPage', () => {
     vi.mocked(objetivoApi.arquivarObjetivo).mockReset()
     vi.mocked(objetivoApi.reabrirObjetivo).mockReset()
     vi.mocked(objetivoApi.listarObjetivos).mockResolvedValue(pagina([objetivo()]))
+  })
+
+  it('oferece "Planejar o ano" ao lado de "Nova meta"', async () => {
+    renderPagina()
+
+    expect(screen.getByRole('link', { name: 'Planejar o ano' })).toHaveAttribute('href', '/metas/planejar')
+    expect(screen.getByRole('link', { name: 'Nova meta' })).toHaveAttribute('href', '/metas/nova')
+    await screen.findByRole('link', { name: 'Perder 5 kg' })
   })
 
   it('padrão lista ativos com a visão Ativas marcada e o total', async () => {
@@ -474,5 +484,85 @@ describe('ObjetivosPage', () => {
     await user.click(screen.getByRole('button', { name: 'Reabrir' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível reabrir a meta.')
+  })
+
+  describe('filtro por ano', () => {
+    const filtro = () => screen.getByRole('combobox', { name: 'Ano' })
+    const ultimaChamada = () => vi.mocked(objetivoApi.listarObjetivos).mock.lastCall![0]!
+
+    it('escolher um ano pede só ele, guarda na URL e volta à primeira página', async () => {
+      const user = userEvent.setup()
+      renderPagina('/metas?page=2')
+      await screen.findByRole('link', { name: 'Perder 5 kg' })
+
+      await user.selectOptions(filtro(), '2027')
+
+      await waitFor(() => expect(ultimaChamada()).toMatchObject({ ano: 2027, page: 0 }))
+      expect(screen.getByTestId('location')).toHaveTextContent('/metas?ano=2027')
+    })
+
+    it('"Sem data" pede só as metas sem início e prazo', async () => {
+      const user = userEvent.setup()
+      renderPagina()
+      await screen.findByRole('link', { name: 'Perder 5 kg' })
+
+      await user.selectOptions(filtro(), 'Sem data')
+
+      await waitFor(() => expect(ultimaChamada()).toMatchObject({ semPeriodo: true }))
+      expect(ultimaChamada().ano).toBeUndefined()
+      expect(screen.getByTestId('location')).toHaveTextContent('/metas?ano=sem-data')
+    })
+
+    it('trocar de visão mantém o ano', async () => {
+      const user = userEvent.setup()
+      renderPagina('/metas?ano=2027')
+      await screen.findByRole('link', { name: 'Perder 5 kg' })
+
+      await user.click(screen.getByRole('button', { name: 'Encerradas' }))
+
+      await waitFor(() =>
+        expect(ultimaChamada()).toMatchObject({ ano: 2027, status: ['CONCLUIDO', 'ARQUIVADO'] }),
+      )
+      expect(screen.getByTestId('location')).toHaveTextContent('visao=encerrados&ano=2027')
+    })
+
+    it('ano sem metas mostra vazio próprio e volta a todos os anos', async () => {
+      vi.mocked(objetivoApi.listarObjetivos).mockResolvedValue(VAZIA)
+      const user = userEvent.setup()
+      renderPagina('/metas?ano=2027')
+
+      expect(await screen.findByText('Nenhuma meta em 2027')).toBeInTheDocument()
+      expect(screen.queryByText('Nenhuma meta ainda')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Ver todos os anos' }))
+
+      await waitFor(() => expect(ultimaChamada().ano).toBeUndefined())
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/metas$/)
+    })
+
+    it('"Sem data" vazio não convida a criar a primeira meta', async () => {
+      vi.mocked(objetivoApi.listarObjetivos).mockResolvedValue(VAZIA)
+      renderPagina('/metas?ano=sem-data')
+
+      expect(await screen.findByText('Nenhuma meta sem data')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Ver todos os anos' })).toBeInTheDocument()
+    })
+
+    it.each(['abc', '1999', '2101', '2027.5'])('ano "%s" na URL vale como todos os anos', async (ano) => {
+      renderPagina(`/metas?ano=${ano}`)
+
+      expect(await screen.findByRole('link', { name: 'Perder 5 kg' })).toBeInTheDocument()
+      expect(ultimaChamada().ano).toBeUndefined()
+      expect(ultimaChamada().semPeriodo).toBeUndefined()
+      expect(filtro()).toHaveValue('')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('o título do card leva o filtro para voltar do detalhe', async () => {
+      renderPagina('/metas?ano=2027')
+
+      const link = await screen.findByRole('link', { name: 'Perder 5 kg' })
+      expect(link).toHaveAttribute('href', '/metas/obj-1')
+      expect(screen.getByTestId('location')).toHaveTextContent('/metas?ano=2027')
+    })
   })
 })

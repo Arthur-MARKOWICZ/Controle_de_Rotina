@@ -62,12 +62,14 @@ public class ObjetivoProgressoService {
         if (objetivos == null || objetivos.isEmpty()) {
             return Map.of();
         }
-        List<Objetivo> lista = objetivos.stream().filter(objetivo -> objetivo != null).toList();
+        LocalDate hoje = LocalDate.now(clock.withZone(PeriodoBRT.ZONE));
+        List<Objetivo> lista = objetivos.stream()
+                .filter(objetivo -> objetivo != null && !RegrasContagemObjetivo.naoIniciado(objetivo, hoje))
+                .toList();
         if (lista.isEmpty()) {
             return Map.of();
         }
         UUID usuarioId = lista.get(0).getUsuarioId();
-        LocalDate hoje = LocalDate.now(clock.withZone(PeriodoBRT.ZONE));
 
         Set<UUID> idsParciais = new HashSet<>();
         Set<UUID> habitoIdsAtivos = new HashSet<>();

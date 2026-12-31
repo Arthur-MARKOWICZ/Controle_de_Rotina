@@ -1,4 +1,4 @@
-import { dataHojeIso } from '../planner/data'
+import { dataHojeIso, formatarCapacidadeMinutos } from '../planner/data'
 import type { ObjetivoEvolucao, ObjetivoResponse } from './api/objetivoApi'
 import { rotuloArquivamento, rotuloConclusao } from './prazoObjetivo'
 
@@ -16,9 +16,12 @@ export type MarcadorEncerramento = {
 }
 
 export type SerieEvolucao = {
+  /** Unidade do alvo; `null` quando a série é em minutos. */
+  unidade: string | null
+  formatar: (valor: number) => string
   /** Minutos sem data (tarefas finalizadas antes do registro). O gráfico parte deste valor. */
   antesDoHistorico: number
-  /** Último acumulado, igual ao `minutosConcluidos` do progresso. */
+  /** Último acumulado: `minutosConcluidos` do progresso, ou o avanço do alvo. */
   total: number
   degraus: DegrauEvolucao[]
   /** Primeiro e último dia do eixo. Só fazem sentido quando há degraus. */
@@ -29,7 +32,40 @@ export type SerieEvolucao = {
   temGrafico: boolean
 }
 
-type DadosDoObjetivo = Pick<ObjetivoResponse, 'status' | 'concluidoEm' | 'arquivadoEm'>
+type DadosDoObjetivo = Pick<ObjetivoResponse, 'status' | 'concluidoEm' | 'arquivadoEm'> &
+  Partial<Pick<ObjetivoResponse, 'alvo'>>
+
+type PontosDaSerie = Pick<SerieEvolucao, 'unidade' | 'formatar' | 'antesDoHistorico'> & {
+  pontos: DegrauEvolucao[]
+}
+
+const numero = new Intl.NumberFormat('pt-BR')
+
+/** Com alvo na meta, a série é a dele; `null` enquanto a evolução lida ainda não o traz. */
+function pontosDaSerie(evolucao: ObjetivoEvolucao, objetivo: DadosDoObjetivo): PontosDaSerie | null {
+  if (!objetivo.alvo) {
+    return {
+      unidade: null,
+      formatar: formatarCapacidadeMinutos,
+      antesDoHistorico: Math.max(0, evolucao.antesDoHistorico),
+      pontos: evolucao.pontos.map((p) => ({
+        data: p.data,
+        noDia: p.minutosNoDia,
+        acumulado: p.minutosAcumulados,
+      })),
+    }
+  }
+  const alvo = evolucao.alvo
+  if (!alvo) {
+    return null
+  }
+  return {
+    unidade: alvo.unidade,
+    formatar: (valor) => `${numero.format(valor)} ${alvo.unidade}`,
+    antesDoHistorico: 0,
+    pontos: alvo.pontos.map((p) => ({ data: p.data, noDia: p.valorNoDia, acumulado: p.acumulado })),
+  }
+}
 
 const DIA_MS = 24 * 60 * 60 * 1000
 
@@ -75,20 +111,20 @@ export function montarSerie(
   objetivo: DadosDoObjetivo,
   hojeIso: string = dataHojeIso(),
 ): SerieEvolucao | null {
-  const antes = Math.max(0, evolucao.antesDoHistorico)
-  const degraus: DegrauEvolucao[] = [...evolucao.pontos]
-    .sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0))
-    .map((ponto) => ({
-      data: ponto.data,
-      noDia: ponto.minutosNoDia,
-      acumulado: ponto.minutosAcumulados,
-    }))
+  const dados = pontosDaSerie(evolucao, objetivo)
+  if (!dados) {
+    return null
+  }
+  const { unidade, formatar, antesDoHistorico: antes } = dados
+  const degraus = [...dados.pontos].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0))
 
   if (degraus.length === 0) {
     if (antes === 0) {
       return null
     }
     return {
+      unidade,
+      formatar,
       antesDoHistorico: antes,
       total: antes,
       degraus,
@@ -107,6 +143,8 @@ export function montarSerie(
   const fim = marcador ? maior(ultimo, marcador.data) : maior(ultimo, hojeIso)
 
   return {
+    unidade,
+    formatar,
     antesDoHistorico: antes,
     total: degraus[degraus.length - 1].acumulado,
     degraus,

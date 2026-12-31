@@ -34,6 +34,7 @@ import com.controlerotina.historico.PeriodoBRT;
 import com.controlerotina.marco.entity.Marco;
 import com.controlerotina.objetivo.entity.Objetivo;
 import com.controlerotina.objetivo.entity.ObjetivoHabito;
+import com.controlerotina.objetivo.entity.ObjetivoLancamento;
 import com.controlerotina.objetivo.entity.ObjetivoProjeto;
 import com.controlerotina.objetivo.entity.ObjetivoTarefa;
 import com.controlerotina.pendencia.entity.Espera;
@@ -133,9 +134,17 @@ public class ExportService {
                                 e.getAlvoTipo(), e.getAlvoId(), e.getCreatedAt()))
                         .toList(),
                 objetivos.stream().map(o -> new ExportResponse.ObjetivoExport(o.getId(), o.getTitulo(),
-                        o.getDescricao(), o.getPrazo(), o.getStatus(), o.getConcluidoEm(), o.getArquivadoEm(),
-                        o.getCreatedAt(), o.getUpdatedAt())).toList(),
+                        o.getDescricao(), o.getInicio(), o.getPrazo(), o.getStatus(), o.getConcluidoEm(), o.getArquivadoEm(),
+                        o.getCreatedAt(), o.getUpdatedAt(),
+                        o.getAlvoValor() == null ? null
+                                : new ExportResponse.AlvoObjetivoExport(
+                                        o.getAlvoValor(), o.getAlvoUnidade(), o.getAlvoHabitoId())))
+                        .toList(),
                 vinculosObjetivo(ids(objetivos, Objetivo::getId)),
+                doUsuario(ObjetivoLancamento.class, usuarioId).stream()
+                        .map(l -> new ExportResponse.LancamentoObjetivoExport(l.getId(), l.getObjetivoId(),
+                                l.getData(), l.getValor(), l.getCreatedAt(), l.getUpdatedAt()))
+                        .toList(),
                 doUsuario(CapacidadeSemanal.class, usuarioId).stream()
                         .map(c -> new ExportResponse.CapacidadeSemanalExport(c.getId(), c.getDiaSemana(),
                                 c.getHoras(), c.isAtivo(), c.getCreatedAt(), c.getUpdatedAt()))
