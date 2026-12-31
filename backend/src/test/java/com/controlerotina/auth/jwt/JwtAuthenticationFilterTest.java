@@ -245,6 +245,11 @@ class JwtAuthenticationFilterTest {
             "POST,/objetivos/7f000000-0000-0000-0000-000000000001/concluir",
             "POST,/objetivos/7f000000-0000-0000-0000-000000000001/arquivar",
             "POST,/objetivos/7f000000-0000-0000-0000-000000000001/reabrir",
+            "GET,/objetivos/7f000000-0000-0000-0000-000000000001/itens",
+            "GET,/objetivos/7f000000-0000-0000-0000-000000000001/evolucao",
+            "GET,/objetivos/7f000000-0000-0000-0000-000000000001/lancamentos",
+            "POST,/objetivos/7f000000-0000-0000-0000-000000000001/lancamentos",
+            "PATCH,/objetivos/7f000000-0000-0000-0000-000000000001/lancamentos/7f000000-0000-0000-0000-000000000002",
             "GET,/tags",
             "POST,/tags",
             "PATCH,/tags/7f000000-0000-0000-0000-000000000001"})
@@ -283,8 +288,14 @@ class JwtAuthenticationFilterTest {
             "GET,/projetos/7f000000-0000-0000-0000-000000000001/esperas",
             "POST,/projetos/7f000000-0000-0000-0000-000000000001/esperas",
             "DELETE,/projetos/7f000000-0000-0000-0000-000000000001/esperas/7f000000-0000-0000-0000-000000000002",
-            "GET,/objetivos/7f000000-0000-0000-0000-000000000001/itens",
-            "GET,/objetivos/7f000000-0000-0000-0000-000000000001/evolucao",
+            "DELETE,/objetivos/7f000000-0000-0000-0000-000000000001/lancamentos/7f000000-0000-0000-0000-000000000002",
+            "PUT,/objetivos/7f000000-0000-0000-0000-000000000001/lancamentos/7f000000-0000-0000-0000-000000000002",
+            "GET,/objetivos/7f000000-0000-0000-0000-000000000001/lancamentos/7f000000-0000-0000-0000-000000000002",
+            "PATCH,/objetivos/7f000000-0000-0000-0000-000000000001/lancamentos",
+            "PATCH,/objetivos/7f000000-0000-0000-0000-000000000001/lancamentos/abc",
+            "GET,/objetivos/abc/itens",
+            "GET,/objetivos/abc/lancamentos",
+            "POST,/objetivos/7f000000-0000-0000-0000-000000000001/itens",
             "POST,/objetivos/lote",
             "GET,/tags/7f000000-0000-0000-0000-000000000001"})
     void agenteMcpForaDaAllowlistDeveReceber403SemChamarOControlador(String metodo, String path) throws Exception {

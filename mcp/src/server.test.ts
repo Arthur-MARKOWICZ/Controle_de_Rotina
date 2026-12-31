@@ -1,3 +1,5 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   ApiError,
@@ -79,6 +81,12 @@ describe("MCP tool surface", () => {
     expect([...MCP_TOOL_NAMES].sort()).toEqual(
       [
         "abortar_execucao",
+        "list_itens_objetivo",
+        "evolucao_objetivo",
+        "list_lancamentos_objetivo",
+        "lancar_avanco_objetivo",
+        "corrigir_lancamento_objetivo",
+        "roteiro_planejar_meta",
         "add_bloco_plano",
         "aprovar_plano",
         "auth_status",
@@ -574,5 +582,99 @@ describe("acoes_lote_tarefas", () => {
     expect(excluir.isError).toBe(true);
     expect(restaurar.isError).toBe(true);
     expect(client.acoesTarefasLote).not.toHaveBeenCalled();
+  });
+});
+
+describe("tarefas vinculadas a metas", () => {
+  const META = "44444444-4444-4444-4444-444444444444";
+  const BASE_CRIAR = { titulo: "Ler", prioridade: "MEDIA", duracaoMinutos: 30 };
+
+  async function chamarPeloProtocolo(client: ControleRotinaApiClient, name: string, args: Record<string, unknown>) {
+    const [doCliente, doServidor] = InMemoryTransport.createLinkedPair();
+    const mcp = new Client({ name: "teste", version: "1.0.0" });
+    await Promise.all([createMcpServer(client).connect(doServidor), mcp.connect(doCliente)]);
+    try {
+      return (await mcp.callTool({ name, arguments: args })) as ToolResult;
+    } finally {
+      await mcp.close();
+    }
+  }
+
+  /** Corpo como vai na rede: JSON.stringify omite os campos undefined. */
+  const corpo = (mock: unknown, indice: number) =>
+    JSON.parse(JSON.stringify(vi.mocked(mock as (...a: unknown[]) => unknown).mock.calls[0]![indice])) as Record<string, unknown>;
+
+  it("deveCriarJaVinculadaEDevolverAsMetas", async () => {
+    const criada = { id: TAREFA_ID, objetivos: [{ id: META }] };
+    const client = fakeClient({ createTarefa: vi.fn().mockResolvedValue(criada) });
+
+    const result = await chamarPeloProtocolo(client, "create_tarefa", { ...BASE_CRIAR, objetivoIds: [META] });
+
+    expect(corpo(client.createTarefa, 0)).toEqual({ ...BASE_CRIAR, objetivoIds: [META] });
+    expect(payloadOf(result)).toEqual(criada);
+  });
+
+  it("naoDeveEnviarObjetivoIdsAoCriarSemOCampo", async () => {
+    const client = fakeClient({ createTarefa: vi.fn().mockResolvedValue({ id: TAREFA_ID }) });
+
+    await chamarPeloProtocolo(client, "create_tarefa", BASE_CRIAR);
+
+    expect(corpo(client.createTarefa, 0)).not.toHaveProperty("objetivoIds");
+  });
+
+  it("naoDeveEnviarObjetivoIdsAoEditarSemOCampo", async () => {
+    const client = fakeClient({ updateTarefa: vi.fn().mockResolvedValue({ id: TAREFA_ID }) });
+
+    await chamarPeloProtocolo(client, "update_tarefa", { id: TAREFA_ID, titulo: "Novo" });
+
+    expect(corpo(client.updateTarefa, 1)).toEqual({ titulo: "Novo" });
+  });
+
+  it.each([[[META]], [[]], [null]])("deveEnviarObjetivoIds %j AoEditar", async (objetivoIds) => {
+    const client = fakeClient({ updateTarefa: vi.fn().mockResolvedValue({ id: TAREFA_ID }) });
+
+    await chamarPeloProtocolo(client, "update_tarefa", { id: TAREFA_ID, objetivoIds });
+
+    expect(corpo(client.updateTarefa, 1)).toEqual({ objetivoIds });
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["create_tarefa", { ...BASE_CRIAR, objetivoIds: ["abc"] }],
+    ["create_tarefa", { ...BASE_CRIAR, objetivoIds: null }],
+    ["update_tarefa", { id: TAREFA_ID, objetivoIds: ["abc"] }],
+    ["update_tarefa", { id: TAREFA_ID, objetivoIds: META }],
+  ])("naoDeveChamarAApiQuando %s RecebeObjetivoIdsInvalido (%#)", async (tool, args) => {
+    const client = fakeClient();
+
+    const result = await chamarPeloProtocolo(client, tool, args);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0]!.text).toMatch(/invalid arguments/i);
+    expect(client.createTarefa).not.toHaveBeenCalled();
+    expect(client.updateTarefa).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["create_tarefa", "createTarefa", { ...BASE_CRIAR, objetivoIds: [META] }, 409, "Meta não está ativa"],
+    ["update_tarefa", "updateTarefa", { id: TAREFA_ID, objetivoIds: [META] }, 400, "Subtarefa não pode ser vinculada a uma meta"],
+    ["update_tarefa", "updateTarefa", { id: TAREFA_ID, objetivoIds: [META] }, 404, "Meta não encontrada"],
+  ])("deveRepassarOErroDaApiEm %s (%#)", async (tool, metodo, args, status, title) => {
+    const client = fakeClient({ [metodo]: vi.fn().mockRejectedValue(new ApiError(status, JSON.stringify({ title }))) });
+
+    const result = await chamarPeloProtocolo(client, tool, args);
+
+    expect(result.isError).toBe(true);
+    expect(payloadOf(result)).toEqual({ status, body: { title } });
+  });
+
+  it.each(["create_tarefa", "update_tarefa"])("deveExplicarAsRegrasDeVinculoEm %s", (tool) => {
+    const registradas = (createMcpServer(fakeClient()) as unknown as {
+      _registeredTools: Record<string, { description: string }>;
+    })._registeredTools;
+
+    expect(registradas[tool]!.description).toMatch(/objetivoIds.*metas?/);
+    if (tool === "update_tarefa") {
+      expect(registradas[tool]!.description).toMatch(/omit.*mant.*null.*remov/is);
+    }
   });
 });

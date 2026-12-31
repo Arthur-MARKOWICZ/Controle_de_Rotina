@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { ControleRotinaApiClient } from "./api-client.js";
 
@@ -28,6 +29,31 @@ const inteiro = z.number().int();
 const cor = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Use #RRGGBB");
 const paginacao = { page: inteiro.min(0).optional(), size: inteiro.min(1).max(100).optional() };
 const porId = { id: uuid };
+
+// Limites da API (Objetivo.ALVO_VALOR_MAXIMO e ALVO_UNIDADE_MAXIMA).
+const valorMeta = inteiro.min(1).max(10_000_000);
+const alvo = z
+  .object({ valor: valorMeta, unidade: z.string().trim().min(1).max(30).optional(), habitoId: uuid.optional() })
+  .refine((a) => (a.unidade === undefined) !== (a.habitoId === undefined), "Informe unidade ou habitoId, nunca os dois.")
+  .describe("Alvo: valor e unidade (avanço lançado à mão) ou habitoId (soma de um hábito de métrica).");
+
+const AVISO_LANCAMENTO_JA_EXISTIA =
+  "O lançamento já existia: nada foi somado agora. Valor e data abaixo são os gravados; para mudá-los, use corrigir_lancamento_objetivo.";
+
+const hojeEmSaoPaulo = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
+/** Falha de lançamento com o id e a data usados, para o agente repetir sem somar duas vezes. */
+export class LancamentoFalhouError extends Error {
+  constructor(
+    readonly causa: unknown,
+    readonly lancamentoId: string,
+    readonly data: string,
+  ) {
+    super("Falha ao lançar avanço");
+    this.name = "LancamentoFalhouError";
+  }
+}
 
 export const SEM_ISSUE =
   "Em projeto com issue automática no GitHub, a issue NÃO é criada: se a resposta trouxer `aviso`, repasse ao usuário.";
@@ -234,8 +260,13 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
   tool(
     "list_objetivos",
     "Listar metas",
-    "Lista metas.",
-    { status: z.enum(["ATIVO", "CONCLUIDO", "ARQUIVADO"]).optional(), ...paginacao },
+    "Lista metas. ano traz as que tocam o ano; semPeriodo, as sem início e sem prazo.",
+    {
+      status: z.enum(["ATIVO", "CONCLUIDO", "ARQUIVADO"]).optional(),
+      ano: inteiro.optional(),
+      semPeriodo: z.boolean().optional(),
+      ...paginacao,
+    },
     (input) => client.listObjetivos(input),
   );
   tool("get_objetivo", "Detalhar meta", "Busca uma meta.", porId, ({ id }) => client.getObjetivo(id));
@@ -246,19 +277,23 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
     {
       titulo: z.string().min(1).max(80),
       descricao: z.string().max(500).optional(),
+      inicio: data.optional(),
       prazo: data.optional(),
+      alvo: alvo.optional(),
     },
     (input) => client.createObjetivo(input),
   );
   tool(
     "update_objetivo",
     "Atualizar meta",
-    'PATCH parcial: ausente não muda; descricao "" limpa a descrição; prazo null limpa o prazo.',
+    'PATCH parcial: ausente não muda; descricao "" limpa a descrição; inicio, prazo ou alvo null removem.',
     {
       ...porId,
       titulo: z.string().min(1).max(80).optional(),
       descricao: z.string().max(500).optional(),
+      inicio: data.nullable().optional(),
       prazo: data.nullable().optional(),
+      alvo: alvo.nullable().optional(),
     },
     ({ id, ...body }) => client.updateObjetivo(id, body),
   );
@@ -270,6 +305,52 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
   );
   tool("reabrir_objetivo", "Reabrir meta", "Reabre uma meta concluída ou arquivada.", porId, ({ id }) =>
     client.reabrirObjetivo(id),
+  );
+
+  tool(
+    "list_itens_objetivo",
+    "Itens da meta",
+    "Tarefas, hábitos e projetos vinculados à meta, com a origem de cada um.",
+    porId,
+    ({ id }) => client.listItensObjetivo(id),
+  );
+  tool(
+    "evolucao_objetivo",
+    "Evolução da meta",
+    "Evolução da meta em minutos e, se houver alvo, na unidade dele, com o acumulado.",
+    porId,
+    ({ id }) => client.evolucaoObjetivo(id),
+  );
+  tool(
+    "list_lancamentos_objetivo",
+    "Lançamentos da meta",
+    "Lista os lançamentos de avanço da meta, do mais recente para o mais antigo.",
+    { ...porId, ...paginacao },
+    ({ id, ...pagina }) => client.listLancamentosObjetivo(id, pagina),
+  );
+  tool(
+    "lancar_avanco_objetivo",
+    "Lançar avanço na meta",
+    "Soma valor ao avanço da meta com alvo manual (sem data: hoje em São Paulo). Devolve lancamentoId; se a chamada falhar, repetir com o mesmo lancamentoId não duplica (nem muda o que já foi gravado).",
+    { ...porId, valor: valorMeta, data: data.optional(), lancamentoId: uuid.optional() },
+    async ({ id, valor, data: dia, lancamentoId = randomUUID() }) => {
+      const dataUsada = dia ?? hojeEmSaoPaulo();
+      try {
+        const criado = (await client.lancarAvancoObjetivo(id, { id: lancamentoId, data: dataUsada, valor })) as {
+          jaExistia?: boolean;
+        };
+        return { ...criado, lancamentoId, ...(criado.jaExistia && { aviso: AVISO_LANCAMENTO_JA_EXISTIA }) };
+      } catch (error) {
+        throw new LancamentoFalhouError(error, lancamentoId, dataUsada);
+      }
+    },
+  );
+  tool(
+    "corrigir_lancamento_objetivo",
+    "Corrigir lançamento da meta",
+    "Corrige valor ou data de um lançamento da meta: ausente não muda.",
+    { ...porId, lancamentoId: uuid, valor: valorMeta.optional(), data: data.optional() },
+    ({ id, lancamentoId, ...body }) => client.corrigirLancamentoObjetivo(id, lancamentoId, body),
   );
 
   // ---------- tags ----------

@@ -53,7 +53,7 @@ describe('McpAutorizarPage', () => {
     for (const item of [/ver, criar e editar tarefas/i, /capacidade semanal/i, /plano do dia/i, /execuções/i, /histórico/i, /ler o seu perfil/i]) {
       expect(within(pode).getByText(item)).toBeInTheDocument()
     }
-    for (const item of [/excluir/i, /alterar ou apagar a conta/i, /integrações/i, /criar issues no github/i, /autorizar ou revogar outros agentes/i]) {
+    for (const item of [/excluir/i, /lançamentos de avanço/i, /alterar ou apagar a conta/i, /integrações/i, /criar issues no github/i, /autorizar ou revogar outros agentes/i]) {
       expect(naoPode).toHaveTextContent(item)
     }
     expect(screen.queryByText(/ver a senha/i)).not.toBeInTheDocument()
@@ -63,7 +63,7 @@ describe('McpAutorizarPage', () => {
     ['hábitos', ['ver', 'criar', 'editar', 'marcar']],
     ['decidir', ['ver', 'criar', 'editar', 'promover']],
     ['projetos', ['ver', 'criar', 'editar', 'arquivar', 'reativar']],
-    ['metas', ['ver', 'criar', 'editar', 'concluir', 'arquivar', 'reabrir']],
+    ['metas', ['ver', 'criar', 'editar', 'concluir', 'arquivar', 'reabrir', 'registrar e corrigir avanços']],
     ['tags', ['ver', 'criar', 'editar']],
   ])('lista o que o agente pode fazer com %s', async (area, verbos) => {
     renderizar()

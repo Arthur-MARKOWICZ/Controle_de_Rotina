@@ -57,17 +57,34 @@ As tools e o CLI **não** devolvem tokens nem ecoam a senha.
 | `list_habitos` / `get_habito` / `list_habitos_do_dia` / `create_habito` / `update_habito` / `pausar_habito` / `reativar_habito` / `concluir_habito` / `lancar_metrica_habito` / `definir_valor_metrica_habito` / `historico_habito` | Hábitos |
 | `list_decidir` / `get_decidir` / `create_decidir` / `update_decidir` / `promover_decidir` | Decidir |
 | `list_projetos` / `get_projeto` / `create_projeto` / `update_projeto` / `arquivar_projeto` / `reativar_projeto` | Projetos (sem campos do GitHub) |
-| `list_objetivos` / `get_objetivo` / `create_objetivo` / `update_objetivo` / `concluir_objetivo` / `arquivar_objetivo` / `reabrir_objetivo` | Metas |
+| `list_objetivos` / `get_objetivo` / `create_objetivo` / `update_objetivo` / `concluir_objetivo` / `arquivar_objetivo` / `reabrir_objetivo` | Metas (início, prazo e alvo; filtro por `ano` ou `semPeriodo`) |
+| `list_itens_objetivo` / `evolucao_objetivo` | Itens e evolução da meta |
+| `list_lancamentos_objetivo` / `lancar_avanco_objetivo` / `corrigir_lancamento_objetivo` | Avanço de meta com alvo manual |
+| `roteiro_planejar_meta` | Roteiro para sugerir hábitos e tarefas de uma meta |
 | `list_tags` / `create_tag` / `update_tag` | Tags |
+
+`create_tarefa` e `update_tarefa` aceitam `objetivoIds` (metas); na edição, omitir mantém os vínculos.
+
+`lancar_avanco_objetivo` devolve o `lancamentoId` usado, também no erro (junto com a `data`): repetir com ele não soma duas vezes, e a resposta avisa quando o lançamento já existia.
 
 `concluir_habito` por agente recusa (`409`) um hábito já concluído no dia.
 
 Fora do escopo: mutação/consulta de perfil além do e-mail, exclusão e restauração,
 reordenação, reservas e esperas de projeto, panorama de hábitos, histórico de
-métrica, itens e evolução de meta, integrações, calendário, propostas de
-replanejamento, MFA.
+métrica, remoção de lançamento e criação de metas em lote, integrações,
+calendário, propostas de replanejamento, MFA.
 
 Tarefa criada pelo agente não vira issue no GitHub, mesmo em projeto com issue automática; a resposta traz um `aviso`.
+
+## Roteiro de sugestões para uma meta
+
+O prompt `planejar_meta` (id da meta opcional) pede ao agente que leia a meta, os hábitos e a capacidade, proponha hábitos e tarefas e crie só o que você aprovar. Em clientes com suporte a prompts ele vira um comando. No Claude Code, com o servidor registrado como `controle-rotina`:
+
+```text
+/mcp__controle-rotina__planejar_meta 7f000000-0000-0000-0000-000000000001
+```
+
+Sem comando, basta pedir na conversa ("me dê ideias do que fazer para a meta Ler 12 livros"): o agente usa a ferramenta `roteiro_planejar_meta`, que devolve o mesmo texto.
 
 ## Configuração
 
