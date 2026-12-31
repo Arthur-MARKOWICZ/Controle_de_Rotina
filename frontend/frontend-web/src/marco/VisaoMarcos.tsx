@@ -60,7 +60,7 @@ export function VisaoMarcos({ marcos, onTentarDeNovo, focarTitulo = false }: Pro
         {marcos.tipo === 'pronto' && marcos.dados.length === 0 ? (
           <p className="historico-vazio">
             Seus marcos aparecem aqui. Uma semana é cumprida quando você conclui ao menos 80% dos minutos do plano
-            aprovado, com plano em pelo menos 3 dias. As horas concluídas em cada objetivo também viram marcos.
+            aprovado, com plano em pelo menos 3 dias. As horas concluídas em cada meta também viram marcos.
           </p>
         ) : null}
       </section>

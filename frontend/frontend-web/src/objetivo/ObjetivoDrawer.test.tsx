@@ -51,10 +51,10 @@ function renderDrawer(entries: InitialEntry[]) {
     <ToastProvider>
       <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
         <Routes>
-          <Route path="/objetivos" element={<ListaFake />}>
+          <Route path="/metas" element={<ListaFake />}>
             <Route path="nova" element={<ObjetivoDrawer />} />
           </Route>
-          <Route path="/objetivos/:id" element={<ListaFake />}>
+          <Route path="/metas/:id" element={<ListaFake />}>
             <Route path="editar" element={<ObjetivoDrawer />} />
           </Route>
         </Routes>
@@ -78,12 +78,12 @@ describe('ObjetivoDrawer', () => {
   it('cria objetivo só com título, fecha, recarrega a lista e mostra toast', async () => {
     vi.mocked(objetivoApi.criarObjetivo).mockResolvedValue(objetivo())
     const user = userEvent.setup()
-    renderDrawer(['/objetivos', { pathname: '/objetivos/nova', state: { daLista: true } }])
+    renderDrawer(['/metas', { pathname: '/metas/nova', state: { daLista: true } }])
 
     await user.type(screen.getByLabelText('Título'), '  Perder 5 kg ')
-    await user.click(screen.getByRole('button', { name: 'Criar objetivo' }))
+    await user.click(screen.getByRole('button', { name: 'Criar meta' }))
 
-    expect(await screen.findByText('Objetivo criado')).toBeInTheDocument()
+    expect(await screen.findByText('Meta criada')).toBeInTheDocument()
     expect(objetivoApi.criarObjetivo).toHaveBeenCalledWith({
       titulo: 'Perder 5 kg',
       descricao: null,
@@ -91,39 +91,39 @@ describe('ObjetivoDrawer', () => {
     })
     expect(aoSalvar).toHaveBeenCalledOnce()
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /novo objetivo/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: /nova meta/i })).not.toBeInTheDocument()
     })
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/objetivos$/)
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/metas$/)
   })
 
-  it('criar a partir da visão Concluídos fecha na visão Ativos, onde o objetivo aparece', async () => {
+  it('criar a partir da visão Encerradas fecha na visão Ativas, onde o objetivo aparece', async () => {
     vi.mocked(objetivoApi.criarObjetivo).mockResolvedValue(objetivo())
     const user = userEvent.setup()
     renderDrawer([
-      '/objetivos?status=CONCLUIDO',
-      { pathname: '/objetivos/nova', search: '?status=CONCLUIDO', state: { daLista: true } },
+      '/metas?status=CONCLUIDO',
+      { pathname: '/metas/nova', search: '?status=CONCLUIDO', state: { daLista: true } },
     ])
 
     await user.type(screen.getByLabelText('Título'), 'Perder 5 kg')
-    await user.click(screen.getByRole('button', { name: 'Criar objetivo' }))
+    await user.click(screen.getByRole('button', { name: 'Criar meta' }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/objetivos$/)
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/metas$/)
     })
   })
 
-  it('edita o título, envia o PATCH e mostra "Objetivo atualizado"', async () => {
+  it('edita o título, envia o PATCH e mostra "Meta atualizada"', async () => {
     vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo({ prazo: '2099-12-31' }))
     vi.mocked(objetivoApi.atualizarObjetivo).mockResolvedValue(objetivo({ titulo: 'Perder 6 kg' }))
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/obj-1/editar'])
+    renderDrawer(['/metas/obj-1/editar'])
 
     const titulo = await screen.findByDisplayValue('Perder 5 kg')
     await user.clear(titulo)
     await user.type(titulo, 'Perder 6 kg')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
-    expect(await screen.findByText('Objetivo atualizado')).toBeInTheDocument()
+    expect(await screen.findByText('Meta atualizada')).toBeInTheDocument()
     expect(objetivoApi.atualizarObjetivo).toHaveBeenCalledWith('obj-1', {
       titulo: 'Perder 6 kg',
       descricao: 'Correr 3x',
@@ -136,7 +136,7 @@ describe('ObjetivoDrawer', () => {
     vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo({ prazo: '2099-12-31' }))
     vi.mocked(objetivoApi.atualizarObjetivo).mockResolvedValue(objetivo())
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/obj-1/editar'])
+    renderDrawer(['/metas/obj-1/editar'])
 
     await screen.findByDisplayValue('Perder 5 kg')
     await user.click(screen.getByRole('button', { name: 'Remover prazo' }))
@@ -156,7 +156,7 @@ describe('ObjetivoDrawer', () => {
     vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo({ prazo: '2020-01-01' }))
     vi.mocked(objetivoApi.atualizarObjetivo).mockResolvedValue(objetivo())
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/obj-1/editar'])
+    renderDrawer(['/metas/obj-1/editar'])
 
     const titulo = await screen.findByDisplayValue('Perder 5 kg')
     expect(screen.getByLabelText('Prazo (opcional)')).not.toHaveAttribute('min')
@@ -172,19 +172,19 @@ describe('ObjetivoDrawer', () => {
   })
 
   it('campo de prazo de objetivo novo tem hoje como data mínima', () => {
-    renderDrawer(['/objetivos/nova'])
+    renderDrawer(['/metas/nova'])
 
     expect(screen.getByLabelText('Prazo (opcional)')).toHaveAttribute('min', dataHojeIso())
   })
 
   it('título em branco mostra erro no título e não chama a API', async () => {
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/nova'])
+    renderDrawer(['/metas/nova'])
 
     await user.type(screen.getByLabelText('Título'), '   ')
-    await user.click(screen.getByRole('button', { name: 'Criar objetivo' }))
+    await user.click(screen.getByRole('button', { name: 'Criar meta' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Informe o título do objetivo.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Informe o título da meta.')
     expect(screen.getByLabelText('Título')).toHaveAttribute('aria-invalid', 'true')
     expect(objetivoApi.criarObjetivo).not.toHaveBeenCalled()
     expect(aoSalvar).not.toHaveBeenCalled()
@@ -192,13 +192,13 @@ describe('ObjetivoDrawer', () => {
 
   it('prazo de ontem num objetivo novo mostra erro no prazo e não chama a API', async () => {
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/nova'])
+    renderDrawer(['/metas/nova'])
 
     await user.type(screen.getByLabelText('Título'), 'Ler 12 livros')
     fireEvent.change(screen.getByLabelText('Prazo (opcional)'), {
       target: { value: adicionarDiasIso(dataHojeIso(), -1) },
     })
-    await user.click(screen.getByRole('button', { name: 'Criar objetivo' }))
+    await user.click(screen.getByRole('button', { name: 'Criar meta' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('O prazo não pode estar no passado.')
     expect(screen.getByLabelText('Prazo (opcional)')).toHaveAttribute('aria-invalid', 'true')
@@ -210,26 +210,26 @@ describe('ObjetivoDrawer', () => {
       new ApiError(400, 'O prazo não pode estar no passado.'),
     )
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/nova'])
+    renderDrawer(['/metas/nova'])
 
     await user.type(screen.getByLabelText('Título'), 'Ler 12 livros')
-    await user.click(screen.getByRole('button', { name: 'Criar objetivo' }))
+    await user.click(screen.getByRole('button', { name: 'Criar meta' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('O prazo não pode estar no passado.')
-    expect(drawer(/novo objetivo/i)).toBeInTheDocument()
+    expect(drawer(/nova meta/i)).toBeInTheDocument()
     expect(screen.getByLabelText('Título')).toHaveValue('Ler 12 livros')
     expect(aoSalvar).not.toHaveBeenCalled()
-    expect(screen.queryByText('Objetivo criado')).not.toBeInTheDocument()
+    expect(screen.queryByText('Meta criada')).not.toBeInTheDocument()
   })
 
   it('objetivo não encontrado mostra a mensagem da API sem campos nem botão Salvar', async () => {
     vi.mocked(objetivoApi.buscarObjetivo).mockRejectedValue(
-      new ApiError(404, 'Objetivo inexistente ou sem permissão de acesso.'),
+      new ApiError(404, 'Meta inexistente ou sem permissão de acesso.'),
     )
-    renderDrawer(['/objetivos/sumiu/editar'])
+    renderDrawer(['/metas/sumiu/editar'])
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Objetivo inexistente ou sem permissão de acesso.',
+      'Meta inexistente ou sem permissão de acesso.',
     )
     expect(screen.queryByLabelText('Título')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument()
@@ -237,30 +237,30 @@ describe('ObjetivoDrawer', () => {
 
   it('Esc com alteração pede descarte; continuar editando mantém os dados', async () => {
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/nova'])
+    renderDrawer(['/metas/nova'])
 
     await user.type(screen.getByLabelText('Título'), 'Aprender Kotlin')
     await user.keyboard('{Escape}')
 
-    const confirmacao = await screen.findByRole('dialog', { name: /descartar objetivo/i })
+    const confirmacao = await screen.findByRole('dialog', { name: /descartar meta/i })
     await user.click(within(confirmacao).getByRole('button', { name: 'Continuar editando' }))
 
-    expect(drawer(/novo objetivo/i)).toBeInTheDocument()
+    expect(drawer(/nova meta/i)).toBeInTheDocument()
     expect(screen.getByLabelText('Título')).toHaveValue('Aprender Kotlin')
   })
 
   it('fechar a criação sem alteração volta à mesma visão sem confirmação', async () => {
     const user = userEvent.setup()
     renderDrawer([
-      '/objetivos?status=CONCLUIDO',
-      { pathname: '/objetivos/nova', search: '?status=CONCLUIDO', state: { daLista: true } },
+      '/metas?status=CONCLUIDO',
+      { pathname: '/metas/nova', search: '?status=CONCLUIDO', state: { daLista: true } },
     ])
 
     await user.click(screen.getAllByRole('button', { name: 'Cancelar' })[0])
 
     expect(screen.queryByRole('dialog', { name: /descartar/i })).not.toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/objetivos?status=CONCLUIDO')
+      expect(screen.getByTestId('location')).toHaveTextContent('/metas?status=CONCLUIDO')
     })
   })
 
@@ -268,8 +268,8 @@ describe('ObjetivoDrawer', () => {
     vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo({ status: 'CONCLUIDO' }))
     const user = userEvent.setup()
     renderDrawer([
-      '/objetivos/obj-1',
-      { pathname: '/objetivos/obj-1/editar', state: { listaSearch: '?status=CONCLUIDO&page=1' } },
+      '/metas/obj-1',
+      { pathname: '/metas/obj-1/editar', state: { listaSearch: '?status=CONCLUIDO&page=1' } },
     ])
 
     await screen.findByDisplayValue('Perder 5 kg')
@@ -277,7 +277,7 @@ describe('ObjetivoDrawer', () => {
 
     expect(screen.queryByRole('dialog', { name: /descartar/i })).not.toBeInTheDocument()
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/objetivos\/obj-1$/)
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/metas\/obj-1$/)
     })
     expect(screen.getByTestId('state')).toHaveTextContent(
       '{"listaSearch":"?status=CONCLUIDO&page=1"}',
@@ -288,14 +288,14 @@ describe('ObjetivoDrawer', () => {
     vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo({ prazo: '2099-12-31' }))
     vi.mocked(objetivoApi.atualizarObjetivo).mockResolvedValue(objetivo({ titulo: 'Perder 6 kg' }))
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/obj-1/editar'])
+    renderDrawer(['/metas/obj-1/editar'])
 
     const titulo = await screen.findByDisplayValue('Perder 5 kg')
     await user.type(titulo, '!')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/objetivos\/obj-1$/)
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/metas\/obj-1$/)
     })
     expect(aoSalvar).toHaveBeenCalledOnce()
   })
@@ -303,7 +303,7 @@ describe('ObjetivoDrawer', () => {
   it('Esc na edição com alteração pede descarte e descartar volta ao detalhe', async () => {
     vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo())
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/obj-1/editar'])
+    renderDrawer(['/metas/obj-1/editar'])
 
     await user.type(await screen.findByDisplayValue('Perder 5 kg'), '!')
     await user.keyboard('{Escape}')
@@ -311,7 +311,7 @@ describe('ObjetivoDrawer', () => {
     await user.click(within(confirmacao).getByRole('button', { name: 'Descartar' }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/objetivos\/obj-1$/)
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/metas\/obj-1$/)
     })
     expect(objetivoApi.atualizarObjetivo).not.toHaveBeenCalled()
   })
@@ -319,19 +319,19 @@ describe('ObjetivoDrawer', () => {
   it('erro 409 ao salvar a edição mantém o drawer aberto e não recarrega', async () => {
     vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo())
     vi.mocked(objetivoApi.atualizarObjetivo).mockRejectedValue(
-      new ApiError(409, 'Objetivo arquivado não pode ser alterado.'),
+      new ApiError(409, 'Meta arquivada não pode ser alterada.'),
     )
     const user = userEvent.setup()
-    renderDrawer(['/objetivos/obj-1/editar'])
+    renderDrawer(['/metas/obj-1/editar'])
 
     await user.type(await screen.findByDisplayValue('Perder 5 kg'), '!')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Objetivo arquivado não pode ser alterado.',
+      'Meta arquivada não pode ser alterada.',
     )
-    expect(drawer(/editar objetivo/i)).toBeInTheDocument()
+    expect(drawer(/editar meta/i)).toBeInTheDocument()
     expect(aoSalvar).not.toHaveBeenCalled()
-    expect(screen.getByTestId('location')).toHaveTextContent('/objetivos/obj-1/editar')
+    expect(screen.getByTestId('location')).toHaveTextContent('/metas/obj-1/editar')
   })
 })

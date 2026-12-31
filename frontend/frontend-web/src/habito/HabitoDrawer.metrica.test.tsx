@@ -97,7 +97,7 @@ describe('HabitoDrawer — hábito por quantidade', () => {
     await user.click(screen.getByRole('radio', { name: /por quantidade/i }))
     expect(screen.queryByLabelText(/duração/i)).not.toBeInTheDocument()
     await user.type(screen.getByLabelText('Unidade'), 'páginas')
-    await user.type(screen.getByLabelText('Meta diária'), '20')
+    await user.type(screen.getByLabelText('Alvo diário'), '20')
     await user.click(screen.getByRole('button', { name: /criar hábito/i }))
 
     await waitFor(() => expect(habitoApi.criarHabito).toHaveBeenCalled())
@@ -131,29 +131,29 @@ describe('HabitoDrawer — hábito por quantidade', () => {
     await user.click(screen.getByRole('radio', { name: /por quantidade/i }))
     await user.type(screen.getByLabelText('Unidade'), 'páginas')
     if (meta) {
-      await user.type(screen.getByLabelText('Meta diária'), meta)
+      await user.type(screen.getByLabelText('Alvo diário'), meta)
     }
     await user.click(screen.getByRole('button', { name: /criar hábito/i }))
 
-    expect(await screen.findByText('Informe uma meta entre 1 e 100000.')).toBeInTheDocument()
+    expect(await screen.findByText('Informe um alvo entre 1 e 100000.')).toBeInTheDocument()
     expect(habitoApi.criarHabito).not.toHaveBeenCalled()
   })
 
   it('400 do servidor mostra a mensagem e mantém o formulário preenchido', async () => {
-    vi.mocked(habitoApi.criarHabito).mockRejectedValue(new ApiError(400, 'Meta diária inválida'))
+    vi.mocked(habitoApi.criarHabito).mockRejectedValue(new ApiError(400, 'Alvo diário inválido'))
     const user = userEvent.setup()
     renderDrawer('/habitos/nova')
 
     await preencherBase(user)
     await user.click(screen.getByRole('radio', { name: /por quantidade/i }))
     await user.type(screen.getByLabelText('Unidade'), 'páginas')
-    await user.type(screen.getByLabelText('Meta diária'), '20')
+    await user.type(screen.getByLabelText('Alvo diário'), '20')
     await user.click(screen.getByRole('button', { name: /criar hábito/i }))
 
-    expect(await screen.findByText('Meta diária inválida')).toBeInTheDocument()
+    expect(await screen.findByText('Alvo diário inválido')).toBeInTheDocument()
     expect(screen.getByLabelText('Título')).toHaveValue('Ler')
     expect(screen.getByLabelText('Unidade')).toHaveValue('páginas')
-    expect(screen.getByLabelText('Meta diária')).toHaveValue(20)
+    expect(screen.getByLabelText('Alvo diário')).toHaveValue(20)
     expect(aoCriar).not.toHaveBeenCalled()
   })
 
@@ -163,7 +163,7 @@ describe('HabitoDrawer — hábito por quantidade', () => {
 
     await preencherBase(user)
     await user.click(screen.getByRole('radio', { name: /por quantidade/i }))
-    await user.type(screen.getByLabelText('Meta diária'), '20')
+    await user.type(screen.getByLabelText('Alvo diário'), '20')
     await user.click(screen.getByRole('button', { name: /criar hábito/i }))
 
     expect(await screen.findByText(/informe a unidade/i)).toBeInTheDocument()

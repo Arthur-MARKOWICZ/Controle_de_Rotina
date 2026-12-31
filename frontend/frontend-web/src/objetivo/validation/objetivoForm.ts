@@ -35,7 +35,7 @@ export function validarObjetivoForm(
 
   const titulo = values.titulo.trim()
   if (!titulo) {
-    erros.titulo = 'Informe o título do objetivo.'
+    erros.titulo = 'Informe o título da meta.'
   } else if (titulo.length > TITULO_MAX) {
     erros.titulo = `O título deve ter no máximo ${TITULO_MAX} caracteres.`
   }

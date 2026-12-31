@@ -255,7 +255,7 @@ describe('HabitoPaginaPage: estado, pausar/reativar, histórico e zona de risco'
     ])
     await abrir()
 
-    expect(await screen.findByText('Meta atingida')).toBeInTheDocument()
+    expect(await screen.findByText('Alvo atingido')).toBeInTheDocument()
     expect(habitoApi.buscarHistoricoHabito).toHaveBeenCalledWith('h-1')
   })
 

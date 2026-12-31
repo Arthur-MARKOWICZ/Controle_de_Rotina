@@ -73,12 +73,12 @@ export function rotuloConclusao(
   concluidoEm: string | null | undefined,
   hojeIso: string = dataHojeIso(),
 ): string | null {
-  return rotuloDeInstante('Concluído em', concluidoEm, hojeIso)
+  return rotuloDeInstante('Concluída em', concluidoEm, hojeIso)
 }
 
 export function rotuloArquivamento(
   arquivadoEm: string | null | undefined,
   hojeIso: string = dataHojeIso(),
 ): string | null {
-  return rotuloDeInstante('Arquivado em', arquivadoEm, hojeIso)
+  return rotuloDeInstante('Arquivada em', arquivadoEm, hojeIso)
 }

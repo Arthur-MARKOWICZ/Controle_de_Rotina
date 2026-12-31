@@ -36,9 +36,9 @@ import { ObjetivoProgresso } from '../ObjetivoProgresso'
 import { rotuloConclusao, rotuloPrazo, situacaoPrazo } from '../prazoObjetivo'
 
 const STATUS_LABEL: Record<StatusObjetivo, string> = {
-  ATIVO: 'Ativo',
-  CONCLUIDO: 'Concluído',
-  ARQUIVADO: 'Arquivado',
+  ATIVO: 'Ativa',
+  CONCLUIDO: 'Concluída',
+  ARQUIVADO: 'Arquivada',
 }
 
 const ERRO_ITENS = 'Não foi possível carregar os itens vinculados.'
@@ -96,7 +96,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
         if (ativo) {
           setObjetivo(null)
           setErroObjetivo(
-            error instanceof ApiError ? error.message : 'Não foi possível carregar o objetivo.',
+            error instanceof ApiError ? error.message : 'Não foi possível carregar a meta.',
           )
         }
       } finally {
@@ -202,7 +202,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
     },
   }
 
-  const voltar = { pathname: '/objetivos', search: estado.listaSearch ?? '' }
+  const voltar = { pathname: '/metas', search: estado.listaSearch ?? '' }
   const ativo = objetivo?.status === 'ATIVO'
   const vencido = objetivo != null && ativo && situacaoPrazo(objetivo.prazo, hojeIso) === 'vencido'
   // Progresso nulo também acontece com itens que não somam tempo. Só dá para explicar isso
@@ -225,7 +225,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
       {confirmDialog}
       {objetivo ? null : (
         <Link to={voltar} className="objetivo-detalhe__voltar">
-          <ArrowLeftIcon aria-hidden /> Voltar a Objetivos
+          <ArrowLeftIcon aria-hidden /> Voltar a Metas
         </Link>
       )}
 
@@ -251,7 +251,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
           <PageHeader
             ajudaSecao="objetivos"
             title={objetivo.titulo}
-            voltar={{ to: voltar, rotulo: 'Voltar a Objetivos' }}
+            voltar={{ to: voltar, rotulo: 'Voltar a Metas' }}
             badges={
               <span className={`badge status-${objetivo.status.toLowerCase()}`}>
                 {STATUS_LABEL[objetivo.status]}
@@ -275,7 +275,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
             actions={
               <div className="objetivo-detalhe__acoes">
                 <Link
-                  to={`/objetivos/${objetivo.id}/editar`}
+                  to={`/metas/${objetivo.id}/editar`}
                   state={{ listaSearch: estado.listaSearch } satisfies ObjetivoDrawerState}
                   className="btn btn--ghost"
                 >
@@ -286,7 +286,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
             }
             menu={
               <MenuAcoes
-                rotulo="Mais ações do objetivo"
+                rotulo="Mais ações da meta"
                 itens={ACOES_POR_STATUS[objetivo.status].map((tipo) => ({
                   rotulo: acao === tipo ? ROTULO_ACAO[tipo].andamento : ROTULO_ACAO[tipo].label,
                   desabilitado: acao != null,
@@ -315,7 +315,7 @@ function ObjetivoDetalhe({ id }: { id: string }) {
           <ObjetivoItensSecao itens={itens} carregando={carregandoItens} erro={erroItens} />
         </>
       ) : (
-        <h1>Objetivo</h1>
+        <h1>Meta</h1>
       )}
 
       <Outlet context={outletContext} />

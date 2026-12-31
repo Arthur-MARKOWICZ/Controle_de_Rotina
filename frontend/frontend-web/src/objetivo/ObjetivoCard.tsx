@@ -20,7 +20,7 @@ type Props = {
 
 export function ObjetivoCard({ objetivo, hojeIso, acaoEmAndamento, bloqueado, onAcao }: Props) {
   const location = useLocation()
-  const detalhe = `/objetivos/${objetivo.id}`
+  const detalhe = `/metas/${objetivo.id}`
   // A visão da lista vai em `state` (não na URL do detalhe, que pode ser compartilhada).
   const estado: ObjetivoDrawerState = { listaSearch: location.search }
 

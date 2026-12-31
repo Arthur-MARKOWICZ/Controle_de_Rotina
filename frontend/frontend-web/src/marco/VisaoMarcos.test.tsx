@@ -53,6 +53,7 @@ describe('VisaoMarcos', () => {
     await screen.findByRole('table')
 
     expect(secaoLista()).toHaveTextContent(/80% dos minutos do plano aprovado.*3 dias/)
+    expect(secaoLista()).toHaveTextContent(/horas concluídas em cada meta também viram marcos/i)
     expect(within(secaoLista()).queryByRole('list')).not.toBeInTheDocument()
   })
 

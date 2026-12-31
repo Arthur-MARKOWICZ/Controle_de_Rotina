@@ -192,7 +192,7 @@ class TarefaServiceTest {
                     SubtarefaObjetivoException erro = (SubtarefaObjetivoException) ex;
                     assertThat(erro.getStatusCode().value()).isEqualTo(400);
                     assertThat(erro.getBody().getTitle())
-                            .isEqualTo("Subtarefa não pode ser vinculada a objetivo");
+                            .isEqualTo("Subtarefa não pode ser vinculada a uma meta");
                 });
         verify(objetivoVinculoService, never()).substituirObjetivosTarefa(any(), any(), any());
     }
@@ -210,7 +210,7 @@ class TarefaServiceTest {
                     SubtarefaObjetivoException erro = (SubtarefaObjetivoException) ex;
                     assertThat(erro.getStatusCode().value()).isEqualTo(400);
                     assertThat(erro.getBody().getTitle())
-                            .isEqualTo("Subtarefa não pode ser vinculada a objetivo");
+                            .isEqualTo("Subtarefa não pode ser vinculada a uma meta");
                 });
         verify(objetivoVinculoService, never()).substituirObjetivosTarefa(any(), any(), any());
         verify(objetivoVinculoService, never()).listarObjetivosTarefa(any());
@@ -248,7 +248,7 @@ class TarefaServiceTest {
                 .satisfies(ex -> {
                     ObjetivoNaoEncontradoException erro = (ObjetivoNaoEncontradoException) ex;
                     assertThat(erro.getStatusCode().value()).isEqualTo(404);
-                    assertThat(erro.getBody().getTitle()).isEqualTo("Objetivo não encontrado");
+                    assertThat(erro.getBody().getTitle()).isEqualTo("Meta não encontrada");
                 });
     }
 

@@ -135,13 +135,13 @@ describe('HabitoCard: contador de métrica', () => {
 
     expect(await screen.findByRole('button', { name: /0\/20 páginas/ })).toBeInTheDocument()
     expect(screen.queryByText('Parcial')).not.toBeInTheDocument()
-    expect(screen.queryByText('Meta batida')).not.toBeInTheDocument()
+    expect(screen.queryByText('Alvo batido')).not.toBeInTheDocument()
   })
 
-  it('meta batida mantém o contador e o selo', async () => {
+  it('alvo batido mantém o contador e o selo', async () => {
     renderCard(ler, { metricaDoDia: doDia(20) })
 
-    expect(await screen.findByText('Meta batida')).toBeInTheDocument()
+    expect(await screen.findByText('Alvo batido')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Adicionar 1 a Ler' })).toBeEnabled()
   })
 

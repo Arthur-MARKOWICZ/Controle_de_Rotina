@@ -82,7 +82,7 @@ describe('PageHeader', () => {
   it('combina voltar, badge, destaque, ação e menu sem duplicar o título', () => {
     renderHeader({
       title: 'Meta',
-      voltar: { to: '/objetivos', rotulo: 'Voltar' },
+      voltar: { to: '/metas', rotulo: 'Voltar' },
       badges: <span>Ativo</span>,
       destaque: <span>40%</span>,
       actions: <button type="button">Editar</button>,

@@ -26,7 +26,7 @@ export function percentualMetrica(valor: number, meta: number): number {
   return Math.min(100, Math.max(0, Math.round((valor / meta) * 100)))
 }
 
-/** Texto do marcador (além da cor): "Parcial", "Meta batida" ou "Superou +N"; vazio quando não há marcador. */
+/** Texto do marcador (além da cor): "Parcial", "Alvo batido" ou "Superou +N"; vazio quando não há marcador. */
 export function rotuloEstadoMetrica(valor: number, meta: number): string {
   const estado = estadoMetrica(valor, meta)
   if (estado === 'VAZIO') {
@@ -35,12 +35,12 @@ export function rotuloEstadoMetrica(valor: number, meta: number): string {
   if (estado === 'PARCIAL') {
     return 'Parcial'
   }
-  return valor > meta ? `Superou +${valor - meta}` : 'Meta batida'
+  return valor > meta ? `Superou +${valor - meta}` : 'Alvo batido'
 }
 
 export function mensagemMetaInvalida(meta: number | ''): string | null {
   if (meta === '' || !Number.isInteger(meta) || meta < 1 || meta > META_MAXIMA) {
-    return `Informe uma meta entre 1 e ${META_MAXIMA}.`
+    return `Informe um alvo entre 1 e ${META_MAXIMA}.`
   }
   return null
 }

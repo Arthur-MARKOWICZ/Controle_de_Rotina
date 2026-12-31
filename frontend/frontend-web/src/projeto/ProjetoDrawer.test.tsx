@@ -170,7 +170,7 @@ describe('ProjetoDrawer', () => {
 
   describe('objetivos', () => {
     async function escolher(user: ReturnType<typeof userEvent.setup>) {
-      await user.click(screen.getByRole('button', { name: /escolher objetivos/i }))
+      await user.click(screen.getByRole('button', { name: /escolher metas/i }))
       await user.click(await screen.findByRole('button', { name: 'Passar na certificação' }))
     }
 
@@ -233,7 +233,7 @@ describe('ProjetoDrawer', () => {
 
     it('409 por objetivo não ativo mostra a mensagem e preserva o nome', async () => {
       vi.mocked(projetoApi.criarProjeto).mockRejectedValue(
-        new ApiError(409, 'Só é possível vincular a um objetivo ativo.'),
+        new ApiError(409, 'Só é possível vincular a uma meta ativa.'),
       )
       const user = userEvent.setup()
       renderDrawer()
@@ -242,7 +242,7 @@ describe('ProjetoDrawer', () => {
       await escolher(user)
       await user.click(screen.getByRole('button', { name: /criar projeto/i }))
 
-      expect(await screen.findByText('Só é possível vincular a um objetivo ativo.')).toBeInTheDocument()
+      expect(await screen.findByText('Só é possível vincular a uma meta ativa.')).toBeInTheDocument()
       expect(screen.getByLabelText('Nome')).toHaveValue('TCC')
     })
   })

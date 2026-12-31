@@ -115,7 +115,7 @@ class ObjetivoServiceTest {
         when(objetivoRepository.findByIdAndUsuarioId(OBJETIVO_ID, USUARIO)).thenReturn(Optional.empty());
 
         assertErro(() -> service.buscarPorId(USUARIO, OBJETIVO_ID),
-                ObjetivoNaoEncontradoException.class, 404, "Objetivo não encontrado");
+                ObjetivoNaoEncontradoException.class, 404, "Meta não encontrada");
         verify(objetivoVinculoService, never()).resolverConjunto(any());
         verify(objetivoProgressoService, never()).calcular(any(), any());
     }
@@ -164,7 +164,7 @@ class ObjetivoServiceTest {
         when(objetivoRepository.findByIdAndUsuarioId(OBJETIVO_ID, USUARIO)).thenReturn(Optional.empty());
 
         assertErro(() -> service.concluir(USUARIO, OBJETIVO_ID),
-                ObjetivoNaoEncontradoException.class, 404, "Objetivo não encontrado");
+                ObjetivoNaoEncontradoException.class, 404, "Meta não encontrada");
     }
 
     @Test
@@ -209,9 +209,9 @@ class ObjetivoServiceTest {
         doUsuario(objetivo);
 
         ObjetivoResponse atualizado = service.atualizar(USUARIO, OBJETIVO_ID,
-                new AtualizarObjetivoRequest("Meta batida", null, null, false));
+                new AtualizarObjetivoRequest("Alvo batido", null, null, false));
 
-        assertThat(atualizado.titulo()).isEqualTo("Meta batida");
+        assertThat(atualizado.titulo()).isEqualTo("Alvo batido");
         assertThat(atualizado.status()).isEqualTo(StatusObjetivo.CONCLUIDO);
         assertThat(atualizado.concluidoEm()).isEqualTo(ANTES);
     }
@@ -234,7 +234,7 @@ class ObjetivoServiceTest {
         doUsuario(objetivo);
 
         assertErro(() -> service.concluir(USUARIO, OBJETIVO_ID),
-                ObjetivoJaConcluidoException.class, 409, "Objetivo já concluído");
+                ObjetivoJaConcluidoException.class, 409, "Meta já concluída");
         assertThat(objetivo.getConcluidoEm()).isEqualTo(ANTES);
     }
 
@@ -245,7 +245,7 @@ class ObjetivoServiceTest {
         doUsuario(objetivo);
 
         assertErro(() -> service.concluir(USUARIO, OBJETIVO_ID),
-                ObjetivoArquivadoException.class, 409, "Objetivo arquivado");
+                ObjetivoArquivadoException.class, 409, "Meta arquivada");
         assertThat(objetivo.getStatus()).isEqualTo(StatusObjetivo.ARQUIVADO);
         assertThat(objetivo.getConcluidoEm()).isNull();
         assertThat(objetivo.getArquivadoEm()).isEqualTo(ANTES);
@@ -271,7 +271,7 @@ class ObjetivoServiceTest {
         doUsuario(objetivo);
 
         assertErro(() -> service.arquivar(USUARIO, OBJETIVO_ID),
-                ObjetivoJaArquivadoException.class, 409, "Objetivo já arquivado");
+                ObjetivoJaArquivadoException.class, 409, "Meta já arquivada");
         assertThat(objetivo.getArquivadoEm()).isEqualTo(ANTES);
     }
 
@@ -295,7 +295,7 @@ class ObjetivoServiceTest {
         doUsuario(objetivo);
 
         assertErro(() -> service.reabrir(USUARIO, OBJETIVO_ID),
-                ObjetivoJaAtivoException.class, 409, "Objetivo já ativo");
+                ObjetivoJaAtivoException.class, 409, "Meta já ativa");
         assertThat(objetivo.getUpdatedAt()).isEqualTo(ANTES);
     }
 

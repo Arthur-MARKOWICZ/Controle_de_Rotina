@@ -141,23 +141,23 @@ export const SECOES_AJUDA: AjudaSecao[] = [
   },
   {
     id: 'objetivos',
-    titulo: 'Objetivos',
-    palavrasChave: ['meta', 'progresso', 'prazo', 'vínculo'],
+    titulo: 'Metas',
+    palavrasChave: ['meta', 'objetivo', 'progresso', 'prazo', 'vínculo'],
     oQueE:
-      'Objetivos são o que você quer alcançar e manter à vista. Dá para ligar tarefas, projetos e hábitos e acompanhar o progresso.',
+      'Metas são o que você quer alcançar e manter à vista. Dá para ligar tarefas, projetos e hábitos e acompanhar o progresso.',
     comoUsar: [
       'Escreva o resultado desejado, não só a lista de afazeres.',
-      'Vincule os itens que realmente movem o objetivo.',
+      'Vincule os itens que realmente movem a meta.',
       'Use o detalhe para ver prazo, progresso e o que ainda falta.',
-      'Arquive ou conclua quando o objetivo deixar de orientar a semana.',
+      'Arquive ou conclua quando a meta deixar de orientar a semana.',
     ],
     contextual: {
-      tituloTela: 'Objetivos',
+      tituloTela: 'Metas',
       resumo: 'O que você quer alcançar. Mantenha à vista e ligue o trabalho que leva até lá.',
       dicas: [
-        'Um objetivo sem itens vinculados não mostra progresso real.',
+        'Uma meta sem itens vinculados não mostra progresso real.',
         'O detalhe concentra prazo, status e vínculos.',
-        'Revise objetivos na revisão da semana.',
+        'Revise metas na revisão da semana.',
       ],
     },
   },
@@ -268,7 +268,7 @@ export const SECOES_AJUDA: AjudaSecao[] = [
       'Olhe o dia para conferir o que realmente foi feito.',
       'Use a semana para ver ritmo, não só um dia isolado.',
       'A calibração compara o tempo estimado com o tempo real de foco.',
-      'Em Marcos, veja as semanas cumpridas e as horas alcançadas em cada objetivo. Semana cumprida é a que terminou com ao menos 80% dos minutos do plano aprovado concluídos, com plano em pelo menos 3 dias.',
+      'Em Marcos, veja as semanas cumpridas e as horas alcançadas em cada meta. Semana cumprida é a que terminou com ao menos 80% dos minutos do plano aprovado concluídos, com plano em pelo menos 3 dias.',
     ],
     atencao:
       'O tempo real usado no XP e na calibração desconta pausas. Conclusão direta sem timer segue a regra própria da tarefa.',
@@ -443,7 +443,7 @@ export const SECOES_AJUDA: AjudaSecao[] = [
       'No web logado, atalhos de teclado aceleram a navegação. Eles são ignorados quando o foco está em um campo de texto.',
     comoUsar: [
       'N abre nova tarefa (inline em Tarefas; quick add nas demais telas).',
-      'G e depois H, T, P, O, C ou I vai para Plano, Tarefas, Projetos, Objetivos, Capacidade ou Histórico.',
+      'G e depois H, T, P, O, C ou I vai para Plano, Tarefas, Projetos, Metas, Capacidade ou Histórico.',
       '? abre a lista de atalhos. A ajuda da tela fica no ícone ao lado do título.',
       'Ctrl+A (Cmd+A no Mac) seleciona as tarefas visíveis da página. Esc limpa a seleção.',
     ],

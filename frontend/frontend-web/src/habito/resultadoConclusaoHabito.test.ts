@@ -11,7 +11,7 @@ describe('resultadoConclusaoHabito', () => {
   })
 
   it('devolve META no limite exato (30 de 30)', () => {
-    expect(resultadoConclusaoHabito(30, 30)).toEqual({ tipo: 'META', rotulo: 'Meta batida' })
+    expect(resultadoConclusaoHabito(30, 30)).toEqual({ tipo: 'META', rotulo: 'Alvo batido' })
   })
 
   it('devolve META quando passou da meta (60 de 30), sem rotulo de parcial', () => {

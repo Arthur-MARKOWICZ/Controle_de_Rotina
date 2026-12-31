@@ -147,11 +147,11 @@ class ObjetivoIT {
         UUID idOutro = id(restTemplate.exchange("/objetivos", HttpMethod.POST,
                 autenticadoJson(tokenOutro, Map.of("titulo", "Do outro")), Map.class));
 
-        assertProblema(get("/objetivos/" + idOutro), NOT_FOUND, "Objetivo não encontrado");
-        assertProblema(patch(idOutro, Map.of("titulo", "Invadido")), NOT_FOUND, "Objetivo não encontrado");
-        assertProblema(post("/objetivos/" + idOutro + "/concluir", null), NOT_FOUND, "Objetivo não encontrado");
-        assertProblema(post("/objetivos/" + idOutro + "/arquivar", null), NOT_FOUND, "Objetivo não encontrado");
-        assertProblema(post("/objetivos/" + idOutro + "/reabrir", null), NOT_FOUND, "Objetivo não encontrado");
+        assertProblema(get("/objetivos/" + idOutro), NOT_FOUND, "Meta não encontrada");
+        assertProblema(patch(idOutro, Map.of("titulo", "Invadido")), NOT_FOUND, "Meta não encontrada");
+        assertProblema(post("/objetivos/" + idOutro + "/concluir", null), NOT_FOUND, "Meta não encontrada");
+        assertProblema(post("/objetivos/" + idOutro + "/arquivar", null), NOT_FOUND, "Meta não encontrada");
+        assertProblema(post("/objetivos/" + idOutro + "/reabrir", null), NOT_FOUND, "Meta não encontrada");
 
         Map<String, Object> row = jdbcTemplate.queryForMap(
                 "select titulo, status from objetivo where id = ?", idOutro);
@@ -181,7 +181,8 @@ class ObjetivoIT {
 
         ResponseEntity<Map> response = get("/objetivos/" + idOutro);
 
-        assertProblema(response, NOT_FOUND, "Objetivo não encontrado");
+        assertProblema(response, NOT_FOUND, "Meta não encontrada");
+        assertThat(response.getBody().get("detail")).isEqualTo("Meta inexistente ou sem permissão de acesso.");
         assertThat(response.getBody()).doesNotContainKey("progresso");
         assertThat(response.getBody()).doesNotContainKey("percentual");
         assertThat(response.getBody()).doesNotContainKey("minutosConcluidos");
@@ -285,10 +286,10 @@ class ObjetivoIT {
         post("/objetivos/" + id + "/concluir", null);
         Timestamp concluidoEm = dataNoBanco(id, "concluido_em");
 
-        ResponseEntity<Map> response = patch(id, Map.of("titulo", "Meta batida"));
+        ResponseEntity<Map> response = patch(id, Map.of("titulo", "Alvo batido"));
 
         assertThat(response.getStatusCode()).isEqualTo(OK);
-        assertThat(response.getBody().get("titulo")).isEqualTo("Meta batida");
+        assertThat(response.getBody().get("titulo")).isEqualTo("Alvo batido");
         assertThat(response.getBody().get("status")).isEqualTo("CONCLUIDO");
         assertThat(response.getBody().get("concluidoEm")).isNotNull();
         assertThat(dataNoBanco(id, "concluido_em")).isEqualTo(concluidoEm);
@@ -361,7 +362,8 @@ class ObjetivoIT {
 
         ResponseEntity<Map> response = post("/objetivos/" + id + "/concluir", null);
 
-        assertProblema(response, CONFLICT, "Objetivo já concluído");
+        assertProblema(response, CONFLICT, "Meta já concluída");
+        assertThat(response.getBody().get("detail")).isEqualTo("A meta informada já está concluída.");
         assertThat(dataNoBanco(id, "concluido_em")).isEqualTo(antes);
     }
 
@@ -372,7 +374,7 @@ class ObjetivoIT {
 
         ResponseEntity<Map> response = post("/objetivos/" + id + "/concluir", null);
 
-        assertProblema(response, CONFLICT, "Objetivo arquivado");
+        assertProblema(response, CONFLICT, "Meta arquivada");
         assertThat(statusNoBanco(id)).isEqualTo("ARQUIVADO");
         assertThat(dataNoBanco(id, "concluido_em")).isNull();
     }
@@ -412,7 +414,7 @@ class ObjetivoIT {
 
         ResponseEntity<Map> response = post("/objetivos/" + id + "/arquivar", null);
 
-        assertProblema(response, CONFLICT, "Objetivo já arquivado");
+        assertProblema(response, CONFLICT, "Meta já arquivada");
         assertThat(dataNoBanco(id, "arquivado_em")).isEqualTo(antes);
     }
 
@@ -450,7 +452,7 @@ class ObjetivoIT {
 
         ResponseEntity<Map> response = post("/objetivos/" + id + "/reabrir", null);
 
-        assertProblema(response, CONFLICT, "Objetivo já ativo");
+        assertProblema(response, CONFLICT, "Meta já ativa");
         assertThat(statusNoBanco(id)).isEqualTo("ATIVO");
     }
 

@@ -43,8 +43,8 @@ describe('validarObjetivoForm', () => {
 
   it('rejeita título só de espaços', () => {
     const erros = validarObjetivoForm(form({ titulo: '   ' }), { hojeIso: HOJE })
-    expect(erros.titulo).toBe('Informe o título do objetivo.')
-    expect(primeiroErroObjetivo(erros)).toBe('Informe o título do objetivo.')
+    expect(erros.titulo).toBe('Informe o título da meta.')
+    expect(primeiroErroObjetivo(erros)).toBe('Informe o título da meta.')
   })
 
   it('rejeita título com 81 caracteres', () => {

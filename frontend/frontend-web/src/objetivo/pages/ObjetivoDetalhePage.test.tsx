@@ -81,18 +81,18 @@ function LocationProbe() {
   )
 }
 
-function renderDetalhe(entry: InitialEntry = '/objetivos/obj-1') {
+function renderDetalhe(entry: InitialEntry = '/metas/obj-1') {
   return render(
     <ToastProvider>
       <MemoryRouter initialEntries={[entry]}>
         <LocationProbe />
         <Routes>
-          <Route path="/objetivos" element={<p>lista de objetivos</p>} />
+          <Route path="/metas" element={<p>lista de objetivos</p>} />
           <Route
-            path="/objetivos/:id"
+            path="/metas/:id"
             element={
               <>
-                <Link to="/objetivos/obj-2">Ir para o outro</Link>
+                <Link to="/metas/obj-2">Ir para o outro</Link>
                 <ObjetivoDetalhePage />
               </>
             }
@@ -125,12 +125,12 @@ async function confirmar(rotulo: string) {
 }
 
 async function acionar(user: ReturnType<typeof userEvent.setup>, rotulo: string) {
-  await user.click(screen.getByRole('button', { name: 'Mais ações do objetivo' }))
+  await user.click(screen.getByRole('button', { name: 'Mais ações da meta' }))
   await user.click(await screen.findByRole('menuitem', { name: rotulo }))
 }
 
 async function itensDoMenu() {
-  await userEvent.click(screen.getByRole('button', { name: 'Mais ações do objetivo' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Mais ações da meta' }))
   return within(screen.getByRole('menu')).getAllByRole('menuitem').map((i) => i.textContent)
 }
 
@@ -156,12 +156,12 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
 
       await h1('Passar na certificação')
-      expect(screen.getByText('Ativo', { selector: '.badge' })).toBeInTheDocument()
+      expect(screen.getByText('Ativa', { selector: '.badge' })).toBeInTheDocument()
       expect(screen.getByText(/faltam 3 dias/)).toBeInTheDocument()
       expect(screen.getByText('Estudar todo dia')).toBeInTheDocument()
       expect(screen.getByRole('link', { name: /editar/i })).toHaveAttribute(
         'href',
-        '/objetivos/obj-1/editar',
+        '/metas/obj-1/editar',
       )
       expect(await screen.findByRole('heading', { name: 'Tarefas (2)' })).toBeInTheDocument()
       expect(screen.getByText('via projeto Estudos AWS')).toBeInTheDocument()
@@ -190,31 +190,31 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
 
       await h1('Passar na certificação')
-      expect(screen.getByText('Concluído')).toBeInTheDocument()
-      expect(screen.getByText(/Concluído em 12\/11\/2026|Concluído em 12 nov/)).toBeInTheDocument()
+      expect(screen.getByText('Concluída')).toBeInTheDocument()
+      expect(screen.getByText(/Concluída em 12\/11\/2026|Concluída em 12 nov/)).toBeInTheDocument()
       expect(screen.queryByText(/Prazo vencido/)).not.toBeInTheDocument()
     })
 
-    it('"Voltar a Objetivos" leva à visão e página da lista de origem', async () => {
+    it('"Voltar a Metas" leva à visão e página da lista de origem', async () => {
       renderDetalhe({
-        pathname: '/objetivos/obj-1',
+        pathname: '/metas/obj-1',
         state: { listaSearch: '?status=CONCLUIDO&page=2' },
       })
 
       await h1('Passar na certificação')
-      expect(screen.getByRole('link', { name: /Voltar a Objetivos/ })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: /Voltar a Metas/ })).toHaveAttribute(
         'href',
-        '/objetivos?status=CONCLUIDO&page=2',
+        '/metas?status=CONCLUIDO&page=2',
       )
     })
 
-    it('sem state de origem, "Voltar a Objetivos" leva a /objetivos', async () => {
+    it('sem state de origem, "Voltar a Metas" leva a /metas', async () => {
       renderDetalhe()
 
       await h1('Passar na certificação')
-      expect(screen.getByRole('link', { name: /Voltar a Objetivos/ })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: /Voltar a Metas/ })).toHaveAttribute(
         'href',
-        '/objetivos',
+        '/metas',
       )
     })
 
@@ -273,29 +273,29 @@ describe('ObjetivoDetalhePage', () => {
   describe('erros ao carregar o objetivo', () => {
     it('404 mostra a mensagem da API, sem ações nem itens', async () => {
       vi.mocked(objetivoApi.buscarObjetivo).mockRejectedValue(
-        new ApiError(404, 'Objetivo inexistente ou sem permissão de acesso.'),
+        new ApiError(404, 'Meta inexistente ou sem permissão de acesso.'),
       )
       vi.mocked(objetivoApi.listarItensObjetivo).mockRejectedValue(new ApiError(404, 'x'))
-      renderDetalhe('/objetivos/alheio')
+      renderDetalhe('/metas/alheio')
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Objetivo inexistente ou sem permissão de acesso.',
+        'Meta inexistente ou sem permissão de acesso.',
       )
-      expect(screen.queryByRole('button', { name: 'Mais ações do objetivo' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Mais ações da meta' })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /editar/i })).not.toBeInTheDocument()
       expect(screen.queryByText('Itens vinculados')).not.toBeInTheDocument()
     })
 
     it('erro de servidor mostra a mensagem padrão e nenhuma ação', async () => {
       vi.mocked(objetivoApi.buscarObjetivo).mockRejectedValue(
-        new ApiError(500, 'Não foi possível carregar o objetivo.'),
+        new ApiError(500, 'Não foi possível carregar a meta.'),
       )
       renderDetalhe()
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Não foi possível carregar o objetivo.',
+        'Não foi possível carregar a meta.',
       )
-      expect(screen.queryByRole('button', { name: 'Mais ações do objetivo' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Mais ações da meta' })).not.toBeInTheDocument()
     })
 
     it('falha de rede cai na mensagem padrão', async () => {
@@ -303,7 +303,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Não foi possível carregar o objetivo.',
+        'Não foi possível carregar a meta.',
       )
     })
   })
@@ -319,15 +319,15 @@ describe('ObjetivoDetalhePage', () => {
 
       await acionar(user, 'Concluir')
       const dialog = await screen.findByRole('dialog')
-      expect(dialog).toHaveTextContent('Concluir objetivo?')
+      expect(dialog).toHaveTextContent('Concluir meta?')
       await user.click(within(dialog).getByRole('button', { name: 'Concluir' }))
 
-      expect(await screen.findByText('Objetivo concluído')).toBeInTheDocument()
+      expect(await screen.findByText('Meta concluída')).toBeInTheDocument()
       expect(objetivoApi.concluirObjetivo).toHaveBeenCalledOnce()
       expect(objetivoApi.concluirObjetivo).toHaveBeenCalledWith('obj-1')
-      expect(screen.getByText('Concluído')).toBeInTheDocument()
+      expect(screen.getByText('Concluída')).toBeInTheDocument()
       expect(await itensDoMenu()).toEqual(['Arquivar', 'Reabrir'])
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/objetivos\/obj-1$/)
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/metas\/obj-1$/)
     })
 
     it('arquivar cancelado não envia requisição e mantém o status', async () => {
@@ -340,7 +340,7 @@ describe('ObjetivoDetalhePage', () => {
       await user.click(within(dialog).getByRole('button', { name: /cancelar/i }))
 
       expect(objetivoApi.arquivarObjetivo).not.toHaveBeenCalled()
-      expect(screen.getByText('Ativo', { selector: '.badge' })).toBeInTheDocument()
+      expect(screen.getByText('Ativa', { selector: '.badge' })).toBeInTheDocument()
     })
 
     it('reabrir um arquivado não pede confirmação e mostra o toast', async () => {
@@ -352,7 +352,7 @@ describe('ObjetivoDetalhePage', () => {
 
       await acionar(user, 'Reabrir')
 
-      expect(await screen.findByText('Objetivo reaberto')).toBeInTheDocument()
+      expect(await screen.findByText('Meta reaberta')).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(await itensDoMenu()).toEqual(['Concluir', 'Arquivar'])
     })
@@ -366,7 +366,7 @@ describe('ObjetivoDetalhePage', () => {
 
       await acionar(user, 'Concluir')
       await confirmar('Concluir')
-      await user.click(screen.getByRole('button', { name: 'Mais ações do objetivo' }))
+      await user.click(screen.getByRole('button', { name: 'Mais ações da meta' }))
       const emAndamento = await screen.findByRole('menuitem', { name: 'Concluindo…' })
       expect(emAndamento).toHaveAttribute('aria-disabled', 'true')
       await user.click(emAndamento)
@@ -375,12 +375,12 @@ describe('ObjetivoDetalhePage', () => {
       expect(objetivoApi.concluirObjetivo).toHaveBeenCalledOnce()
       expect(objetivoApi.arquivarObjetivo).not.toHaveBeenCalled()
       pendente.resolve(objetivo({ status: 'CONCLUIDO' }))
-      expect(await screen.findByText('Objetivo concluído')).toBeInTheDocument()
+      expect(await screen.findByText('Meta concluída')).toBeInTheDocument()
     })
 
     it('409 mostra a mensagem da API, sem toast, e recarrega o objetivo', async () => {
       vi.mocked(objetivoApi.concluirObjetivo).mockRejectedValue(
-        new ApiError(409, 'O objetivo informado já está concluído.'),
+        new ApiError(409, 'A meta informada já está concluída.'),
       )
       vi.mocked(objetivoApi.buscarObjetivo)
         .mockResolvedValueOnce(objetivo())
@@ -393,10 +393,10 @@ describe('ObjetivoDetalhePage', () => {
       await confirmar('Concluir')
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'O objetivo informado já está concluído.',
+        'A meta informada já está concluída.',
       )
-      expect(screen.queryByText('Objetivo concluído')).not.toBeInTheDocument()
-      await waitFor(() => expect(screen.getByText('Concluído')).toBeInTheDocument())
+      expect(screen.queryByText('Meta concluída')).not.toBeInTheDocument()
+      await waitFor(() => expect(screen.getByText('Concluída')).toBeInTheDocument())
       expect(objetivoApi.buscarObjetivo).toHaveBeenCalledTimes(2)
     })
 
@@ -410,9 +410,9 @@ describe('ObjetivoDetalhePage', () => {
       await acionar(user, 'Reabrir')
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Não foi possível reabrir o objetivo.',
+        'Não foi possível reabrir a meta.',
       )
-      expect(screen.queryByText('Objetivo reaberto')).not.toBeInTheDocument()
+      expect(screen.queryByText('Meta reaberta')).not.toBeInTheDocument()
     })
   })
 
@@ -561,7 +561,7 @@ describe('ObjetivoDetalhePage', () => {
 
       await h1('Passar na prova')
       await waitFor(() => {
-        expect(screen.getByTestId('location')).toHaveTextContent(/^\/objetivos\/obj-1$/)
+        expect(screen.getByTestId('location')).toHaveTextContent(/^\/metas\/obj-1$/)
       })
       expect(objetivoApi.listarItensObjetivo).toHaveBeenCalledTimes(2)
     })
@@ -656,14 +656,14 @@ describe('ObjetivoDetalhePage', () => {
 
     it('objetivo não encontrado não mostra a seção de evolução', async () => {
       vi.mocked(objetivoApi.buscarObjetivo).mockRejectedValue(
-        new ApiError(404, 'Objetivo inexistente ou sem permissão de acesso.'),
+        new ApiError(404, 'Meta inexistente ou sem permissão de acesso.'),
       )
       vi.mocked(objetivoApi.obterEvolucaoObjetivo).mockRejectedValue(
-        new ApiError(404, 'Objetivo inexistente ou sem permissão de acesso.'),
+        new ApiError(404, 'Meta inexistente ou sem permissão de acesso.'),
       )
       renderDetalhe()
 
-      expect(await screen.findByText('Objetivo inexistente ou sem permissão de acesso.')).toBeInTheDocument()
+      expect(await screen.findByText('Meta inexistente ou sem permissão de acesso.')).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: 'Evolução' })).not.toBeInTheDocument()
     })
 
@@ -675,16 +675,16 @@ describe('ObjetivoDetalhePage', () => {
       const user = userEvent.setup()
       renderDetalhe()
       await screen.findByRole('table', { name: 'Minutos concluídos por dia' })
-      expect(screen.queryByText('Concluído em 12 nov', { selector: 'p' })).not.toBeInTheDocument()
+      expect(screen.queryByText('Concluída em 12 nov', { selector: 'p' })).not.toBeInTheDocument()
 
       await acionar(user, 'Concluir')
       await confirmar('Concluir')
 
-      expect(await screen.findByText('Objetivo concluído')).toBeInTheDocument()
+      expect(await screen.findByText('Meta concluída')).toBeInTheDocument()
       await waitFor(() => {
         expect(objetivoApi.obterEvolucaoObjetivo).toHaveBeenCalledTimes(2)
       })
-      expect(screen.getByText('Concluído em 12 nov', { selector: '.objetivo-evolucao__legenda' })).toBeInTheDocument()
+      expect(screen.getByText('Concluída em 12 nov', { selector: '.objetivo-evolucao__legenda' })).toBeInTheDocument()
     })
 
     it('reabrir relê a evolução, porque a janela dos hábitos volta a avançar', async () => {
@@ -699,7 +699,7 @@ describe('ObjetivoDetalhePage', () => {
 
       await acionar(user, 'Reabrir')
 
-      expect(await screen.findByText('Objetivo reaberto')).toBeInTheDocument()
+      expect(await screen.findByText('Meta reaberta')).toBeInTheDocument()
       await waitFor(() => {
         expect(objetivoApi.obterEvolucaoObjetivo).toHaveBeenCalledTimes(2)
       })
@@ -713,7 +713,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
 
       expect(
-        await screen.findByText('Arquivado em 18 nov', { selector: '.objetivo-evolucao__legenda' }),
+        await screen.findByText('Arquivada em 18 nov', { selector: '.objetivo-evolucao__legenda' }),
       ).toBeInTheDocument()
     })
 
@@ -763,7 +763,7 @@ describe('ObjetivoDetalhePage', () => {
       const cartao = document.querySelector('.page-header__destaque') as HTMLElement
       expect(cartao).toHaveTextContent('60% concluído')
       expect(cartao).toHaveTextContent(/faltam 3 dias/)
-      expect(document.querySelector('.page-header__titulo-linha .badge')).toHaveTextContent('Ativo')
+      expect(document.querySelector('.page-header__titulo-linha .badge')).toHaveTextContent('Ativa')
     })
 
     it('sem progresso calculado omite o percentual e mantém título, badge e ações', async () => {
@@ -772,7 +772,7 @@ describe('ObjetivoDetalhePage', () => {
 
       await h1('Passar na certificação')
       expect(screen.queryByText(/% concluído/)).not.toBeInTheDocument()
-      expect(screen.getByText('Ativo', { selector: '.badge' })).toBeInTheDocument()
+      expect(screen.getByText('Ativa', { selector: '.badge' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: /editar/i })).toBeInTheDocument()
     })
 
@@ -781,17 +781,17 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
 
       await h1('Passar na certificação')
-      expect(screen.getByText('Arquivado', { selector: '.badge' })).toBeInTheDocument()
+      expect(screen.getByText('Arquivada', { selector: '.badge' })).toBeInTheDocument()
       expect(await itensDoMenu()).toEqual(['Reabrir'])
     })
 
     it('erro ao carregar mostra o alerta, Tentar de novo e Voltar, sem o cartão', async () => {
-      vi.mocked(objetivoApi.buscarObjetivo).mockRejectedValue(new ApiError(500, 'Falha ao carregar o objetivo'))
+      vi.mocked(objetivoApi.buscarObjetivo).mockRejectedValue(new ApiError(500, 'Falha ao carregar a meta'))
       renderDetalhe()
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao carregar o objetivo')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao carregar a meta')
       expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: /voltar a objetivos/i })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /voltar a metas/i })).toBeInTheDocument()
       expect(document.querySelector('.page-header__destaque')).toBeNull()
     })
 
@@ -813,7 +813,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
 
       await h1('Passar na certificação')
-      expect(screen.getAllByRole('link', { name: /voltar a objetivos/i })).toHaveLength(1)
+      expect(screen.getAllByRole('link', { name: /voltar a metas/i })).toHaveLength(1)
     })
 
     it('concluído mostra o percentual no cartão sem destacar prazo vencido', async () => {

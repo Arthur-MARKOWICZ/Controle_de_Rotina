@@ -31,7 +31,7 @@ describe('HabitoHistoricoSecao', () => {
     vi.mocked(habitoApi.buscarHistoricoHabito).mockReset()
   })
 
-  it('lista os dias com minutos/meta e sinaliza meta atingida e falta', async () => {
+  it('lista os dias com minutos/meta e sinaliza alvo atingido e falta', async () => {
     vi.mocked(habitoApi.buscarHistoricoHabito).mockResolvedValue([
       dia({ data: '2026-11-10' }),
       dia({ data: '2026-11-03', minutosDedicados: 25, suficiente: false, origem: 'TIMER' }),
@@ -43,7 +43,7 @@ describe('HabitoHistoricoSecao', () => {
     expect(itens).toHaveLength(2)
     expect(within(itens[0]).getByText('10/11/2026', { exact: false })).toBeInTheDocument()
     expect(within(itens[0]).getByText('30 / 30 min')).toBeInTheDocument()
-    expect(within(itens[0]).getByText('Meta atingida')).toBeInTheDocument()
+    expect(within(itens[0]).getByText('Alvo atingido')).toBeInTheDocument()
     expect(within(itens[1]).getByText('25 / 30 min')).toBeInTheDocument()
     expect(within(itens[1]).getByText('Faltaram 5 min')).toBeInTheDocument()
     expect(habitoApi.buscarHistoricoHabito).toHaveBeenCalledWith('h-1')
@@ -89,7 +89,7 @@ describe('HabitoHistoricoSecao', () => {
     expect(await screen.findByText(/não foi possível carregar o histórico/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
 
-    expect(await screen.findByText('Meta atingida')).toBeInTheDocument()
+    expect(await screen.findByText('Alvo atingido')).toBeInTheDocument()
     expect(habitoApi.buscarHistoricoHabito).toHaveBeenCalledTimes(2)
   })
 
@@ -138,7 +138,7 @@ describe('HabitoHistoricoSecao', () => {
     resolverAntigo([dia({})])
 
     await waitFor(() => {
-      expect(screen.queryByText('Meta atingida')).not.toBeInTheDocument()
+      expect(screen.queryByText('Alvo atingido')).not.toBeInTheDocument()
     })
   })
 })

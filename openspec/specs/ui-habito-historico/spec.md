@@ -29,7 +29,7 @@ Cada linha do histórico MUST indicar por texto, e não só por cor, se o tempo 
 #### Scenario: Tempo suficiente
 - **GIVEN** um dia com `suficiente` verdadeiro
 - **WHEN** a linha é exibida
-- **THEN** aparece o rótulo "Meta atingida"
+- **THEN** aparece o rótulo "Alvo atingido"
 
 #### Scenario: Tempo insuficiente
 - **GIVEN** um dia com 25 de 30 minutos

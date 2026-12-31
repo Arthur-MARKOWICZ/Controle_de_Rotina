@@ -52,6 +52,10 @@ import com.controlerotina.mobile.dominio.rotuloAntecedencia
 import com.controlerotina.mobile.dominio.rotuloDia
 import com.controlerotina.mobile.estado.EstadoHabitoForm
 import com.controlerotina.mobile.estado.HabitoFormViewModel
+import com.controlerotina.mobile.estado.META_INDISPONIVEL
+import com.controlerotina.mobile.estado.SELETOR_METAS_BOTAO
+import com.controlerotina.mobile.estado.SELETOR_METAS_TITULO
+import com.controlerotina.mobile.estado.SELETOR_METAS_VAZIO
 import kotlinx.coroutines.launch
 
 private enum class Seletor { TAGS, OBJETIVOS }
@@ -163,7 +167,7 @@ fun HabitoFormTela(id: String?, deps: AppDependencias, modifier: Modifier) {
                             }
                         }
                         item("meta") {
-                            Campo(estado, CampoHabito.META, focos, "Meta diária", v.meta, numerico = true) { t ->
+                            Campo(estado, CampoHabito.META, focos, "Alvo diário", v.meta, numerico = true) { t ->
                                 vm.alterar { it.copy(meta = t.filter(Char::isDigit).take(6)) }
                             }
                         }
@@ -214,7 +218,9 @@ fun HabitoFormTela(id: String?, deps: AppDependencias, modifier: Modifier) {
                         ResumoSelecao("Tags", nomesDe(estado, Seletor.TAGS), "Escolher tags") { seletor = Seletor.TAGS }
                     }
                     item("objetivos") {
-                        ResumoSelecao("Objetivos", nomesDe(estado, Seletor.OBJETIVOS), "Escolher objetivos") { seletor = Seletor.OBJETIVOS }
+                        ResumoSelecao(SELETOR_METAS_TITULO, nomesDe(estado, Seletor.OBJETIVOS), SELETOR_METAS_BOTAO) {
+                            seletor = Seletor.OBJETIVOS
+                        }
                     }
                     item("rodape") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,11 +259,11 @@ fun HabitoFormTela(id: String?, deps: AppDependencias, modifier: Modifier) {
         } else {
             val conhecidos = estado.objetivos.map { it.id to it.titulo }
             conhecidos + v.objetivoIds.filter { s -> conhecidos.none { it.first == s } }
-                .map { it to (estado.titulosObjetivos[it] ?: "Objetivo indisponível") }
+                .map { it to (estado.titulosObjetivos[it] ?: META_INDISPONIVEL) }
         }
         SeletorMulti(
-            titulo = if (tags) "Tags" else "Objetivos",
-            vazio = if (tags) "Nenhuma tag ainda. Crie no site." else "Nenhum objetivo ativo. Crie no site.",
+            titulo = if (tags) "Tags" else SELETOR_METAS_TITULO,
+            vazio = if (tags) "Nenhuma tag ainda. Crie no site." else SELETOR_METAS_VAZIO,
             erro = estado.erroOpcoes,
             itens = itens,
             selecionados = if (tags) v.tagIds else v.objetivoIds,
@@ -294,7 +300,8 @@ private fun nomesDe(e: EstadoHabitoForm, qual: Seletor): List<String> =
     if (qual == Seletor.TAGS) {
         e.valores.tagIds.map { id -> e.tags.firstOrNull { it.id == id }?.nome ?: e.nomesTags[id] ?: "Tag removida" }
     } else {
-        e.valores.objetivoIds.map { id -> e.objetivos.firstOrNull { it.id == id }?.titulo ?: e.titulosObjetivos[id] ?: "Objetivo indisponível" }
+        e.valores.objetivoIds.map { id -> e.objetivos.firstOrNull { it.id == id }?.titulo
+            ?: e.titulosObjetivos[id] ?: META_INDISPONIVEL }
     }
 
 @Composable

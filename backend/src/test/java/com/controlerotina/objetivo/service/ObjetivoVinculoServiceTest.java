@@ -187,7 +187,7 @@ class ObjetivoVinculoServiceTest {
                 () -> service.substituirObjetivosTarefa(USUARIO, TAREFA_ID, List.of(OBJETIVO_OUTRO)),
                 ObjetivoNaoEncontradoException.class,
                 404,
-                "Objetivo não encontrado"
+                "Meta não encontrada"
         );
         verify(objetivoTarefaRepository, never()).deleteAllByTarefaId(any());
         verify(objetivoTarefaRepository, never()).saveAll(any());
@@ -202,7 +202,7 @@ class ObjetivoVinculoServiceTest {
                 () -> service.substituirObjetivosTarefa(USUARIO, TAREFA_ID, List.of(OBJETIVO_A)),
                 ObjetivoNaoAtivoException.class,
                 409,
-                "Objetivo não está ativo"
+                "Meta não está ativa"
         );
         verify(objetivoTarefaRepository, never()).deleteAllByTarefaId(any());
         verify(objetivoTarefaRepository, never()).saveAll(any());
@@ -217,7 +217,7 @@ class ObjetivoVinculoServiceTest {
                 () -> service.substituirObjetivosTarefa(USUARIO, TAREFA_ID, List.of(OBJETIVO_A)),
                 ObjetivoNaoAtivoException.class,
                 409,
-                "Objetivo não está ativo"
+                "Meta não está ativa"
         );
         verify(objetivoTarefaRepository, never()).deleteAllByTarefaId(any());
         verify(objetivoTarefaRepository, never()).saveAll(any());
@@ -304,7 +304,7 @@ class ObjetivoVinculoServiceTest {
                 () -> service.substituirObjetivosHabito(USUARIO, HABITO_ID, List.of(OBJETIVO_B)),
                 ObjetivoNaoAtivoException.class,
                 409,
-                "Objetivo não está ativo"
+                "Meta não está ativa"
         );
         verify(objetivoHabitoRepository, never()).deleteByHabitoIdAndObjetivoIdIn(any(), any());
         verify(objetivoHabitoRepository, never()).deleteAllByHabitoId(any());
@@ -578,7 +578,7 @@ class ObjetivoVinculoServiceTest {
                 () -> service.listarItens(USUARIO, OBJETIVO_A),
                 ObjetivoNaoEncontradoException.class,
                 404,
-                "Objetivo não encontrado"
+                "Meta não encontrada"
         );
         verify(objetivoTarefaRepository, never()).findByObjetivoIdIn(any());
     }
@@ -597,7 +597,7 @@ class ObjetivoVinculoServiceTest {
         SubtarefaObjetivoException erro = new SubtarefaObjetivoException();
 
         assertThat(erro.getStatusCode().value()).isEqualTo(400);
-        assertThat(erro.getBody().getTitle()).isEqualTo("Subtarefa não pode ser vinculada a objetivo");
+        assertThat(erro.getBody().getTitle()).isEqualTo("Subtarefa não pode ser vinculada a uma meta");
     }
 
     private void stubObjetivosDoUsuario(Objetivo... objetivos) {

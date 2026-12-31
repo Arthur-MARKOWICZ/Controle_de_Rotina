@@ -114,8 +114,8 @@ describe('validarHabitoForm (T2)', () => {
 
     it.each([['' as const], [0], [100001]])('rejeita meta %s', (meta) => {
       const erros = validarHabitoForm({ ...metrica, metaDiaria: meta })
-      expect(erros.metaDiaria).toBe('Informe uma meta entre 1 e 100000.')
-      expect(primeiroErroHabito(erros)).toBe('Informe uma meta entre 1 e 100000.')
+      expect(erros.metaDiaria).toBe('Informe um alvo entre 1 e 100000.')
+      expect(primeiroErroHabito(erros)).toBe('Informe um alvo entre 1 e 100000.')
     })
 
     it('rejeita unidade em branco ou com mais de 30 caracteres', () => {

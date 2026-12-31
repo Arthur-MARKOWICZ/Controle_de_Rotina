@@ -252,7 +252,7 @@ class ObjetivoEvolucaoIT {
 
         ResponseEntity<Map> response = get("/objetivos/" + doOutro + "/evolucao");
 
-        assertProblema(response, NOT_FOUND, "Objetivo não encontrado");
+        assertProblema(response, NOT_FOUND, "Meta não encontrada");
         assertThat(response.getBody().get("pontos")).isNull();
     }
 
@@ -260,7 +260,7 @@ class ObjetivoEvolucaoIT {
     void deveRetornar404ParaObjetivoInexistente() {
         ResponseEntity<Map> response = get("/objetivos/" + UUID.randomUUID() + "/evolucao");
 
-        assertProblema(response, NOT_FOUND, "Objetivo não encontrado");
+        assertProblema(response, NOT_FOUND, "Meta não encontrada");
     }
 
     @Test

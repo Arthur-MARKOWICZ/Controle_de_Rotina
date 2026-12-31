@@ -118,7 +118,7 @@ export function EdicoesAvancadasDialog({
         <h2 id={titleId} className="confirm-dialog__title">
           Edições avançadas
         </h2>
-        <p className="confirm-dialog__message">Status, tags, objetivos e o projeto da tarefa.</p>
+        <p className="confirm-dialog__message">Status, tags, metas e o projeto da tarefa.</p>
 
         {modo === 'editar' ? (
           <div className="field">

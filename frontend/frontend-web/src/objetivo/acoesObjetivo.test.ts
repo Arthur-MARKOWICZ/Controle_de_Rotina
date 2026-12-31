@@ -43,19 +43,19 @@ describe('acoesObjetivo', () => {
     for (const acao of TODAS) {
       expect(ROTULO_ACAO[acao].label).not.toBe('')
       expect(ROTULO_ACAO[acao].andamento).toMatch(/…$/)
-      expect(SUCESSO_ACAO[acao]).toMatch(/^Objetivo /)
-      expect(FALHA_ACAO[acao]).toMatch(/^Não foi possível .* o objetivo\.$/)
+      expect(SUCESSO_ACAO[acao]).toMatch(/^Meta /)
+      expect(FALHA_ACAO[acao]).toMatch(/^Não foi possível .* a meta\.$/)
     }
   })
 
   it('concluir e arquivar pedem confirmação com o título; reabrir não', () => {
     expect(CONFIRMACAO_ACAO.concluir?.('Perder 5 kg')).toEqual({
-      title: 'Concluir objetivo?',
-      message: '“Perder 5 kg” sai dos ativos. Você pode reabrir depois.',
+      title: 'Concluir meta?',
+      message: '“Perder 5 kg” sai das ativas. Você pode reabrir depois.',
       confirmLabel: 'Concluir',
     })
     expect(CONFIRMACAO_ACAO.arquivar?.('Perder 5 kg')).toMatchObject({
-      title: 'Arquivar objetivo?',
+      title: 'Arquivar meta?',
       confirmLabel: 'Arquivar',
     })
     expect(CONFIRMACAO_ACAO.reabrir).toBeUndefined()

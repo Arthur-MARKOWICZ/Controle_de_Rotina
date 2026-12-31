@@ -48,7 +48,7 @@ export async function avisarSemIssue(client: ControleRotinaApiClient, criado: un
   return { ...(criado as object), aviso: AVISO_SEM_ISSUE };
 }
 
-/** Hábitos, decidir, projetos, objetivos e tags. Nada aqui exclui ou restaura. */
+/** Hábitos, decidir, projetos, metas e tags. Nada aqui exclui ou restaura. */
 export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: ControleRotinaApiClient) {
   // ---------- hábitos ----------
   tool(
@@ -81,7 +81,7 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
       horarioPreferencial: horario.optional(),
       lembretesMinutosAntes: lembretes.optional(),
       tagIds: uuids.optional(),
-      objetivoIds: uuids.optional(),
+      objetivoIds: uuids.optional().describe("Ids das metas vinculadas."),
     },
     (input) => client.createHabito(input),
   );
@@ -101,7 +101,7 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
       horarioPreferencial: horario.nullable().optional(),
       lembretesMinutosAntes: lembretes.nullable().optional(),
       tagIds: uuids.nullable().optional(),
-      objetivoIds: uuids.nullable().optional(),
+      objetivoIds: uuids.nullable().optional().describe("Ids das metas vinculadas."),
     },
     ({ id, ...body }) => client.updateHabito(id, body),
   );
@@ -206,7 +206,7 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
       nome: z.string().min(1).max(80),
       descricao: z.string().max(500).optional(),
       tagIds: uuids.optional(),
-      objetivoIds: uuids.optional(),
+      objetivoIds: uuids.optional().describe("Ids das metas vinculadas."),
     },
     (input) => client.createProjeto(input),
   );
@@ -219,7 +219,7 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
       nome: z.string().min(1).max(80).optional(),
       descricao: z.string().max(500).optional(),
       tagIds: uuids.nullable().optional(),
-      objetivoIds: uuids.nullable().optional(),
+      objetivoIds: uuids.nullable().optional().describe("Ids das metas vinculadas."),
     },
     ({ id, ...body }) => client.updateProjeto(id, body),
   );
@@ -230,19 +230,19 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
     client.reativarProjeto(id),
   );
 
-  // ---------- objetivos ----------
+  // ---------- metas ----------
   tool(
     "list_objetivos",
-    "Listar objetivos",
-    "Lista objetivos.",
+    "Listar metas",
+    "Lista metas.",
     { status: z.enum(["ATIVO", "CONCLUIDO", "ARQUIVADO"]).optional(), ...paginacao },
     (input) => client.listObjetivos(input),
   );
-  tool("get_objetivo", "Detalhar objetivo", "Busca um objetivo.", porId, ({ id }) => client.getObjetivo(id));
+  tool("get_objetivo", "Detalhar meta", "Busca uma meta.", porId, ({ id }) => client.getObjetivo(id));
   tool(
     "create_objetivo",
-    "Criar objetivo",
-    "Cria um objetivo.",
+    "Criar meta",
+    "Cria uma meta.",
     {
       titulo: z.string().min(1).max(80),
       descricao: z.string().max(500).optional(),
@@ -252,7 +252,7 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
   );
   tool(
     "update_objetivo",
-    "Atualizar objetivo",
+    "Atualizar meta",
     'PATCH parcial: ausente não muda; descricao "" limpa a descrição; prazo null limpa o prazo.',
     {
       ...porId,
@@ -262,13 +262,13 @@ export function registrarFerramentasRotina(tool: RegistrarFerramenta, client: Co
     },
     ({ id, ...body }) => client.updateObjetivo(id, body),
   );
-  tool("concluir_objetivo", "Concluir objetivo", "Conclui um objetivo ativo.", porId, ({ id }) =>
+  tool("concluir_objetivo", "Concluir meta", "Conclui uma meta ativa.", porId, ({ id }) =>
     client.concluirObjetivo(id),
   );
-  tool("arquivar_objetivo", "Arquivar objetivo", "Arquiva um objetivo.", porId, ({ id }) =>
+  tool("arquivar_objetivo", "Arquivar meta", "Arquiva uma meta.", porId, ({ id }) =>
     client.arquivarObjetivo(id),
   );
-  tool("reabrir_objetivo", "Reabrir objetivo", "Reabre um objetivo concluído ou arquivado.", porId, ({ id }) =>
+  tool("reabrir_objetivo", "Reabrir meta", "Reabre uma meta concluída ou arquivada.", porId, ({ id }) =>
     client.reabrirObjetivo(id),
   );
 

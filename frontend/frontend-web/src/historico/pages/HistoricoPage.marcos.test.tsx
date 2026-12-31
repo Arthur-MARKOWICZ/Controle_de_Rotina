@@ -441,7 +441,7 @@ describe('HistoricoPage: marcos', () => {
       expect(main).toHaveTextContent(/80%/)
       expect(main).toHaveTextContent(/plano aprovado/i)
       expect(main).toHaveTextContent(/3 dias/)
-      expect(main).toHaveTextContent(/horas.*objetivo|objetivo.*horas/i)
+      expect(main).toHaveTextContent(/horas.*meta|meta.*horas/i)
       expect(main).not.toHaveTextContent(/falta/i)
     })
 

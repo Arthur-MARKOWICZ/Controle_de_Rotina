@@ -67,7 +67,7 @@ object ValidacaoHabito {
             if (unidade.isEmpty()) erro(CampoHabito.UNIDADE, "Informe a unidade (ex.: páginas).")
             else if (unidade.length > UNIDADE_MAX) erro(CampoHabito.UNIDADE, "A unidade deve ter no máximo $UNIDADE_MAX caracteres.")
             val meta = v.meta.trim().toIntOrNull()
-            if (meta == null || meta < 1 || meta > META_MAX) erro(CampoHabito.META, "Informe uma meta entre 1 e $META_MAX.")
+            if (meta == null || meta < 1 || meta > META_MAX) erro(CampoHabito.META, "Informe um alvo entre 1 e $META_MAX.")
         } else {
             val duracao = v.duracao.trim()
             val minutos = duracao.toIntOrNull()

@@ -7,7 +7,7 @@ public class SubtarefaObjetivoException extends ErrorResponseException {
 
     public SubtarefaObjetivoException() {
         super(HttpStatus.BAD_REQUEST);
-        getBody().setTitle("Subtarefa não pode ser vinculada a objetivo");
-        getBody().setDetail("Só é possível vincular objetivos a uma tarefa raiz.");
+        getBody().setTitle("Subtarefa não pode ser vinculada a uma meta");
+        getBody().setDetail("Só é possível vincular metas a uma tarefa raiz.");
     }
 }

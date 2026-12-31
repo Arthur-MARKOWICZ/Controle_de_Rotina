@@ -85,7 +85,7 @@ export function MinutosHabitoDialog({
           Concluir {tituloHabito}
         </h2>
         <p className="confirm-dialog__message">
-          Quanto tempo você dedicou? A meta do hábito é {duracaoMinutos} min.
+          Quanto tempo você dedicou? O alvo do hábito é {duracaoMinutos} min.
         </p>
         <label className="field" htmlFor={inputId}>
           <span>Minutos dedicados</span>

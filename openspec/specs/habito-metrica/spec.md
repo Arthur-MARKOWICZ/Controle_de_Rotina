@@ -28,7 +28,7 @@ O hábito `METRICA` MUST exigir `unidade` (1 a 30 caracteres) e `metaDiaria` (in
 
 #### Scenario: Meta inválida
 - **WHEN** o usuário cria um hábito `METRICA` com `metaDiaria` 0, negativa ou 100001
-- **THEN** a resposta é 400 com `title` "Meta diária inválida" e propriedade `metaMaxima` = 100000
+- **THEN** a resposta é 400 com `title` "Alvo diário inválido" e propriedade `metaMaxima` = 100000
 - **AND** nenhum hábito é criado
 
 #### Scenario: Campos misturados

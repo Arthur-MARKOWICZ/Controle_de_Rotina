@@ -143,7 +143,7 @@ export function McpAutorizarPage() {
                 <li>Ver, criar, editar, marcar, pausar e reativar hábitos</li>
                 <li>Ver, criar, editar e promover itens de decidir</li>
                 <li>Ver, criar, editar, arquivar e reativar projetos</li>
-                <li>Ver, criar, editar, concluir, arquivar e reabrir objetivos</li>
+                <li>Ver, criar, editar, concluir, arquivar e reabrir metas</li>
                 <li>Ver, criar e editar tags</li>
               </ul>
             </div>
@@ -151,7 +151,7 @@ export function McpAutorizarPage() {
               <h2 className="integracao-card__titulo">O agente não pode</h2>
               <ul>
                 <li>Alterar ou apagar a conta</li>
-                <li>Excluir tarefas, hábitos, itens de decidir, projetos, objetivos ou tags (mas pode tirar blocos do plano e, ao arquivar um projeto, as esperas dele são apagadas)</li>
+                <li>Excluir tarefas, hábitos, itens de decidir, projetos, metas ou tags (mas pode tirar blocos do plano e, ao arquivar um projeto, as esperas dele são apagadas)</li>
                 <li>Criar issues no GitHub (nem a automática do projeto) ou usar outras integrações</li>
                 <li>Autorizar ou revogar outros agentes</li>
               </ul>

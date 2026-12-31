@@ -35,7 +35,7 @@ class RegrasMetricaTest {
         assertEquals(EstadoMetrica.VAZIO, estadoMetrica(0, 20))
         assertEquals("", rotuloEstadoMetrica(0, 20))
         assertEquals("Parcial", rotuloEstadoMetrica(12, 20))
-        assertEquals("Meta batida", rotuloEstadoMetrica(20, 20))
+        assertEquals("Alvo batido", rotuloEstadoMetrica(20, 20))
         assertEquals("Superou +5", rotuloEstadoMetrica(25, 20))
     }
 

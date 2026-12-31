@@ -187,7 +187,7 @@ class HabitoMetricaIT {
                     "metaDiaria", meta, "diasSemana", List.of("SEGUNDA")));
 
             assertThat(r.getStatusCode()).isEqualTo(BAD_REQUEST);
-            assertThat(r.getBody()).containsEntry("title", "Meta diária inválida").containsEntry("metaMaxima", 100000);
+            assertThat(r.getBody()).containsEntry("title", "Alvo diário inválido").containsEntry("metaMaxima", 100000);
         }
         assertThat(contarHabitos()).isZero();
     }
@@ -241,7 +241,7 @@ class HabitoMetricaIT {
         assertThat(ok.getBody()).containsEntry("metaDiaria", 30);
         assertThat(duracao.getStatusCode()).isEqualTo(BAD_REQUEST);
         assertThat(metaRuim.getStatusCode()).isEqualTo(BAD_REQUEST);
-        assertThat(metaRuim.getBody()).containsEntry("title", "Meta diária inválida");
+        assertThat(metaRuim.getBody()).containsEntry("title", "Alvo diário inválido");
     }
 
     // ---------------------------------------------------------------- lançamentos (3.2)

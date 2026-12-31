@@ -204,7 +204,7 @@ export function HabitoCampos({
             {mensagemErro('unidade', 'habito-unidade-erro')}
           </div>
           <div className="field">
-            <label htmlFor="habito-meta">Meta diária</label>
+            <label htmlFor="habito-meta">Alvo diário</label>
             <input
               id="habito-meta"
               name="metaDiaria"

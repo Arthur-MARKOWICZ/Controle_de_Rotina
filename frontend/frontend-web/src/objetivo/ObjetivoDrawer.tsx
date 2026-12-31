@@ -29,9 +29,9 @@ export type ObjetivosOutletContext = {
 
 /** `location.state` aceito pelas rotas do drawer. */
 export type ObjetivoDrawerState = {
-  /** Aberto a partir da lista: fechar volta no histórico em vez de empilhar `/objetivos`. */
+  /** Aberto a partir da lista: fechar volta no histórico em vez de empilhar `/metas`. */
   daLista?: boolean
-  /** Query da lista de origem: o detalhe e a edição a repassam para "Voltar a Objetivos". */
+  /** Query da lista de origem: o detalhe e a edição a repassam para "Voltar a Metas". */
   listaSearch?: string
 }
 
@@ -78,19 +78,19 @@ export function ObjetivoDrawer() {
   const fechar = useCallback(() => {
     if (modo === 'editar' && id) {
       // A edição abre sobre o detalhe: fecha nele, repassando a visão da lista de origem.
-      navigate(`/objetivos/${id}`, { replace: true, state: { listaSearch: estado.listaSearch } })
+      navigate(`/metas/${id}`, { replace: true, state: { listaSearch: estado.listaSearch } })
       return
     }
     if (criadoRef.current) {
       // Objetivo novo nasce ativo: mostra a visão onde ele aparece, venha de onde vier.
-      navigate('/objetivos', { replace: true })
+      navigate('/metas', { replace: true })
       return
     }
     if (estado.daLista) {
       navigate(-1)
       return
     }
-    navigate({ pathname: '/objetivos', search: location.search }, { replace: true })
+    navigate({ pathname: '/metas', search: location.search }, { replace: true })
   }, [estado.daLista, estado.listaSearch, id, location.search, modo, navigate])
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export function ObjetivoDrawer() {
         setPrazoOriginal(data.prazo)
       } catch (error) {
         if (ativo) {
-          setErroCarga(mensagemErro(error, 'Não foi possível carregar o objetivo.'))
+          setErroCarga(mensagemErro(error, 'Não foi possível carregar a meta.'))
         }
       } finally {
         if (ativo) {
@@ -134,11 +134,11 @@ export function ObjetivoDrawer() {
     if (alterado) {
       confirmandoRef.current = true
       const descartar = await confirm({
-        title: modo === 'criar' ? 'Descartar objetivo?' : 'Descartar alterações?',
+        title: modo === 'criar' ? 'Descartar meta?' : 'Descartar alterações?',
         message:
           modo === 'criar'
-            ? 'O que você preencheu neste objetivo será perdido.'
-            : 'O que você alterou neste objetivo será perdido.',
+            ? 'O que você preencheu nesta meta será perdido.'
+            : 'O que você alterou nesta meta será perdido.',
         confirmLabel: 'Descartar',
         cancelLabel: 'Continuar editando',
       })
@@ -171,10 +171,10 @@ export function ObjetivoDrawer() {
       if (modo === 'criar') {
         await criarObjetivo({ titulo, descricao: descricao || null, prazo })
         criadoRef.current = true
-        toast.success('Objetivo criado')
+        toast.success('Meta criada')
       } else if (id) {
         await atualizarObjetivo(id, { titulo, descricao, prazo })
-        toast.success('Objetivo atualizado')
+        toast.success('Meta atualizada')
       }
       aoSalvar()
       setInicial(values)
@@ -184,8 +184,8 @@ export function ObjetivoDrawer() {
         mensagemErro(
           error,
           modo === 'criar'
-            ? 'Não foi possível criar o objetivo. Tente novamente.'
-            : 'Não foi possível salvar o objetivo. Tente novamente.',
+            ? 'Não foi possível criar a meta. Tente novamente.'
+            : 'Não foi possível salvar a meta. Tente novamente.',
         ),
       )
     } finally {
@@ -208,7 +208,7 @@ export function ObjetivoDrawer() {
           disabled={enviando}
           aria-busy={enviando}
         >
-          {enviando ? 'Salvando…' : modo === 'criar' ? 'Criar objetivo' : 'Salvar'}
+          {enviando ? 'Salvando…' : modo === 'criar' ? 'Criar meta' : 'Salvar'}
         </button>
       )}
     </>
@@ -218,14 +218,14 @@ export function ObjetivoDrawer() {
     <>
       <Drawer
         open={aberto}
-        title={modo === 'criar' ? 'Novo objetivo' : 'Editar objetivo'}
+        title={modo === 'criar' ? 'Nova meta' : 'Editar meta'}
         onClose={() => void pedirFechar()}
         onExited={fechar}
         footer={rodape}
       >
         {modo === 'criar' ? (
           <p className="tarefa-drawer__subtitulo">
-            O objetivo começa ativo. Você conclui quando alcançá-lo.
+            A meta começa ativa. Você conclui quando alcançá-la.
           </p>
         ) : null}
         {carregando ? <p className="plano-dia-meta">Carregando…</p> : null}

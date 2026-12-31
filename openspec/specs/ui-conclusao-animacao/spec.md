@@ -23,7 +23,7 @@ Depois que a API confirmar a conclusão de uma tarefa ou de um hábito por tempo
 #### Scenario: Hábito por tempo com a meta batida
 - **GIVEN** um hábito `TEMPO` de 30 min
 - **WHEN** o usuário conclui direto com 30 minutos e a API responde 2xx
-- **THEN** o card exibe a animação completa em verde com o selo "Meta batida"
+- **THEN** o card exibe a animação completa em verde com o selo "Alvo batido"
 
 ### Requirement: Hábito por tempo parcial no momento de concluir
 Ao concluir direto um hábito `TEMPO` com minutos informados abaixo da duração, a animação MUST usar a cor de parcial, sem o anel de sucesso, e o card MUST mostrar o selo "Parcial X/Y min" (X informados, Y duração). O estado parcial MUST NOT ser comunicado só por cor. O XP e a sequência MUST continuar sendo os definidos em `habito-historico`: esta capability só exibe o resultado, sem recalculá-lo.
@@ -36,12 +36,12 @@ Ao concluir direto um hábito `TEMPO` com minutos informados abaixo da duração
 #### Scenario: Minutos acima da meta
 - **GIVEN** um hábito `TEMPO` de 30 min
 - **WHEN** o usuário conclui direto com 60 minutos
-- **THEN** o card exibe a animação verde com o selo "Meta batida", e não "Parcial"
+- **THEN** o card exibe a animação verde com o selo "Alvo batido", e não "Parcial"
 
 #### Scenario: Android sem diálogo de minutos
 - **GIVEN** o app Android, cujo concluir direto de hábito não pergunta minutos
 - **WHEN** o usuário conclui um hábito `TEMPO` e a API responde 2xx
-- **THEN** o card exibe a animação verde com o selo "Meta batida", sem estado parcial
+- **THEN** o card exibe a animação verde com o selo "Alvo batido", sem estado parcial
 
 #### Scenario: Sequência continua com tempo parcial
 - **GIVEN** um hábito `TEMPO` de 30 min com sequência 3
@@ -64,7 +64,7 @@ Ao concluir direto um hábito `TEMPO` com minutos informados abaixo da duração
 - **THEN** a barra encerra a sessão sem animação de conclusão, e o toast de XP aparece como antes
 
 ### Requirement: Registro de progresso em hábito por quantidade
-Em um hábito por quantidade (`METRICA`), cada lançamento confirmado pela API MUST exibir um chip com a variação do XP do dia (novo `xpDoDia` menos o anterior) quando positiva, sem varredura e sem o card sair da lista. Desfazer (variação negativa ou zero) MUST NOT exibir o chip. O toast "+N XP" MUST NOT ser exibido a cada lançamento; o toast de subida de nível MUST continuar. Os rótulos e cores de "Parcial", "Meta batida" e "Superou +N" MUST ser os definidos em `ui-habito-metrica`.
+Em um hábito por quantidade (`METRICA`), cada lançamento confirmado pela API MUST exibir um chip com a variação do XP do dia (novo `xpDoDia` menos o anterior) quando positiva, sem varredura e sem o card sair da lista. Desfazer (variação negativa ou zero) MUST NOT exibir o chip. O toast "+N XP" MUST NOT ser exibido a cada lançamento; o toast de subida de nível MUST continuar. Os rótulos e cores de "Parcial", "Alvo batido" e "Superou +N" MUST ser os definidos em `ui-habito-metrica`.
 
 #### Scenario: Lançamento que sobe o XP
 - **GIVEN** um hábito `METRICA` com meta 20, valor 10 e `xpDoDia` 5
@@ -92,7 +92,7 @@ Em hábito `METRICA`, quando um lançamento confirmado levar o estado de `PARCIA
 #### Scenario: Cruzar a meta
 - **GIVEN** um hábito com meta 20 e valor 18 (`PARCIAL`)
 - **WHEN** o usuário toca +5 e a API confirma valor 23 e `COMPLETO`
-- **THEN** o card exibe a celebração e o selo "Meta batida" ou "Superou +3", e permanece na lista
+- **THEN** o card exibe a celebração e o selo "Alvo batido" ou "Superou +3", e permanece na lista
 
 #### Scenario: Continuar acima da meta
 - **GIVEN** um hábito com valor 23 e meta 20 (`COMPLETO`)
@@ -160,7 +160,7 @@ Com `prefers-reduced-motion: reduce` na web, ou com a escala de animação do si
 #### Scenario: Cruzar a meta com movimento reduzido
 - **GIVEN** movimento reduzido ativo e um hábito `METRICA` com valor 18 e meta 20
 - **WHEN** o usuário toca +5 e a API confirma `COMPLETO`
-- **THEN** o selo "Meta batida" ou "Superou" aparece de uma vez, sem chip flutuante
+- **THEN** o selo "Alvo batido" ou "Superou" aparece de uma vez, sem chip flutuante
 
 ### Requirement: Tema escuro
 As cores da animação, do chip e do selo de parcial MUST vir dos tokens de tema e MUST manter contraste legível de texto no tema claro e no escuro, também no Android.

@@ -20,7 +20,7 @@ import { ThemePreferenceField } from '../theme/ThemePreferenceField'
 
 const ITENS = [
   { to: '/sugestoes', label: 'Sugestões', Icon: TrayIcon, badgeKey: 'sugestoes' as const },
-  { to: '/objetivos', label: 'Objetivos', Icon: FlagIcon },
+  { to: '/metas', label: 'Metas', Icon: FlagIcon },
   { to: '/capacidade', label: 'Capacidade', Icon: GaugeIcon },
   { to: '/calendario', label: 'Calendário', Icon: CalendarBlankIcon },
   { to: '/historico', label: 'Histórico', Icon: ChartLineUpIcon },

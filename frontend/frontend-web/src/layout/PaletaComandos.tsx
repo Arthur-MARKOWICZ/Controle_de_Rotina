@@ -17,7 +17,7 @@ const TELAS = [
   '/tarefas',
   '/decidir',
   '/projetos',
-  '/objetivos',
+  '/metas',
   '/plano',
   '/habitos',
   '/capacidade',

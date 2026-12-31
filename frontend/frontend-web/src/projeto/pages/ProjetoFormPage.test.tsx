@@ -226,7 +226,7 @@ describe('ProjetoFormPage — objetivos', () => {
     renderEditar()
 
     await screen.findByDisplayValue('TCC')
-    await user.click(screen.getByRole('button', { name: /escolher objetivos/i }))
+    await user.click(screen.getByRole('button', { name: /escolher metas/i }))
     await user.click(await screen.findByRole('button', { name: 'Passar na certificação' }))
     await user.click(screen.getByRole('button', { name: /^salvar$/i }))
 
@@ -237,7 +237,7 @@ describe('ProjetoFormPage — objetivos', () => {
       )
     })
     expect(
-      await screen.findByRole('button', { name: 'Remover objetivo Passar na certificação' }),
+      await screen.findByRole('button', { name: 'Remover meta Passar na certificação' }),
     ).toBeInTheDocument()
   })
 
@@ -251,7 +251,7 @@ describe('ProjetoFormPage — objetivos', () => {
     renderEditar()
 
     await user.click(
-      await screen.findByRole('button', { name: 'Remover objetivo Passar na certificação' }),
+      await screen.findByRole('button', { name: 'Remover meta Passar na certificação' }),
     )
     await user.click(screen.getByRole('button', { name: /^salvar$/i }))
 
@@ -263,7 +263,7 @@ describe('ProjetoFormPage — objetivos', () => {
     })
     await waitFor(() => {
       expect(
-        screen.queryByRole('button', { name: 'Remover objetivo Passar na certificação' }),
+        screen.queryByRole('button', { name: 'Remover meta Passar na certificação' }),
       ).not.toBeInTheDocument()
     })
   })
@@ -277,8 +277,8 @@ describe('ProjetoFormPage — objetivos', () => {
     const user = userEvent.setup()
     renderEditar()
 
-    const chip = await screen.findByRole('button', { name: 'Remover objetivo Perder 5 kg' })
-    expect(chip).toHaveTextContent('Arquivado')
+    const chip = await screen.findByRole('button', { name: 'Remover meta Perder 5 kg' })
+    expect(chip).toHaveTextContent('Arquivada')
     await user.type(screen.getByLabelText(/^nome$/i), '!')
     await user.click(screen.getByRole('button', { name: /^salvar$/i }))
 
@@ -293,17 +293,17 @@ describe('ProjetoFormPage — objetivos', () => {
   it('409 por objetivo não ativo mostra a mensagem e mantém o formulário', async () => {
     vi.mocked(projetoApi.buscarProjeto).mockResolvedValue(projetoExistente)
     vi.mocked(projetoApi.atualizarProjeto).mockRejectedValue(
-      new ApiError(409, 'Só é possível vincular a um objetivo ativo.'),
+      new ApiError(409, 'Só é possível vincular a uma meta ativa.'),
     )
     const user = userEvent.setup()
     renderEditar()
 
     await screen.findByDisplayValue('TCC')
-    await user.click(screen.getByRole('button', { name: /escolher objetivos/i }))
+    await user.click(screen.getByRole('button', { name: /escolher metas/i }))
     await user.click(await screen.findByRole('button', { name: 'Passar na certificação' }))
     await user.click(screen.getByRole('button', { name: /^salvar$/i }))
 
-    expect(await screen.findByText('Só é possível vincular a um objetivo ativo.')).toBeInTheDocument()
+    expect(await screen.findByText('Só é possível vincular a uma meta ativa.')).toBeInTheDocument()
     expect(screen.getByLabelText(/^nome$/i)).toHaveValue('TCC')
   })
 })

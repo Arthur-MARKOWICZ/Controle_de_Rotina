@@ -96,12 +96,12 @@ describe('HabitoDoDiaLista: animação de conclusão (#111)', () => {
     await waitFor(() => expect(onAtualizado).toHaveBeenCalledTimes(1))
   })
 
-  it('30 de 30 mostra "Meta batida"', async () => {
+  it('30 de 30 mostra "Alvo batido"', async () => {
     vi.mocked(habitoApi.concluirHabitoDireto).mockResolvedValue(execucaoConcluida(25))
     renderLista(pendente)
     await concluirDireto('30')
 
-    expect(await screen.findByLabelText('Meta batida')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Alvo batido')).toBeInTheDocument()
     expect(item()).toHaveClass('conclusao--meta')
   })
 
@@ -123,7 +123,7 @@ describe('HabitoDoDiaLista: animação de conclusão (#111)', () => {
     await user.click(screen.getByRole('button', { name: /concluir correr/i }))
 
     await waitFor(() => expect(item()).toHaveClass('conclusao--meta'))
-    expect(screen.queryByLabelText(/Meta batida|Parcial/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Alvo batido|Parcial/)).not.toBeInTheDocument()
   })
 
   it('400 mantém o hábito pendente, sem animação, com a mensagem do servidor', async () => {

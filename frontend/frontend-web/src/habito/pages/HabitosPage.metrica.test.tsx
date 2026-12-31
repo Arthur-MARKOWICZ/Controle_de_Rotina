@@ -181,13 +181,13 @@ describe('HabitosPage: contador de métrica', () => {
     expect(screen.queryByText('✓ Feito hoje')).not.toBeInTheDocument()
   })
 
-  it('meta batida continua editável e +1 mostra Superou +1', async () => {
+  it('alvo batido continua editável e +1 mostra Superou +1', async () => {
     vi.mocked(habitoApi.listarHabitosDoDia).mockResolvedValue([doDia(20)])
     vi.mocked(habitoApi.lancarMetrica).mockResolvedValue(metrica(21, 3, 10))
     const user = userEvent.setup()
     renderLista()
 
-    expect(await screen.findByText('Meta batida')).toBeInTheDocument()
+    expect(await screen.findByText('Alvo batido')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar 1 a Ler' }))
 
     expect(await screen.findByText('Superou +1')).toBeInTheDocument()

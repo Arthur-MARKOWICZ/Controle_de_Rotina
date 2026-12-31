@@ -25,7 +25,7 @@ CONTROLE_ROTINA_API_BASE_URL=http://localhost:8080 pnpm auth-login
    O rótulo do agente vem do sistema operacional e de `CONTROLE_ROTINA_MCP_HOST`
    (ex.: `Cursor`), por exemplo "Linux, Cursor".
    O agente conectado por código só alcança tarefas, capacidades, planos, execuções,
-   histórico, hábitos, decidir, projetos, objetivos, tags e a leitura do próprio
+   histórico, hábitos, decidir, projetos, metas, tags e a leitura do próprio
    perfil (`GET /me`); o resto da API (exclusões, alterar o perfil, integrações e
    campos do GitHub no projeto, autorizar ou revogar agentes) responde `403` "Agente
    sem permissão". Agentes já conectados ganham as áreas novas sem nova
@@ -57,14 +57,14 @@ As tools e o CLI **não** devolvem tokens nem ecoam a senha.
 | `list_habitos` / `get_habito` / `list_habitos_do_dia` / `create_habito` / `update_habito` / `pausar_habito` / `reativar_habito` / `concluir_habito` / `lancar_metrica_habito` / `definir_valor_metrica_habito` / `historico_habito` | Hábitos |
 | `list_decidir` / `get_decidir` / `create_decidir` / `update_decidir` / `promover_decidir` | Decidir |
 | `list_projetos` / `get_projeto` / `create_projeto` / `update_projeto` / `arquivar_projeto` / `reativar_projeto` | Projetos (sem campos do GitHub) |
-| `list_objetivos` / `get_objetivo` / `create_objetivo` / `update_objetivo` / `concluir_objetivo` / `arquivar_objetivo` / `reabrir_objetivo` | Objetivos |
+| `list_objetivos` / `get_objetivo` / `create_objetivo` / `update_objetivo` / `concluir_objetivo` / `arquivar_objetivo` / `reabrir_objetivo` | Metas |
 | `list_tags` / `create_tag` / `update_tag` | Tags |
 
 `concluir_habito` por agente recusa (`409`) um hábito já concluído no dia.
 
 Fora do escopo: mutação/consulta de perfil além do e-mail, exclusão e restauração,
 reordenação, reservas e esperas de projeto, panorama de hábitos, histórico de
-métrica, itens e evolução de objetivo, integrações, calendário, propostas de
+métrica, itens e evolução de meta, integrações, calendário, propostas de
 replanejamento, MFA.
 
 Tarefa criada pelo agente não vira issue no GitHub, mesmo em projeto com issue automática; a resposta traz um `aviso`.

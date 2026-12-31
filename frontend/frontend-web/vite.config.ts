@@ -8,7 +8,8 @@ import { defineConfig } from 'vitest/config'
 const API_PROXY_PREFIXES = [
   '/usuarios',
   '/auth',
-  '/me',
+  // Regex: o proxy do Vite casa por prefixo, e '/me' engoliria a tela /metas.
+  '^/me($|/|\\?)',
   '/capacidades',
   '/planos',
   '/execucoes',

@@ -62,7 +62,7 @@ O Histórico MUST oferecer a visão **Marcos** ao lado de Dia e Semana, com o to
 - **THEN** vê a mesma semana de antes
 
 ### Requirement: Primeiro marco explicado
-Sem nenhum marco, a visão Marcos MUST explicar o que é uma semana cumprida e que horas em objetivos também contam, sem cobrar nem comparar.
+Sem nenhum marco, a visão Marcos MUST explicar o que é uma semana cumprida e que horas em metas também contam, sem cobrar nem comparar.
 
 #### Scenario: Usuário novo
 - **WHEN** um usuário sem marcos abre a visão Marcos

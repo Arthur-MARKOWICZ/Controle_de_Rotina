@@ -119,4 +119,11 @@ describe('páginas legais públicas', () => {
     expect(window.location.pathname).toBe(caminho)
     expect(screen.queryByRole('button', { name: /entrar/i })).not.toBeInTheDocument()
   })
+
+  it('deveChamarDeMetasOConteudoCriadoPeloUsuario', () => {
+    renderEm('/privacidade')
+    const item = screen.getByText('Conteúdo que você cria:').closest('li')
+    expect(item).toHaveTextContent(/projetos, metas, hábitos/)
+    expect(item).not.toHaveTextContent(/objetivo/i)
+  })
 })

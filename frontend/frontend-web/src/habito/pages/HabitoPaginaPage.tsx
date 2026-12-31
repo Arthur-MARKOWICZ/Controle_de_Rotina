@@ -384,7 +384,7 @@ export function HabitoPaginaPage() {
       <>
         <p>{habito.descricao ?? 'Sem descrição'}</p>
         {tags.length > 0 ? <p className="field-hint">Tags: {tags.join(', ')}</p> : null}
-        {objetivos.length > 0 ? <p className="field-hint">Objetivos: {objetivos.join(', ')}</p> : null}
+        {objetivos.length > 0 ? <p className="field-hint">Metas: {objetivos.join(', ')}</p> : null}
       </>
     )
   }

@@ -119,12 +119,12 @@ describe('HabitoCard: animação de conclusão (#111)', () => {
     expect(screen.getAllByText('+10 XP').length).toBeGreaterThan(0)
   })
 
-  it('concluir direto com 30 de 30 mostra "Meta batida" e a classe de meta', async () => {
+  it('concluir direto com 30 de 30 mostra "Alvo batido" e a classe de meta', async () => {
     vi.mocked(habitoApi.concluirHabitoDireto).mockResolvedValue(execucaoConcluida(25))
     renderCard()
     await concluirComMinutos('30')
 
-    const selo = await screen.findByLabelText('Meta batida')
+    const selo = await screen.findByLabelText('Alvo batido')
     expect(selo.closest('li')).toHaveClass('conclusao--meta')
     expect(screen.queryByText(/Parcial/)).not.toBeInTheDocument()
   })
@@ -160,7 +160,7 @@ describe('HabitoCard: animação de conclusão (#111)', () => {
     await user.click(await screen.findByRole('button', { name: /finalizar correr/i }))
 
     await waitFor(() => expect(document.querySelector('li.conclusao--meta')).not.toBeNull())
-    expect(screen.queryByLabelText(/Meta batida|Parcial/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Alvo batido|Parcial/)).not.toBeInTheDocument()
   })
 
   it('400 "Minutos informados inválidos" não anima e mantém o hábito pendente', async () => {
@@ -182,7 +182,7 @@ describe('HabitoCard: animação de conclusão (#111)', () => {
 
     expect(await screen.findByText('Erro interno')).toBeInTheDocument()
     expect(document.querySelector('.conclusao')).toBeNull()
-    expect(screen.queryByLabelText('Meta batida')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Alvo batido')).not.toBeInTheDocument()
   })
 
   it('falha de rede mantém o card sem animação', async () => {

@@ -1032,7 +1032,7 @@ describe('TarefaDrawer', () => {
       dialogo: HTMLElement,
       titulo: string,
     ) {
-      await user.click(within(dialogo).getByRole('button', { name: /escolher objetivos/i }))
+      await user.click(within(dialogo).getByRole('button', { name: /escolher metas/i }))
       await user.click(await within(dialogo).findByRole('button', { name: titulo }))
     }
 
@@ -1067,8 +1067,8 @@ describe('TarefaDrawer', () => {
       await user.click(screen.getByRole('button', { name: /edições avançadas/i }))
       const dialogo = screen.getByRole('dialog', { name: /edições avançadas/i })
       expect(
-        within(dialogo).getByRole('button', { name: 'Remover objetivo Perder 5 kg' }),
-      ).toHaveTextContent('Arquivado')
+        within(dialogo).getByRole('button', { name: 'Remover meta Perder 5 kg' }),
+      ).toHaveTextContent('Arquivada')
       await user.click(within(dialogo).getByRole('button', { name: /^pronto$/i }))
       await user.clear(screen.getByLabelText(/^título$/i))
       await user.type(screen.getByLabelText(/^título$/i), 'Estudar API')
@@ -1094,7 +1094,7 @@ describe('TarefaDrawer', () => {
 
       await noDialogoAvancadas(user, async (dialogo) => {
         await user.click(
-          within(dialogo).getByRole('button', { name: 'Remover objetivo Passar na certificação' }),
+          within(dialogo).getByRole('button', { name: 'Remover meta Passar na certificação' }),
         )
       })
       await user.click(screen.getByRole('button', { name: /^salvar$/i }))
@@ -1139,7 +1139,7 @@ describe('TarefaDrawer', () => {
 
       await user.click(screen.getByRole('button', { name: /edições avançadas/i }))
       const dialogo = screen.getByRole('dialog', { name: /edições avançadas/i })
-      expect(within(dialogo).queryByRole('button', { name: /escolher objetivos/i })).not.toBeInTheDocument()
+      expect(within(dialogo).queryByRole('button', { name: /escolher metas/i })).not.toBeInTheDocument()
       await user.click(within(dialogo).getByRole('button', { name: /^pronto$/i }))
       await user.type(screen.getByLabelText(/^título$/i), '!')
       await user.click(screen.getByRole('button', { name: /^salvar$/i }))
@@ -1150,7 +1150,7 @@ describe('TarefaDrawer', () => {
 
     it('409 por objetivo não ativo mostra a mensagem e mantém o drawer aberto', async () => {
       vi.mocked(tarefaApi.atualizarTarefa).mockRejectedValue(
-        new ApiError(409, 'Só é possível vincular a um objetivo ativo.'),
+        new ApiError(409, 'Só é possível vincular a uma meta ativa.'),
       )
       const user = userEvent.setup()
       renderApp('/tarefas/t-1')
@@ -1162,7 +1162,7 @@ describe('TarefaDrawer', () => {
       await user.click(screen.getByRole('button', { name: /^salvar$/i }))
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Só é possível vincular a um objetivo ativo.',
+        'Só é possível vincular a uma meta ativa.',
       )
       expect(drawer(/editar tarefa/i)).toBeInTheDocument()
     })

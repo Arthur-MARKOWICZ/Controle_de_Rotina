@@ -34,7 +34,7 @@ describe('estado e rótulo', () => {
     expect(estadoMetrica(20, 20)).toBe('COMPLETO')
     expect(rotuloEstadoMetrica(0, 20)).toBe('')
     expect(rotuloEstadoMetrica(12, 20)).toBe('Parcial')
-    expect(rotuloEstadoMetrica(20, 20)).toBe('Meta batida')
+    expect(rotuloEstadoMetrica(20, 20)).toBe('Alvo batido')
     expect(rotuloEstadoMetrica(25, 20)).toBe('Superou +5')
   })
 
@@ -48,9 +48,9 @@ describe('estado e rótulo', () => {
 
 describe('validações', () => {
   it('valida a meta entre 1 e 100000', () => {
-    expect(mensagemMetaInvalida('')).toBe('Informe uma meta entre 1 e 100000.')
-    expect(mensagemMetaInvalida(0)).toBe('Informe uma meta entre 1 e 100000.')
-    expect(mensagemMetaInvalida(100001)).toBe('Informe uma meta entre 1 e 100000.')
+    expect(mensagemMetaInvalida('')).toBe('Informe um alvo entre 1 e 100000.')
+    expect(mensagemMetaInvalida(0)).toBe('Informe um alvo entre 1 e 100000.')
+    expect(mensagemMetaInvalida(100001)).toBe('Informe um alvo entre 1 e 100000.')
     expect(mensagemMetaInvalida(1.5)).not.toBeNull()
     expect(mensagemMetaInvalida(1)).toBeNull()
     expect(mensagemMetaInvalida(100000)).toBeNull()

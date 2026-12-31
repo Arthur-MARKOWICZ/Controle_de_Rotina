@@ -3,7 +3,7 @@ import type { TipoResultadoConclusaoHabito } from '../habito/resultadoConclusaoH
 type Props = {
   /** Ganho de XP desta conclusão; sem valor (ou 0) não mostra o "+N XP" flutuante. */
   xp?: number | null
-  /** Selo de hábito ("Meta batida" / "Parcial 25/30 min"); tarefa e Finalizar não têm. */
+  /** Selo de hábito ("Alvo batido" / "Parcial 25/30 min"); tarefa e Finalizar não têm. */
   selo?: { tipo: TipoResultadoConclusaoHabito; rotulo: string } | null
   /** Movimento reduzido: sem varredura nem "+N XP" flutuante (o toast continua informando). */
   reduzido?: boolean

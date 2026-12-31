@@ -71,11 +71,11 @@ describe('HabitoCampos: ordem e Organização', () => {
     }
   })
 
-  it('tipo quantidade mantém Unidade e Meta logo após Como medir, antes de Dias', () => {
+  it('tipo quantidade mantém Unidade e Alvo diário logo após Como medir, antes de Dias', () => {
     render(<Harness inicial={{ ...HABITO_FORM_VAZIO, tipo: 'METRICA' }} />)
     const tipo = screen.getByRole('group', { name: 'Como medir' })
     const unidade = screen.getByLabelText('Unidade')
-    const meta = screen.getByLabelText('Meta diária')
+    const meta = screen.getByLabelText('Alvo diário')
     const dias = screen.getByText('Dias da semana', { selector: 'legend' })
     expect(antes(tipo, unidade) && antes(unidade, meta) && antes(meta, dias)).toBe(true)
   })

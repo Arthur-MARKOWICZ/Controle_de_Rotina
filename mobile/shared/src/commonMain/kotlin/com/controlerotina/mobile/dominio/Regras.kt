@@ -73,7 +73,7 @@ fun estadoMetrica(valor: Int, meta: Int): EstadoMetrica = when {
 fun rotuloEstadoMetrica(valor: Int, meta: Int): String = when (estadoMetrica(valor, meta)) {
     EstadoMetrica.VAZIO -> ""
     EstadoMetrica.PARCIAL -> "Parcial"
-    EstadoMetrica.COMPLETO -> if (valor > meta) "Superou +${valor - meta}" else "Meta batida"
+    EstadoMetrica.COMPLETO -> if (valor > meta) "Superou +${valor - meta}" else "Alvo batido"
 }
 
 /** Barra de progresso de 0 a 1, limitada a 100%. */
