@@ -36,7 +36,7 @@ function renderCard(
 ) {
   const onAcao = vi.fn<OnAcao>()
   render(
-    <MemoryRouter initialEntries={['/objetivos?status=CONCLUIDO']}>
+    <MemoryRouter initialEntries={['/metas?status=CONCLUIDO']}>
       <ul>
         <ObjetivoCard
           objetivo={obj}
@@ -69,7 +69,7 @@ describe('ObjetivoCard', () => {
     expect(nomesDosBotoes(card)).toEqual(['Concluir', 'Arquivar'])
     expect(within(card).getByRole('link', { name: /editar/i })).toHaveAttribute(
       'href',
-      '/objetivos/obj-1/editar',
+      '/metas/obj-1/editar',
     )
 
     await user.click(within(card).getByRole('button', { name: 'Concluir' }))
@@ -106,7 +106,7 @@ describe('ObjetivoCard', () => {
       }),
     )
 
-    expect(card).toHaveTextContent('Concluído em 12 nov')
+    expect(card).toHaveTextContent('Concluída em 12 nov')
     expect(card).not.toHaveTextContent(/prazo vencido/i)
     expect(card).not.toHaveAttribute('data-vencido')
     expect(nomesDosBotoes(card)).toEqual(['Arquivar', 'Reabrir'])
@@ -127,8 +127,8 @@ describe('ObjetivoCard', () => {
       objetivo({ status: 'ARQUIVADO', concluidoEm: null, arquivadoEm: '2026-11-15T15:00:00Z' }),
     )
 
-    expect(card).toHaveTextContent('Arquivado em 15 nov')
-    expect(card).not.toHaveTextContent('Concluído em')
+    expect(card).toHaveTextContent('Arquivada em 15 nov')
+    expect(card).not.toHaveTextContent('Concluída em')
   })
 
   it('concluído e depois arquivado mostra as duas datas, com a conclusão primeiro', () => {
@@ -140,7 +140,7 @@ describe('ObjetivoCard', () => {
       }),
     )
 
-    expect(card).toHaveTextContent('Concluído em 5 nov · Arquivado em 15 nov')
+    expect(card).toHaveTextContent('Concluída em 5 nov · Arquivada em 15 nov')
   })
 
   it('concluído mostra só a conclusão e não a data de arquivamento', () => {
@@ -148,8 +148,8 @@ describe('ObjetivoCard', () => {
       objetivo({ status: 'CONCLUIDO', concluidoEm: '2026-11-12T15:00:00Z' }),
     )
 
-    expect(card).toHaveTextContent('Concluído em 12 nov')
-    expect(card).not.toHaveTextContent('Arquivado em')
+    expect(card).toHaveTextContent('Concluída em 12 nov')
+    expect(card).not.toHaveTextContent('Arquivada em')
   })
 
   it('encerrado sem nenhuma data válida não mostra linha de data nem quebra', () => {
@@ -157,8 +157,8 @@ describe('ObjetivoCard', () => {
       objetivo({ status: 'ARQUIVADO', concluidoEm: 'ontem', arquivadoEm: null }),
     )
 
-    expect(card).not.toHaveTextContent('Concluído em')
-    expect(card).not.toHaveTextContent('Arquivado em')
+    expect(card).not.toHaveTextContent('Concluída em')
+    expect(card).not.toHaveTextContent('Arquivada em')
     expect(within(card).getByRole('link', { name: 'Perder 5 kg' })).toBeInTheDocument()
   })
 
@@ -180,7 +180,7 @@ describe('ObjetivoCard', () => {
       objetivo({ status: 'ARQUIVADO', arquivadoEm: '2026-11-13T02:30:00Z' }),
     )
 
-    expect(card).toHaveTextContent('Arquivado em 12 nov')
+    expect(card).toHaveTextContent('Arquivada em 12 nov')
   })
 
   it('progresso nulo mostra o convite a vincular, sem barra nem percentual', () => {
@@ -272,7 +272,7 @@ describe('ObjetivoCard', () => {
 
     expect(within(card).getByRole('link', { name: 'Perder 5 kg' })).toHaveAttribute(
       'href',
-      '/objetivos/obj-1',
+      '/metas/obj-1',
     )
   })
 
@@ -291,7 +291,7 @@ describe('ObjetivoCard', () => {
         <MemoryRouter initialEntries={[inicial]}>
           <Routes>
             <Route
-              path="/objetivos"
+              path="/metas"
               element={
                 <ul>
                   <ObjetivoCard
@@ -304,7 +304,7 @@ describe('ObjetivoCard', () => {
                 </ul>
               }
             />
-            <Route path="/objetivos/:id/*" element={<Destino />} />
+            <Route path="/metas/:id/*" element={<Destino />} />
           </Routes>
         </MemoryRouter>,
       )
@@ -312,33 +312,33 @@ describe('ObjetivoCard', () => {
 
     it('título abre o detalhe com a query da lista no state', async () => {
       const user = userEvent.setup()
-      renderComRotas('/objetivos?status=ARQUIVADO&page=2')
+      renderComRotas('/metas?status=ARQUIVADO&page=2')
 
       await user.click(screen.getByRole('link', { name: 'Perder 5 kg' }))
 
       expect(screen.getByTestId('destino')).toHaveTextContent(
-        '/objetivos/obj-1|{"listaSearch":"?status=ARQUIVADO&page=2"}',
+        '/metas/obj-1|{"listaSearch":"?status=ARQUIVADO&page=2"}',
       )
     })
 
     it('Editar abre /editar com a query da lista no state', async () => {
       const user = userEvent.setup()
-      renderComRotas('/objetivos?status=CONCLUIDO')
+      renderComRotas('/metas?status=CONCLUIDO')
 
       await user.click(screen.getByRole('link', { name: /editar/i }))
 
       expect(screen.getByTestId('destino')).toHaveTextContent(
-        '/objetivos/obj-1/editar|{"listaSearch":"?status=CONCLUIDO"}',
+        '/metas/obj-1/editar|{"listaSearch":"?status=CONCLUIDO"}',
       )
     })
 
     it('lista sem query leva listaSearch vazio, sem quebrar', async () => {
       const user = userEvent.setup()
-      renderComRotas('/objetivos')
+      renderComRotas('/metas')
 
       await user.click(screen.getByRole('link', { name: 'Perder 5 kg' }))
 
-      expect(screen.getByTestId('destino')).toHaveTextContent('/objetivos/obj-1|{"listaSearch":""}')
+      expect(screen.getByTestId('destino')).toHaveTextContent('/metas/obj-1|{"listaSearch":""}')
     })
   })
 })

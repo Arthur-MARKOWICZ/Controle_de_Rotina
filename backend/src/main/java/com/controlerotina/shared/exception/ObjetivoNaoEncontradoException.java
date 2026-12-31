@@ -7,7 +7,7 @@ public class ObjetivoNaoEncontradoException extends ErrorResponseException {
 
     public ObjetivoNaoEncontradoException() {
         super(HttpStatus.NOT_FOUND);
-        getBody().setTitle("Objetivo não encontrado");
-        getBody().setDetail("Objetivo inexistente ou sem permissão de acesso.");
+        getBody().setTitle("Meta não encontrada");
+        getBody().setDetail("Meta inexistente ou sem permissão de acesso.");
     }
 }

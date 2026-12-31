@@ -52,7 +52,7 @@ describe('montarSerie', () => {
     )
 
     expect(serie?.fim).toBe('2026-11-12')
-    expect(serie?.marcador).toEqual({ data: '2026-11-12', rotulo: 'Concluído em 12 nov' })
+    expect(serie?.marcador).toEqual({ data: '2026-11-12', rotulo: 'Concluída em 12 nov' })
   })
 
   it('ponto depois do encerramento estende o eixo e o marcador continua no encerramento', () => {
@@ -73,7 +73,7 @@ describe('montarSerie', () => {
       HOJE,
     )
 
-    expect(serie?.marcador).toEqual({ data: '2026-11-18', rotulo: 'Arquivado em 18 nov' })
+    expect(serie?.marcador).toEqual({ data: '2026-11-18', rotulo: 'Arquivada em 18 nov' })
     expect(serie?.fim).toBe('2026-11-18')
   })
 
@@ -84,7 +84,7 @@ describe('montarSerie', () => {
       HOJE,
     )
 
-    expect(serie?.marcador).toEqual({ data: '2026-11-08', rotulo: 'Concluído em 8 nov' })
+    expect(serie?.marcador).toEqual({ data: '2026-11-08', rotulo: 'Concluída em 8 nov' })
   })
 
   it('encerramento antes do primeiro ponto puxa o início do eixo para o marcador', () => {
@@ -105,7 +105,7 @@ describe('montarSerie', () => {
       '2026-12-05',
     )
 
-    expect(serie?.marcador).toEqual({ data: '2026-11-30', rotulo: 'Concluído em 30 nov' })
+    expect(serie?.marcador).toEqual({ data: '2026-11-30', rotulo: 'Concluída em 30 nov' })
     expect(serie?.fim).toBe('2026-11-30')
   })
 

@@ -248,7 +248,7 @@ describe('HabitoPaginaPage: edição por seção', () => {
 
     await editar(user, 'como medir')
     expect(screen.getByText(/Por quantidade \(não pode ser alterado\)/)).toBeInTheDocument()
-    const meta = screen.getByLabelText('Meta diária')
+    const meta = screen.getByLabelText('Alvo diário')
     await user.clear(meta)
     await user.type(meta, '25')
     await user.click(screen.getByRole('button', { name: 'Salvar como medir' }))
@@ -314,9 +314,9 @@ describe('HabitoPaginaPage: edição por seção', () => {
     await abrir({ ...habito, objetivos: [{ id: 'o1', titulo: 'Correr 10 km', status: 'ATIVO' }] })
     vi.mocked(habitoApi.atualizarHabito).mockResolvedValue(habito)
 
-    expect(secao('Descrição')).toHaveTextContent('Objetivos: Correr 10 km')
+    expect(secao('Descrição')).toHaveTextContent('Metas: Correr 10 km')
     await editar(user, 'descrição')
-    await user.click(await screen.findByRole('button', { name: 'Remover objetivo Correr 10 km' }))
+    await user.click(await screen.findByRole('button', { name: 'Remover meta Correr 10 km' }))
     await user.click(screen.getByRole('button', { name: 'Salvar descrição' }))
 
     await waitFor(() =>
@@ -416,15 +416,15 @@ describe('HabitoPaginaPage: edição por seção', () => {
     const user = userEvent.setup()
     await abrir()
     vi.mocked(habitoApi.atualizarHabito).mockRejectedValue(
-      new ApiError(409, 'Só é possível vincular a um objetivo ativo.'),
+      new ApiError(409, 'Só é possível vincular a uma meta ativa.'),
     )
 
     await editar(user, 'descrição')
-    await user.click(screen.getByRole('button', { name: 'Escolher objetivos' }))
+    await user.click(screen.getByRole('button', { name: 'Escolher metas' }))
     await user.click(await screen.findByRole('button', { name: 'Correr 10 km' }))
     await user.click(screen.getByRole('button', { name: 'Salvar descrição' }))
 
-    expect(await screen.findByText('Só é possível vincular a um objetivo ativo.')).toBeInTheDocument()
+    expect(await screen.findByText('Só é possível vincular a uma meta ativa.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Salvar descrição' })).toBeInTheDocument()
   })
 

@@ -102,14 +102,14 @@ describe('ObjetivoEvolucao', () => {
     })
 
     expect(container.querySelector('line.objetivo-evolucao__marcador')).toBeInTheDocument()
-    expect(screen.getAllByText('Concluído em 12 nov')).toHaveLength(2)
+    expect(screen.getAllByText('Concluída em 12 nov')).toHaveLength(2)
   })
 
   it('objetivo ativo não tem marcador de encerramento', () => {
     const { container } = renderEvolucao({ serie: serie([['2026-11-03', 30, 30]]) })
 
     expect(container.querySelector('line.objetivo-evolucao__marcador')).not.toBeInTheDocument()
-    expect(screen.queryByText(/Concluído em|Arquivado em/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Concluída em|Arquivada em/)).not.toBeInTheDocument()
   })
 
   it('mostra o placeholder enquanto carrega, sem gráfico', () => {

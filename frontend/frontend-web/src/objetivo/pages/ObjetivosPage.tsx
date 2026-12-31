@@ -30,17 +30,17 @@ const DRAWER_STATE: ObjetivoDrawerState = { daLista: true }
 type Visao = 'ativos' | 'encerrados'
 
 const VISOES: { id: Visao; label: string }[] = [
-  { id: 'ativos', label: 'Ativos' },
-  { id: 'encerrados', label: 'Encerrados' },
+  { id: 'ativos', label: 'Ativas' },
+  { id: 'encerrados', label: 'Encerradas' },
 ]
 
-/** Status pedidos à API por visão. Encerrados reúne concluídos e arquivados numa só lista. */
+/** Status pedidos à API por visão. Encerradas reúne concluídas e arquivadas numa só lista. */
 const STATUS_POR_VISAO: Record<Visao, StatusObjetivo[]> = {
   ativos: ['ATIVO'],
   encerrados: ['CONCLUIDO', 'ARQUIVADO'],
 }
 
-/** Links antigos (`?status=CONCLUIDO|ARQUIVADO`) abrem Encerrados; qualquer outro valor cai em Ativos. */
+/** Links antigos (`?status=CONCLUIDO|ARQUIVADO`) abrem Encerradas; qualquer outro valor cai em Ativas. */
 function ehLinkAntigoDeEncerrados(params: URLSearchParams): boolean {
   const status = params.get('status')
   return status === 'CONCLUIDO' || status === 'ARQUIVADO'
@@ -108,7 +108,7 @@ export function ObjetivosPage() {
         }
       } catch {
         if (ativo) {
-          setErroCarga('Não foi possível carregar os objetivos.')
+          setErroCarga('Não foi possível carregar as metas.')
           setResultado(null)
         }
       } finally {
@@ -157,7 +157,7 @@ export function ObjetivosPage() {
 
   const totalPages = resultado?.page.totalPages ?? 0
   const listaVazia = !carregando && resultado != null && resultado.content.length === 0
-  const novoObjetivo = { pathname: '/objetivos/nova', search: location.search }
+  const novoObjetivo = { pathname: '/metas/nova', search: location.search }
   const total = resultado?.page.totalElements ?? 0
 
   return (
@@ -165,11 +165,11 @@ export function ObjetivosPage() {
       {confirmDialog}
       <PageHeader
         ajudaSecao="objetivos"
-        title="Objetivos"
+        title="Metas"
         description="O que você quer alcançar. Mantenha à vista."
         actions={
           <Link to={novoObjetivo} state={DRAWER_STATE} className="btn btn--primary">
-            Novo objetivo
+            Nova meta
           </Link>
         }
       />
@@ -197,7 +197,7 @@ export function ObjetivosPage() {
       {!carregando && resultado ? (
         <>
           <p className="objetivos-meta">
-            {total} objetivo{total === 1 ? '' : 's'}
+            {total} meta{total === 1 ? '' : 's'}
           </p>
 
           {listaVazia ? (
@@ -205,21 +205,21 @@ export function ObjetivosPage() {
               {visao === 'ativos' ? (
                 <>
                   <FlagIcon className="objetivos-empty__icone" aria-hidden />
-                  <p className="objetivos-empty__titulo">Nenhum objetivo ainda</p>
+                  <p className="objetivos-empty__titulo">Nenhuma meta ainda</p>
                   <p>Registre o que você quer alcançar — por exemplo, perder 5 kg.</p>
                   <Link to={novoObjetivo} state={DRAWER_STATE} className="btn btn--primary">
-                    Criar primeiro objetivo
+                    Criar primeira meta
                   </Link>
                 </>
               ) : (
                 <>
-                  <p className="objetivos-empty__titulo">Nenhum objetivo encerrado.</p>
+                  <p className="objetivos-empty__titulo">Nenhuma meta encerrada.</p>
                   <button
                     type="button"
                     className="btn btn--secondary"
                     onClick={() => aplicarVisao('ativos')}
                   >
-                    Ver ativos
+                    Ver ativas
                   </button>
                 </>
               )}

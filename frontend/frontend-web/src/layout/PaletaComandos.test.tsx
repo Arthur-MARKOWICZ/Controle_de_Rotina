@@ -95,7 +95,7 @@ describe('PaletaComandos — busca', () => {
       expect(screen.getByRole('option', { name: nome })).toBeInTheDocument()
     }
     for (const tela of [
-      'Tarefas', 'Decidir', 'Projetos', 'Objetivos', 'Plano', 'Hábitos', 'Capacidade', 'Calendário', 'Histórico', 'Tags',
+      'Tarefas', 'Decidir', 'Projetos', 'Metas', 'Plano', 'Hábitos', 'Capacidade', 'Calendário', 'Histórico', 'Tags',
       'Sugestões', 'Revisão da semana', 'Perfil', 'GitHub', 'Google Calendar', 'Slack', 'Notion', 'MCP',
     ]) {
       expect(screen.getByRole('option', { name: `Ir para ${tela}` })).toBeInTheDocument()

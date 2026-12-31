@@ -14,7 +14,7 @@ function rotuloResultado(dia: HabitoHistoricoDia): string {
     return 'Tempo não registrado'
   }
   if (dia.suficiente) {
-    return 'Meta atingida'
+    return 'Alvo atingido'
   }
   return `Faltaram ${dia.metaMinutos - dia.minutosDedicados} min`
 }

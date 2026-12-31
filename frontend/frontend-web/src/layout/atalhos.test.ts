@@ -7,8 +7,8 @@ describe('atalhos helpers', () => {
     expect(rotaPorAtalhoGo('h')).toBe('/plano')
     expect(rotaPorAtalhoGo('T')).toBe('/tarefas')
     expect(rotaPorAtalhoGo('p')).toBe('/projetos')
-    expect(rotaPorAtalhoGo('o')).toBe('/objetivos')
-    expect(rotaPorAtalhoGo('O')).toBe('/objetivos')
+    expect(rotaPorAtalhoGo('o')).toBe('/metas')
+    expect(rotaPorAtalhoGo('O')).toBe('/metas')
     expect(rotaPorAtalhoGo('c')).toBe('/capacidade')
     expect(rotaPorAtalhoGo('i')).toBe('/historico')
     expect(rotaPorAtalhoGo('x')).toBeNull()
@@ -55,8 +55,8 @@ describe('atalhos helpers', () => {
     expect(rotaPorAtalhoGo('i')).toBe('/historico')
   })
 
-  it('ajuda lista G O para Objetivos', () => {
-    expect(LISTA_ATALHOS_AJUDA).toContainEqual({ teclas: 'G O', descricao: 'Ir para Objetivos' })
+  it('ajuda lista G O para Metas', () => {
+    expect(LISTA_ATALHOS_AJUDA).toContainEqual({ teclas: 'G O', descricao: 'Ir para Metas' })
   })
 
   it('string vazia não navega', () => {

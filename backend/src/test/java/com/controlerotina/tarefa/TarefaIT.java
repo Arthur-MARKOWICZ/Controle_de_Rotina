@@ -1091,7 +1091,7 @@ class TarefaIT {
                 Map.class);
 
         assertThat(response.getStatusCode()).isEqualTo(BAD_REQUEST);
-        assertThat(response.getBody().get("title")).isEqualTo("Subtarefa não pode ser vinculada a objetivo");
+        assertThat(response.getBody().get("title")).isEqualTo("Subtarefa não pode ser vinculada a uma meta");
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from tarefa where usuario_id = ?", Integer.class, usuarioId))
                 .isEqualTo(tarefasAntes);
@@ -1152,7 +1152,7 @@ class TarefaIT {
                 Map.class);
 
         assertThat(response.getStatusCode()).isEqualTo(NOT_FOUND);
-        assertThat(response.getBody().get("title")).isEqualTo("Objetivo não encontrado");
+        assertThat(response.getBody().get("title")).isEqualTo("Meta não encontrada");
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from tarefa where usuario_id = ?", Integer.class, usuarioId))
                 .isEqualTo(tarefasAntes);

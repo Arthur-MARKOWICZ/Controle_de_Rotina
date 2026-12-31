@@ -72,8 +72,8 @@ function PaginaObjetivos() {
   return (
     <div>
       <h1>página objetivos</h1>
-      <Link to="/objetivos/nova">Novo objetivo</Link>
-      <Link to="/objetivos/abc">Abrir objetivo</Link>
+      <Link to="/metas/nova">Nova meta</Link>
+      <Link to="/metas/abc">Abrir objetivo</Link>
       <Outlet />
     </div>
   )
@@ -84,10 +84,10 @@ function PaginaObjetivoDetalhe() {
   return (
     <div>
       <h1>detalhe do objetivo {id}</h1>
-      <Link to={`/objetivos/${id}/editar`}>Editar objetivo</Link>
-      <Link to={`/objetivos/${id}`}>Ver detalhe</Link>
-      <Link to="/objetivos/outro">Outro objetivo</Link>
-      <Link to="/objetivos">Voltar a Objetivos</Link>
+      <Link to={`/metas/${id}/editar`}>Editar meta</Link>
+      <Link to={`/metas/${id}`}>Ver detalhe</Link>
+      <Link to="/metas/outro">Outro objetivo</Link>
+      <Link to="/metas">Voltar a Metas</Link>
       <Outlet />
     </div>
   )
@@ -106,10 +106,10 @@ function renderShell(path: string) {
             <Route path="/decidir" element={<h1>página decidir</h1>} />
             <Route path="/habitos" element={<p>página hábitos</p>} />
             <Route path="/projetos" element={<p>página projetos</p>} />
-            <Route path="/objetivos" element={<PaginaObjetivos />}>
+            <Route path="/metas" element={<PaginaObjetivos />}>
               <Route path="nova" element={<input aria-label="Campo do drawer" autoFocus />} />
             </Route>
-            <Route path="/objetivos/:id" element={<PaginaObjetivoDetalhe />}>
+            <Route path="/metas/:id" element={<PaginaObjetivoDetalhe />}>
               <Route path="editar" element={<input aria-label="Campo do drawer" autoFocus />} />
             </Route>
             <Route path="/calendario" element={<p>página calendário</p>} />
@@ -201,7 +201,7 @@ describe('AppShell', () => {
     expect(plano.every((link) => link.getAttribute('aria-current') !== 'page')).toBe(true)
   })
 
-  it('T1: sidebar ordena Tarefas/Decidir/Projetos/Objetivos antes de Plano/Hábitos; terciários presentes', () => {
+  it('T1: sidebar ordena Tarefas/Decidir/Projetos/Metas antes de Plano/Hábitos; terciários presentes', () => {
     renderShell('/tarefas')
 
     const navs = screen.getAllByRole('navigation', { name: 'Principal' })
@@ -218,7 +218,7 @@ describe('AppShell', () => {
       'Tarefas',
       'Decidir',
       'Projetos',
-      'Objetivos',
+      'Metas',
       'Plano',
       'Hábitos',
       'Capacidade',
@@ -237,12 +237,12 @@ describe('AppShell', () => {
     expect(within(bottom).getByRole('button', { name: 'Mais' })).toBeInTheDocument()
   })
 
-  it('T2: bottom tem Tarefas/Decidir/Projetos/Plano/Hábitos + Mais; Mais tem Sugestões/Objetivos/Capacidade/Calendário/Histórico sem Projetos', async () => {
+  it('T2: bottom tem Tarefas/Decidir/Projetos/Plano/Hábitos + Mais; Mais tem Sugestões/Metas/Capacidade/Calendário/Histórico sem Projetos', async () => {
     const user = userEvent.setup()
     renderShell('/tarefas')
 
     const [, bottom] = screen.getAllByRole('navigation', { name: 'Principal' })
-    expect(within(bottom).queryByRole('link', { name: 'Objetivos' })).not.toBeInTheDocument()
+    expect(within(bottom).queryByRole('link', { name: 'Metas' })).not.toBeInTheDocument()
 
     const mais = screen.getByRole('button', { name: 'Mais' })
     await user.click(mais)
@@ -250,7 +250,7 @@ describe('AppShell', () => {
     const sheet = screen.getByRole('dialog', { name: 'Mais opções' })
     expect(within(sheet).queryByRole('link', { name: 'Projetos' })).not.toBeInTheDocument()
     expect(within(sheet).getAllByRole('link')[0]).toHaveTextContent('Sugestões')
-    expect(within(sheet).getByRole('link', { name: 'Objetivos' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('link', { name: 'Metas' })).toBeInTheDocument()
     const capacidade = within(sheet).getByRole('link', { name: 'Capacidade' })
     expect(within(sheet).getByRole('link', { name: 'Calendário' })).toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: 'Histórico' })).toBeInTheDocument()
@@ -436,7 +436,7 @@ describe('AppShell', () => {
     })
   })
 
-  it('sequência G O navega para Objetivos', async () => {
+  it('sequência G O navega para Metas', async () => {
     const user = userEvent.setup()
     renderShell('/tarefas')
 
@@ -444,7 +444,7 @@ describe('AppShell', () => {
 
     expect(await screen.findByRole('heading', { name: 'página objetivos' })).toBeInTheDocument()
     await waitFor(() => {
-      expect(document.title).toBe('Objetivos · Controle de Rotina')
+      expect(document.title).toBe('Metas · Controle de Rotina')
     })
   })
 
@@ -459,11 +459,11 @@ describe('AppShell', () => {
     expect(screen.queryByRole('heading', { name: 'página objetivos' })).not.toBeInTheDocument()
   })
 
-  it('abrir /objetivos/nova a partir da lista não leva o foco ao h1', async () => {
+  it('abrir /metas/nova a partir da lista não leva o foco ao h1', async () => {
     const user = userEvent.setup()
-    renderShell('/objetivos')
+    renderShell('/metas')
 
-    await user.click(screen.getByRole('link', { name: 'Novo objetivo' }))
+    await user.click(screen.getByRole('link', { name: 'Nova meta' }))
 
     const campo = await screen.findByLabelText('Campo do drawer')
     expect(campo).toHaveFocus()
@@ -472,7 +472,7 @@ describe('AppShell', () => {
 
   it('da lista ao detalhe do objetivo o foco vai ao h1 do detalhe', async () => {
     const user = userEvent.setup()
-    renderShell('/objetivos')
+    renderShell('/metas')
 
     await user.click(screen.getByRole('link', { name: 'Abrir objetivo' }))
 
@@ -483,15 +483,15 @@ describe('AppShell', () => {
 
   it('do detalhe ao drawer de edição e de volta o foco não pula para o h1', async () => {
     const user = userEvent.setup()
-    renderShell('/objetivos/abc')
+    renderShell('/metas/abc')
     const h1 = await screen.findByRole('heading', { level: 1, name: 'detalhe do objetivo abc' })
 
-    await user.click(screen.getByRole('link', { name: 'Editar objetivo' }))
+    await user.click(screen.getByRole('link', { name: 'Editar meta' }))
     const campo = await screen.findByLabelText('Campo do drawer')
     expect(campo).toHaveFocus()
     expect(h1).not.toHaveFocus()
 
-    await user.click(screen.getByRole('link', { name: 'Voltar a Objetivos' }))
+    await user.click(screen.getByRole('link', { name: 'Voltar a Metas' }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'página objetivos' }),
     ).toHaveFocus()
@@ -499,7 +499,7 @@ describe('AppShell', () => {
 
   it('de editar de volta ao detalhe do mesmo objetivo o foco não pula para o h1', async () => {
     const user = userEvent.setup()
-    renderShell('/objetivos/abc/editar')
+    renderShell('/metas/abc/editar')
     const h1 = await screen.findByRole('heading', { level: 1, name: 'detalhe do objetivo abc' })
 
     await user.click(screen.getByRole('link', { name: 'Ver detalhe' }))
@@ -510,7 +510,7 @@ describe('AppShell', () => {
 
   it('de um objetivo para outro o foco vai ao h1 do novo detalhe', async () => {
     const user = userEvent.setup()
-    renderShell('/objetivos/abc')
+    renderShell('/metas/abc')
     await screen.findByRole('heading', { level: 1, name: 'detalhe do objetivo abc' })
 
     await user.click(screen.getByRole('link', { name: 'Outro objetivo' }))
@@ -673,12 +673,12 @@ describe('AppShell', () => {
       const user = userEvent.setup()
       const drawer = telaAdiada(null)
       renderComRotas(
-        '/objetivos',
-        <Route path="/objetivos" element={<PaginaObjetivos />}>
+        '/metas',
+        <Route path="/metas" element={<PaginaObjetivos />}>
           <Route path="nova" element={<drawer.Tela />} />
         </Route>,
       )
-      const link = screen.getByRole('link', { name: 'Novo objetivo' })
+      const link = screen.getByRole('link', { name: 'Nova meta' })
       await user.click(link)
 
       await drawer.chegar(() => <p>drawer novo objetivo</p>)
@@ -691,8 +691,8 @@ describe('AppShell', () => {
       const lista = telaAdiada()
       const drawer = telaAdiada(null)
       renderComRotas(
-        '/objetivos/nova',
-        <Route path="/objetivos" element={<lista.Tela />}>
+        '/metas/nova',
+        <Route path="/metas" element={<lista.Tela />}>
           <Route path="nova" element={<drawer.Tela />} />
         </Route>,
       )

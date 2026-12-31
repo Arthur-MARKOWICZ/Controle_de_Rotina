@@ -56,7 +56,7 @@ function renderPicker(props: Partial<React.ComponentProps<typeof ObjetivoPicker>
 
 async function abrir(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() => expect(objetivoApi.listarObjetivos).toHaveBeenCalled())
-  await user.click(screen.getByRole('button', { name: /escolher objetivos/i }))
+  await user.click(screen.getByRole('button', { name: /escolher metas/i }))
 }
 
 describe('ObjetivoPicker', () => {
@@ -105,8 +105,8 @@ describe('ObjetivoPicker', () => {
     await abrir(user)
     await screen.findByRole('button', { name: 'Correr 10 km' })
 
-    const chip = screen.getByRole('button', { name: 'Remover objetivo Perder 5 kg' })
-    expect(chip).toHaveTextContent('Concluído')
+    const chip = screen.getByRole('button', { name: 'Remover meta Perder 5 kg' })
+    expect(chip).toHaveTextContent('Concluída')
     // Só os ativos viram opção: o encerrado aparece apenas como chip.
     expect(screen.getAllByText(/Perder 5 kg/)).toHaveLength(1)
 
@@ -114,13 +114,13 @@ describe('ObjetivoPicker', () => {
     expect(onChange).toHaveBeenCalledWith([], [])
   })
 
-  it('chip de objetivo arquivado mostra "Arquivado"', async () => {
+  it('chip de objetivo arquivado mostra "Arquivada"', async () => {
     const arquivado: ObjetivoResumo = { id: 'o8', titulo: 'Aprender violão', status: 'ARQUIVADO' }
     renderPicker({ selectedIds: ['o8'], selectedObjetivos: [arquivado] })
 
     expect(
-      await screen.findByRole('button', { name: 'Remover objetivo Aprender violão' }),
-    ).toHaveTextContent('Arquivado')
+      await screen.findByRole('button', { name: 'Remover meta Aprender violão' }),
+    ).toHaveTextContent('Arquivada')
     await waitFor(() => expect(objetivoApi.listarObjetivos).toHaveBeenCalled())
   })
 
@@ -128,7 +128,7 @@ describe('ObjetivoPicker', () => {
     const user = userEvent.setup()
     const { onChange } = renderPicker({ selectedIds: ['o1'], selectedObjetivos: [resumo(CORRER)] })
 
-    await user.click(await screen.findByRole('button', { name: 'Remover objetivo Correr 10 km' }))
+    await user.click(await screen.findByRole('button', { name: 'Remover meta Correr 10 km' }))
 
     expect(onChange).toHaveBeenCalledWith([], [])
   })
@@ -139,7 +139,7 @@ describe('ObjetivoPicker', () => {
     await abrir(user)
     await screen.findByRole('button', { name: 'Correr 10 km' })
 
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar objetivo' }), 'LIVROS')
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar meta' }), 'LIVROS')
 
     expect(screen.getByRole('button', { name: 'Ler 12 livros' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Correr 10 km' })).not.toBeInTheDocument()
@@ -151,10 +151,10 @@ describe('ObjetivoPicker', () => {
     await abrir(user)
     await screen.findByRole('button', { name: 'Correr 10 km' })
 
-    await user.type(screen.getByRole('searchbox', { name: 'Buscar objetivo' }), 'inglês')
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar meta' }), 'inglês')
 
-    expect(screen.getByText('Nenhum objetivo com esse termo.')).toBeInTheDocument()
-    expect(screen.queryByText(/Nenhum objetivo ativo/)).not.toBeInTheDocument()
+    expect(screen.getByText('Nenhuma meta com esse termo.')).toBeInTheDocument()
+    expect(screen.queryByText(/Nenhuma meta ativa/)).not.toBeInTheDocument()
   })
 
   it('sem objetivos ativos mostra o aviso e o link para a página de Objetivos', async () => {
@@ -164,8 +164,8 @@ describe('ObjetivoPicker', () => {
 
     await abrir(user)
 
-    expect(await screen.findByText(/Nenhum objetivo ativo/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ver objetivos' })).toHaveAttribute('href', '/objetivos')
+    expect(await screen.findByText(/Nenhuma meta ativa/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver metas' })).toHaveAttribute('href', '/metas')
   })
 
   it('desabilitado não emite ao escolher nem ao remover', async () => {
@@ -176,8 +176,8 @@ describe('ObjetivoPicker', () => {
       disabled: true,
     })
 
-    expect(await screen.findByRole('button', { name: 'Remover objetivo Correr 10 km' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: /escolher objetivos/i }))
+    expect(await screen.findByRole('button', { name: 'Remover meta Correr 10 km' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /escolher metas/i }))
     await user.click(await screen.findByRole('button', { name: 'Ler 12 livros' }))
 
     expect(onChange).not.toHaveBeenCalled()
@@ -191,10 +191,10 @@ describe('ObjetivoPicker', () => {
     await abrir(user)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar os objetivos.',
+      'Não foi possível carregar as metas.',
     )
-    expect(screen.getByRole('button', { name: 'Remover objetivo Correr 10 km' })).toBeInTheDocument()
-    expect(screen.queryByText(/Nenhum objetivo ativo/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remover meta Correr 10 km' })).toBeInTheDocument()
+    expect(screen.queryByText(/Nenhuma meta ativa/)).not.toBeInTheDocument()
   })
 
   it('HTML do proxy (resposta inválida) mostra o mesmo alerta', async () => {
@@ -207,13 +207,13 @@ describe('ObjetivoPicker', () => {
     await abrir(user)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar os objetivos.',
+      'Não foi possível carregar as metas.',
     )
   })
 
   it('erro 500 da API também mostra o alerta, sem opções', async () => {
     vi.mocked(objetivoApi.listarObjetivos).mockRejectedValue(
-      new ApiError(500, 'Não foi possível carregar os objetivos.'),
+      new ApiError(500, 'Não foi possível carregar as metas.'),
     )
     const user = userEvent.setup()
     renderPicker()

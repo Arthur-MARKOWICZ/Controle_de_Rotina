@@ -90,6 +90,35 @@ async function listarFerramentas() {
   return tools;
 }
 
+describe("metas nas descrições, nomes estáveis", () => {
+  // Nomes de ferramenta e de campo continuam "objetivo"; o resto do texto fala em meta.
+  const semNomesInternos = (texto: string) => texto.replace(/\w*_objetivos?\b|\bobjetivoIds\b/g, "");
+
+  it("descreve create_objetivo como criação de meta", async () => {
+    const tools = await listarFerramentas();
+
+    expect(tools.find((t) => t.name === "create_objetivo")?.description).toBe("Cria uma meta.");
+  });
+
+  it("nenhuma ferramenta usa \"objetivo\" fora de nomes de campo e ferramenta", async () => {
+    const tools = await listarFerramentas();
+
+    const comPalavraAntiga = tools.filter((t) => /objetivo/i.test(semNomesInternos(JSON.stringify(t))));
+
+    expect(comPalavraAntiga.map((t) => t.name)).toEqual([]);
+  });
+
+  it("cita meta onde objetivoIds aparece", async () => {
+    const tools = await listarFerramentas();
+    const comVinculo = tools.filter((t) => "objetivoIds" in (t.inputSchema.properties ?? {}));
+
+    expect(comVinculo.length).toBeGreaterThan(0);
+    for (const tool of comVinculo) {
+      expect(JSON.stringify(tool), tool.name).toMatch(/\bmetas?\b/i);
+    }
+  });
+});
+
 describe.each(FERRAMENTAS)("tool %s", (tool, metodo, args, chamada) => {
   it("deveChamarOClienteEDevolverARespostaQuandoEntradaValida", async () => {
     const { client, impl } = fakeClient(metodo);

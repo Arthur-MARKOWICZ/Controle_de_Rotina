@@ -410,7 +410,7 @@ class ObjetivoEvolucaoServiceTest {
                 .satisfies(ex -> {
                     ErrorResponseException erro = (ErrorResponseException) ex;
                     assertThat(erro.getStatusCode().value()).isEqualTo(404);
-                    assertThat(erro.getBody().getTitle()).isEqualTo("Objetivo não encontrado");
+                    assertThat(erro.getBody().getTitle()).isEqualTo("Meta não encontrada");
                 });
         verify(objetivoVinculoService, never()).resolverConjunto(any());
     }

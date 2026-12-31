@@ -84,4 +84,15 @@ describe('conteudoAjuda', () => {
   it('deveExplicarModoFocoQuandoSecaoPlano', () => {
     expect(JSON.stringify(secaoAjudaPorId('plano'))).toMatch(/modo foco/i)
   })
+
+  it('a seção do módulo se chama "Metas" e o texto visível não usa "objetivo"', () => {
+    const secao = secaoAjudaPorId('objetivos')
+    expect(secao?.titulo).toBe('Metas')
+    const { id: _id, palavrasChave: _chaves, ...visivel } = secao!
+    expect(JSON.stringify(visivel)).not.toMatch(/objetivo/i)
+  })
+
+  it('buscar pelo nome antigo "objetivo" ainda acha a seção Metas', () => {
+    expect(filtrarSecoesAjuda('objetivo').map((secao) => secao.titulo)).toContain('Metas')
+  })
 })

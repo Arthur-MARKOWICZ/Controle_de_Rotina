@@ -132,12 +132,12 @@ describe('HabitoCampos com erros por campo', () => {
     render(
       <Harness
         inicial={{ ...HABITO_FORM_VAZIO, tipo: 'METRICA' }}
-        errosIniciais={{ unidade: 'Informe a unidade (ex.: páginas).', metaDiaria: 'Informe uma meta entre 1 e 100000.' }}
+        errosIniciais={{ unidade: 'Informe a unidade (ex.: páginas).', metaDiaria: 'Informe um alvo entre 1 e 100000.' }}
       />,
     )
 
     expect(screen.getByLabelText('Unidade')).toHaveAccessibleDescription('Informe a unidade (ex.: páginas).')
-    expect(screen.getByLabelText('Meta diária')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Alvo diário')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.queryByLabelText('Duração (minutos)')).not.toBeInTheDocument()
   })
 

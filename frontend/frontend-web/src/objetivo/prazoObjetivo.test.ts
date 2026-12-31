@@ -60,7 +60,7 @@ describe('prazoObjetivo', () => {
   })
 
   it('conclusão às 02:30Z cai no dia anterior em BRT', () => {
-    expect(rotuloConclusao('2026-11-13T02:30:00Z', HOJE)).toBe('Concluído em 12 nov')
+    expect(rotuloConclusao('2026-11-13T02:30:00Z', HOJE)).toBe('Concluída em 12 nov')
   })
 
   it('conclusão ausente ou inválida não gera rótulo', () => {
@@ -69,23 +69,23 @@ describe('prazoObjetivo', () => {
   })
 
   it('arquivamento mostra a data local', () => {
-    expect(rotuloArquivamento('2026-11-15T15:00:00Z', HOJE)).toBe('Arquivado em 15 nov')
+    expect(rotuloArquivamento('2026-11-15T15:00:00Z', HOJE)).toBe('Arquivada em 15 nov')
   })
 
   it('arquivamento às 02:30Z cai no dia anterior em BRT', () => {
-    expect(rotuloArquivamento('2026-11-13T02:30:00Z', HOJE)).toBe('Arquivado em 12 nov')
+    expect(rotuloArquivamento('2026-11-13T02:30:00Z', HOJE)).toBe('Arquivada em 12 nov')
   })
 
   it('arquivamento na virada de mês em BRT fica no último dia do mês', () => {
-    expect(rotuloArquivamento('2026-12-01T02:30:00Z', '2026-12-05')).toBe('Arquivado em 30 nov')
+    expect(rotuloArquivamento('2026-12-01T02:30:00Z', '2026-12-05')).toBe('Arquivada em 30 nov')
   })
 
   it('arquivamento em outro ano mostra o ano', () => {
-    expect(rotuloArquivamento('2025-12-20T15:00:00Z', HOJE)).toBe('Arquivado em 20 dez 2025')
+    expect(rotuloArquivamento('2025-12-20T15:00:00Z', HOJE)).toBe('Arquivada em 20 dez 2025')
   })
 
   it('arquivamento na virada de ano em BRT fica no último dia do ano', () => {
-    expect(rotuloArquivamento('2027-01-01T02:59:00Z', '2027-01-10')).toBe('Arquivado em 31 dez 2026')
+    expect(rotuloArquivamento('2027-01-01T02:59:00Z', '2027-01-10')).toBe('Arquivada em 31 dez 2026')
   })
 
   it('arquivamento ausente ou inválido não gera rótulo', () => {

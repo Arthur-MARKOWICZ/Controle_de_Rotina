@@ -1738,14 +1738,14 @@ describe('HomePage — plano do dia', () => {
       expect(selo.closest('li')).toHaveClass('conclusao--parcial')
     })
 
-    it('hábito com a meta inteira mostra "Meta batida"', async () => {
+    it('hábito com a meta inteira mostra "Alvo batido"', async () => {
       vi.mocked(habitoApi.concluirHabitoDireto).mockResolvedValue(execucaoConcluida(20))
       const user = userEvent.setup()
       renderHome()
       await user.click(await screen.findByRole('button', { name: /concluir direto meditar/i }))
       await user.click(screen.getByRole('button', { name: 'Concluir' }))
 
-      expect(await screen.findByLabelText('Meta batida')).toBeInTheDocument()
+      expect(await screen.findByLabelText('Alvo batido')).toBeInTheDocument()
     })
 
     it('cancelar o diálogo de minutos não anima nem envia', async () => {

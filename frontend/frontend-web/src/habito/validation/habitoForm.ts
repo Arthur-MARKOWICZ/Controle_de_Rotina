@@ -159,7 +159,7 @@ const CAMPOS_EM_ORDEM: { campo: keyof HabitoFormErros; idControle: string; rotul
   { campo: 'titulo', idControle: 'habito-titulo', rotulo: 'Título' },
   { campo: 'descricao', idControle: 'habito-descricao', rotulo: 'Descrição' },
   { campo: 'unidade', idControle: 'habito-unidade', rotulo: 'Unidade' },
-  { campo: 'metaDiaria', idControle: 'habito-meta', rotulo: 'Meta diária' },
+  { campo: 'metaDiaria', idControle: 'habito-meta', rotulo: 'Alvo diário' },
   { campo: 'duracaoMinutos', idControle: 'habito-duracao', rotulo: 'Duração' },
   { campo: 'diasSemana', idControle: 'habito-dias-atalho', rotulo: 'Dias da semana' },
   { campo: 'horarioPreferencial', idControle: 'habito-horario', rotulo: 'Horário preferencial' },

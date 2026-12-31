@@ -210,7 +210,7 @@ describe('HabitoMetricaItem', () => {
     expect(habitoApi.definirValorMetrica).not.toHaveBeenCalled()
   })
 
-  it('XP sobe com +10 e desce ao desfazer, mostrando "Meta batida" no limite', async () => {
+  it('XP sobe com +10 e desce ao desfazer, mostrando "Alvo batido" no limite', async () => {
     vi.mocked(habitoApi.lancarMetrica)
       .mockResolvedValueOnce(resposta(20, 10))
       .mockResolvedValueOnce(resposta(19, 10))
@@ -218,7 +218,7 @@ describe('HabitoMetricaItem', () => {
     renderLista([{ ...ler, valor: 15, xpDoDia: 8 }])
 
     await user.click(screen.getByRole('button', { name: /adicionar 5 a ler/i }))
-    expect(await screen.findByText('Meta batida')).toBeInTheDocument()
+    expect(await screen.findByText('Alvo batido')).toBeInTheDocument()
     expect(screen.getByText('+10 XP')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /desfazer 1 de ler/i }))
     expect(await screen.findByText('Parcial')).toBeInTheDocument()

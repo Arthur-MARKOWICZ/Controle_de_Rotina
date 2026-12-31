@@ -46,7 +46,7 @@ class ValidacaoHabitoTest {
     fun metricaSemUnidadeEMetaErraEsesDoisENaoValidaDuracao() {
         val e = erros(valido.copy(tipo = TipoHabito.METRICA, duracao = "20"))
         assertEquals("Informe a unidade (ex.: páginas).", e[CampoHabito.UNIDADE])
-        assertEquals("Informe uma meta entre 1 e 100000.", e[CampoHabito.META])
+        assertEquals("Informe um alvo entre 1 e 100000.", e[CampoHabito.META])
         assertFalse(CampoHabito.DURACAO in e)
     }
 

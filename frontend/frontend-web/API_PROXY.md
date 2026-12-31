@@ -87,8 +87,10 @@ Só o Nginx ganhou regras de limite: `= /auth/dispositivo/codigo` usa a zona `au
 | `/habitos`      | CRUD de hábitos (SPA e API no mesmo path; ver nota abaixo) |
 | `/tags`         | CRUD de tags (SPA e API no mesmo path; ver nota abaixo) |
 | `/decidir`      | fila Decidir (SPA e API no mesmo path; ver nota abaixo) |
-| `/objetivos`    | CRUD e ciclo de vida de objetivos (SPA e API no mesmo path; ver nota abaixo) |
+| `/objetivos`    | CRUD e ciclo de vida de metas: só a API. A tela é `/metas`; a navegação HTML em `/objetivos` redireciona (ver notas abaixo) |
 | `/integracoes`  | conexão com serviços externos (GitHub App, Google Calendar e Slack). Só API: as telas ficam em `/perfil/integracoes`. No Nginx, sem `proxy_intercept_errors`, para os 502/503 da API chegarem com o ProblemDetail |
+
+**Nota `/metas`:** existe só na tela e não entra no proxy (nginx e Vite já devolvem o `index.html`). `/objetivos` continua no proxy, porque é o caminho da API. Por isso o `/me` do proxy vale só para o segmento inteiro (`/me`, `/me/…`): como prefixo simples ele engolia `/metas`.
 
 **Nota `/calendario`, `/projetos`, `/habitos`, `/tags`, `/decidir`, `/tarefas` e `/objetivos`:** a tela React e a API compartilham o path.  
 No Vite, o proxy usa `bypass` quando `Accept` contém `text/html` (navegação → SPA).  
@@ -137,7 +139,7 @@ Use a UI logada (`/tarefas`, `/capacidade`, `/plano`) ou o DevTools → Network 
 | `/decidir`, `/decidir/{id}`, … (Accept JSON) | API (proxy → backend) |
 | `/tarefas` (navegação HTML) | Tela React (SPA) |
 | `/tarefas`, `/tarefas/{id}`, … (Accept JSON) | API (proxy → backend) |
-| `/objetivos` (navegação HTML) | Tela React (SPA) |
+| `/objetivos` (navegação HTML) | Tela React (SPA), que redireciona para `/metas` |
 | `/objetivos`, `/objetivos/{id}`, `/objetivos/{id}/itens`, … (Accept JSON) | API (proxy → backend) |
 
 ## Erro “API devolveu a página do front (SPA)”

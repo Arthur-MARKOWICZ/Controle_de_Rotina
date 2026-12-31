@@ -25,7 +25,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.cancellation.CancellationException
 
 const val AVISO_LEMBRETES_REMOVIDOS = "Os lembretes foram removidos porque o horário foi limpo."
-const val MSG_OPCOES_INDISPONIVEIS = "Não foi possível carregar tags e objetivos."
+/** Textos do seletor de metas do formulário de hábito. */
+const val SELETOR_METAS_TITULO = "Metas"
+const val SELETOR_METAS_BOTAO = "Escolher metas"
+const val SELETOR_METAS_VAZIO = "Nenhuma meta ativa. Crie no site."
+const val META_INDISPONIVEL = "Meta indisponível"
+
+const val MSG_OPCOES_INDISPONIVEIS = "Não foi possível carregar tags e metas."
 
 /** Pedido de foco: [seq] cresce a cada pedido, para repetir o mesmo campo ainda dispara a rolagem. */
 data class FocoErro(val campo: CampoHabito, val seq: Int)

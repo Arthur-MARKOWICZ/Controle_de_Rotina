@@ -28,15 +28,15 @@ export const EXECUTAR_ACAO: Record<AcaoObjetivo, (id: string) => Promise<Objetiv
 }
 
 export const SUCESSO_ACAO: Record<AcaoObjetivo, string> = {
-  concluir: 'Objetivo concluído',
-  arquivar: 'Objetivo arquivado',
-  reabrir: 'Objetivo reaberto',
+  concluir: 'Meta concluída',
+  arquivar: 'Meta arquivada',
+  reabrir: 'Meta reaberta',
 }
 
 export const FALHA_ACAO: Record<AcaoObjetivo, string> = {
-  concluir: 'Não foi possível concluir o objetivo.',
-  arquivar: 'Não foi possível arquivar o objetivo.',
-  reabrir: 'Não foi possível reabrir o objetivo.',
+  concluir: 'Não foi possível concluir a meta.',
+  arquivar: 'Não foi possível arquivar a meta.',
+  reabrir: 'Não foi possível reabrir a meta.',
 }
 
 type Confirmacao = { title: string; message: string; confirmLabel: string }
@@ -44,13 +44,13 @@ type Confirmacao = { title: string; message: string; confirmLabel: string }
 /** Só concluir e arquivar pedem confirmação; reabrir chama a API direto. */
 export const CONFIRMACAO_ACAO: Partial<Record<AcaoObjetivo, (titulo: string) => Confirmacao>> = {
   concluir: (titulo) => ({
-    title: 'Concluir objetivo?',
-    message: `“${titulo}” sai dos ativos. Você pode reabrir depois.`,
+    title: 'Concluir meta?',
+    message: `“${titulo}” sai das ativas. Você pode reabrir depois.`,
     confirmLabel: 'Concluir',
   }),
   arquivar: (titulo) => ({
-    title: 'Arquivar objetivo?',
-    message: `“${titulo}” fica arquivado. Você pode reabrir depois.`,
+    title: 'Arquivar meta?',
+    message: `“${titulo}” fica arquivada. Você pode reabrir depois.`,
     confirmLabel: 'Arquivar',
   }),
 }

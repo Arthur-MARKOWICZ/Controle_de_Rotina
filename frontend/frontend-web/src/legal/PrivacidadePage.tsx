@@ -16,7 +16,7 @@ export function PrivacidadePage() {
           texto legível.
         </li>
         <li>
-          <strong>Conteúdo que você cria:</strong> tarefas, projetos, objetivos, hábitos, tags,
+          <strong>Conteúdo que você cria:</strong> tarefas, projetos, metas, hábitos, tags,
           planos, histórico de execução, pontos de XP e marcos de constância.
         </li>
         <li>

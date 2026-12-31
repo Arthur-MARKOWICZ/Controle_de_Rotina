@@ -46,7 +46,7 @@ type ItemNav = { to: string; label: string; Icon: Icon; end?: boolean }
 const TAREFAS: ItemNav = { to: '/tarefas', label: 'Tarefas', Icon: CheckSquareIcon }
 const DECIDIR: ItemNav = { to: '/decidir', label: 'Decidir', Icon: ScalesIcon }
 const PROJETOS: ItemNav = { to: '/projetos', label: 'Projetos', Icon: FolderSimpleIcon }
-const OBJETIVOS: ItemNav = { to: '/objetivos', label: 'Objetivos', Icon: FlagIcon }
+const OBJETIVOS: ItemNav = { to: '/metas', label: 'Metas', Icon: FlagIcon }
 const PLANO: ItemNav = { to: '/plano', label: 'Plano', Icon: SunHorizonIcon, end: true }
 const HABITOS: ItemNav = { to: '/habitos', label: 'Hábitos', Icon: RepeatIcon }
 const CAPACIDADE: ItemNav = { to: '/capacidade', label: 'Capacidade', Icon: GaugeIcon }
@@ -130,11 +130,11 @@ const PAGINAS_COM_DRAWER: { base: string; drawer: RegExp }[] = [
   // `/projetos/:id` é o hub (página própria); só a criação abre drawer.
   { base: '/projetos', drawer: /^\/projetos\/nova$/ },
   { base: '/habitos', drawer: /^\/habitos\/[^/]+$/ },
-  // `/objetivos/:id` é a página de detalhe; só a criação abre drawer sobre a lista.
-  { base: '/objetivos', drawer: /^\/objetivos\/nova$/ },
+  // `/metas/:id` é a página de detalhe; só a criação abre drawer sobre a lista.
+  { base: '/metas', drawer: /^\/metas\/nova$/ },
 ]
 
-const OBJETIVO_DETALHE = /^\/objetivos\/([^/]+)(?:\/editar)?$/
+const OBJETIVO_DETALHE = /^\/metas\/([^/]+)(?:\/editar)?$/
 
 /** Detalhe do objetivo e o drawer de edição são a mesma página, desde que o id seja o mesmo. */
 function mesmoObjetivo(anterior: string, atual: string): boolean {

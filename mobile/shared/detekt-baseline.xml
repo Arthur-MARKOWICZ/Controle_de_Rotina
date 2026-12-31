@@ -181,9 +181,9 @@
     <ID>MaxLineLength:HabitoFormTela.kt:Campo</ID>
     <ID>MaxLineLength:HabitoFormTela.kt:Campo(estado, CampoHabito.TITULO, focos, "Título", v.titulo) { t -&gt; vm.alterar { it.copy(titulo = t) } }</ID>
     <ID>MaxLineLength:HabitoFormTela.kt:Column</ID>
-    <ID>MaxLineLength:HabitoFormTela.kt:ResumoSelecao("Objetivos", nomesDe(estado, Seletor.OBJETIVOS), "Escolher objetivos") { seletor = Seletor.OBJETIVOS }</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:ResumoSelecao("Metas", nomesDe(estado, Seletor.OBJETIVOS), "Escolher metas") { seletor = Seletor.OBJETIVOS }</ID>
     <ID>MaxLineLength:HabitoFormTela.kt:conhecidos + v.tagIds.filter { s -&gt; conhecidos.none { it.first == s } }.map { it to (estado.nomesTags[it] ?: "Tag removida") }</ID>
-    <ID>MaxLineLength:HabitoFormTela.kt:e.valores.objetivoIds.map { id -&gt; e.objetivos.firstOrNull { it.id == id }?.titulo ?: e.titulosObjetivos[id] ?: "Objetivo indisponível" }</ID>
+    <ID>MaxLineLength:HabitoFormTela.kt:e.valores.objetivoIds.map { id -&gt; e.objetivos.firstOrNull { it.id == id }?.titulo ?: e.titulosObjetivos[id] ?: "Meta indisponível" }</ID>
     <ID>MaxLineLength:HabitoFormTela.kt:estado.erroCarga != null</ID>
     <ID>MaxLineLength:HabitoFormTela.kt:if (!estado.lembretesAtivos) Text("Defina um horário para ativar os lembretes.", style = MaterialTheme.typography.bodySmall)</ID>
     <ID>MaxLineLength:HabitoFormTela.kt:if (!estado.tipoEditavel) Text("O tipo não pode ser trocado depois de criado.", style = MaterialTheme.typography.bodySmall)</ID>
@@ -323,7 +323,7 @@
     <ID>MaxLineLength:TarefasTela.kt:var escolhido by remember { mutableStateOf&lt;Int?&gt;(PRESETS_DURACAO.lastOrNull { presetHabilitado(it, restante) } ?: restante) }</ID>
     <ID>MaxLineLength:TarefasViewModelTest.kt:TarefasViewModelTest$ProblemDetail(400, "Dados inválidos", errors = listOf(ErroCampo("duracaoMinutos", "deve ser maior que 0")))</ID>
     <ID>MaxLineLength:ValidacaoHabito.kt:ValidacaoHabito$else</ID>
-    <ID>MaxLineLength:ValidacaoHabito.kt:ValidacaoHabito$if (meta == null || meta &lt; 1 || meta &gt; META_MAX) erro(CampoHabito.META, "Informe uma meta entre 1 e $META_MAX.")</ID>
+    <ID>MaxLineLength:ValidacaoHabito.kt:ValidacaoHabito$if (meta == null || meta &lt; 1 || meta &gt; META_MAX) erro(CampoHabito.META, "Informe um alvo entre 1 e $META_MAX.")</ID>
     <ID>MaxLineLength:ValidacaoHabito.kt:ValidacaoHabito$if (v.dias.isEmpty()) erro(CampoHabito.DIAS, "Selecione pelo menos um dia da semana. Use os atalhos ou os dias.")</ID>
     <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$assertEquals("A descrição deve ter no máximo 2000 caracteres.", erros(valido.copy(descricao = "a".repeat(2001)))[CampoHabito.DESCRICAO])</ID>
     <ID>MaxLineLength:ValidacaoHabitoTest.kt:ValidacaoHabitoTest$assertEquals("A duração deve ser no mínimo 15 minutos e múltiplo de 15.", erros(valido.copy(duracao = "0"))[CampoHabito.DURACAO])</ID>

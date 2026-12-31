@@ -11,7 +11,7 @@ export type DegrauEvolucao = {
 
 export type MarcadorEncerramento = {
   data: string
-  /** Ex.: "Concluído em 12 nov". */
+  /** Ex.: "Concluída em 12 nov". */
   rotulo: string
 }
 

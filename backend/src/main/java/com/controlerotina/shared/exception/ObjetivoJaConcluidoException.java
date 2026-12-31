@@ -7,7 +7,7 @@ public class ObjetivoJaConcluidoException extends ErrorResponseException {
 
     public ObjetivoJaConcluidoException() {
         super(HttpStatus.CONFLICT);
-        getBody().setTitle("Objetivo já concluído");
-        getBody().setDetail("O objetivo informado já está concluído.");
+        getBody().setTitle("Meta já concluída");
+        getBody().setDetail("A meta informada já está concluída.");
     }
 }

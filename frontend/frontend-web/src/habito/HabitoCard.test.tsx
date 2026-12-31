@@ -379,7 +379,7 @@ describe('HabitoCard', () => {
       diasSemana: ['QUARTA'],
     })
 
-    expect(screen.getByText('Meta 20 páginas/dia')).toBeInTheDocument()
+    expect(screen.getByText('Alvo 20 páginas/dia')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /iniciar correr/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /concluir correr/i })).not.toBeInTheDocument()
   })

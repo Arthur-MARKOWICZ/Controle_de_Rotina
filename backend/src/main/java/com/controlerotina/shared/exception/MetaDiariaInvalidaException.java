@@ -9,8 +9,8 @@ public class MetaDiariaInvalidaException extends ErrorResponseException {
 
     public MetaDiariaInvalidaException() {
         super(HttpStatus.BAD_REQUEST);
-        getBody().setTitle("Meta diária inválida");
-        getBody().setDetail("Informe uma meta entre 1 e " + META_MAXIMA + ".");
+        getBody().setTitle("Alvo diário inválido");
+        getBody().setDetail("Informe um alvo entre 1 e " + META_MAXIMA + ".");
         getBody().setProperty("metaMaxima", META_MAXIMA);
     }
 }

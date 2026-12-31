@@ -19,7 +19,7 @@ O front MUST baixar o código de uma tela ou drawer somente quando sua rota for 
 
 #### Scenario: Link direto
 - **GIVEN** um usuário autenticado
-- **WHEN** ele abre diretamente a URL de um drawer, como `/objetivos/nova`
+- **WHEN** ele abre diretamente a URL de um drawer, como `/metas/nova`
 - **THEN** a lista e o drawer são exibidos
 
 ### Requirement: Espera sem tela branca

@@ -30,12 +30,12 @@ O sistema MUST permitir ao usuário autenticado criar um objetivo com `titulo` (
 - **AND** nenhum objetivo é persistido
 
 ### Requirement: Objetivo pertence ao usuário
-Toda operação sobre um objetivo específico MUST considerar apenas objetivos do usuário autenticado. Objetivo inexistente ou de outro usuário MUST responder 404 com `title` "Objetivo não encontrado", sem alterar nenhum dado.
+Toda operação sobre um objetivo específico MUST considerar apenas objetivos do usuário autenticado. Objetivo inexistente ou de outro usuário MUST responder 404 com `title` "Meta não encontrada", sem alterar nenhum dado.
 
 #### Scenario: Acessar objetivo de outro usuário
 - **GIVEN** um objetivo do usuário B
 - **WHEN** o usuário A tenta detalhar, editar, concluir, arquivar ou reabrir esse objetivo
-- **THEN** recebe 404 com `title` "Objetivo não encontrado"
+- **THEN** recebe 404 com `title` "Meta não encontrada"
 - **AND** o objetivo de B permanece inalterado
 
 #### Scenario: Listagem não mostra objetivos de outros usuários
@@ -108,13 +108,13 @@ O sistema MUST concluir um objetivo somente por ação explícita do usuário e 
 #### Scenario: Concluir objetivo já concluído
 - **GIVEN** um objetivo `CONCLUIDO`
 - **WHEN** o usuário conclui novamente
-- **THEN** recebe 409 com `title` "Objetivo já concluído"
+- **THEN** recebe 409 com `title` "Meta já concluída"
 - **AND** `concluidoEm` permanece o original
 
 #### Scenario: Concluir objetivo arquivado
 - **GIVEN** um objetivo `ARQUIVADO`
 - **WHEN** o usuário tenta concluir
-- **THEN** recebe 409 com `title` "Objetivo arquivado"
+- **THEN** recebe 409 com `title` "Meta arquivada"
 - **AND** o objetivo permanece `ARQUIVADO`, com as datas inalteradas
 
 ### Requirement: Arquivar objetivo
@@ -133,11 +133,11 @@ O sistema MUST arquivar um objetivo `ATIVO` ou `CONCLUIDO`, mudando para `ARQUIV
 #### Scenario: Arquivar objetivo já arquivado
 - **GIVEN** um objetivo `ARQUIVADO`
 - **WHEN** o usuário arquiva novamente
-- **THEN** recebe 409 com `title` "Objetivo já arquivado"
+- **THEN** recebe 409 com `title` "Meta já arquivada"
 - **AND** `arquivadoEm` permanece o original
 
 ### Requirement: Reabrir objetivo
-O sistema MUST reabrir um objetivo `CONCLUIDO` ou `ARQUIVADO`, mudando sempre para `ATIVO` e limpando `concluidoEm` e `arquivadoEm`. Reabrir um objetivo `ATIVO` MUST responder 409 com `title` "Objetivo já ativo".
+O sistema MUST reabrir um objetivo `CONCLUIDO` ou `ARQUIVADO`, mudando sempre para `ATIVO` e limpando `concluidoEm` e `arquivadoEm`. Reabrir um objetivo `ATIVO` MUST responder 409 com `title` "Meta já ativa".
 
 #### Scenario: Reabrir objetivo concluído
 - **GIVEN** um objetivo `CONCLUIDO`
@@ -152,10 +152,10 @@ O sistema MUST reabrir um objetivo `CONCLUIDO` ou `ARQUIVADO`, mudando sempre pa
 #### Scenario: Reabrir objetivo ativo
 - **GIVEN** um objetivo `ATIVO`
 - **WHEN** o usuário reabre
-- **THEN** recebe 409 com `title` "Objetivo já ativo"
+- **THEN** recebe 409 com `title` "Meta já ativa"
 
 ### Requirement: Listagem paginada por status
-O sistema MUST listar objetivos do usuário em formato paginado (`content` + `page`), filtrando por um `status` informado e usando `ATIVO` quando ausente. Sem ordenação informada pelo cliente, a ordem MUST ser: `ATIVO` por `prazo` crescente com objetivos sem prazo no fim e, em empate, criação mais antiga primeiro; `CONCLUIDO` por `concluidoEm` decrescente; `ARQUIVADO` por `arquivadoEm` decrescente.
+O sistema MUST listar objetivos do usuário em formato paginado (`content` + `page`), filtrando por um ou mais `status` informados (parâmetro repetido) e usando `ATIVO` quando ausente. Sem ordenação informada pelo cliente, a ordem MUST ser: `ATIVO` por `prazo` crescente com objetivos sem prazo no fim e, em empate, criação mais antiga primeiro; status encerrados (`CONCLUIDO`, `ARQUIVADO` ou os dois) pela data de encerramento decrescente e, em empate, criação mais recente primeiro. A data de encerramento MUST ser `concluidoEm` quando existir e `arquivadoEm` caso contrário.
 
 #### Scenario: Padrão lista só ativos
 - **GIVEN** objetivos do usuário em `ATIVO`, `CONCLUIDO` e `ARQUIVADO`
@@ -172,6 +172,25 @@ O sistema MUST listar objetivos do usuário em formato paginado (`content` + `pa
 - **WHEN** lista com `status` `CONCLUIDO`
 - **THEN** o concluído mais recentemente vem primeiro
 
+#### Scenario: Encerrados juntos pela data de encerramento
+- **GIVEN** um objetivo concluído em 10/11, um arquivado direto de ativo em 15/11 e um concluído em 05/11 e arquivado em 20/11
+- **WHEN** lista com `status` `CONCLUIDO` e `status` `ARQUIVADO`
+- **THEN** recebe na ordem: arquivado em 15/11, concluído em 10/11, concluído em 05/11
+- **AND** nenhum objetivo `ATIVO` aparece
+
+#### Scenario: Arquivado que já foi concluído ordena pela conclusão
+- **GIVEN** um objetivo concluído em 05/11 e arquivado em 20/11, e outro arquivado direto de ativo em 12/11
+- **WHEN** lista com `status` `ARQUIVADO`
+- **THEN** o arquivado direto em 12/11 vem primeiro
+
+#### Scenario: Status repetido igual
+- **WHEN** lista com `status` `CONCLUIDO` duas vezes
+- **THEN** recebe o mesmo resultado de um único `status` `CONCLUIDO`
+
+#### Scenario: Ativo junto com encerrado
+- **WHEN** lista com `status` `ATIVO` e `status` `CONCLUIDO`
+- **THEN** recebe 400 com `title` "Combinação de status inválida"
+
 #### Scenario: Lista vazia
 - **GIVEN** o usuário não tem objetivos arquivados
 - **WHEN** lista com `status` `ARQUIVADO`
@@ -180,6 +199,11 @@ O sistema MUST listar objetivos do usuário em formato paginado (`content` + `pa
 #### Scenario: Status inválido
 - **WHEN** lista com `status` `PAUSADO`
 - **THEN** recebe 400 com `title` "Parâmetro inválido"
+
+#### Scenario: Encerrados de outro usuário não aparecem
+- **GIVEN** outro usuário com objetivos concluídos e arquivados
+- **WHEN** o usuário lista com `status` `CONCLUIDO` e `status` `ARQUIVADO`
+- **THEN** recebe apenas os próprios objetivos
 
 ### Requirement: Vínculo N:N a partir do item
 O sistema MUST permitir associar zero ou mais objetivos a cada tarefa raiz, hábito e projeto do usuário pelo campo `objetivoIds` no create e no PATCH. Presença do campo MUST substituir o conjunto; lista vazia MUST limpar; ausência MUST manter. Ids repetidos no array MUST contar uma vez.
@@ -225,7 +249,7 @@ Create, detalhe, listagem e update de tarefa, hábito e projeto MUST incluir `ob
 - **THEN** `objetivos` é uma lista vazia
 
 ### Requirement: Vínculo novo só em objetivo ativo
-Incluir no conjunto um objetivo que ainda não estava ligado ao item MUST ser aceito somente se o objetivo estiver `ATIVO`. Objetivo `CONCLUIDO` ou `ARQUIVADO` ainda não ligado MUST responder 409 com `title` "Objetivo não está ativo", sem alterar vínculos. Objetivo já ligado MUST ser aceito de novo no conjunto mesmo depois de concluído ou arquivado. Remover um vínculo MUST ser permitido em qualquer status do objetivo.
+Incluir no conjunto um objetivo que ainda não estava ligado ao item MUST ser aceito somente se o objetivo estiver `ATIVO`. Objetivo `CONCLUIDO` ou `ARQUIVADO` ainda não ligado MUST responder 409 com `title` "Meta não está ativa", sem alterar vínculos. Objetivo já ligado MUST ser aceito de novo no conjunto mesmo depois de concluído ou arquivado. Remover um vínculo MUST ser permitido em qualquer status do objetivo.
 
 #### Scenario: Ligar a objetivo ativo
 - **GIVEN** um objetivo `ATIVO` do usuário
@@ -235,7 +259,7 @@ Incluir no conjunto um objetivo que ainda não estava ligado ao item MUST ser ac
 #### Scenario: Ligar a objetivo concluído rejeitado
 - **GIVEN** um objetivo `CONCLUIDO` e uma tarefa sem vínculos
 - **WHEN** envia PATCH da tarefa com esse id em `objetivoIds`
-- **THEN** recebe 409 com `title` "Objetivo não está ativo"
+- **THEN** recebe 409 com `title` "Meta não está ativa"
 - **AND** a tarefa permanece sem vínculos
 
 #### Scenario: Reenviar objetivo já ligado depois de concluído
@@ -249,21 +273,21 @@ Incluir no conjunto um objetivo que ainda não estava ligado ao item MUST ser ac
 - **THEN** recebe 200 e `objetivos` vazio
 
 ### Requirement: Objetivo de outro usuário no vínculo
-Id de objetivo inexistente ou de outro usuário em `objetivoIds` MUST responder 404 com `title` "Objetivo não encontrado", sem criar nem alterar vínculos.
+Id de objetivo inexistente ou de outro usuário em `objetivoIds` MUST responder 404 com `title` "Meta não encontrada", sem criar nem alterar vínculos.
 
 #### Scenario: Objetivo de outro usuário
 - **GIVEN** um objetivo do usuário B
 - **WHEN** o usuário A cria uma tarefa com esse id em `objetivoIds`
-- **THEN** recebe 404 com `title` "Objetivo não encontrado"
+- **THEN** recebe 404 com `title` "Meta não encontrada"
 - **AND** nenhuma tarefa nem vínculo é persistido
 
 ### Requirement: Subtarefa não recebe vínculo direto
-Create ou PATCH de subtarefa com `objetivoIds` contendo algum id MUST ser rejeitado com 400 e `title` "Subtarefa não pode ser vinculada a objetivo", sem criar vínculo. Ausência do campo ou lista vazia MUST ser aceita. Herança via projeto MUST NÃO incluir subtarefas.
+Create ou PATCH de subtarefa com `objetivoIds` contendo algum id MUST ser rejeitado com 400 e `title` "Subtarefa não pode ser vinculada a uma meta", sem criar vínculo. Ausência do campo ou lista vazia MUST ser aceita. Herança via projeto MUST NÃO incluir subtarefas.
 
 #### Scenario: Criar subtarefa com objetivoIds
 - **GIVEN** uma tarefa raiz e um objetivo ativo
 - **WHEN** cria uma subtarefa com esse objetivo em `objetivoIds`
-- **THEN** recebe 400 com `title` "Subtarefa não pode ser vinculada a objetivo"
+- **THEN** recebe 400 com `title` "Subtarefa não pode ser vinculada a uma meta"
 - **AND** nenhum vínculo é persistido
 
 #### Scenario: Subtarefa sem o campo
@@ -290,7 +314,7 @@ Uma tarefa raiz MUST contar para os objetivos ligados ao seu projeto, além dos 
 - **THEN** o hábito não aparece
 
 ### Requirement: Listagem de itens do objetivo
-`GET /objetivos/{id}/itens` MUST devolver `{ tarefas, habitos, projetos }` com os itens diretos e as tarefas raiz herdadas, cada um com origem `DIRETO` ou `VIA_PROJETO`. A resposta MUST NÃO ser paginada. Grupo sem itens MUST ser lista vazia. Objetivo inexistente ou de outro usuário MUST responder 404 com `title` "Objetivo não encontrado". Item com soft delete MUST NÃO aparecer; o vínculo MUST permanecer no banco.
+`GET /objetivos/{id}/itens` MUST devolver `{ tarefas, habitos, projetos }` com os itens diretos e as tarefas raiz herdadas, cada um com origem `DIRETO` ou `VIA_PROJETO`. A resposta MUST NÃO ser paginada. Grupo sem itens MUST ser lista vazia. Objetivo inexistente ou de outro usuário MUST responder 404 com `title` "Meta não encontrada". Item com soft delete MUST NÃO aparecer; o vínculo MUST permanecer no banco.
 
 #### Scenario: Objetivo com os três tipos
 - **GIVEN** um objetivo ligado a uma tarefa raiz, um hábito e um projeto
@@ -311,7 +335,7 @@ Uma tarefa raiz MUST contar para os objetivos ligados ao seu projeto, além dos 
 #### Scenario: Objetivo de outro usuário
 - **GIVEN** um objetivo do usuário B
 - **WHEN** o usuário A lista os itens
-- **THEN** recebe 404 com `title` "Objetivo não encontrado"
+- **THEN** recebe 404 com `title` "Meta não encontrada"
 
 ### Requirement: Encerrar objetivo não remove vínculos
 Concluir ou arquivar um objetivo MUST NÃO apagar as linhas de vínculo. Reabrir MUST NÃO alterar o conjunto. Listar itens de objetivo concluído ou arquivado MUST continuar devolvendo os itens.

@@ -204,7 +204,7 @@ describe('HabitoDrawer', () => {
 
       await user.type(screen.getByLabelText('Título'), 'Correr')
       await user.click(screen.getByRole('checkbox', { name: /segunda/i }))
-      await user.click(screen.getByRole('button', { name: /escolher objetivos/i }))
+      await user.click(screen.getByRole('button', { name: /escolher metas/i }))
       await user.click(await screen.findByRole('button', { name: 'Correr 10 km' }))
       await user.click(screen.getByRole('button', { name: /criar hábito/i }))
 

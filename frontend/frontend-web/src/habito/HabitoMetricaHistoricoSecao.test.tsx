@@ -46,12 +46,12 @@ describe('HabitoMetricaHistoricoSecao', () => {
     expect(habitoApi.buscarHistoricoMetrica).toHaveBeenCalledWith('h-1')
   })
 
-  it('mostra meta batida sem "superou"', async () => {
+  it('mostra alvo batido sem "superou"', async () => {
     vi.mocked(habitoApi.buscarHistoricoMetrica).mockResolvedValue([dia({})])
 
     render(<HabitoMetricaHistoricoSecao habitoId="h-1" />)
 
-    expect(await screen.findByText(/Meta batida · \+10 XP/)).toBeInTheDocument()
+    expect(await screen.findByText(/Alvo batido · \+10 XP/)).toBeInTheDocument()
   })
 
   it('mostra estado vazio', async () => {
@@ -73,7 +73,7 @@ describe('HabitoMetricaHistoricoSecao', () => {
 
     expect(await screen.findByText('Erro interno')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /tentar de novo/i }))
-    expect(await screen.findByText(/Meta batida/)).toBeInTheDocument()
+    expect(await screen.findByText(/Alvo batido/)).toBeInTheDocument()
     expect(habitoApi.buscarHistoricoMetrica).toHaveBeenCalledTimes(2)
   })
 

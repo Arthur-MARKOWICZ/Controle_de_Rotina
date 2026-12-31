@@ -63,7 +63,7 @@ describe('McpAutorizarPage', () => {
     ['hábitos', ['ver', 'criar', 'editar', 'marcar']],
     ['decidir', ['ver', 'criar', 'editar', 'promover']],
     ['projetos', ['ver', 'criar', 'editar', 'arquivar', 'reativar']],
-    ['objetivos', ['ver', 'criar', 'editar', 'concluir', 'arquivar', 'reabrir']],
+    ['metas', ['ver', 'criar', 'editar', 'concluir', 'arquivar', 'reabrir']],
     ['tags', ['ver', 'criar', 'editar']],
   ])('lista o que o agente pode fazer com %s', async (area, verbos) => {
     renderizar()

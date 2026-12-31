@@ -22,7 +22,7 @@ export function resultadoConclusaoHabito(
   if (minutos < duracao) {
     return { tipo: 'PARCIAL', rotulo: `Parcial ${minutos}/${duracao} min` }
   }
-  return { tipo: 'META', rotulo: 'Meta batida' }
+  return { tipo: 'META', rotulo: 'Alvo batido' }
 }
 
 /** Igual a `resultadoConclusaoHabito`, mas sem selo (`null`) em vez de lançar com dados inválidos. */

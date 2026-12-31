@@ -7,7 +7,7 @@ public class ObjetivoNaoAtivoException extends ErrorResponseException {
 
     public ObjetivoNaoAtivoException() {
         super(HttpStatus.CONFLICT);
-        getBody().setTitle("Objetivo não está ativo");
-        getBody().setDetail("Só é possível vincular a um objetivo ativo.");
+        getBody().setTitle("Meta não está ativa");
+        getBody().setDetail("Só é possível vincular a uma meta ativa.");
     }
 }

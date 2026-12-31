@@ -161,23 +161,23 @@ describe('objetivoApi', () => {
 
   it('propaga 404 de objetivo inexistente ou de outro usuário', async () => {
     vi.mocked(apiClient.apiFetch).mockResolvedValue(
-      problem(404, 'Objetivo não encontrado', 'Objetivo inexistente ou sem permissão de acesso.'),
+      problem(404, 'Meta não encontrada', 'Meta inexistente ou sem permissão de acesso.'),
     )
 
     await expect(buscarObjetivo('alheio')).rejects.toMatchObject({
       status: 404,
-      message: 'Objetivo inexistente ou sem permissão de acesso.',
+      message: 'Meta inexistente ou sem permissão de acesso.',
     })
   })
 
   it('propaga 409 de transição inválida', async () => {
     vi.mocked(apiClient.apiFetch).mockResolvedValue(
-      problem(409, 'Objetivo já concluído', 'O objetivo informado já está concluído.'),
+      problem(409, 'Meta já concluída', 'A meta informada já está concluída.'),
     )
 
     await expect(concluirObjetivo('obj-1')).rejects.toMatchObject({
       status: 409,
-      message: 'O objetivo informado já está concluído.',
+      message: 'A meta informada já está concluída.',
     })
   })
 
@@ -186,7 +186,7 @@ describe('objetivoApi', () => {
 
     await expect(reabrirObjetivo('obj-1')).rejects.toMatchObject({
       status: 500,
-      message: 'Não foi possível reabrir o objetivo.',
+      message: 'Não foi possível reabrir a meta.',
     })
   })
 
@@ -253,12 +253,12 @@ describe('objetivoApi', () => {
 
     it('propaga 404 de objetivo inexistente ou de outro usuário', async () => {
       vi.mocked(apiClient.apiFetch).mockResolvedValue(
-        problem(404, 'Objetivo não encontrado', 'Objetivo inexistente ou sem permissão de acesso.'),
+        problem(404, 'Meta não encontrada', 'Meta inexistente ou sem permissão de acesso.'),
       )
 
       await expect(listarItensObjetivo('alheio')).rejects.toMatchObject({
         status: 404,
-        message: 'Objetivo inexistente ou sem permissão de acesso.',
+        message: 'Meta inexistente ou sem permissão de acesso.',
       })
     })
 
@@ -342,12 +342,12 @@ describe('objetivoApi', () => {
 
     it('propaga 404 de objetivo inexistente ou de outro usuário', async () => {
       vi.mocked(apiClient.apiFetch).mockResolvedValue(
-        problem(404, 'Objetivo não encontrado', 'Objetivo inexistente ou sem permissão de acesso.'),
+        problem(404, 'Meta não encontrada', 'Meta inexistente ou sem permissão de acesso.'),
       )
 
       await expect(obterEvolucaoObjetivo('alheio')).rejects.toMatchObject({
         status: 404,
-        message: 'Objetivo inexistente ou sem permissão de acesso.',
+        message: 'Meta inexistente ou sem permissão de acesso.',
       })
     })
 

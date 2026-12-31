@@ -12,8 +12,8 @@ enum class StatusConclusaoHabito { META, PARCIAL }
 data class ResultadoConclusaoHabito(val status: StatusConclusaoHabito, val rotulo: String)
 
 /**
- * "Meta batida" quando [minutos] alcança [duracao]; "Parcial X/Y min" abaixo disso.
- * Minutos acima da meta continuam sendo meta batida (o rótulo não mostra o excedente).
+ * "Alvo batido" quando [minutos] alcança [duracao]; "Parcial X/Y min" abaixo disso.
+ * Minutos acima da meta continuam sendo alvo batido (o rótulo não mostra o excedente).
  */
 fun resultadoConclusaoHabito(minutos: Int, duracao: Int): ResultadoConclusaoHabito {
     require(duracao > 0) { "A duração do hábito deve ser positiva: $duracao" }
@@ -21,7 +21,7 @@ fun resultadoConclusaoHabito(minutos: Int, duracao: Int): ResultadoConclusaoHabi
     return if (minutos < duracao) {
         ResultadoConclusaoHabito(StatusConclusaoHabito.PARCIAL, "Parcial $minutos/$duracao min")
     } else {
-        ResultadoConclusaoHabito(StatusConclusaoHabito.META, "Meta batida")
+        ResultadoConclusaoHabito(StatusConclusaoHabito.META, "Alvo batido")
     }
 }
 

@@ -7,7 +7,7 @@ public class ObjetivoJaArquivadoException extends ErrorResponseException {
 
     public ObjetivoJaArquivadoException() {
         super(HttpStatus.CONFLICT);
-        getBody().setTitle("Objetivo já arquivado");
-        getBody().setDetail("O objetivo informado já está arquivado.");
+        getBody().setTitle("Meta já arquivada");
+        getBody().setDetail("A meta informada já está arquivada.");
     }
 }

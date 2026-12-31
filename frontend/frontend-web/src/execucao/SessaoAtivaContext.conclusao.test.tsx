@@ -85,7 +85,7 @@ describe('SessaoAtivaContext: animação do Finalizar (#111)', () => {
 
     await waitFor(() => expect(dock()).toHaveClass('conclusao--meta'))
     expect(document.querySelector('.conclusao__xp')).toHaveTextContent('+25 XP')
-    expect(screen.queryByLabelText(/Meta batida|Parcial/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Alvo batido|Parcial/)).not.toBeInTheDocument()
     expect(eventos).toHaveLength(0)
     await waitFor(() => expect(dock()).toBeNull())
     expect(eventos).toHaveLength(1)

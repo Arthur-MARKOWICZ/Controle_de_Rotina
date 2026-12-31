@@ -51,7 +51,7 @@ class ConclusaoCoresTest {
     fun deveMontarSeloDeMetaBatidaComADuracaoDoHabito() {
         val selo = seloDaConclusao(30)
         assertEquals(StatusConclusaoHabito.META, selo?.status)
-        assertEquals("Meta batida", selo?.rotulo)
+        assertEquals("Alvo batido", selo?.rotulo)
     }
 
     @Test

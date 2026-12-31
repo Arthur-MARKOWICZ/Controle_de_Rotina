@@ -205,7 +205,7 @@ class ObjetivoVinculoIT {
 
         ResponseEntity<Map> response = get("/objetivos/" + idOutro + "/itens");
 
-        assertProblema(response, NOT_FOUND, "Objetivo não encontrado");
+        assertProblema(response, NOT_FOUND, "Meta não encontrada");
         assertThat(totalVinculosTarefaDoObjetivo(idOutro)).isZero();
     }
 
@@ -222,7 +222,7 @@ class ObjetivoVinculoIT {
 
         ResponseEntity<Map> response = post("/tarefas", body);
 
-        assertProblema(response, BAD_REQUEST, "Subtarefa não pode ser vinculada a objetivo");
+        assertProblema(response, BAD_REQUEST, "Subtarefa não pode ser vinculada a uma meta");
         assertThat(totalVinculosTarefaDoObjetivo(objetivoId)).isEqualTo(vinculosAntes);
     }
 
@@ -275,7 +275,8 @@ class ObjetivoVinculoIT {
                 autenticadoJson(accessToken, Map.of("objetivoIds", List.of(objetivoId.toString()))),
                 Map.class);
 
-        assertProblema(response, CONFLICT, "Objetivo não está ativo");
+        assertProblema(response, CONFLICT, "Meta não está ativa");
+        assertThat(response.getBody().get("detail")).isEqualTo("Só é possível vincular a uma meta ativa.");
         assertThat(totalVinculosTarefaDoObjetivo(objetivoId)).isEqualTo(vinculosAntes);
         assertThat(totalVinculosTarefa(objetivoId, tarefaId)).isZero();
     }

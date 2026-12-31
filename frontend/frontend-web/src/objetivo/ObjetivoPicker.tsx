@@ -17,9 +17,9 @@ type Props = {
 const MAX_OPCOES = 100
 
 const STATUS_LABEL: Record<StatusObjetivo, string> = {
-  ATIVO: 'Ativo',
-  CONCLUIDO: 'Concluído',
-  ARQUIVADO: 'Arquivado',
+  ATIVO: 'Ativa',
+  CONCLUIDO: 'Concluída',
+  ARQUIVADO: 'Arquivada',
 }
 
 function mesclar(...listas: (ObjetivoResumo[] | undefined)[]): Map<string, ObjetivoResumo> {
@@ -54,7 +54,7 @@ export function ObjetivoPicker({
         pagina.content.map(({ id, titulo, status }) => ({ id, titulo, status })),
       )
     } catch {
-      setErro('Não foi possível carregar os objetivos.')
+      setErro('Não foi possível carregar as metas.')
       setOpcoes([])
     } finally {
       setCarregando(false)
@@ -105,7 +105,7 @@ export function ObjetivoPicker({
   return (
     <div className="field objetivo-picker">
       <span className="field-label" id={rotuloId}>
-        Objetivos
+        Metas
       </span>
       {selecionados.length ? (
         <div className="objetivo-picker__selecionados" aria-live="polite">
@@ -119,7 +119,7 @@ export function ObjetivoPicker({
                   : 'objetivo-picker__chip objetivo-picker__chip--encerrado'
               }
               disabled={disabled}
-              aria-label={`Remover objetivo ${objetivo.titulo}`}
+              aria-label={`Remover meta ${objetivo.titulo}`}
               onClick={() => alternar(objetivo.id)}
             >
               <FlagIcon aria-hidden />
@@ -135,31 +135,31 @@ export function ObjetivoPicker({
         label={
           <>
             <FlagIcon aria-hidden />
-            Adicionar objetivos
+            Adicionar metas
           </>
         }
         triggerClassName="btn btn--secondary btn--sm"
-        ariaLabel="Escolher objetivos"
+        ariaLabel="Escolher metas"
       >
         <div className="objetivo-picker__painel" role="group" aria-labelledby={rotuloId}>
           <input
             type="search"
             className="objetivo-picker__busca"
-            placeholder="Buscar objetivo…"
+            placeholder="Buscar meta…"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             disabled={disabled || carregando}
-            aria-label="Buscar objetivo"
+            aria-label="Buscar meta"
           />
           {erro ? <p role="alert">{erro}</p> : null}
-          {carregando ? <p role="status">Carregando objetivos…</p> : null}
+          {carregando ? <p role="status">Carregando metas…</p> : null}
           {semOpcoes ? (
             <p role="status">
-              Nenhum objetivo ativo.{' '}
-              <Link to="/objetivos">Ver objetivos</Link>
+              Nenhuma meta ativa.{' '}
+              <Link to="/metas">Ver metas</Link>
             </p>
           ) : null}
-          {semResultado ? <p role="status">Nenhum objetivo com esse termo.</p> : null}
+          {semResultado ? <p role="status">Nenhuma meta com esse termo.</p> : null}
           {!carregando && filtradas.length > 0 ? (
             <ul className="objetivo-picker__opcoes">
               {filtradas.map((objetivo) => {

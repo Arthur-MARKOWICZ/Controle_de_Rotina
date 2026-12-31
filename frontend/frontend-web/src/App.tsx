@@ -6,6 +6,7 @@ import { LoginPage } from './auth/pages/LoginPage'
 import { AuthProvider } from './auth/session/AuthContext'
 import { AppShell } from './layout/AppShell'
 import { DocumentTitle } from './layout/DocumentTitle'
+import { RedirecionarObjetivos } from './layout/RedirecionarObjetivos'
 import { LimiteDeErro } from './feedback/LimiteDeErro'
 import { Skeleton } from './feedback/Skeleton'
 import { paginaSobDemanda } from './lazy/paginaSobDemanda'
@@ -227,12 +228,13 @@ function Rotas() {
             <Route path="nova" element={<ProjetoDrawer />} />
           </Route>
           <Route path="/projetos/:id" element={<ProjetoFormPage />} />
-          <Route path="/objetivos" element={<ObjetivosPage />}>
+          <Route path="/metas" element={<ObjetivosPage />}>
             <Route path="nova" element={<ObjetivoDrawer />} />
           </Route>
-          <Route path="/objetivos/:id" element={<ObjetivoDetalhePage />}>
+          <Route path="/metas/:id" element={<ObjetivoDetalhePage />}>
             <Route path="editar" element={<ObjetivoDrawer />} />
           </Route>
+          <Route path="/objetivos/*" element={<RedirecionarObjetivos />} />
           <Route path="/habitos" element={<HabitosPage />}>
             <Route path="nova" element={<HabitoDrawer />} />
           </Route>

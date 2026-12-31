@@ -20,14 +20,14 @@ class ConclusaoAnimacaoTest {
     fun deveRetornarMetaBatidaNoLimiteExato() {
         val r = resultadoConclusaoHabito(30, 30)
         assertEquals(StatusConclusaoHabito.META, r.status)
-        assertEquals("Meta batida", r.rotulo)
+        assertEquals("Alvo batido", r.rotulo)
     }
 
     @Test
     fun deveRetornarMetaBatidaQuandoMinutosSuperamAMeta() {
         val r = resultadoConclusaoHabito(60, 30)
         assertEquals(StatusConclusaoHabito.META, r.status)
-        assertEquals("Meta batida", r.rotulo)
+        assertEquals("Alvo batido", r.rotulo)
     }
 
     @Test

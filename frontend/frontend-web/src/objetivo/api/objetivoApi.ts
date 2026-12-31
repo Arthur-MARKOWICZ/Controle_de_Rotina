@@ -42,7 +42,7 @@ export function buildObjetivosQuery(filtro: ListarObjetivosParams = {}): string 
 export async function listarObjetivos(filtro: ListarObjetivosParams = {}): Promise<PageObjetivo> {
   const response = await apiFetch(buildObjetivosQuery(filtro))
   if (!response.ok) {
-    throw await lerErroApi(response, 'Não foi possível carregar os objetivos.')
+    throw await lerErroApi(response, 'Não foi possível carregar as metas.')
   }
   return readApiJson<PageObjetivo>(response)
 }
@@ -54,7 +54,7 @@ export async function criarObjetivo(body: CriarObjetivoRequest): Promise<Objetiv
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    throw await lerErroApi(response, 'Não foi possível criar o objetivo.')
+    throw await lerErroApi(response, 'Não foi possível criar a meta.')
   }
   return readApiJson<ObjetivoResponse>(response)
 }
@@ -62,7 +62,7 @@ export async function criarObjetivo(body: CriarObjetivoRequest): Promise<Objetiv
 export async function buscarObjetivo(id: string): Promise<ObjetivoResponse> {
   const response = await apiFetch(`/objetivos/${id}`)
   if (!response.ok) {
-    throw await lerErroApi(response, 'Não foi possível carregar o objetivo.')
+    throw await lerErroApi(response, 'Não foi possível carregar a meta.')
   }
   return readApiJson<ObjetivoResponse>(response)
 }
@@ -93,7 +93,7 @@ export async function atualizarObjetivo(
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    throw await lerErroApi(response, 'Não foi possível atualizar o objetivo.')
+    throw await lerErroApi(response, 'Não foi possível atualizar a meta.')
   }
   return readApiJson<ObjetivoResponse>(response)
 }
@@ -107,13 +107,13 @@ async function transicionar(id: string, acao: string, fallback: string): Promise
 }
 
 export function concluirObjetivo(id: string): Promise<ObjetivoResponse> {
-  return transicionar(id, 'concluir', 'Não foi possível concluir o objetivo.')
+  return transicionar(id, 'concluir', 'Não foi possível concluir a meta.')
 }
 
 export function arquivarObjetivo(id: string): Promise<ObjetivoResponse> {
-  return transicionar(id, 'arquivar', 'Não foi possível arquivar o objetivo.')
+  return transicionar(id, 'arquivar', 'Não foi possível arquivar a meta.')
 }
 
 export function reabrirObjetivo(id: string): Promise<ObjetivoResponse> {
-  return transicionar(id, 'reabrir', 'Não foi possível reabrir o objetivo.')
+  return transicionar(id, 'reabrir', 'Não foi possível reabrir a meta.')
 }

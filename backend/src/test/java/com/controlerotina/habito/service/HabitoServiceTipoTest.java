@@ -109,7 +109,8 @@ class HabitoServiceTipoTest {
         for (Integer meta : new Integer[] {0, -3, 100_001, null}) {
             assertThatThrownBy(() -> service.criar(USUARIO, criar(TipoHabito.METRICA, null, "págs", meta)))
                     .isInstanceOfSatisfying(MetaDiariaInvalidaException.class, ex -> {
-                        assertThat(ex.getBody().getTitle()).isEqualTo("Meta diária inválida");
+                        assertThat(ex.getBody().getTitle()).isEqualTo("Alvo diário inválido");
+                        assertThat(ex.getBody().getDetail()).isEqualTo("Informe um alvo entre 1 e 100000.");
                         assertThat(ex.getBody().getProperties()).containsEntry("metaMaxima", 100_000);
                     });
         }

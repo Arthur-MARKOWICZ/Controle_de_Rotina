@@ -3,7 +3,7 @@ export const ATALHOS_GO: Record<string, string> = {
   h: '/plano',
   t: '/tarefas',
   p: '/projetos',
-  o: '/objetivos',
+  o: '/metas',
   c: '/capacidade',
   i: '/historico',
 }
@@ -13,7 +13,7 @@ export const LISTA_ATALHOS_AJUDA: { teclas: string; descricao: string }[] = [
   { teclas: 'G H', descricao: 'Ir para Plano' },
   { teclas: 'G T', descricao: 'Ir para Tarefas' },
   { teclas: 'G P', descricao: 'Ir para Projetos' },
-  { teclas: 'G O', descricao: 'Ir para Objetivos' },
+  { teclas: 'G O', descricao: 'Ir para Metas' },
   { teclas: 'G C', descricao: 'Ir para Capacidade' },
   { teclas: 'G I', descricao: 'Ir para Histórico' },
   { teclas: 'Ctrl+K', descricao: 'Buscar e executar comandos (Cmd+K no Mac)' },
