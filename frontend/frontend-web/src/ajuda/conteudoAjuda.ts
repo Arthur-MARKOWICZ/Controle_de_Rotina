@@ -142,14 +142,15 @@ export const SECOES_AJUDA: AjudaSecao[] = [
   {
     id: 'objetivos',
     titulo: 'Metas',
-    palavrasChave: ['meta', 'objetivo', 'progresso', 'prazo', 'vínculo'],
+    palavrasChave: ['meta', 'objetivo', 'progresso', 'prazo', 'vínculo', 'início', 'ano', 'alvo', 'lançamento', 'planejar o ano'],
     oQueE:
-      'Metas são o que você quer alcançar e manter à vista. Dá para ligar tarefas, projetos e hábitos e acompanhar o progresso.',
+      'Metas são o que você quer alcançar e manter à vista. Dá para ligar tarefas, projetos e hábitos e acompanhar o progresso, ou medir por um alvo em quantidade, como 12 livros.',
     comoUsar: [
-      'Escreva o resultado desejado, não só a lista de afazeres.',
-      'Vincule os itens que realmente movem a meta.',
-      'Use o detalhe para ver prazo, progresso e o que ainda falta.',
-      'Arquive ou conclua quando a meta deixar de orientar a semana.',
+      'Escreva o resultado desejado e, se quiser, defina início e prazo. Antes do início, a meta mostra "Começa em" e não conta progresso.',
+      'Para medir em quantidade, informe o alvo e escolha "Lançar à mão" (com a unidade, no detalhe dá para corrigir e remover) ou "Somar de um hábito" por quantidade, que soma desde o início da meta. Atingir o alvo não conclui a meta.',
+      'Com alvo, início e prazo, a meta diz o esperado até hoje e se está "No ritmo" ou "Atrasada". Sem alvo, vincule os itens que a movem: o percentual mostra o cumprido até hoje, não o total.',
+      'Use o filtro por ano para ver as metas de um período, ou "Sem data" para as que não têm início nem prazo. Arquive ou conclua quando a meta deixar de orientar a semana.',
+      'Em "Planejar o ano", monte as metas em três passos (nomes, período e hábito da semana) e crie todas de uma vez: se uma falhar, nenhuma é criada. Dá para criar já no primeiro passo.',
     ],
     contextual: {
       tituloTela: 'Metas',

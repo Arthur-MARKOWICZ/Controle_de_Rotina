@@ -15,6 +15,7 @@ describe('tituloPorRota (T4)', () => {
     expect(tituloPorRota('/metas')).toBe('Metas · Controle de Rotina')
     expect(tituloPorRota('/metas/nova')).toBe('Nova meta · Controle de Rotina')
     expect(tituloPorRota('/metas/abc-123')).toBe('Meta · Controle de Rotina')
+    expect(tituloPorRota('/metas/planejar')).toBe('Planejar o ano · Controle de Rotina')
     expect(tituloPorRota('/metas/abc-123/editar')).toBe(
       'Editar meta · Controle de Rotina',
     )

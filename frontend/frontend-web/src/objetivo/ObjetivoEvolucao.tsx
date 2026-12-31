@@ -3,7 +3,6 @@ import { useId } from 'react'
 import { InlineAlert } from '../feedback/InlineAlert'
 import { Skeleton } from '../feedback/Skeleton'
 import { formatarDataCurtaPtBr } from '../historico/formatacao'
-import { formatarCapacidadeMinutos } from '../planner/data'
 import { diasEntreDatas, type SerieEvolucao } from './evolucaoObjetivo'
 
 type Props = {
@@ -69,7 +68,7 @@ function Grafico({ serie }: GraficoProps) {
         0
       </text>
       <text className="objetivo-evolucao__rotulo" x={MARGEM.esquerda - 6} y={MARGEM.topo + 4} textAnchor="end">
-        {formatarCapacidadeMinutos(serie.total)}
+        {serie.unidade == null ? serie.formatar(serie.total) : serie.total.toLocaleString('pt-BR')}
       </text>
 
       <path className="objetivo-evolucao__linha" d={caminho} fill="none" />
@@ -115,7 +114,7 @@ function Grafico({ serie }: GraficoProps) {
   )
 }
 
-/** Minutos concluídos acumulados por dia, na mesma base do progresso. */
+/** Acumulado por dia: minutos (na base do progresso) ou a unidade do alvo. */
 export function ObjetivoEvolucao({ serie, carregando, erro, onTentarDeNovo }: Props) {
   const tituloId = useId()
 
@@ -143,11 +142,12 @@ export function ObjetivoEvolucao({ serie, carregando, erro, onTentarDeNovo }: Pr
       {serie ? (
         <>
           <p className="objetivo-evolucao__resumo">
-            <strong>{formatarCapacidadeMinutos(serie.total)}</strong> acumuladas
+            <strong>{serie.formatar(serie.total)}</strong>
+            {serie.unidade == null ? ' acumuladas' : null}
             {serie.antesDoHistorico > 0 ? (
               <>
                 {' · '}
-                {formatarCapacidadeMinutos(serie.antesDoHistorico)} antes do histórico
+                {serie.formatar(serie.antesDoHistorico)} antes do histórico
               </>
             ) : null}
           </p>
@@ -161,7 +161,9 @@ export function ObjetivoEvolucao({ serie, carregando, erro, onTentarDeNovo }: Pr
                   {serie.marcador.rotulo}
                 </p>
               ) : null}
-              <table className="visually-hidden" aria-label="Minutos concluídos por dia">
+              <table className="visually-hidden" aria-label={
+                  serie.unidade == null ? 'Minutos concluídos por dia' : `Avanço por dia em ${serie.unidade}`
+                }>
                 <thead>
                   <tr>
                     <th scope="col">Dia</th>
@@ -173,8 +175,8 @@ export function ObjetivoEvolucao({ serie, carregando, erro, onTentarDeNovo }: Pr
                   {serie.degraus.map((degrau) => (
                     <tr key={degrau.data}>
                       <td>{formatarDataCurtaPtBr(degrau.data)}</td>
-                      <td>{formatarCapacidadeMinutos(degrau.noDia)}</td>
-                      <td>{formatarCapacidadeMinutos(degrau.acumulado)}</td>
+                      <td>{serie.formatar(degrau.noDia)}</td>
+                      <td>{serie.formatar(degrau.acumulado)}</td>
                     </tr>
                   ))}
                 </tbody>

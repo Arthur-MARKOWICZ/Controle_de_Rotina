@@ -214,6 +214,22 @@ class HabitoFormViewModelTest {
     }
 
     @Test
+    fun tirarAMetaDeUmHabitoFonteMostraAMensagemDaApiEMantemOFormulario() = runTest {
+        api.habitoPorId = { habitoForm(it).copy(titulo = "Correr") }
+        vm.abrir("h1")
+        vm.alterar { it.copy(titulo = "Trotar") }
+        api.falhaEm = mapOf("patchHabito" to erroHttp(409, "Hábito é a fonte do alvo"))
+        assertFalse(vm.salvar())
+        val e = vm.estado.value
+        assertEquals("Hábito é a fonte do alvo", e.erroServidor)
+        assertTrue(e.erros.isEmpty())
+        assertEquals("Trotar", e.valores.titulo)
+        assertTrue(e.alterado)
+        assertFalse(e.enviando)
+        assertTrue(salvos.isEmpty())
+    }
+
+    @Test
     fun erro500MostraMensagemDoServidorSemMarcarCampo() = runTest {
         vm.abrir(null)
         vm.alterar { it.copy(titulo = "A") }

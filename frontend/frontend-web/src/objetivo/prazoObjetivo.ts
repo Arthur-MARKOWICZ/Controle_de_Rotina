@@ -82,3 +82,28 @@ export function rotuloArquivamento(
 ): string | null {
   return rotuloDeInstante('Arquivada em', arquivadoEm, hojeIso)
 }
+
+/** "20 nov" (com o ano fora do ano de hoje) para uma data civil `yyyy-MM-dd`. */
+export function formatarData(iso: string, hojeIso: string = dataHojeIso()): string {
+  return formatarDiaMes(iso, hojeIso.slice(0, 4))
+}
+
+/** O início é depois de hoje: a meta ainda não conta progresso. */
+export function naoIniciada(
+  inicio: string | null | undefined,
+  hojeIso: string = dataHojeIso(),
+): boolean {
+  return dataValida(inicio) && inicio > hojeIso
+}
+
+/** "Começa em 1 fev" antes do início; "Início 1 fev" depois dele; `null` sem início. */
+export function rotuloInicio(
+  inicio: string | null | undefined,
+  hojeIso: string = dataHojeIso(),
+): string | null {
+  if (!dataValida(inicio)) {
+    return null
+  }
+  const prefixo = inicio > hojeIso ? 'Começa em' : 'Início'
+  return `${prefixo} ${formatarData(inicio, hojeIso)}`
+}

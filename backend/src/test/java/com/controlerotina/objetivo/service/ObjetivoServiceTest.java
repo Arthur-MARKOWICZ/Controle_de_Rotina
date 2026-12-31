@@ -3,6 +3,8 @@ package com.controlerotina.objetivo.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,6 +33,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.web.ErrorResponseException;
 
+import com.controlerotina.objetivo.dto.AlvoRequest;
 import com.controlerotina.objetivo.dto.AtualizarObjetivoRequest;
 import com.controlerotina.objetivo.dto.CriarObjetivoRequest;
 import com.controlerotina.objetivo.dto.ObjetivoProgressoResponse;
@@ -38,7 +41,11 @@ import com.controlerotina.objetivo.dto.ObjetivoResponse;
 import com.controlerotina.objetivo.entity.Objetivo;
 import com.controlerotina.objetivo.entity.StatusObjetivo;
 import com.controlerotina.objetivo.repository.ObjetivoRepository;
+import com.controlerotina.shared.exception.AlvoInvalidoException;
 import com.controlerotina.shared.exception.CombinacaoStatusInvalidaException;
+import com.controlerotina.shared.exception.HabitoNaoMetricaException;
+import com.controlerotina.shared.exception.FiltroPeriodoInvalidoException;
+import com.controlerotina.shared.exception.PeriodoInvalidoException;
 import com.controlerotina.shared.exception.ObjetivoArquivadoException;
 import com.controlerotina.shared.exception.ObjetivoJaArquivadoException;
 import com.controlerotina.shared.exception.ObjetivoJaAtivoException;
@@ -65,6 +72,8 @@ class ObjetivoServiceTest {
     ObjetivoVinculoService objetivoVinculoService;
     @Mock
     ObjetivoProgressoService objetivoProgressoService;
+    @Mock
+    ObjetivoAlvoService objetivoAlvoService;
 
     private ObjetivoService service;
 
@@ -77,7 +86,7 @@ class ObjetivoServiceTest {
     void deveCriarObjetivoAtivoSemDatasDeEncerramento() {
         when(objetivoRepository.save(any(Objetivo.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ObjetivoResponse criado = service.criar(USUARIO, new CriarObjetivoRequest("Perder 5 kg", null, HOJE));
+        ObjetivoResponse criado = service.criar(USUARIO, new CriarObjetivoRequest("Perder 5 kg", null, null, HOJE, null));
 
         assertThat(criado.titulo()).isEqualTo("Perder 5 kg");
         assertThat(criado.status()).isEqualTo(StatusObjetivo.ATIVO);
@@ -94,7 +103,7 @@ class ObjetivoServiceTest {
 
     @Test
     void deveRejeitarPrazoDeOntemNaCriacaoSemSalvar() {
-        CriarObjetivoRequest request = new CriarObjetivoRequest("Perder 5 kg", null, HOJE.minusDays(1));
+        CriarObjetivoRequest request = new CriarObjetivoRequest("Perder 5 kg", null, null, HOJE.minusDays(1), null);
 
         assertErro(() -> service.criar(USUARIO, request), PrazoNoPassadoException.class, 400, "Prazo inválido");
         verify(objetivoRepository, never()).save(any());
@@ -105,7 +114,7 @@ class ObjetivoServiceTest {
         service = novoService(QUASE_MEIA_NOITE_BRT);
         when(objetivoRepository.save(any(Objetivo.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ObjetivoResponse criado = service.criar(USUARIO, new CriarObjetivoRequest("Entregar TCC", null, HOJE));
+        ObjetivoResponse criado = service.criar(USUARIO, new CriarObjetivoRequest("Entregar TCC", null, null, HOJE, null));
 
         assertThat(criado.prazo()).isEqualTo(HOJE);
     }
@@ -149,7 +158,7 @@ class ObjetivoServiceTest {
         lote.put(OBJETIVO_ID, new ObjetivoProgressoResponse(100, 60, 60));
         when(objetivoProgressoService.calcularLote(any(), any())).thenReturn(lote);
 
-        var pagina = service.listar(USUARIO, List.of(StatusObjetivo.ATIVO), PageRequest.of(0, 20));
+        var pagina = service.listar(USUARIO, List.of(StatusObjetivo.ATIVO), null, false, PageRequest.of(0, 20));
 
         assertThat(pagina.getContent()).hasSize(2);
         assertThat(pagina.getContent().get(0).progresso()).isNull();
@@ -173,7 +182,7 @@ class ObjetivoServiceTest {
         doUsuario(objetivo);
 
         ObjetivoResponse atualizado = service.atualizar(USUARIO, OBJETIVO_ID,
-                new AtualizarObjetivoRequest("Título corrigido", null, HOJE.minusDays(10), true));
+                new AtualizarObjetivoRequest("Título corrigido", null, HOJE.minusDays(10), true, null, false, null, false));
 
         assertThat(atualizado.titulo()).isEqualTo("Título corrigido");
         assertThat(atualizado.prazo()).isEqualTo(HOJE.minusDays(10));
@@ -183,7 +192,7 @@ class ObjetivoServiceTest {
     void deveRejeitarTrocaParaOutroPrazoNoPassadoSemAlterarObjetivo() {
         Objetivo objetivo = objetivo(HOJE.minusDays(10));
         doUsuario(objetivo);
-        AtualizarObjetivoRequest request = new AtualizarObjetivoRequest("Outro", null, HOJE.minusDays(5), true);
+        AtualizarObjetivoRequest request = new AtualizarObjetivoRequest("Outro", null, HOJE.minusDays(5), true, null, false, null, false);
 
         assertErro(() -> service.atualizar(USUARIO, OBJETIVO_ID, request),
                 PrazoNoPassadoException.class, 400, "Prazo inválido");
@@ -197,7 +206,7 @@ class ObjetivoServiceTest {
         doUsuario(objetivo);
 
         ObjetivoResponse atualizado = service.atualizar(USUARIO, OBJETIVO_ID,
-                new AtualizarObjetivoRequest(null, null, null, true));
+                new AtualizarObjetivoRequest(null, null, null, true, null, false, null, false));
 
         assertThat(atualizado.prazo()).isNull();
     }
@@ -209,7 +218,7 @@ class ObjetivoServiceTest {
         doUsuario(objetivo);
 
         ObjetivoResponse atualizado = service.atualizar(USUARIO, OBJETIVO_ID,
-                new AtualizarObjetivoRequest("Alvo batido", null, null, false));
+                new AtualizarObjetivoRequest("Alvo batido", null, null, false, null, false, null, false));
 
         assertThat(atualizado.titulo()).isEqualTo("Alvo batido");
         assertThat(atualizado.status()).isEqualTo(StatusObjetivo.CONCLUIDO);
@@ -358,7 +367,7 @@ class ObjetivoServiceTest {
     @Test
     void naoDeveListarAtivoJuntoComConcluido() {
         assertErro(() -> service.listar(USUARIO,
-                        List.of(StatusObjetivo.ATIVO, StatusObjetivo.CONCLUIDO), PageRequest.of(0, 20)),
+                        List.of(StatusObjetivo.ATIVO, StatusObjetivo.CONCLUIDO), null, false, PageRequest.of(0, 20)),
                 CombinacaoStatusInvalidaException.class, 400, "Combinação de status inválida");
         verify(objetivoRepository, never()).findAll(any(Specification.class), any(Pageable.class));
     }
@@ -366,13 +375,13 @@ class ObjetivoServiceTest {
     @Test
     void naoDeveListarAtivoJuntoComArquivado() {
         assertErro(() -> service.listar(USUARIO,
-                        List.of(StatusObjetivo.ARQUIVADO, StatusObjetivo.ATIVO), PageRequest.of(0, 20)),
+                        List.of(StatusObjetivo.ARQUIVADO, StatusObjetivo.ATIVO), null, false, PageRequest.of(0, 20)),
                 CombinacaoStatusInvalidaException.class, 400, "Combinação de status inválida");
     }
 
     @Test
     void naoDeveListarOsTresStatusJuntos() {
-        assertErro(() -> service.listar(USUARIO, List.of(StatusObjetivo.values()), PageRequest.of(0, 20)),
+        assertErro(() -> service.listar(USUARIO, List.of(StatusObjetivo.values()), null, false, PageRequest.of(0, 20)),
                 CombinacaoStatusInvalidaException.class, 400, "Combinação de status inválida");
     }
 
@@ -390,7 +399,7 @@ class ObjetivoServiceTest {
         when(objetivoRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
-        var pagina = service.listar(USUARIO, List.of(StatusObjetivo.ARQUIVADO), PageRequest.of(0, 20));
+        var pagina = service.listar(USUARIO, List.of(StatusObjetivo.ARQUIVADO), null, false, PageRequest.of(0, 20));
 
         assertThat(pagina.getContent()).isEmpty();
         assertThat(pagina.getTotalElements()).isZero();
@@ -403,6 +412,7 @@ class ObjetivoServiceTest {
                 objetivoRepository,
                 objetivoVinculoService,
                 objetivoProgressoService,
+                objetivoAlvoService,
                 Clock.fixed(instante, ZoneOffset.UTC)
         );
     }
@@ -412,8 +422,118 @@ class ObjetivoServiceTest {
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         when(objetivoRepository.findAll(any(Specification.class), captor.capture()))
                 .thenReturn(new PageImpl<>(List.of()));
-        service.listar(USUARIO, status, pageable);
+        service.listar(USUARIO, status, null, false, pageable);
         return captor.getValue();
+    }
+
+    // ---------- período e filtros (#315) ----------
+
+    @Test
+    void deveRejeitarInicioDepoisDoPrazoNaCriacaoSemSalvar() {
+        CriarObjetivoRequest request = new CriarObjetivoRequest("Meta", null, HOJE.plusDays(2), HOJE.plusDays(1), null);
+
+        assertErro(() -> service.criar(USUARIO, request), PeriodoInvalidoException.class, 400, "Período inválido");
+        verify(objetivoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveRejeitarEdicaoQueInverteOPeriodoSemAlterarAEntidade() {
+        Objetivo objetivo = objetivo(HOJE.plusDays(10));
+        doUsuario(objetivo);
+        AtualizarObjetivoRequest request =
+                new AtualizarObjetivoRequest("Outro", null, null, false, HOJE.plusDays(11), true, null, false);
+
+        assertErro(() -> service.atualizar(USUARIO, OBJETIVO_ID, request),
+                PeriodoInvalidoException.class, 400, "Período inválido");
+        assertThat(objetivo.getTitulo()).isEqualTo("Perder 5 kg");
+        assertThat(objetivo.getInicio()).isNull();
+    }
+
+    @Test
+    void deveAceitarInicioPassadoIgualAoPrazoNaEdicao() {
+        LocalDate prazo = HOJE.minusDays(3);
+        Objetivo objetivo = objetivo(prazo);
+        doUsuario(objetivo);
+        when(objetivoVinculoService.resolverConjunto(OBJETIVO_ID)).thenReturn(ObjetivoConjunto.vazio());
+
+        ObjetivoResponse atualizado = service.atualizar(USUARIO, OBJETIVO_ID,
+                new AtualizarObjetivoRequest(null, null, null, false, prazo, true, null, false));
+
+        assertThat(atualizado.inicio()).isEqualTo(prazo);
+    }
+
+    @Test
+    void deveRejeitarAnoForaDoIntervaloSemConsultar() {
+        for (int ano : new int[] {1999, 2101}) {
+            assertErro(() -> service.listar(USUARIO, null, ano, false, PageRequest.of(0, 20)),
+                    FiltroPeriodoInvalidoException.class, 400, "Filtro de período inválido");
+        }
+        verify(objetivoRepository, never()).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void deveRejeitarAnoJuntoDeSemPeriodoSemConsultar() {
+        assertErro(() -> service.listar(USUARIO, null, 2027, true, PageRequest.of(0, 20)),
+                FiltroPeriodoInvalidoException.class, 400, "Filtro de período inválido");
+        verify(objetivoRepository, never()).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    // ---------- fonte do alvo (#317) ----------
+
+    @Test
+    void deveCriarComHabitoFonteVinculandoDepoisDeSalvar() {
+        UUID habito = UUID.randomUUID();
+        when(objetivoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.criar(USUARIO, new CriarObjetivoRequest("Correr", null, null, null,
+                new AlvoRequest(500, null, habito)));
+
+        ArgumentCaptor<Objetivo> salvo = ArgumentCaptor.forClass(Objetivo.class);
+        verify(objetivoVinculoService).vincularHabito(eq(USUARIO), salvo.capture(), eq(habito));
+        assertThat(salvo.getValue().getAlvoHabitoId()).isEqualTo(habito);
+        assertThat(salvo.getValue().getAlvoUnidade()).isNull();
+        assertThat(salvo.getValue().getAlvoValor()).isEqualTo(500);
+    }
+
+    @Test
+    void deveRejeitarUnidadeEHabitoJuntosSemVincular() {
+        CriarObjetivoRequest request = new CriarObjetivoRequest("Meta", null, null, null,
+                new AlvoRequest(5, "km", UUID.randomUUID()));
+
+        assertErro(() -> service.criar(USUARIO, request), AlvoInvalidoException.class, 400, "Alvo inválido");
+        verify(objetivoRepository, never()).save(any());
+        verify(objetivoVinculoService, never()).vincularHabito(any(), any(), any());
+    }
+
+    @Test
+    void naoDeveRevalidarAFonteQueNaoMudouNaEdicao() {
+        UUID habito = UUID.randomUUID();
+        Objetivo objetivo = objetivo(null);
+        objetivo.definirAlvo(500, null, habito);
+        doUsuario(objetivo);
+        when(objetivoVinculoService.resolverConjunto(OBJETIVO_ID)).thenReturn(ObjetivoConjunto.vazio());
+
+        service.atualizar(USUARIO, OBJETIVO_ID, new AtualizarObjetivoRequest(
+                null, null, null, false, null, false, new AlvoRequest(600, null, habito), true));
+
+        assertThat(objetivo.getAlvoValor()).isEqualTo(600);
+        verify(objetivoVinculoService, never()).vincularHabito(any(), any(), any());
+    }
+
+    @Test
+    void naoDeveMudarAMetaQuandoOHabitoFonteERecusado() {
+        UUID habito = UUID.randomUUID();
+        Objetivo objetivo = objetivo(null);
+        objetivo.definirAlvo(12, "livros", null);
+        doUsuario(objetivo);
+        doThrow(new HabitoNaoMetricaException())
+                .when(objetivoVinculoService).vincularHabito(USUARIO, objetivo, habito);
+
+        assertErro(() -> service.atualizar(USUARIO, OBJETIVO_ID, new AtualizarObjetivoRequest(
+                        "Outro", null, null, false, null, false, new AlvoRequest(5, null, habito), true)),
+                HabitoNaoMetricaException.class, 409, "Hábito não é de métrica");
+        assertThat(objetivo.getTitulo()).isEqualTo("Perder 5 kg");
+        assertThat(objetivo.getAlvoUnidade()).isEqualTo("livros");
     }
 
     private void doUsuario(Objetivo objetivo) {

@@ -13,6 +13,7 @@ function evolucao(
 ): ObjetivoEvolucao {
   return {
     antesDoHistorico,
+    alvo: null,
     pontos: pontos.map(([data, minutosNoDia, minutosAcumulados]) => ({
       data,
       minutosNoDia,
@@ -162,5 +163,47 @@ describe('diasEntreDatas', () => {
 
   it('é zero para o mesmo dia', () => {
     expect(diasEntreDatas('2026-11-30', '2026-11-30')).toBe(0)
+  })
+})
+
+describe('montarSerie na unidade do alvo', () => {
+  const comAlvo = {
+    ...ATIVO,
+    alvo: {
+      valor: 12, unidade: 'livros', fonte: 'MANUAL', avanco: 3, percentual: 25,
+      habitoId: null, habitoTitulo: null, habitoExcluido: false, ritmo: null,
+    },
+  } as const
+
+  const doAlvo = (pontos: [string, number, number][]): ObjetivoEvolucao => ({
+    ...evolucao([['2026-11-03', 30, 30]], 120),
+    alvo: {
+      valor: 12,
+      unidade: 'livros',
+      pontos: pontos.map(([data, valorNoDia, acumulado]) => ({ data, valorNoDia, acumulado })),
+    },
+  })
+
+  it('usa os pontos do alvo, sem os minutos nem o "antes do histórico"', () => {
+    const serie = montarSerie(doAlvo([['2026-11-20', 2, 3], ['2026-11-10', 1, 1]]), comAlvo, HOJE)
+
+    expect(serie).toMatchObject({ total: 3, antesDoHistorico: 0, unidade: 'livros' })
+    expect(serie?.degraus.map((d) => d.data)).toEqual(['2026-11-10', '2026-11-20'])
+    expect(serie?.formatar(1500)).toBe('1.500 livros')
+  })
+
+  it('devolve null sem pontos, mesmo havendo minutos', () => {
+    expect(montarSerie(doAlvo([]), comAlvo, HOJE)).toBeNull()
+  })
+
+  it('devolve null enquanto a evolução lida é de antes do alvo', () => {
+    expect(montarSerie(evolucao([['2026-11-03', 30, 30]]), comAlvo, HOJE)).toBeNull()
+  })
+
+  it('sem alvo na meta continua em minutos', () => {
+    const serie = montarSerie(doAlvo([['2026-11-10', 1, 1]]), ATIVO, HOJE)
+
+    expect(serie).toMatchObject({ total: 30, unidade: null })
+    expect(serie?.formatar(75)).toBe('1h 15min')
   })
 })

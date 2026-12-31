@@ -515,6 +515,71 @@ class ObjetivoProgressoServiceTest {
                 .isEqualTo(new ObjetivoProgressoResponse(0, 0, 30));
     }
 
+    // ---------- início da meta (#315) ----------
+
+    @Test
+    void deveDevolverNuloNaVesperaDoInicioAs2330Brt() {
+        ObjetivoProgressoService vespera = serviceCom(Instant.parse("2027-01-01T02:30:00Z"));
+
+        ObjetivoProgressoResponse progresso = vespera.calcular(
+                comInicio(LocalDate.of(2027, 1, 1)),
+                conjunto(raiz(tarefa(TAREFA_A, StatusTarefa.FINALIZADA, 60), OrigemVinculoObjetivo.DIRETO)));
+
+        assertThat(progresso).isNull();
+        verify(tarefaRepository, never()).findByParentIdInAndDeletedAtIsNull(any());
+    }
+
+    @Test
+    void deveContarNaMeiaNoiteBrtDoDiaDoInicio() {
+        ObjetivoProgressoService virada = serviceCom(Instant.parse("2027-01-01T03:00:00Z"));
+
+        ObjetivoProgressoResponse progresso = virada.calcular(
+                comInicio(LocalDate.of(2027, 1, 1)),
+                conjunto(raiz(tarefa(TAREFA_A, StatusTarefa.FINALIZADA, 60), OrigemVinculoObjetivo.DIRETO)));
+
+        assertThat(progresso).isEqualTo(new ObjetivoProgressoResponse(100, 60, 60));
+    }
+
+    @Test
+    void deveComecarJanelaDoHabitoNoInicioQuandoDepoisDoVinculo() {
+        ObjetivoProgressoService janeiro = serviceCom(Instant.parse("2027-01-03T15:00:00Z"));
+
+        ObjetivoProgressoResponse progresso = janeiro.calcular(
+                comInicio(LocalDate.of(2027, 1, 1)),
+                conjuntoHabito(habito(StatusHabito.ATIVO, 30, todosOsDias()), instanteBrt(LocalDate.of(2026, 12, 28))));
+
+        assertThat(progresso).isEqualTo(new ObjetivoProgressoResponse(0, 0, 90));
+    }
+
+    @Test
+    void naoDeveAdiantarJanelaDoHabitoQuandoInicioAntesDoVinculo() {
+        ObjetivoProgressoResponse progresso = service.calcular(
+                comInicio(LocalDate.of(2026, 11, 1)),
+                conjuntoHabito(habito(StatusHabito.ATIVO, 30, todosOsDias()), instanteBrt(LocalDate.of(2026, 11, 17))));
+
+        assertThat(progresso).isEqualTo(new ObjetivoProgressoResponse(0, 0, 60));
+    }
+
+    @Test
+    void deveDeixarSemProgressoSoAMetaNaoIniciadaDoLote() {
+        Objetivo futura = comInicio(LocalDate.of(2026, 11, 19));
+        Objetivo atual = new Objetivo(OBJETIVO_B, USUARIO, "B", null, null, ANTES);
+        ObjetivoConjunto conjunto = conjunto(
+                raiz(tarefa(TAREFA_A, StatusTarefa.FINALIZADA, 60), OrigemVinculoObjetivo.DIRETO));
+
+        Map<UUID, ObjetivoProgressoResponse> lote = service.calcularLote(
+                List.of(futura, atual), Map.of(OBJETIVO_ID, conjunto, OBJETIVO_B, conjunto));
+
+        assertThat(lote.get(OBJETIVO_ID)).isNull();
+        assertThat(lote.get(OBJETIVO_B)).isEqualTo(new ObjetivoProgressoResponse(100, 60, 60));
+    }
+
+    private static Objetivo comInicio(LocalDate inicio) {
+        Objetivo objetivo = objetivo();
+        objetivo.definirInicio(inicio);
+        return objetivo;
+    }
+
     private ObjetivoProgressoService serviceCom(Instant instante) {
         com.controlerotina.execucao.service.ExecucaoPausaLeitura pausaLeitura =
                 org.mockito.Mockito.mock(com.controlerotina.execucao.service.ExecucaoPausaLeitura.class);

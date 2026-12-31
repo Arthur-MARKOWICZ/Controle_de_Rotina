@@ -50,6 +50,37 @@ function lerVisaoDaUrl(params: URLSearchParams): Visao {
   return params.get('visao') === 'encerrados' || ehLinkAntigoDeEncerrados(params) ? 'encerrados' : 'ativos'
 }
 
+const SEM_DATA = 'sem-data'
+
+/** `''` = todos os anos. */
+type Periodo = '' | typeof SEM_DATA | `${number}`
+
+/** Valor inválido na URL vale como "Todos os anos". */
+function lerPeriodoDaUrl(params: URLSearchParams): Periodo {
+  const ano = params.get('ano') ?? ''
+  if (ano === SEM_DATA) {
+    return SEM_DATA
+  }
+  return /^\d{4}$/.test(ano) && Number(ano) >= 2000 && Number(ano) <= 2100 ? `${Number(ano)}` : ''
+}
+
+/** Do ano que vem mais um até cinco atrás, incluindo o escolhido pela URL. */
+function anosDoFiltro(anoAtual: number, periodo: Periodo): number[] {
+  const anos = Array.from({ length: 8 }, (_, i) => anoAtual + 2 - i)
+  const escolhido = periodo && periodo !== SEM_DATA ? Number(periodo) : null
+  if (escolhido != null && !anos.includes(escolhido)) {
+    anos.push(escolhido)
+  }
+  return anos.sort((a, b) => b - a)
+}
+
+function filtroDaApi(periodo: Periodo): { ano?: number; semPeriodo?: boolean } {
+  if (!periodo) {
+    return {}
+  }
+  return periodo === SEM_DATA ? { semPeriodo: true } : { ano: Number(periodo) }
+}
+
 function lerPageDaUrl(params: URLSearchParams): number {
   return Math.max(0, Number(params.get('page') ?? 0) || 0)
 }
@@ -61,6 +92,7 @@ export function ObjetivosPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const visao = lerVisaoDaUrl(searchParams)
   const page = lerPageDaUrl(searchParams)
+  const periodo = lerPeriodoDaUrl(searchParams)
   const hojeIso = dataHojeIso()
 
   const [resultado, setResultado] = useState<PageObjetivo | null>(null)
@@ -71,10 +103,14 @@ export function ObjetivosPage() {
   const acaoRef = useRef(false)
   const [recarregarEm, setRecarregarEm] = useState(0)
 
-  function escreverUrl(proximo: { visao: Visao; page: number }) {
+  function escreverUrl(proximo: { visao: Visao; page: number; periodo?: Periodo }) {
     const params = new URLSearchParams()
     if (proximo.visao === 'encerrados') {
       params.set('visao', 'encerrados')
+    }
+    const ano = proximo.periodo ?? periodo
+    if (ano) {
+      params.set('ano', ano)
     }
     if (proximo.page > 0) {
       params.set('page', String(proximo.page))
@@ -85,6 +121,11 @@ export function ObjetivosPage() {
   function aplicarVisao(proximo: Visao) {
     setErroAcao(null)
     escreverUrl({ visao: proximo, page: 0 })
+  }
+
+  function aplicarPeriodo(proximo: Periodo) {
+    setErroAcao(null)
+    escreverUrl({ visao, page: 0, periodo: proximo })
   }
 
   // Reescreve o link antigo para a URL nova, mantendo a página (o `search` é repassado ao detalhe).
@@ -102,7 +143,12 @@ export function ObjetivosPage() {
       setCarregando(true)
       setErroCarga(null)
       try {
-        const data = await listarObjetivos({ status: STATUS_POR_VISAO[visao], page, size: 20 })
+        const data = await listarObjetivos({
+          status: STATUS_POR_VISAO[visao],
+          page,
+          size: 20,
+          ...filtroDaApi(periodo),
+        })
         if (ativo) {
           setResultado(data)
         }
@@ -122,7 +168,7 @@ export function ObjetivosPage() {
     return () => {
       ativo = false
     }
-  }, [visao, page, recarregarEm])
+  }, [visao, page, periodo, recarregarEm])
 
   async function executarAcao(tipo: AcaoObjetivo, objetivo: ObjetivoResponse) {
     if (acaoRef.current) {
@@ -168,9 +214,14 @@ export function ObjetivosPage() {
         title="Metas"
         description="O que você quer alcançar. Mantenha à vista."
         actions={
-          <Link to={novoObjetivo} state={DRAWER_STATE} className="btn btn--primary">
-            Nova meta
-          </Link>
+          <>
+            <Link to="/metas/planejar" className="btn btn--secondary">
+              Planejar o ano
+            </Link>
+            <Link to={novoObjetivo} state={DRAWER_STATE} className="btn btn--primary">
+              Nova meta
+            </Link>
+          </>
         }
       />
 
@@ -189,6 +240,23 @@ export function ObjetivosPage() {
         ))}
       </div>
 
+      <div className="field objetivos-filtro-ano">
+        <label htmlFor="objetivos-ano">Ano</label>
+        <select
+          id="objetivos-ano"
+          value={periodo}
+          onChange={(e) => aplicarPeriodo(e.target.value as Periodo)}
+        >
+          <option value="">Todos os anos</option>
+          {anosDoFiltro(Number(hojeIso.slice(0, 4)), periodo).map((ano) => (
+            <option key={ano} value={ano}>
+              {ano}
+            </option>
+          ))}
+          <option value={SEM_DATA}>Sem data</option>
+        </select>
+      </div>
+
       {erroCarga ? <InlineAlert>{erroCarga}</InlineAlert> : null}
       {erroAcao ? <InlineAlert>{erroAcao}</InlineAlert> : null}
 
@@ -202,7 +270,20 @@ export function ObjetivosPage() {
 
           {listaVazia ? (
             <div className="objetivos-empty" role="status">
-              {visao === 'ativos' ? (
+              {periodo ? (
+                <>
+                  <p className="objetivos-empty__titulo">
+                    {periodo === SEM_DATA ? 'Nenhuma meta sem data' : `Nenhuma meta em ${periodo}`}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    onClick={() => aplicarPeriodo('')}
+                  >
+                    Ver todos os anos
+                  </button>
+                </>
+              ) : visao === 'ativos' ? (
                 <>
                   <FlagIcon className="objetivos-empty__icone" aria-hidden />
                   <p className="objetivos-empty__titulo">Nenhuma meta ainda</p>

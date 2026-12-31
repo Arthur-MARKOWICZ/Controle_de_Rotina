@@ -333,6 +333,21 @@ class ListagemConsultasIT {
     private void semearObjetivo(Usuario u, int i) {
         String titulo = u.prefixo + "Objetivo " + i;
         List<UUID> objetivo = List.of(criarObjetivo(u, titulo));
+        // Metade das metas lança à mão e metade soma de um hábito de métrica.
+        if (i % 2 == 0) {
+            assertThat(chamar(HttpMethod.PATCH, "/objetivos/" + objetivo.get(0), u,
+                    Map.of("alvo", Map.of("valor", 12, "unidade", "livros"))).getStatusCode()).isEqualTo(OK);
+            assertThat(chamar(HttpMethod.POST, "/objetivos/" + objetivo.get(0) + "/lancamentos", u,
+                    Map.of("id", UUID.randomUUID(), "data", LocalDate.now(PeriodoBRT.ZONE).toString(), "valor", 2))
+                    .getStatusCode()).isEqualTo(CREATED);
+        } else {
+            UUID fonte = criar(u, "/habitos", Map.of("titulo", "m:" + titulo, "tipo", "METRICA",
+                    "unidade", "km", "metaDiaria", 5, "diasSemana", List.of(DiaSemana.values())));
+            assertThat(chamar(HttpMethod.PATCH, "/objetivos/" + objetivo.get(0), u,
+                    Map.of("alvo", Map.of("valor", 12, "habitoId", fonte))).getStatusCode()).isEqualTo(OK);
+            assertThat(chamar(HttpMethod.PUT, "/habitos/" + fonte + "/metrica/dia", u, Map.of("valor", 2))
+                    .getStatusCode()).isEqualTo(OK);
+        }
         criar(u, "/tarefas", Map.of("titulo", "t:" + titulo, "duracaoMinutos", 30, "objetivoIds", objetivo));
         UUID projeto = criar(u, "/projetos", Map.of("nome", "proj:" + titulo, "objetivoIds", objetivo));
         criar(u, "/tarefas", Map.of("titulo", "tp:" + titulo, "duracaoMinutos", 30, "projetoId", projeto));
@@ -466,8 +481,11 @@ class ListagemConsultasIT {
             case OBJETIVOS -> {
                 List<Map<String, Object>> itens = lista(((Map<?, ?>) corpo).get("content"));
                 conferirTitulos(itens, "titulo", u.prefixo + "Objetivo ", n);
-                itens.forEach(o -> assertThat(((Map<?, ?>) o.get("progresso")).get("minutosTotais"))
-                        .as("progresso com os vínculos").isNotEqualTo(0));
+                itens.forEach(o -> {
+                    assertThat(((Map<?, ?>) o.get("progresso")).get("minutosTotais"))
+                            .as("progresso com os vínculos").isNotEqualTo(0);
+                    assertThat(((Map<?, ?>) o.get("alvo")).get("avanco")).isEqualTo(2);
+                });
             }
             case DECIDIR -> {
                 List<Map<String, Object>> itens = lista(((Map<?, ?>) corpo).get("content"));

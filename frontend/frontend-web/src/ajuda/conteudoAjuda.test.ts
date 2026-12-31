@@ -96,3 +96,46 @@ describe('conteudoAjuda', () => {
     expect(filtrarSecoesAjuda('objetivo').map((secao) => secao.titulo)).toContain('Metas')
   })
 })
+
+describe('seção Metas: período e alvo', () => {
+  const texto = () => JSON.stringify(secaoAjudaPorId('objetivos'))
+
+  it('explica o início e o que "Começa em" significa', () => {
+    expect(texto()).toMatch(/início/i)
+    expect(texto()).toMatch(/Começa em/)
+  })
+
+  it('explica o filtro por ano e o "Sem data"', () => {
+    expect(texto()).toMatch(/filtro por ano/i)
+    expect(texto()).toMatch(/Sem data/)
+  })
+
+  it('explica o alvo e os lançamentos', () => {
+    expect(texto()).toMatch(/alvo/i)
+    expect(texto()).toMatch(/lanç/i)
+    expect(texto()).toMatch(/não conclui/i)
+  })
+
+  it('explica o alvo somado de um hábito', () => {
+    expect(texto()).toMatch(/somar de um hábito/i)
+  })
+
+  it('explica o ritmo e o "cumprido até hoje"', () => {
+    expect(texto()).toMatch(/No ritmo/)
+    expect(texto()).toMatch(/Atrasada/)
+    expect(texto()).toMatch(/até hoje/)
+  })
+
+  it('é encontrada ao buscar por "alvo" e por "ano"', () => {
+    for (const termo of ['alvo', 'lançamento', 'ano']) {
+      expect(filtrarSecoesAjuda(termo).some((secao) => secao.id === 'objetivos')).toBe(true)
+    }
+  })
+
+  it('explica o planejamento do ano em três passos', () => {
+    expect(texto()).toMatch(/Planejar o ano/)
+    expect(texto()).toMatch(/três passos/i)
+    expect(texto()).toMatch(/se uma falhar, nenhuma é criada/)
+    expect(filtrarSecoesAjuda('planejar o ano').some((secao) => secao.id === 'objetivos')).toBe(true)
+  })
+})

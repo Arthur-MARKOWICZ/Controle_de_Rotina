@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -21,6 +21,8 @@ function objetivo(parcial: Partial<ObjetivoResponse> = {}): ObjetivoResponse {
     createdAt: '2026-11-01T12:00:00Z',
     updatedAt: '2026-11-01T12:00:00Z',
     progresso: null,
+    inicio: null,
+    alvo: null,
     ...parcial,
   }
 }
@@ -198,7 +200,7 @@ describe('ObjetivoCard', () => {
 
     const barra = within(card).getByRole('progressbar', { name: 'Progresso de Perder 5 kg' })
     expect(barra).toHaveAttribute('aria-valuenow', '40')
-    expect(barra).toHaveAttribute('aria-valuetext', '40%, 2h de 5h concluídas')
+    expect(barra).toHaveAttribute('aria-valuetext', '40% cumprido até hoje, 2h de 5h')
     expect(card).not.toHaveTextContent('Vincule tarefas')
   })
 
@@ -340,5 +342,78 @@ describe('ObjetivoCard', () => {
 
       expect(screen.getByTestId('destino')).toHaveTextContent('/metas/obj-1|{"listaSearch":""}')
     })
+  })
+
+  const ALVO = { valor: 12, unidade: 'livros', fonte: 'MANUAL', avanco: 5, percentual: 41, habitoId: null, habitoTitulo: null, habitoExcluido: false, ritmo: null } as const
+  const CONVITE = 'Vincule tarefas, hábitos ou projetos para medir o progresso.'
+
+  it('meta que ainda não começou mostra "Começa em" sem barra nem convite', () => {
+    const { card } = renderCard(objetivo({ inicio: '2027-02-01', alvo: { ...ALVO, avanco: 0, percentual: 0 } }))
+
+    expect(card).toHaveTextContent('Começa em 1 fev 2027')
+    expect(within(card).queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(card).not.toHaveTextContent(CONVITE)
+    expect(card).not.toHaveTextContent('livros')
+  })
+
+  it.each([
+    ['concluída', { status: 'CONCLUIDO', concluidoEm: '2026-11-10T12:00:00Z' }],
+    ['arquivada', { status: 'ARQUIVADO', arquivadoEm: '2026-11-10T12:00:00Z' }],
+  ] as const)('meta %s antes de começar não convida a vincular', (_caso, parcial) => {
+    const { card } = renderCard(objetivo({ ...parcial, inicio: '2027-02-01' }))
+
+    expect(card).not.toHaveTextContent('Vincule tarefas')
+  })
+
+  it('meta que começa hoje já mostra o convite, sem "Começa em"', () => {
+    const { card } = renderCard(objetivo({ inicio: HOJE }))
+
+    expect(card).toHaveTextContent(CONVITE)
+    expect(card).not.toHaveTextContent('Começa em')
+  })
+
+  it('com alvo mostra o avanço no lugar dos minutos e do convite', () => {
+    const { card } = renderCard(
+      objetivo({ alvo: ALVO, progresso: { percentual: 40, minutosConcluidos: 120, minutosTotais: 300 } }),
+    )
+
+    const barra = within(card).getByRole('progressbar', { name: 'Progresso de Perder 5 kg' })
+    expect(barra).toHaveAttribute('aria-valuenow', '41')
+    expect(barra).toHaveAttribute('aria-valuetext', '5 de 12 livros')
+    expect(card).toHaveTextContent('5 de 12 livros')
+    expect(card).not.toHaveTextContent('2h de 5h')
+    expect(card).not.toHaveTextContent(CONVITE)
+  })
+
+  it('encerrada com alvo mostra o avanço', () => {
+    const { card } = renderCard(
+      objetivo({ status: 'CONCLUIDO', concluidoEm: '2026-11-12T12:00:00Z', alvo: ALVO }),
+    )
+
+    expect(card).toHaveTextContent('5 de 12 livros')
+  })
+
+  it('atrasada aparece em texto no card', () => {
+    const { card } = renderCard(
+      objetivo({ alvo: { ...ALVO, ritmo: { esperado: 6, situacao: 'ATRASADA' } } }),
+    )
+
+    expect(card).toHaveTextContent('Atrasada')
+    expect(card).toHaveTextContent('esperado até hoje: 6 livros')
+  })
+
+  it('sem ritmo não fala de ritmo, e encerrada também não', () => {
+    const semRitmo = renderCard(objetivo({ alvo: ALVO }))
+    expect(semRitmo.card).not.toHaveTextContent(/Atrasada|No ritmo/)
+    cleanup()
+
+    const encerrada = renderCard(
+      objetivo({
+        status: 'CONCLUIDO',
+        concluidoEm: '2026-11-12T12:00:00Z',
+        alvo: { ...ALVO, ritmo: { esperado: 6, situacao: 'ATRASADA' } },
+      }),
+    )
+    expect(encerrada.card).not.toHaveTextContent(/Atrasada|esperado até hoje/)
   })
 })

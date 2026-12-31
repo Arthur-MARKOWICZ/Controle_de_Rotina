@@ -10,28 +10,28 @@ describe('normalizarProgresso', () => {
   it('devolve percentual e texto em tempo no caminho feliz', () => {
     expect(normalizarProgresso(progresso(40, 120, 300))).toEqual({
       pct: 40,
-      texto: '2h de 5h concluídas',
+      texto: '2h de 5h',
     })
   })
 
   it('mostra 0% com os minutos totais quando nada foi concluído', () => {
     expect(normalizarProgresso(progresso(0, 0, 90))).toEqual({
       pct: 0,
-      texto: '0min de 1h 30min concluídas',
+      texto: '0min de 1h 30min',
     })
   })
 
   it('mostra 100% quando tudo foi concluído', () => {
     expect(normalizarProgresso(progresso(100, 300, 300))).toEqual({
       pct: 100,
-      texto: '5h de 5h concluídas',
+      texto: '5h de 5h',
     })
   })
 
   it('limita a 100 o percentual acima do máximo vindo da API, sem mexer nos minutos', () => {
     expect(normalizarProgresso(progresso(130, 45, 30))).toEqual({
       pct: 100,
-      texto: '45min de 30min concluídas',
+      texto: '45min de 30min',
     })
   })
 

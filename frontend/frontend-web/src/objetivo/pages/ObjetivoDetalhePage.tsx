@@ -30,10 +30,19 @@ import {
 } from '../api/objetivoApi'
 import { montarSerie } from '../evolucaoObjetivo'
 import type { ObjetivoDrawerState, ObjetivosOutletContext } from '../ObjetivoDrawer'
+import { ObjetivoAvanco, textoAvanco } from '../ObjetivoAvanco'
 import { ObjetivoEvolucao } from '../ObjetivoEvolucao'
 import { ObjetivoItensSecao, totalItens } from '../ObjetivoItensSecao'
+import { ObjetivoLancamentos } from '../ObjetivoLancamentos'
 import { ObjetivoProgresso } from '../ObjetivoProgresso'
-import { rotuloConclusao, rotuloPrazo, situacaoPrazo } from '../prazoObjetivo'
+import { rotuloCumprido } from '../progressoObjetivo'
+import {
+  naoIniciada,
+  rotuloConclusao,
+  rotuloInicio,
+  rotuloPrazo,
+  situacaoPrazo,
+} from '../prazoObjetivo'
 
 const STATUS_LABEL: Record<StatusObjetivo, string> = {
   ATIVO: 'Ativa',
@@ -213,7 +222,19 @@ function ObjetivoDetalhe({ id }: { id: string }) {
     () => (objetivo && evolucao ? montarSerie(evolucao, objetivo, hojeIso) : null),
     [objetivo, evolucao, hojeIso],
   )
+  const futura = ativo && naoIniciada(objetivo?.inicio, hojeIso)
+  const alvo = objetivo?.alvo ?? null
+  // Com alvo, a métrica é o avanço; sem ele, o percentual em tempo.
   const percentual = objetivo?.progresso?.percentual ?? null
+  const metrica = futura
+    ? null
+    : alvo
+      ? textoAvanco(alvo)
+      : percentual != null
+        ? `${percentual}% ${rotuloCumprido(!ativo)}`
+        : null
+  // Antes do início, "Começa em" aparece no lugar do progresso, não no cabeçalho.
+  const linhaInicio = objetivo && !futura ? rotuloInicio(objetivo.inicio, hojeIso) : null
   const linhaData = objetivo
     ? ativo
       ? rotuloPrazo(objetivo.prazo, hojeIso)
@@ -259,16 +280,15 @@ function ObjetivoDetalhe({ id }: { id: string }) {
             }
             description={objetivo.descricao}
             destaque={
-              linhaData || percentual != null ? (
+              linhaInicio || linhaData || metrica ? (
                 <>
+                  {linhaInicio ? <span>{linhaInicio}</span> : null}
                   {linhaData ? (
                     <span className={vencido ? 'objetivo-detalhe__prazo--vencido' : undefined}>
                       {linhaData}
                     </span>
                   ) : null}
-                  {percentual != null ? (
-                    <span className="page-header__destaque-metrica">{percentual}% concluído</span>
-                  ) : null}
+                  {metrica ? <span className="page-header__destaque-metrica">{metrica}</span> : null}
                 </>
               ) : undefined
             }
@@ -298,21 +318,57 @@ function ObjetivoDetalhe({ id }: { id: string }) {
 
           {erroAcao ? <InlineAlert>{erroAcao}</InlineAlert> : null}
 
-          <ObjetivoProgresso
-            titulo={objetivo.titulo}
-            progresso={objetivo.progresso}
-            tamanho="destaque"
-            semProgresso={semProgresso}
-          />
+          {futura ? (
+            <p className="objetivo-detalhe__comeca">{rotuloInicio(objetivo.inicio, hojeIso)}</p>
+          ) : alvo ? (
+            <ObjetivoAvanco titulo={objetivo.titulo} alvo={alvo} tamanho="destaque" comRitmo={ativo} />
+          ) : (
+            <ObjetivoProgresso
+              titulo={objetivo.titulo}
+              progresso={objetivo.progresso}
+              tamanho="destaque"
+              encerrada={!ativo}
+              semProgresso={semProgresso}
+            />
+          )}
 
-          <ObjetivoEvolucao
-            serie={serieEvolucao}
-            carregando={carregandoEvolucao}
-            erro={erroEvolucao}
-            onTentarDeNovo={() => setRecarregarEvolucaoEm((n) => n + 1)}
-          />
+          {alvo?.fonte === 'HABITO' ? (
+            <p className="objetivo-detalhe__origem">
+              Somado do hábito{' '}
+              {alvo.habitoExcluido ? (
+                alvo.habitoTitulo
+              ) : (
+                <Link to={`/habitos/${alvo.habitoId}`}>{alvo.habitoTitulo}</Link>
+              )}
+            </p>
+          ) : null}
 
-          <ObjetivoItensSecao itens={itens} carregando={carregandoItens} erro={erroItens} />
+          {alvo?.fonte === 'MANUAL' ? (
+            <ObjetivoLancamentos
+              objetivo={objetivo}
+              hojeIso={hojeIso}
+              aoMudar={() => {
+                setRecarregarObjetivoEm((n) => n + 1)
+                setRecarregarEvolucaoEm((n) => n + 1)
+              }}
+            />
+          ) : null}
+
+          {futura ? null : (
+            <ObjetivoEvolucao
+              serie={serieEvolucao}
+              carregando={carregandoEvolucao}
+              erro={erroEvolucao}
+              onTentarDeNovo={() => setRecarregarEvolucaoEm((n) => n + 1)}
+            />
+          )}
+
+          <ObjetivoItensSecao
+            itens={itens}
+            carregando={carregandoItens}
+            erro={erroItens}
+            semConvite={naoIniciada(objetivo.inicio, hojeIso)}
+          />
         </>
       ) : (
         <h1>Meta</h1>

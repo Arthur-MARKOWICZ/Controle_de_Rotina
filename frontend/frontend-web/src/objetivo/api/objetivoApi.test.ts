@@ -8,11 +8,16 @@ import {
   buildObjetivosQuery,
   buscarObjetivo,
   concluirObjetivo,
+  corrigirLancamento,
+  criarLancamento,
   criarObjetivo,
+  criarObjetivosLote,
   listarItensObjetivo,
+  listarLancamentos,
   listarObjetivos,
   obterEvolucaoObjetivo,
   reabrirObjetivo,
+  removerLancamento,
   type ObjetivoEvolucao,
   type ObjetivoItens,
   type ObjetivoResponse,
@@ -34,6 +39,8 @@ const objetivo: ObjetivoResponse = {
   createdAt: '2026-11-17T12:00:00Z',
   updatedAt: '2026-11-17T12:00:00Z',
   progresso: null,
+  inicio: null,
+  alvo: null,
 }
 
 function json(body: unknown, status = 200): Response {
@@ -301,6 +308,7 @@ describe('objetivoApi', () => {
   describe('obterEvolucaoObjetivo', () => {
     const evolucao: ObjetivoEvolucao = {
       antesDoHistorico: 60,
+      alvo: null,
       pontos: [
         { data: '2026-11-03', minutosNoDia: 30, minutosAcumulados: 90 },
         { data: '2026-11-05', minutosNoDia: 45, minutosAcumulados: 135 },
@@ -315,7 +323,7 @@ describe('objetivoApi', () => {
     })
 
     it('aceita evolução sem nada (zero antes do histórico e sem pontos)', async () => {
-      const vazia: ObjetivoEvolucao = { antesDoHistorico: 0, pontos: [] }
+      const vazia: ObjetivoEvolucao = { antesDoHistorico: 0, pontos: [], alvo: null }
       vi.mocked(apiClient.apiFetch).mockResolvedValue(json(vazia))
 
       await expect(obterEvolucaoObjetivo('obj-1')).resolves.toEqual(vazia)
@@ -396,5 +404,147 @@ describe('objetivoApi', () => {
         message: 'Resposta inválida da API (não é JSON).',
       })
     })
+  })
+})
+
+describe('lançamentos', () => {
+  const lancamento = {
+    id: 'l-1',
+    data: '2027-03-10',
+    valor: 1,
+    foraDoPeriodo: false,
+    createdAt: '2027-03-10T12:00:00Z',
+    updatedAt: '2027-03-10T12:00:00Z',
+  }
+  const corpo = { id: 'l-1', data: '2027-03-10', valor: 1 }
+  const CHAMADAS = [
+    ['listar', () => listarLancamentos('obj-1')],
+    ['criar', () => criarLancamento('obj-1', corpo)],
+    ['corrigir', () => corrigirLancamento('obj-1', 'l-1', { valor: 2 })],
+    ['remover', () => removerLancamento('obj-1', 'l-1')],
+  ] as const
+
+  beforeEach(() => {
+    vi.mocked(apiClient.apiFetch).mockReset()
+  })
+
+  it('usa os métodos, caminhos e corpos certos no 2xx', async () => {
+    const pagina = { content: [lancamento], page: { size: 20, number: 1, totalElements: 21, totalPages: 2 } }
+    vi.mocked(apiClient.apiFetch)
+      .mockResolvedValueOnce(json(pagina))
+      .mockResolvedValueOnce(json(lancamento, 201))
+      .mockResolvedValueOnce(json(lancamento))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    await expect(listarLancamentos('obj-1', 1)).resolves.toEqual(pagina)
+    await expect(criarLancamento('obj-1', corpo)).resolves.toEqual(lancamento)
+    await expect(corrigirLancamento('obj-1', 'l-1', { valor: 2 })).resolves.toEqual(lancamento)
+    await expect(removerLancamento('obj-1', 'l-1')).resolves.toBeUndefined()
+
+    expect(vi.mocked(apiClient.apiFetch).mock.calls.map(([url, init]) => [url, init?.method, init?.body])).toEqual([
+      ['/objetivos/obj-1/lancamentos?page=1&size=20', undefined, undefined],
+      ['/objetivos/obj-1/lancamentos', 'POST', JSON.stringify(corpo)],
+      ['/objetivos/obj-1/lancamentos/l-1', 'PATCH', JSON.stringify({ valor: 2 })],
+      ['/objetivos/obj-1/lancamentos/l-1', 'DELETE', undefined],
+    ])
+  })
+
+  describe.each(CHAMADAS)('%s', (_nome, chamar) => {
+    it.each([
+      [400, 'Valor inválido'],
+      [401, 'Não autorizado'],
+      [404, 'Lançamento não encontrado'],
+      [409, 'Meta não está ativa'],
+    ])('propaga o %s com a mensagem da API', async (status, titulo) => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValue(problem(status, titulo, `${titulo}.`))
+
+      await expect(chamar()).rejects.toMatchObject({ status, message: `${titulo}.` })
+    })
+
+    it('rejeita 500 sem corpo, falha de rede e HTML do proxy', async () => {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(new Response('', { status: 500 }))
+      await expect(chamar()).rejects.toBeInstanceOf(ApiError)
+
+      vi.mocked(apiClient.apiFetch).mockRejectedValueOnce(new TypeError('timeout'))
+      await expect(chamar()).rejects.toThrow('timeout')
+
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response('<!doctype html>', { status: 502, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(chamar()).rejects.toBeInstanceOf(ApiError)
+    })
+  })
+
+  it('rejeita 200 com HTML ou JSON inválido', async () => {
+    for (const body of ['<!doctype html>', '{']) {
+      vi.mocked(apiClient.apiFetch).mockResolvedValueOnce(
+        new Response(body, { status: 200, headers: { 'Content-Type': 'text/html' } }),
+      )
+      await expect(listarLancamentos('obj-1')).rejects.toThrow()
+    }
+  })
+
+  it('inclui ano e semPeriodo na query de metas', () => {
+    expect(buildObjetivosQuery({ ano: 2027 })).toBe('/objetivos?ano=2027&page=0&size=20')
+    expect(buildObjetivosQuery({ semPeriodo: true })).toBe('/objetivos?semPeriodo=true&page=0&size=20')
+  })
+})
+
+describe('criarObjetivosLote', () => {
+  const corpo = { metas: [{ id: 'm1', titulo: 'Ler' }] }
+
+  beforeEach(() => {
+    vi.mocked(apiClient.apiFetch).mockReset()
+  })
+
+  it.each([201, 200])('posta o lote e devolve as metas no %i', async (status) => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(json([objetivo], status))
+
+    await expect(criarObjetivosLote(corpo)).resolves.toEqual([objetivo])
+    expect(apiClient.apiFetch).toHaveBeenCalledWith(
+      '/objetivos/lote',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify(corpo) }),
+    )
+  })
+
+  it.each([
+    [400, 'Lote inválido'],
+    [401, 'Não autenticado'],
+    [404, 'Hábito não encontrado'],
+    [409, 'Lote em conflito'],
+    [500, 'Erro interno'],
+    [504, 'Tempo esgotado'],
+  ])('propaga o %i como ApiError', async (status, title) => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(problem(status, title))
+
+    await expect(criarObjetivosLote(corpo)).rejects.toMatchObject({ status, title, name: 'ApiError' })
+  })
+
+  it('leva o indice da meta que falhou', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(json({ title: 'Período inválido', indice: 2 }, 400))
+
+    await expect(criarObjetivosLote(corpo)).rejects.toMatchObject({ propriedades: { indice: 2 } })
+  })
+
+  it('tira o indice e o campo do caminho do erro de validação', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(
+      json({ title: 'Dados inválidos', errors: [{ property: 'metas[1].habitoNovo.diasSemana', message: 'x' }] }, 400),
+    )
+
+    await expect(criarObjetivosLote(corpo)).rejects.toMatchObject({
+      propriedades: { indice: 1, campo: 'habitoNovo.diasSemana' },
+    })
+  })
+
+  it('usa a mensagem padrão quando o proxy devolve HTML', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(new Response('<!doctype html>', { status: 502 }))
+
+    await expect(criarObjetivosLote(corpo)).rejects.toMatchObject({ status: 502, message: expect.stringContaining('Backend indisponível') })
+  })
+
+  it('rejeita resposta 2xx que não é JSON', async () => {
+    vi.mocked(apiClient.apiFetch).mockResolvedValue(new Response('<!doctype html>', { status: 200 }))
+
+    await expect(criarObjetivosLote(corpo)).rejects.toThrow()
   })
 })

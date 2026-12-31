@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 
 import { ApiError } from '../auth/api/authApi'
@@ -13,8 +13,10 @@ import {
   criarObjetivo,
   type ObjetivoResponse,
 } from './api/objetivoApi'
+import type { FonteSalva } from './AlvoCampos'
 import { ObjetivoCampos } from './ObjetivoCampos'
 import {
+  montarAlvo,
   OBJETIVO_FORM_VAZIO,
   primeiroErroObjetivo,
   validarObjetivoForm,
@@ -41,7 +43,12 @@ function valoresDoObjetivo(objetivo: ObjetivoResponse): ObjetivoFormValues {
   return {
     titulo: objetivo.titulo,
     descricao: objetivo.descricao ?? '',
+    inicio: objetivo.inicio ?? '',
     prazo: objetivo.prazo ?? '',
+    alvoValor: objetivo.alvo ? String(objetivo.alvo.valor) : '',
+    alvoFonte: objetivo.alvo?.fonte ?? 'MANUAL',
+    alvoUnidade: objetivo.alvo?.fonte === 'MANUAL' ? objetivo.alvo.unidade : '',
+    alvoHabitoId: objetivo.alvo?.habitoId ?? '',
   }
 }
 
@@ -63,6 +70,7 @@ export function ObjetivoDrawer() {
   const [inicial, setInicial] = useState<ObjetivoFormValues>(OBJETIVO_FORM_VAZIO)
   const [values, setValues] = useState<ObjetivoFormValues>(OBJETIVO_FORM_VAZIO)
   const [prazoOriginal, setPrazoOriginal] = useState<string | null>(null)
+  const [fonteSalva, setFonteSalva] = useState<FonteSalva | null>(null)
   const [erros, setErros] = useState<ObjetivoFormErros>({})
   const [carregando, setCarregando] = useState(modo === 'editar')
   const [erroCarga, setErroCarga] = useState<string | null>(null)
@@ -111,6 +119,11 @@ export function ObjetivoDrawer() {
         setInicial(form)
         setValues(form)
         setPrazoOriginal(data.prazo)
+        setFonteSalva(
+          data.alvo?.habitoId
+            ? { id: data.alvo.habitoId, titulo: data.alvo.habitoTitulo ?? '', unidade: data.alvo.unidade }
+            : null,
+        )
       } catch (error) {
         if (ativo) {
           setErroCarga(mensagemErro(error, 'Não foi possível carregar a meta.'))
@@ -127,27 +140,43 @@ export function ObjetivoDrawer() {
     }
   }, [id, modo])
 
+  async function confirmarDescarte(): Promise<boolean> {
+    if (!alterado) {
+      return true
+    }
+    confirmandoRef.current = true
+    const descartar = await confirm({
+      title: modo === 'criar' ? 'Descartar meta?' : 'Descartar alterações?',
+      message:
+        modo === 'criar'
+          ? 'O que você preencheu nesta meta será perdido.'
+          : 'O que você alterou nesta meta será perdido.',
+      confirmLabel: 'Descartar',
+      cancelLabel: 'Continuar editando',
+    })
+    confirmandoRef.current = false
+    return Boolean(descartar)
+  }
+
   async function pedirFechar() {
     if (!aberto || confirmandoRef.current) {
       return
     }
-    if (alterado) {
-      confirmandoRef.current = true
-      const descartar = await confirm({
-        title: modo === 'criar' ? 'Descartar meta?' : 'Descartar alterações?',
-        message:
-          modo === 'criar'
-            ? 'O que você preencheu nesta meta será perdido.'
-            : 'O que você alterou nesta meta será perdido.',
-        confirmLabel: 'Descartar',
-        cancelLabel: 'Continuar editando',
-      })
-      confirmandoRef.current = false
-      if (!descartar) {
-        return
-      }
+    if (await confirmarDescarte()) {
+      setAberto(false)
     }
-    setAberto(false)
+  }
+
+  /** O link sai da rota com o formulário aberto: com algo preenchido, pergunta antes. */
+  async function aoCriarHabito(event: MouseEvent) {
+    // Abrir em outra aba não perde nada.
+    if (!alterado || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return
+    }
+    event.preventDefault()
+    if (!confirmandoRef.current && (await confirmarDescarte())) {
+      navigate('/habitos/nova')
+    }
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -164,16 +193,18 @@ export function ObjetivoDrawer() {
 
     const titulo = values.titulo.trim()
     const descricao = values.descricao.trim()
+    const inicio = values.inicio || null
     const prazo = values.prazo || null
+    const alvo = montarAlvo(values)
 
     setEnviando(true)
     try {
       if (modo === 'criar') {
-        await criarObjetivo({ titulo, descricao: descricao || null, prazo })
+        await criarObjetivo({ titulo, descricao: descricao || null, inicio, prazo, alvo })
         criadoRef.current = true
         toast.success('Meta criada')
       } else if (id) {
-        await atualizarObjetivo(id, { titulo, descricao, prazo })
+        await atualizarObjetivo(id, { titulo, descricao, inicio, prazo, alvo })
         toast.success('Meta atualizada')
       }
       aoSalvar()
@@ -243,6 +274,9 @@ export function ObjetivoDrawer() {
               erros={erros}
               prazoMinimo={prazoOriginalVencido ? undefined : hojeIso}
               desabilitado={enviando}
+              tinhaAlvo={inicial.alvoValor !== ''}
+              fonteSalva={fonteSalva}
+              onCriarHabito={(e) => void aoCriarHabito(e)}
             />
             {erro ? <InlineAlert>{erro}</InlineAlert> : null}
           </form>

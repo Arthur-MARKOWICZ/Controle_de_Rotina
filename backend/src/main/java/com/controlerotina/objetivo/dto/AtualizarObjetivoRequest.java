@@ -28,7 +28,19 @@ public record AtualizarObjetivoRequest(
         LocalDate prazo,
 
         @Schema(hidden = true)
-        boolean prazoPresente
+        boolean prazoPresente,
+
+        @Nullable
+        LocalDate inicio,
+
+        @Schema(hidden = true)
+        boolean inicioPresente,
+
+        @Nullable
+        AlvoRequest alvo,
+
+        @Schema(hidden = true)
+        boolean alvoPresente
 ) {
     public AtualizarObjetivoRequest {
         if (titulo != null) {
@@ -45,17 +57,27 @@ public record AtualizarObjetivoRequest(
         public AtualizarObjetivoRequest deserialize(JsonParser p, DeserializationContext ctxt)
                 throws JacksonException {
             JsonNode node = p.readValueAsTree();
-            boolean prazoPresente = node.has("prazo");
-            LocalDate prazo = null;
-            if (prazoPresente && !node.get("prazo").isNull()) {
-                prazo = ctxt.readTreeAsValue(node.get("prazo"), LocalDate.class);
-            }
             return new AtualizarObjetivoRequest(
                     texto(node, "titulo"),
                     texto(node, "descricao"),
-                    prazo,
-                    prazoPresente
+                    data(node, "prazo", ctxt),
+                    node.has("prazo"),
+                    data(node, "inicio", ctxt),
+                    node.has("inicio"),
+                    alvo(node, ctxt),
+                    node.has("alvo")
             );
+        }
+
+        private static AlvoRequest alvo(JsonNode node, DeserializationContext ctxt) throws JacksonException {
+            JsonNode valor = node.get("alvo");
+            return valor == null || valor.isNull() ? null : ctxt.readTreeAsValue(valor, AlvoRequest.class);
+        }
+
+        private static LocalDate data(JsonNode node, String campo, DeserializationContext ctxt)
+                throws JacksonException {
+            JsonNode valor = node.get(campo);
+            return valor == null || valor.isNull() ? null : ctxt.readTreeAsValue(valor, LocalDate.class);
         }
 
         private static String texto(JsonNode node, String campo) {

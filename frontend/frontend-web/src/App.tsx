@@ -139,6 +139,10 @@ const ObjetivoDetalhePage = paginaSobDemanda(
   async () => ({ default: (await import('./objetivo/pages/ObjetivoDetalhePage')).ObjetivoDetalhePage }),
   carregando,
 )
+const PlanejarAnoPage = paginaSobDemanda(
+  async () => ({ default: (await import('./objetivo/pages/PlanejarAnoPage')).PlanejarAnoPage }),
+  carregando,
+)
 const ObjetivosPage = paginaSobDemanda(
   async () => ({ default: (await import('./objetivo/pages/ObjetivosPage')).ObjetivosPage }),
   carregando,
@@ -231,6 +235,7 @@ function Rotas() {
           <Route path="/metas" element={<ObjetivosPage />}>
             <Route path="nova" element={<ObjetivoDrawer />} />
           </Route>
+          <Route path="/metas/planejar" element={<PlanejarAnoPage />} />
           <Route path="/metas/:id" element={<ObjetivoDetalhePage />}>
             <Route path="editar" element={<ObjetivoDrawer />} />
           </Route>

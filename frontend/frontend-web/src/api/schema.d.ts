@@ -219,7 +219,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_11"];
+        get: operations["listar_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -331,9 +331,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_8"];
+        get: operations["listar_9"];
         put?: never;
-        post: operations["criar_8"];
+        post: operations["criar_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -395,9 +395,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_7"];
+        get: operations["listar_8"];
         put?: never;
-        post: operations["criar_7"];
+        post: operations["criar_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -443,9 +443,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_6"];
+        get: operations["listar_7"];
         put?: never;
-        post: operations["criar_6"];
+        post: operations["criar_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -491,7 +491,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_10"];
+        get: operations["listar_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -603,9 +603,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_5"];
+        get: operations["listar_6"];
         put?: never;
-        post: operations["criar_5"];
+        post: operations["criar_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1003,7 +1003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar_9"];
+        get: operations["listar_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1348,6 +1348,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/objetivos/lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["criarLote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/objetivos/{id}": {
         parameters: {
             query?: never;
@@ -1442,6 +1458,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/objetivos/{objetivoId}/lancamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_5"];
+        put?: never;
+        post: operations["criar_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/objetivos/{objetivoId}/lancamentos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["remover"];
+        options?: never;
+        head?: never;
+        patch: operations["corrigir"];
         trace?: never;
     };
     "/planos": {
@@ -2036,6 +2084,32 @@ export interface components {
             /** Format: date-time */
             ultimoUsoEm: null | string;
         };
+        AlvoEvolucaoResponse: {
+            pontos: components["schemas"]["PontoAlvoResponse"][];
+            unidade: string;
+            /** Format: int32 */
+            valor: number;
+        };
+        AlvoLoteRequest: {
+            somarDoHabito?: boolean | null;
+            unidade?: null | string;
+            /** Format: int32 */
+            valor?: number | null;
+        };
+        AlvoObjetivoExport: {
+            /** Format: uuid */
+            habitoId: null | string;
+            unidade: null | string;
+            /** Format: int32 */
+            valor: number;
+        };
+        AlvoRequest: {
+            /** Format: uuid */
+            habitoId?: null | string;
+            unidade?: null | string;
+            /** Format: int32 */
+            valor?: number | null;
+        };
         AtualizarCapacidadeOverrideRequest: {
             /** Format: date */
             data?: string;
@@ -2074,6 +2148,12 @@ export interface components {
             titulo?: string;
             unidade?: null | string;
         };
+        AtualizarLancamentoRequest: {
+            /** Format: date */
+            data?: null | string;
+            /** Format: int32 */
+            valor?: number | null;
+        };
         AtualizarMeRequest: {
             /** Format: email */
             email?: string;
@@ -2082,7 +2162,10 @@ export interface components {
             senhaAtual: string;
         };
         AtualizarObjetivoRequest: {
+            alvo?: components["schemas"]["AlvoRequest"] | null;
             descricao?: null | string;
+            /** Format: date */
+            inicio?: null | string;
             /** Format: date */
             prazo?: null | string;
             titulo?: null | string;
@@ -2453,11 +2536,25 @@ export interface components {
             corpo?: null | string;
             titulo?: null | string;
         };
+        CriarLancamentoRequest: {
+            /** Format: date */
+            data?: null | string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            valor?: number | null;
+        };
         CriarObjetivoRequest: {
+            alvo?: components["schemas"]["AlvoRequest"] | null;
             descricao?: null | string;
+            /** Format: date */
+            inicio?: null | string;
             /** Format: date */
             prazo?: null | string;
             titulo: string;
+        };
+        CriarObjetivosLoteRequest: {
+            metas?: components["schemas"]["ItemLoteObjetivoRequest"][] | null;
         };
         CriarProjetoRequest: {
             descricao?: string;
@@ -2611,6 +2708,7 @@ export interface components {
             habitos: components["schemas"]["HabitoExport"][];
             itensDecidir: components["schemas"]["ItemDecidirExport"][];
             janelasHorario: components["schemas"]["JanelaHorarioExport"][];
+            lancamentosObjetivo: components["schemas"]["LancamentoObjetivoExport"][];
             marcos: components["schemas"]["MarcoExport"][];
             notion: components["schemas"]["NotionExport"] | null;
             objetivos: components["schemas"]["ObjetivoExport"][];
@@ -2896,6 +2994,19 @@ export interface components {
             habitoResumo: components["schemas"]["HabitoResumoResponse"] | null;
             tarefaResumo: components["schemas"]["TarefaResumoResponse"] | null;
         };
+        ItemLoteObjetivoRequest: {
+            alvo?: components["schemas"]["AlvoLoteRequest"] | null;
+            /** Format: uuid */
+            habitoId?: null | string;
+            habitoNovo?: components["schemas"]["CriarHabitoRequest"] | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            inicio?: null | string;
+            /** Format: date */
+            prazo?: null | string;
+            titulo: string;
+        };
         ItemNaoAlocadoResponse: {
             /** Format: int32 */
             duracaoMinutos: number;
@@ -2942,6 +3053,33 @@ export interface components {
         JanelaOcupacaoResponse: {
             fim: string;
             inicio: string;
+        };
+        LancamentoObjetivoExport: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date */
+            data: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            objetivoId: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            valor: number;
+        };
+        LancamentoResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date */
+            data: string;
+            foraDoPeriodo: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int32 */
+            valor: number;
         };
         LancarMetricaRequest: {
             /** Format: int32 */
@@ -3035,12 +3173,30 @@ export interface components {
             /** Format: date-time */
             conectadoEm: string;
         };
+        ObjetivoAlvoResponse: {
+            /** Format: int64 */
+            avanco: number;
+            /** @enum {string} */
+            fonte: "HABITO" | "MANUAL";
+            habitoExcluido: boolean;
+            /** Format: uuid */
+            habitoId: null | string;
+            habitoTitulo: null | string;
+            /** Format: int32 */
+            percentual: number;
+            ritmo: components["schemas"]["RitmoResponse"] | null;
+            unidade: string;
+            /** Format: int32 */
+            valor: number;
+        };
         ObjetivoEvolucaoResponse: {
+            alvo: components["schemas"]["AlvoEvolucaoResponse"] | null;
             /** Format: int32 */
             antesDoHistorico: number;
             pontos: components["schemas"]["PontoEvolucaoResponse"][];
         };
         ObjetivoExport: {
+            alvo: components["schemas"]["AlvoObjetivoExport"] | null;
             /** Format: date-time */
             arquivadoEm: null | string;
             /** Format: date-time */
@@ -3050,6 +3206,8 @@ export interface components {
             descricao: null | string;
             /** Format: uuid */
             id: string;
+            /** Format: date */
+            inicio: null | string;
             /** Format: date */
             prazo: null | string;
             /** @enum {string} */
@@ -3102,6 +3260,7 @@ export interface components {
             percentual: number;
         };
         ObjetivoResponse: {
+            alvo: components["schemas"]["ObjetivoAlvoResponse"] | null;
             /** Format: date-time */
             arquivadoEm: null | string;
             /** Format: date-time */
@@ -3111,6 +3270,8 @@ export interface components {
             descricao: null | string;
             /** Format: uuid */
             id: string;
+            /** Format: date */
+            inicio: null | string;
             /** Format: date */
             prazo: null | string;
             progresso: components["schemas"]["ObjetivoProgressoResponse"] | null;
@@ -3156,6 +3317,10 @@ export interface components {
         };
         PagedModelHabitoResponse: {
             content: components["schemas"]["HabitoResponse"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        PagedModelLancamentoResponse: {
+            content: components["schemas"]["LancamentoResponse"][];
             page: components["schemas"]["PageMetadata"];
         };
         PagedModelObjetivoResponse: {
@@ -3256,6 +3421,14 @@ export interface components {
             updatedAt: string;
             /** Format: int32 */
             versao: number;
+        };
+        PontoAlvoResponse: {
+            /** Format: int64 */
+            acumulado: number;
+            /** Format: date */
+            data: string;
+            /** Format: int64 */
+            valorNoDia: number;
         };
         PontoEvolucaoResponse: {
             /** Format: date */
@@ -3411,6 +3584,12 @@ export interface components {
         };
         ResumoEmailRequest: {
             ativo: boolean;
+        };
+        RitmoResponse: {
+            /** Format: int32 */
+            esperado: number;
+            /** @enum {string} */
+            situacao: "ATRASADA" | "NO_RITMO";
         };
         SemanaCumprida: {
             cumprida: boolean;
@@ -4043,7 +4222,7 @@ export interface operations {
             };
         };
     };
-    listar_11: {
+    listar_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -4276,7 +4455,7 @@ export interface operations {
             };
         };
     };
-    listar_8: {
+    listar_9: {
         parameters: {
             query?: {
                 incluirDeletadas?: boolean;
@@ -4301,7 +4480,7 @@ export interface operations {
             };
         };
     };
-    criar_8: {
+    criar_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -4438,7 +4617,7 @@ export interface operations {
             };
         };
     };
-    listar_7: {
+    listar_8: {
         parameters: {
             query?: {
                 incluirDeletadas?: boolean;
@@ -4461,7 +4640,7 @@ export interface operations {
             };
         };
     };
-    criar_7: {
+    criar_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4575,7 +4754,7 @@ export interface operations {
             };
         };
     };
-    listar_6: {
+    listar_7: {
         parameters: {
             query: {
                 promovidos?: boolean;
@@ -4599,7 +4778,7 @@ export interface operations {
             };
         };
     };
-    criar_6: {
+    criar_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -4717,7 +4896,7 @@ export interface operations {
             };
         };
     };
-    listar_10: {
+    listar_11: {
         parameters: {
             query?: {
                 data?: string;
@@ -4871,7 +5050,7 @@ export interface operations {
             };
         };
     };
-    listar_5: {
+    listar_6: {
         parameters: {
             query: {
                 status?: "ATIVO" | "PAUSADO";
@@ -4897,7 +5076,7 @@ export interface operations {
             };
         };
     };
-    criar_5: {
+    criar_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5521,7 +5700,7 @@ export interface operations {
             };
         };
     };
-    listar_9: {
+    listar_10: {
         parameters: {
             query?: {
                 projetoId?: string;
@@ -6133,6 +6312,8 @@ export interface operations {
         parameters: {
             query: {
                 status?: ("ARQUIVADO" | "ATIVO" | "CONCLUIDO")[];
+                ano?: number;
+                semPeriodo?: boolean;
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -6172,6 +6353,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ObjetivoResponse"];
+                };
+            };
+        };
+    };
+    criarLote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarObjetivosLoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ObjetivoResponse"][];
                 };
             };
         };
@@ -6330,6 +6535,104 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ObjetivoResponse"];
+                };
+            };
+        };
+    };
+    listar_5: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path: {
+                objetivoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PagedModelLancamentoResponse"];
+                };
+            };
+        };
+    };
+    criar_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objetivoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarLancamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LancamentoResponse"];
+                };
+            };
+        };
+    };
+    remover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objetivoId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    corrigir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objetivoId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtualizarLancamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LancamentoResponse"];
                 };
             };
         };

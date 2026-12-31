@@ -21,6 +21,10 @@ vi.mock('../api/objetivoApi', () => ({
   reabrirObjetivo: vi.fn(),
   atualizarObjetivo: vi.fn(),
   criarObjetivo: vi.fn(),
+  listarLancamentos: vi.fn(),
+  criarLancamento: vi.fn(),
+  corrigirLancamento: vi.fn(),
+  removerLancamento: vi.fn(),
 }))
 
 function objetivo(parcial: Partial<ObjetivoResponse> = {}): ObjetivoResponse {
@@ -35,6 +39,8 @@ function objetivo(parcial: Partial<ObjetivoResponse> = {}): ObjetivoResponse {
     createdAt: '2026-11-01T12:00:00Z',
     updatedAt: '2026-11-01T12:00:00Z',
     progresso: null,
+    inicio: null,
+    alvo: null,
     ...parcial,
   }
 }
@@ -64,10 +70,11 @@ const ITENS: ObjetivoItens = {
 
 const SEM_ITENS: ObjetivoItens = { tarefas: [], habitos: [], projetos: [] }
 
-const SEM_EVOLUCAO: ObjetivoEvolucao = { antesDoHistorico: 0, pontos: [] }
+const SEM_EVOLUCAO: ObjetivoEvolucao = { antesDoHistorico: 0, pontos: [], alvo: null }
 
 const COM_EVOLUCAO: ObjetivoEvolucao = {
   antesDoHistorico: 0,
+  alvo: null,
   pontos: [
     { data: '2026-11-03', minutosNoDia: 30, minutosAcumulados: 30 },
     { data: '2026-11-05', minutosNoDia: 45, minutosAcumulados: 75 },
@@ -429,7 +436,7 @@ describe('ObjetivoDetalhePage', () => {
         name: 'Progresso de Passar na certificação',
       })
       expect(barra).toHaveAttribute('aria-valuenow', '80')
-      expect(barra).toHaveAttribute('aria-valuetext', '80%, 2h de 2h 30min concluídas')
+      expect(barra).toHaveAttribute('aria-valuetext', '80% cumprido até hoje, 2h de 2h 30min')
       const secao = await screen.findByRole('heading', { name: 'Itens vinculados' })
       expect(
         barra.compareDocumentPosition(secao) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -646,6 +653,7 @@ describe('ObjetivoDetalhePage', () => {
     it('só "antes do histórico" mostra o total em texto, sem gráfico', async () => {
       vi.mocked(objetivoApi.obterEvolucaoObjetivo).mockResolvedValue({
         antesDoHistorico: 90,
+        alvo: null,
         pontos: [],
       })
       renderDetalhe()
@@ -761,7 +769,7 @@ describe('ObjetivoDetalhePage', () => {
 
       await h1('Passar na certificação')
       const cartao = document.querySelector('.page-header__destaque') as HTMLElement
-      expect(cartao).toHaveTextContent('60% concluído')
+      expect(cartao).toHaveTextContent('60% cumprido até hoje')
       expect(cartao).toHaveTextContent(/faltam 3 dias/)
       expect(document.querySelector('.page-header__titulo-linha .badge')).toHaveTextContent('Ativa')
     })
@@ -771,7 +779,7 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
 
       await h1('Passar na certificação')
-      expect(screen.queryByText(/% concluído/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/% cumprido/)).not.toBeInTheDocument()
       expect(screen.getByText('Ativa', { selector: '.badge' })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: /editar/i })).toBeInTheDocument()
     })
@@ -827,7 +835,139 @@ describe('ObjetivoDetalhePage', () => {
       renderDetalhe()
 
       await h1('Passar na certificação')
-      expect(document.querySelector('.page-header__destaque')).toHaveTextContent('100% concluído')
+      expect(document.querySelector('.page-header__destaque')).toHaveTextContent(/100% cumprido(?! até hoje)/)
+    })
+  })
+
+  describe('período e alvo', () => {
+    const ALVO = { valor: 12, unidade: 'livros', fonte: 'MANUAL', avanco: 5, percentual: 41, habitoId: null, habitoTitulo: null, habitoExcluido: false, ritmo: null } as const
+
+    function carregar(parcial: Partial<ObjetivoResponse>, itens = ITENS) {
+      vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo(parcial))
+      vi.mocked(objetivoApi.listarItensObjetivo).mockResolvedValue(itens)
+      vi.mocked(objetivoApi.obterEvolucaoObjetivo).mockResolvedValue(COM_EVOLUCAO)
+      vi.mocked(objetivoApi.listarLancamentos).mockResolvedValue({
+        content: [],
+        page: { size: 20, number: 0, totalElements: 0, totalPages: 0 },
+      })
+      renderDetalhe()
+    }
+
+    it('meta em andamento mostra o início e o prazo', async () => {
+      carregar({ inicio: '2020-01-01', prazo: '2099-12-31' })
+
+      expect(await screen.findByText(/Início 1 jan 2020/)).toBeInTheDocument()
+      expect(screen.getByText(/Até 31 dez 2099/)).toBeInTheDocument()
+    })
+
+    it('meta futura mostra "Começa em" e os itens, sem barra nem Evolução', async () => {
+      carregar({ inicio: '2099-02-01' })
+
+      expect(await screen.findByText('Começa em 1 fev 2099')).toBeInTheDocument()
+      expect(await screen.findByText('Estudar S3')).toBeInTheDocument()
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Evolução' })).not.toBeInTheDocument()
+      expect(screen.queryByText(/não somam tempo/)).not.toBeInTheDocument()
+    })
+
+    it.each(['ATIVO', 'CONCLUIDO', 'ARQUIVADO'] as const)(
+      'meta %s que não começou não convida a vincular',
+      async (status) => {
+        carregar({ status, inicio: '2099-02-01' }, SEM_ITENS)
+
+        expect(await screen.findByText('Nenhum item vinculado')).toBeInTheDocument()
+        expect(screen.queryByText(/Vincule/)).not.toBeInTheDocument()
+      },
+    )
+
+    it('com alvo mostra o avanço no cabeçalho e na barra, sem a evolução em minutos', async () => {
+      carregar({ alvo: ALVO, progresso: { percentual: 80, minutosConcluidos: 120, minutosTotais: 150 } })
+
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '5 de 12 livros')
+      expect(screen.getAllByText('5 de 12 livros')).toHaveLength(2)
+      expect(screen.queryByText(/80%/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Evolução' })).not.toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'Lançamentos' })).toBeInTheDocument()
+    })
+
+    it('alvo sem avanço mostra a barra vazia, e não o convite', async () => {
+      carregar({ alvo: { ...ALVO, avanco: 0, percentual: 0 } })
+
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+      expect(screen.getAllByText('0 de 12 livros').length).toBeGreaterThan(0)
+      expect(screen.queryByText(/não somam tempo/)).not.toBeInTheDocument()
+    })
+
+    it('meta sem alvo não mostra lançamentos', async () => {
+      carregar({})
+
+      expect(await screen.findByText('Estudar S3')).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Lançamentos' })).not.toBeInTheDocument()
+      expect(objetivoApi.listarLancamentos).not.toHaveBeenCalled()
+    })
+
+    const DO_HABITO = {
+      ...ALVO,
+      unidade: 'km',
+      fonte: 'HABITO',
+      habitoId: 'hab-1',
+      habitoTitulo: 'Correr',
+    } as const
+
+    it('alvo somado mostra o hábito com link e nenhum lançamento manual', async () => {
+      carregar({ alvo: DO_HABITO })
+
+      expect(await screen.findByText(/Somado do hábito/)).toHaveTextContent('Somado do hábito Correr')
+      expect(screen.getByRole('link', { name: 'Correr' })).toHaveAttribute('href', '/habitos/hab-1')
+      expect(screen.queryByRole('heading', { name: 'Lançamentos' })).not.toBeInTheDocument()
+      expect(objetivoApi.listarLancamentos).not.toHaveBeenCalled()
+    })
+
+    it('hábito excluído mantém o título, sem link', async () => {
+      carregar({ alvo: { ...DO_HABITO, habitoExcluido: true } })
+
+      expect(await screen.findByText(/Somado do hábito/)).toHaveTextContent('Somado do hábito Correr')
+      expect(screen.queryByRole('link', { name: 'Correr' })).not.toBeInTheDocument()
+      expect(screen.getAllByText('5 de 12 km').length).toBeGreaterThan(0)
+    })
+
+    it('meta ativa mostra o ritmo, e a encerrada não', async () => {
+      const ritmo = { esperado: 5, situacao: 'NO_RITMO' } as const
+      carregar({ alvo: { ...ALVO, ritmo } })
+
+      expect(await screen.findByText('No ritmo')).toBeInTheDocument()
+      expect(screen.getByText(/esperado até hoje: 5 livros/)).toBeInTheDocument()
+    })
+
+    it('meta encerrada com ritmo na resposta não o mostra', async () => {
+      carregar({ status: 'CONCLUIDO', alvo: { ...ALVO, ritmo: { esperado: 12, situacao: 'ATRASADA' } } })
+
+      expect(await screen.findByRole('progressbar')).toBeInTheDocument()
+      expect(screen.queryByText(/Atrasada|esperado até hoje/)).not.toBeInTheDocument()
+    })
+
+    it('com alvo mostra a evolução na unidade dele', async () => {
+      vi.mocked(objetivoApi.buscarObjetivo).mockResolvedValue(objetivo({ alvo: ALVO }))
+      vi.mocked(objetivoApi.obterEvolucaoObjetivo).mockResolvedValue({
+        ...COM_EVOLUCAO,
+        alvo: {
+          valor: 12,
+          unidade: 'livros',
+          pontos: [
+            { data: '2026-01-10', valorNoDia: 1, acumulado: 1 },
+            { data: '2026-01-20', valorNoDia: 2, acumulado: 3 },
+          ],
+        },
+      })
+      vi.mocked(objetivoApi.listarLancamentos).mockResolvedValue({
+        content: [],
+        page: { size: 20, number: 0, totalElements: 0, totalPages: 0 },
+      })
+      renderDetalhe()
+
+      const tabela = await screen.findByRole('table', { name: 'Avanço por dia em livros' })
+      expect(within(tabela).getAllByRole('row')).toHaveLength(3)
+      expect(screen.queryByRole('table', { name: 'Minutos concluídos por dia' })).not.toBeInTheDocument()
     })
   })
 })

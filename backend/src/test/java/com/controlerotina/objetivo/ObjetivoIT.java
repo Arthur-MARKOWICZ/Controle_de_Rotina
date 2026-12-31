@@ -629,6 +629,295 @@ class ObjetivoIT {
         assertProblema(response, BAD_REQUEST, "Parâmetro inválido");
     }
 
+
+    // ---------- período da meta (#315) ----------
+
+    @Test
+    void deveCriarMetaComInicioNoPassado() {
+        ResponseEntity<Map> response = post("/objetivos", Map.of(
+                "titulo", "Ano", "inicio", hoje.minusDays(60).toString(), "prazo", hoje.plusDays(30).toString()));
+
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+        assertThat(response.getBody().get("inicio")).isEqualTo(hoje.minusDays(60).toString());
+        assertThat(response.getBody().get("prazo")).isEqualTo(hoje.plusDays(30).toString());
+    }
+
+    @Test
+    void deveAceitarInicioIgualAoPrazo() {
+        ResponseEntity<Map> response = post("/objetivos",
+                Map.of("titulo", "Um dia", "inicio", hoje.toString(), "prazo", hoje.toString()));
+
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+    }
+
+    @Test
+    void deveRetornar400QuandoInicioDepoisDoPrazoSemCriar() {
+        ResponseEntity<Map> response = post("/objetivos", Map.of(
+                "titulo", "Invertida",
+                "inicio", hoje.plusDays(2).toString(),
+                "prazo", hoje.plusDays(1).toString()));
+
+        assertProblema(response, BAD_REQUEST, "Período inválido");
+        assertThat(totalObjetivos()).isZero();
+    }
+
+    @Test
+    void deveRetornar400QuandoEdicaoDeSoInicioInverteOPeriodoSemAlterar() {
+        UUID id = criar("Original", hoje.plusDays(10));
+
+        ResponseEntity<Map> response = patch(id, Map.of("titulo", "Outro", "inicio", hoje.plusDays(11).toString()));
+
+        assertProblema(response, BAD_REQUEST, "Período inválido");
+        assertThat(tituloNoBanco(id)).isEqualTo("Original");
+        assertThat(inicioNoBanco(id)).isNull();
+    }
+
+    @Test
+    void deveRetornar400QuandoEdicaoDeSoPrazoFicaAntesDoInicioSemAlterar() {
+        UUID id = criar("Original", null);
+        patch(id, Map.of("inicio", hoje.plusDays(5).toString()));
+
+        ResponseEntity<Map> response = patch(id, Map.of("prazo", hoje.plusDays(4).toString()));
+
+        assertProblema(response, BAD_REQUEST, "Período inválido");
+        assertThat(prazoNoBanco(id)).isNull();
+    }
+
+    @Test
+    void deveManterInicioAusenteNaEdicaoERemoverComNullExplicito() {
+        UUID id = criar("Meta", hoje.plusDays(10));
+        patch(id, Map.of("inicio", hoje.minusDays(1).toString()));
+
+        ResponseEntity<Map> soTitulo = patch(id, Map.of("titulo", "Novo"));
+        Map<String, Object> semInicio = new HashMap<>();
+        semInicio.put("inicio", null);
+        ResponseEntity<Map> removido = patch(id, semInicio);
+
+        assertThat(soTitulo.getBody().get("inicio")).isEqualTo(hoje.minusDays(1).toString());
+        assertThat(removido.getStatusCode()).isEqualTo(OK);
+        assertThat(removido.getBody().get("inicio")).isNull();
+        assertThat(removido.getBody().get("prazo")).isEqualTo(hoje.plusDays(10).toString());
+        assertThat(inicioNoBanco(id)).isNull();
+    }
+
+    @Test
+    void deveOcultarProgressoDeMetaNaoIniciada() {
+        UUID id = criar("Futura", null);
+        finalizar(criarTarefa("Feita", 30, List.of(id)));
+        patch(id, Map.of("inicio", hoje.plusDays(1).toString()));
+
+        ResponseEntity<Map> detalhe = get("/objetivos/" + id);
+        ResponseEntity<Map> evolucao = get("/objetivos/" + id + "/evolucao");
+
+        assertProgresso(detalhe.getBody(), null, null, null);
+        assertThat(evolucao.getBody().get("antesDoHistorico")).isEqualTo(0);
+        assertThat((List<?>) evolucao.getBody().get("pontos")).isEmpty();
+    }
+
+    // ---------- filtro por ano e sem data (#315) ----------
+
+    @Test
+    void deveListarNoAnoSoOsPeriodosQueOTocam() {
+        inserirMeta("cruza", "2026-12-01", "2027-01-31", "2026-11-10T12:00:00Z", null);
+        inserirMeta("termina antes", null, "2026-12-31", "2026-01-10T12:00:00Z", null);
+        inserirMeta("comeca depois", "2028-01-01", null, "2026-11-10T12:00:00Z", null);
+
+        assertThat(titulos("?ano=2027")).containsExactly("cruza");
+        assertThat(titulos("?ano=2026")).containsExactly("termina antes", "cruza");
+        assertThat(titulos("?ano=2028")).containsExactly("comeca depois");
+    }
+
+    @Test
+    void deveComecarNaCriacaoOuNoPrazoQuandoSemInicio() {
+        inserirMeta("so prazo", null, "2027-06-30", "2026-11-10T12:00:00Z", null);
+        inserirMeta("prazo antes da criacao", null, "2024-06-30", "2026-11-10T12:00:00Z", null);
+
+        assertThat(titulos("?ano=2025")).isEmpty();
+        assertThat(titulos("?ano=2026")).containsExactly("so prazo");
+        assertThat(titulos("?ano=2027")).containsExactly("so prazo");
+        assertThat(titulos("?ano=2024")).containsExactly("prazo antes da criacao");
+    }
+
+    @Test
+    void deveUsarViradaDoAnoEmBrtNaCriacaoENoEncerramento() {
+        // 01/01/2027 02:30Z ainda é 31/12/2026 em BRT.
+        inserirMeta("criada na vespera", null, "2027-05-01", "2027-01-01T02:30:00Z", null);
+        inserirMeta("encerrada na vespera", "2026-03-01", null, "2026-03-01T12:00:00Z", "2027-01-01T02:30:00Z");
+        inserirMeta("encerrada na virada", "2026-03-01", null, "2026-03-01T12:00:00Z", "2027-01-01T03:00:00Z");
+
+        assertThat(titulos("?ano=2026")).containsExactly("criada na vespera");
+        assertThat(titulos("?ano=2027&status=CONCLUIDO")).containsExactly("encerrada na virada");
+    }
+
+    @Test
+    void deveSeguirAbertaQuandoAtivaSemPrazo() {
+        inserirMeta("so inicio", "2027-05-01", null, "2026-11-10T12:00:00Z", null);
+
+        assertThat(titulos("?ano=2028")).containsExactly("so inicio");
+        assertThat(titulos("?ano=2026")).isEmpty();
+    }
+
+    @Test
+    void deveListarSoMetasSemDataComSemPeriodo() {
+        inserirMeta("sem data", null, null, "2026-11-10T12:00:00Z", null);
+        inserirMeta("so inicio", "2027-05-01", null, "2026-11-10T12:00:00Z", null);
+        inserirMeta("so prazo", null, "2027-05-01", "2026-11-10T12:00:00Z", null);
+
+        assertThat(titulos("?semPeriodo=true")).containsExactly("sem data");
+        assertThat(titulos("")).containsExactlyInAnyOrder("sem data", "so inicio", "so prazo");
+        assertThat(titulos("?ano=2027")).containsExactlyInAnyOrder("so inicio", "so prazo");
+    }
+
+    @Test
+    void deveCombinarAnoComStatusEPaginacao() {
+        inserirMeta("a", "2027-01-01", "2027-02-01", "2026-11-10T12:00:00Z", null);
+        inserirMeta("b", "2027-01-01", "2027-03-01", "2026-11-10T12:00:00Z", null);
+        inserirMeta("feita", "2027-01-01", "2027-03-01", "2026-11-10T12:00:00Z", "2027-02-01T12:00:00Z");
+
+        ResponseEntity<Map> pagina = get("/objetivos?ano=2027&size=1&page=1");
+
+        assertThat(content(pagina)).extracting(m -> m.get("titulo")).containsExactly("b");
+        assertThat(((Map<?, ?>) pagina.getBody().get("page")).get("totalElements")).isEqualTo(2);
+        assertThat(titulos("?ano=2027&status=CONCLUIDO")).containsExactly("feita");
+    }
+
+    @Test
+    void deveRetornar400QuandoAnoForaDoIntervaloOuJuntoDeSemPeriodo() {
+        assertProblema(get("/objetivos?ano=1999"), BAD_REQUEST, "Filtro de período inválido");
+        assertProblema(get("/objetivos?ano=2101"), BAD_REQUEST, "Filtro de período inválido");
+        assertProblema(get("/objetivos?ano=2027&semPeriodo=true"), BAD_REQUEST, "Filtro de período inválido");
+        assertThat(get("/objetivos?ano=2000").getStatusCode()).isEqualTo(OK);
+        assertThat(get("/objetivos?ano=2100&semPeriodo=false").getStatusCode()).isEqualTo(OK);
+    }
+
+    @Test
+    void naoDeveListarNoAnoMetasDeOutroUsuario() {
+        String tokenOutro = cadastrarELogar("outro-ano-" + UUID.randomUUID() + "@email.com");
+        restTemplate.exchange("/objetivos", HttpMethod.POST,
+                autenticadoJson(tokenOutro, Map.of("titulo", "Do outro", "inicio", "2027-01-01")), Map.class);
+        inserirMeta("minha", "2027-01-01", null, "2026-11-10T12:00:00Z", null);
+
+        assertThat(titulos("?ano=2027")).containsExactly("minha");
+    }
+
+
+    // ---------- alvo da meta (#316) ----------
+
+    @Test
+    void deveCriarMetaComAlvoManualEAvancoZero() {
+        ResponseEntity<Map> response = post("/objetivos",
+                Map.of("titulo", "Ler mais", "alvo", Map.of("valor", 12, "unidade", "  livros ")));
+
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+        Map<String, Object> alvo = alvo(response);
+        assertThat(alvo).containsEntry("valor", 12).containsEntry("unidade", "livros")
+                .containsEntry("fonte", "MANUAL").containsEntry("avanco", 0).containsEntry("percentual", 0);
+        assertThat(alvoNoBanco(id(response))).containsEntry("alvo_valor", 12).containsEntry("alvo_unidade", "livros");
+    }
+
+    @Test
+    void deveRetornar400QuandoValorDoAlvoForaDoIntervaloOuNaoInteiroSemCriar() {
+        for (Object valor : new Object[] {0, -1, 10_000_001, 1.5, 10_000_000_000L, "12"}) {
+            ResponseEntity<Map> response = post("/objetivos",
+                    Map.of("titulo", "Ler", "alvo", Map.of("valor", valor, "unidade", "livros")));
+
+            assertProblema(response, BAD_REQUEST, "Alvo inválido");
+        }
+        assertThat(totalObjetivos()).isZero();
+    }
+
+    @Test
+    void deveRetornar400QuandoAlvoSemUnidadeValidaOuSemValorSemCriar() {
+        for (Map<String, Object> alvo : List.<Map<String, Object>>of(
+                Map.of("valor", 12),
+                Map.of("valor", 12, "unidade", "   "),
+                Map.of("valor", 12, "unidade", "u".repeat(31)),
+                Map.of("unidade", "livros"),
+                Map.of("valor", 12, "unidade", "livros", "habitoId", UUID.randomUUID().toString()))) {
+            assertProblema(post("/objetivos", Map.of("titulo", "Ler", "alvo", alvo)), BAD_REQUEST, "Alvo inválido");
+        }
+        assertThat(totalObjetivos()).isZero();
+    }
+
+    @Test
+    void deveAceitarLimitesDoAlvo() {
+        ResponseEntity<Map> response = post("/objetivos", Map.of(
+                "titulo", "Limites", "alvo", Map.of("valor", 10_000_000, "unidade", "u".repeat(30))));
+
+        assertThat(response.getStatusCode()).isEqualTo(CREATED);
+    }
+
+    @Test
+    void deveManterSubstituirERemoverOAlvoNaEdicao() {
+        UUID id = id(post("/objetivos", Map.of("titulo", "Ler", "alvo", Map.of("valor", 12, "unidade", "livros"))));
+
+        ResponseEntity<Map> soTitulo = patch(id, Map.of("titulo", "Ler muito"));
+        ResponseEntity<Map> substituido = patch(id, Map.of("alvo", Map.of("valor", 500, "unidade", "páginas")));
+        Map<String, Object> semAlvo = new HashMap<>();
+        semAlvo.put("alvo", null);
+        ResponseEntity<Map> removido = patch(id, semAlvo);
+
+        assertThat(alvo(soTitulo)).containsEntry("valor", 12).containsEntry("unidade", "livros");
+        assertThat(alvo(substituido)).containsEntry("valor", 500).containsEntry("unidade", "páginas");
+        assertThat(removido.getStatusCode()).isEqualTo(OK);
+        assertThat(removido.getBody().get("alvo")).isNull();
+        assertThat(alvoNoBanco(id)).containsEntry("alvo_valor", null).containsEntry("alvo_unidade", null);
+    }
+
+    @Test
+    void deveRetornar400QuandoAlvoInvalidoNaEdicaoSemAlterarTituloNemAlvo() {
+        UUID id = id(post("/objetivos", Map.of("titulo", "Ler", "alvo", Map.of("valor", 12, "unidade", "livros"))));
+
+        ResponseEntity<Map> response = patch(id, Map.of("titulo", "Outro", "alvo", Map.of("valor", 0, "unidade", "x")));
+
+        assertProblema(response, BAD_REQUEST, "Alvo inválido");
+        assertThat(tituloNoBanco(id)).isEqualTo("Ler");
+        assertThat(alvoNoBanco(id)).containsEntry("alvo_valor", 12).containsEntry("alvo_unidade", "livros");
+    }
+
+    @Test
+    void deveDevolverAlvoNuloEmMetaSemAlvoENaoAlterarAlvoDeOutroUsuario() {
+        String tokenOutro = cadastrarELogar("outro-alvo-" + UUID.randomUUID() + "@email.com");
+        UUID doOutro = id(restTemplate.exchange("/objetivos", HttpMethod.POST, autenticadoJson(tokenOutro,
+                Map.of("titulo", "Do outro", "alvo", Map.of("valor", 3, "unidade", "km"))), Map.class));
+
+        ResponseEntity<Map> invasao = patch(doOutro, Map.of("alvo", Map.of("valor", 9, "unidade", "x")));
+        ResponseEntity<Map> minha = post("/objetivos", Map.of("titulo", "Sem alvo"));
+
+        assertProblema(invasao, NOT_FOUND, "Meta não encontrada");
+        assertThat(alvoNoBanco(doOutro)).containsEntry("alvo_valor", 3);
+        assertThat(minha.getBody()).containsKey("alvo");
+        assertThat(minha.getBody().get("alvo")).isNull();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> alvo(ResponseEntity<Map> response) {
+        return (Map<String, Object>) response.getBody().get("alvo");
+    }
+
+    private Map<String, Object> alvoNoBanco(UUID id) {
+        return jdbcTemplate.queryForMap("select alvo_valor, alvo_unidade from objetivo where id = ?", id);
+    }
+
+    private void inserirMeta(String titulo, String inicio, String prazo, String criadaEm, String concluidaEm) {
+        jdbcTemplate.update("""
+                insert into objetivo (id, usuario_id, titulo, inicio, prazo, status, concluido_em, created_at, updated_at)
+                values (?, ?, ?, ?::date, ?::date, ?, ?::timestamptz, ?::timestamptz, now())
+                """, UUID.randomUUID(), usuarioId, titulo, inicio, prazo,
+                concluidaEm == null ? "ATIVO" : "CONCLUIDO", concluidaEm, criadaEm);
+    }
+
+    private List<Object> titulos(String query) {
+        ResponseEntity<Map> response = get("/objetivos" + query);
+        assertThat(response.getStatusCode()).isEqualTo(OK);
+        return content(response).stream().map(m -> m.get("titulo")).toList();
+    }
+
+    private LocalDate inicioNoBanco(UUID id) {
+        Date inicio = jdbcTemplate.queryForObject("select inicio from objetivo where id = ?", Date.class, id);
+        return inicio == null ? null : inicio.toLocalDate();
+    }
+
     private String cadastrarELogar(String email) {
         assertThat(restTemplate.postForEntity(
                 "/usuarios",

@@ -50,6 +50,7 @@ public record ExportResponse(
         List<PendenciaExport> pendencias,
         List<ObjetivoExport> objetivos,
         List<VinculoObjetivoExport> vinculosObjetivo,
+        List<LancamentoObjetivoExport> lancamentosObjetivo,
         List<CapacidadeSemanalExport> capacidadeSemanal,
         List<CapacidadeOverrideExport> capacidadeOverrides,
         List<JanelaHorarioExport> janelasHorario,
@@ -237,10 +238,27 @@ public record ExportResponse(
             UUID id,
             String titulo,
             @Nullable String descricao,
+            @Nullable LocalDate inicio,
             @Nullable LocalDate prazo,
             StatusObjetivo status,
             @Nullable Instant concluidoEm,
             @Nullable Instant arquivadoEm,
+            Instant createdAt,
+            Instant updatedAt,
+            @Nullable AlvoObjetivoExport alvo
+    ) {
+    }
+
+    /** Com {@code habitoId}, a unidade é a do hábito e vem nula aqui. */
+    public record AlvoObjetivoExport(int valor, @Nullable String unidade, @Nullable UUID habitoId) {
+    }
+
+    /** Todos os lançamentos, inclusive os que não contam no período atual. */
+    public record LancamentoObjetivoExport(
+            UUID id,
+            UUID objetivoId,
+            LocalDate data,
+            int valor,
             Instant createdAt,
             Instant updatedAt
     ) {

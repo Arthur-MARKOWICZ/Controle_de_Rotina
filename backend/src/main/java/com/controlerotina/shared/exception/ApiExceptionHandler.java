@@ -112,6 +112,14 @@ public class ApiExceptionHandler {
 
     private static ErrorResponseException mapearUnique(DataIntegrityViolationException ex) {
         String mensagem = mensagemCompleta(ex);
+        // Mesmo id de lançamento gravado em paralelo em outra meta.
+        if (contem(mensagem, "objetivo_lancamento_pkey")) {
+            return new LancamentoJaExisteException();
+        }
+        // Mesmo id de meta gravado em paralelo por outra conta.
+        if (contem(mensagem, "objetivo_pkey")) {
+            return new LoteMetasEmConflitoException();
+        }
         if (contem(mensagem, "uk_github_instalacao_installation")) {
             return new InstalacaoGithubJaConectadaException();
         }

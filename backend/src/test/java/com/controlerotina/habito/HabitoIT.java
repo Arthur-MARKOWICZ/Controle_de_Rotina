@@ -603,6 +603,45 @@ class HabitoIT {
                 .isEqualTo(0);
     }
 
+    @Test
+    void deveRetornar409AoDesvincularAFonteDoAlvoSemMudarTituloNemVinculos() {
+        UUID habitoId = criarMetrica("Correr");
+        UUID fonte = criarObjetivo("Correr 500 km");
+        UUID outra = criarObjetivo("Saúde");
+        ok(restTemplate.exchange("/objetivos/" + fonte, HttpMethod.PATCH, autenticadoJson(
+                Map.of("alvo", Map.of("valor", 500, "habitoId", habitoId.toString()))), Map.class));
+        ok(patchHabito(habitoId, Map.of("objetivoIds", List.of(fonte.toString(), outra.toString()))));
+
+        ResponseEntity<Map> recusado = patchHabito(habitoId,
+                Map.of("titulo", "Trotar", "objetivoIds", List.of(outra.toString())));
+
+        assertThat(recusado.getStatusCode()).isEqualTo(CONFLICT);
+        assertThat(recusado.getBody()).containsEntry("title", "Hábito é a fonte do alvo");
+        assertThat(tituloAtual(habitoId)).isEqualTo("Correr");
+        assertThat(vinculosDe(habitoId)).isEqualTo(2);
+
+        // Manter a fonte e tirar a outra é permitido.
+        ok(patchHabito(habitoId, Map.of("objetivoIds", List.of(fonte.toString()))));
+        // Depois de trocar a fonte, o desvínculo é aceito.
+        ok(restTemplate.exchange("/objetivos/" + fonte, HttpMethod.PATCH, autenticadoJson(
+                Map.of("alvo", Map.of("valor", 500, "unidade", "km"))), Map.class));
+        ok(patchHabito(habitoId, Map.of("objetivoIds", List.of())));
+        assertThat(vinculosDe(habitoId)).isZero();
+    }
+
+    private ResponseEntity<Map> patchHabito(UUID id, Map<String, Object> corpo) {
+        return restTemplate.exchange("/habitos/" + id, HttpMethod.PATCH, autenticadoJson(corpo), Map.class);
+    }
+
+    private int vinculosDe(UUID habitoId) {
+        return jdbcTemplate.queryForObject(
+                "select count(*) from objetivo_habito where habito_id = ?", Integer.class, habitoId);
+    }
+
+    private static void ok(ResponseEntity<Map> response) {
+        assertThat(response.getStatusCode().is2xxSuccessful()).as("%s", response.getBody()).isTrue();
+    }
+
     private UUID criarObjetivo(String titulo) {
         ResponseEntity<Map> response = restTemplate.exchange(
                 "/objetivos",

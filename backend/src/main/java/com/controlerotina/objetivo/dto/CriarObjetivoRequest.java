@@ -17,7 +17,13 @@ public record CriarObjetivoRequest(
         String descricao,
 
         @Nullable
-        LocalDate prazo
+        LocalDate inicio,
+
+        @Nullable
+        LocalDate prazo,
+
+        @Nullable
+        AlvoRequest alvo
 ) {
     public CriarObjetivoRequest {
         if (titulo != null) {
