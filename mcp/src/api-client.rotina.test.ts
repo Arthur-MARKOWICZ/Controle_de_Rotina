@@ -5,6 +5,7 @@ import { MemorySessionStore } from "./session-store.js";
 const BASE = "http://localhost:8080";
 const ID = "11111111-1111-1111-1111-111111111111";
 const DATA = "2026-12-22";
+const LANCAMENTO_ID = "33333333-3333-3333-3333-333333333333";
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -62,6 +63,12 @@ const METODOS: Caso[] = [
   ["concluirObjetivo", (c) => c.concluirObjetivo(ID), "POST", `/objetivos/${ID}/concluir`],
   ["arquivarObjetivo", (c) => c.arquivarObjetivo(ID), "POST", `/objetivos/${ID}/arquivar`],
   ["reabrirObjetivo", (c) => c.reabrirObjetivo(ID), "POST", `/objetivos/${ID}/reabrir`],
+  ["listObjetivos por ano", (c) => c.listObjetivos({ ano: 2027, semPeriodo: false }), "GET", "/objetivos?ano=2027&semPeriodo=false"],
+  ["listItensObjetivo", (c) => c.listItensObjetivo(ID), "GET", `/objetivos/${ID}/itens`],
+  ["evolucaoObjetivo", (c) => c.evolucaoObjetivo(ID), "GET", `/objetivos/${ID}/evolucao`],
+  ["listLancamentosObjetivo", (c) => c.listLancamentosObjetivo(ID, { page: 1, size: 5 }), "GET", `/objetivos/${ID}/lancamentos?page=1&size=5`],
+  ["lancarAvancoObjetivo", (c) => c.lancarAvancoObjetivo(ID, { id: LANCAMENTO_ID, data: DATA, valor: 1 }), "POST", `/objetivos/${ID}/lancamentos`, { id: LANCAMENTO_ID, data: DATA, valor: 1 }],
+  ["corrigirLancamentoObjetivo", (c) => c.corrigirLancamentoObjetivo(ID, LANCAMENTO_ID, { valor: 1 }), "PATCH", `/objetivos/${ID}/lancamentos/${LANCAMENTO_ID}`, { valor: 1 }],
   ["listTags", (c) => c.listTags(), "GET", "/tags"],
   ["createTag", (c) => c.createTag({ nome: "foco" }), "POST", "/tags", { nome: "foco" }],
   ["updateTag", (c) => c.updateTag(ID, { nome: "lazer" }), "PATCH", `/tags/${ID}`, { nome: "lazer" }],
@@ -74,9 +81,12 @@ function normalizar(url: string): string {
   return u.pathname + u.search;
 }
 
-describe.each(METODOS)("ControleRotinaApiClient.%s", (_nome, chamar, metodo, caminho, body) => {
+describe.each(METODOS)("ControleRotinaApiClient.%s", (nome, chamar, metodo, caminho, body) => {
+  // A API responde 201 ao criar o lançamento (200 = já existia).
+  const ok = nome === "lancarAvancoObjetivo" ? 201 : 200;
+
   it("deveChamarARotaComMetodoBodyEBearer", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ id: ID }));
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ id: ID }, ok));
     const { client } = clientWithSession(fetchImpl);
 
     const result = await chamar(client);
@@ -97,7 +107,7 @@ describe.each(METODOS)("ControleRotinaApiClient.%s", (_nome, chamar, metodo, cam
       .mockResolvedValueOnce(
         jsonResponse({ accessToken: "novo" }, 200, { "set-cookie": "refresh_token=r2; Path=/auth" }),
       )
-      .mockResolvedValueOnce(jsonResponse({ id: ID }));
+      .mockResolvedValueOnce(jsonResponse({ id: ID }, ok));
     const { client } = clientWithSession(fetchImpl);
 
     await expect(chamar(client)).resolves.toEqual({ id: ID });
@@ -122,6 +132,15 @@ describe.each(METODOS)("ControleRotinaApiClient.%s", (_nome, chamar, metodo, cam
     expect(erro).toBeInstanceOf(ApiError);
     expect(erro).toMatchObject({ status, body: JSON.stringify({ title: "Falhou" }) });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("devePropagarOTempoEsgotadoSemRepetirAChamada", async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new DOMException("tempo esgotado", "TimeoutError"));
+    const { client, store } = clientWithSession(fetchImpl);
+
+    await expect(chamar(client)).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(store.load()).not.toBeNull();
   });
 
   it("deveRejeitarQuandoOProxyDevolveHtmlCom200", async () => {
@@ -160,4 +179,43 @@ describe("ControleRotinaApiClient consultas opcionais", () => {
 
     await expect(client.listTags()).resolves.toEqual([]);
   });
+});
+
+describe("lancarAvancoObjetivo", () => {
+  const corpo = { id: LANCAMENTO_ID, data: DATA, valor: 1 };
+
+  it("deveDevolverOCorpoSemMarcaQuandoCriado201", async () => {
+    const { client } = clientWithSession(vi.fn().mockResolvedValue(jsonResponse(corpo, 201)));
+
+    await expect(client.lancarAvancoObjetivo(ID, corpo)).resolves.toEqual(corpo);
+  });
+
+  it("deveMarcarJaExistiaQuandoAApiRespondeu200", async () => {
+    const { client } = clientWithSession(vi.fn().mockResolvedValue(jsonResponse(corpo, 200)));
+
+    await expect(client.lancarAvancoObjetivo(ID, { ...corpo, valor: 7 })).resolves.toEqual({
+      ...corpo,
+      jaExistia: true,
+    });
+  });
+
+  it("deveDesistirEm20sQuandoAApiNaoResponde", async () => {
+    const controle = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controle.signal);
+    const fetchImpl = vi.fn(
+      (_url: unknown, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("esgotado", "TimeoutError")));
+          controle.abort();
+        }),
+    );
+    const { client } = clientWithSession(fetchImpl);
+
+    try {
+      await expect(client.lancarAvancoObjetivo(ID, corpo)).rejects.toMatchObject({ name: "TimeoutError" });
+      expect(timeout).toHaveBeenCalledWith(20_000);
+    } finally {
+      timeout.mockRestore();
+    }
+  }, 1_000);
 });

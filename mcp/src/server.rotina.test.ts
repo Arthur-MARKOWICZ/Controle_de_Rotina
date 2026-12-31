@@ -45,6 +45,10 @@ const FERRAMENTAS: Linha[] = [
   ["concluir_objetivo", "concluirObjetivo", { id: ID }, [ID]],
   ["arquivar_objetivo", "arquivarObjetivo", { id: ID }, [ID]],
   ["reabrir_objetivo", "reabrirObjetivo", { id: ID }, [ID]],
+  ["list_itens_objetivo", "listItensObjetivo", { id: ID }, [ID]],
+  ["evolucao_objetivo", "evolucaoObjetivo", { id: ID }, [ID]],
+  ["list_lancamentos_objetivo", "listLancamentosObjetivo", { id: ID, page: 0, size: 10 }, [ID, { page: 0, size: 10 }]],
+  ["corrigir_lancamento_objetivo", "corrigirLancamentoObjetivo", { id: ID, lancamentoId: OUTRO_ID, valor: 1 }, [ID, OUTRO_ID, { valor: 1 }]],
   ["list_tags", "listTags", {}, []],
   ["create_tag", "createTag", { nome: "foco", cor: "#ff0000" }, [expect.objectContaining({ nome: "foco", cor: "#ff0000" })]],
   ["update_tag", "updateTag", { id: ID, nome: "lazer" }, [ID, expect.objectContaining({ nome: "lazer" })]],
@@ -223,6 +227,19 @@ describe("validação de entrada das ferramentas de rotina", () => {
     ["create_objetivo", "createObjetivo", {}],
     ["create_objetivo", "createObjetivo", { titulo: "x".repeat(81) }],
     ["create_objetivo", "createObjetivo", { titulo: "Ok", prazo: "31-12-2026" }],
+    ["create_objetivo", "createObjetivo", { titulo: "Ok", inicio: "01/01/2027" }],
+    ["create_objetivo", "createObjetivo", { titulo: "Ok", alvo: { valor: 0, unidade: "livros" } }],
+    ["create_objetivo", "createObjetivo", { titulo: "Ok", alvo: { valor: 10_000_001, unidade: "livros" } }],
+    ["create_objetivo", "createObjetivo", { titulo: "Ok", alvo: { valor: 1.5, unidade: "livros" } }],
+    ["create_objetivo", "createObjetivo", { titulo: "Ok", alvo: { valor: 12, unidade: "livros", habitoId: ID } }],
+    ["create_objetivo", "createObjetivo", { titulo: "Ok", alvo: { valor: 12 } }],
+    ["create_objetivo", "createObjetivo", { titulo: "Ok", alvo: { valor: 12, unidade: "x".repeat(31) } }],
+    ["create_objetivo", "createObjetivo", { titulo: "Ok", alvo: null }],
+    ["update_objetivo", "updateObjetivo", { id: ID, alvo: { valor: 0, unidade: "livros" } }],
+    ["list_objetivos", "listObjetivos", { ano: "2027" }],
+    ["corrigir_lancamento_objetivo", "corrigirLancamentoObjetivo", { id: ID, valor: 1 }],
+    ["corrigir_lancamento_objetivo", "corrigirLancamentoObjetivo", { id: ID, lancamentoId: "x", valor: 1 }],
+    ["corrigir_lancamento_objetivo", "corrigirLancamentoObjetivo", { id: ID, lancamentoId: OUTRO_ID, valor: 0 }],
     ["create_tag", "createTag", {}],
     ["create_tag", "createTag", { nome: "x".repeat(65) }],
   ])("naoDeveChamarAApiQuandoEntradaDe %s forInvalida (%#)", async (tool, metodo, args) => {
@@ -257,6 +274,8 @@ describe("comportamentos específicos", () => {
     ["update_habito", "updateHabito", { horarioPreferencial: null }],
     ["update_decidir", "updateDecidir", { descricao: null, projetoId: null, decidirAte: null }],
     ["update_objetivo", "updateObjetivo", { descricao: "", prazo: null }],
+    ["update_objetivo", "updateObjetivo", { inicio: null, alvo: null }],
+    ["update_objetivo", "updateObjetivo", { prazo: DATA }],
   ])("deveEnviarNullESemCamposAusentesEm %s", async (tool, metodo, campos) => {
     const { client, impl } = fakeClient(metodo);
 
@@ -321,5 +340,200 @@ describe("comportamentos específicos", () => {
     expect(nomes.filter((n) => /delete|excluir|remove|restore|restaurar/.test(n))).toEqual([
       "remove_bloco_plano",
     ]);
+  });
+});
+
+describe("início, alvo e filtros das metas", () => {
+  it.each([
+    ["unidade", { valor: 12, unidade: "livros" }],
+    ["hábito no valor máximo", { valor: 10_000_000, habitoId: OUTRO_ID }],
+  ])("deveCriarMetaComInicioEAlvoDe %s", async (_caso, alvo) => {
+    const { client, impl } = fakeClient("createObjetivo");
+
+    await chamar(client, "create_objetivo", { titulo: "Ler", inicio: "2027-01-01", prazo: "2027-12-31", alvo });
+
+    expect(impl).toHaveBeenCalledWith({ titulo: "Ler", inicio: "2027-01-01", prazo: "2027-12-31", alvo });
+  });
+
+  it.each([[{ ano: 2027 }], [{ semPeriodo: true }]])("deveRepassarOFiltro %o EmListObjetivos", async (filtro) => {
+    const { client, impl } = fakeClient("listObjetivos");
+
+    await chamar(client, "list_objetivos", filtro);
+
+    expect(impl).toHaveBeenCalledWith(filtro);
+  });
+});
+
+describe("lancar_avanco_objetivo", () => {
+  const LANCAMENTO = "33333333-3333-3333-3333-333333333333";
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  type Enviado = { id: string; data: string; valor: number };
+
+  const enviado = (impl: ReturnType<typeof vi.fn>, chamada = 0) => impl.mock.calls[chamada]![1] as Enviado;
+
+  async function comRelogio<T>(instante: string, acao: () => Promise<T>): Promise<T> {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(instante));
+    try {
+      return await acao();
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it("deveGerarOIdEDevolveLoNaResposta", async () => {
+    const { client, impl } = fakeClient("lancarAvancoObjetivo", vi.fn().mockResolvedValue({ valor: 1 }));
+
+    const result = await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1, data: DATA });
+
+    expect(enviado(impl).id).toMatch(UUID);
+    expect(impl).toHaveBeenCalledWith(ID, { id: enviado(impl).id, data: DATA, valor: 1 });
+    expect(payloadOf(result)).toEqual({ valor: 1, lancamentoId: enviado(impl).id });
+  });
+
+  it("deveUsarOIdInformadoERepetiloNaRetentativa", async () => {
+    const { client, impl } = fakeClient("lancarAvancoObjetivo");
+    const args = { id: ID, valor: 2, data: DATA, lancamentoId: LANCAMENTO };
+
+    await chamar(client, "lancar_avanco_objetivo", args);
+    await chamar(client, "lancar_avanco_objetivo", args);
+
+    expect(enviado(impl, 0).id).toBe(LANCAMENTO);
+    expect(enviado(impl, 1).id).toBe(LANCAMENTO);
+  });
+
+  it("deveGerarIdsDiferentesParaChamadasDiferentes", async () => {
+    const { client, impl } = fakeClient("lancarAvancoObjetivo");
+
+    await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1 });
+    await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1 });
+
+    expect(enviado(impl, 0).id).not.toBe(enviado(impl, 1).id);
+  });
+
+  it.each([
+    ["2027-03-11T02:30:00Z", "2027-03-10"],
+    ["2027-03-11T03:00:00Z", "2027-03-11"],
+    ["2027-01-01T02:59:59Z", "2026-12-31"],
+  ])("deveUsarODiaDeSaoPauloQuandoSemData %s", async (instante, esperado) => {
+    const { client, impl } = fakeClient("lancarAvancoObjetivo");
+
+    await comRelogio(instante, () => chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1 }));
+
+    expect(enviado(impl).data).toBe(esperado);
+  });
+
+  it("deveDevolverOIdUsadoQuandoOTempoEsgota", async () => {
+    const { client, impl } = fakeClient(
+      "lancarAvancoObjetivo",
+      vi.fn().mockRejectedValue(new DOMException("tempo esgotado", "TimeoutError")),
+    );
+
+    const result = await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1 });
+
+    expect(result.isError).toBe(true);
+    expect(payloadOf(result)).toEqual({
+      message: "tempo esgotado",
+      lancamentoId: enviado(impl).id,
+      data: enviado(impl).data,
+      orientacao: expect.stringMatching(/mesmo lancamentoId e data.*não duplica/),
+    });
+  });
+
+  it("deveAvisarQueNadaFoiSomadoQuandoOLancamentoJaExistia", async () => {
+    const gravado = { id: LANCAMENTO, data: DATA, valor: 1, jaExistia: true };
+    const { client } = fakeClient("lancarAvancoObjetivo", vi.fn().mockResolvedValue(gravado));
+
+    const result = await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 9, lancamentoId: LANCAMENTO });
+
+    expect(payloadOf(result)).toMatchObject({
+      valor: 1,
+      data: DATA,
+      lancamentoId: LANCAMENTO,
+      aviso: expect.stringMatching(/já existia.*nada foi somado.*corrigir_lancamento_objetivo/i),
+    });
+  });
+
+  it.each<[string, Error]>([
+    ["falha de rede", new TypeError("fetch failed")],
+    ["5xx", new ApiError(503, "indisponível")],
+    ["resposta ilegível", new SyntaxError("Unexpected token <")],
+  ])("deveOrientarARetentativaEm %s", async (_caso, erro) => {
+    const { client } = fakeClient("lancarAvancoObjetivo", vi.fn().mockRejectedValue(erro));
+
+    const result = await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1, data: DATA });
+
+    expect(payloadOf(result)).toMatchObject({ data: DATA, orientacao: expect.stringMatching(/mesmo lancamentoId/) });
+  });
+
+  it.each<[string, Error]>([
+    ["400", new ApiError(400, "{}")],
+    ["404", new ApiError(404, "{}")],
+    ["409", new ApiError(409, "{}")],
+    ["sessão ausente", new AuthRequiredError()],
+    ["conta excluída", new ContaExcluidaError()],
+  ])("naoDeveOrientarARetentativaEm %s", async (_caso, erro) => {
+    const { client } = fakeClient("lancarAvancoObjetivo", vi.fn().mockRejectedValue(erro));
+
+    const result = await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1, data: DATA });
+
+    expect(result.isError).toBe(true);
+    expect(payloadOf(result)).not.toHaveProperty("orientacao");
+    expect(payloadOf(result)).toHaveProperty("data", DATA);
+  });
+
+  it.each([
+    [409, "Alvo somado por hábito"],
+    [400, "Data de lançamento inválida"],
+    [404, "Meta não encontrada"],
+    [500, "Erro interno"],
+  ])("deveManterStatus %i ETitleEAcrescentarOId", async (status, title) => {
+    const { client } = fakeClient(
+      "lancarAvancoObjetivo",
+      vi.fn().mockRejectedValue(new ApiError(status, JSON.stringify({ title }))),
+    );
+
+    const result = await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1, lancamentoId: LANCAMENTO });
+
+    expect(result.isError).toBe(true);
+    expect(payloadOf(result)).toMatchObject({ status, body: { title }, lancamentoId: LANCAMENTO });
+  });
+
+  it.each([
+    [new AuthRequiredError(), "AUTH_REQUIRED"],
+    [new ContaExcluidaError(), "CONTA_EXCLUIDA"],
+  ])("deveManterOCodigoDeSessaoEAcrescentarOId %#", async (erro, code) => {
+    const { client } = fakeClient("lancarAvancoObjetivo", vi.fn().mockRejectedValue(erro));
+
+    const result = await chamar(client, "lancar_avanco_objetivo", { id: ID, valor: 1, lancamentoId: LANCAMENTO });
+
+    expect(result.isError).toBe(true);
+    expect(payloadOf(result)).toMatchObject({ code, lancamentoId: LANCAMENTO });
+  });
+
+  it.each([
+    [{ valor: 1 }],
+    [{ id: "x", valor: 1 }],
+    [{ id: ID }],
+    [{ id: ID, valor: 0 }],
+    [{ id: ID, valor: 1.5 }],
+    [{ id: ID, valor: 10_000_001 }],
+    [{ id: ID, valor: 1, data: "ontem" }],
+    [{ id: ID, valor: 1, lancamentoId: "abc" }],
+  ])("naoDeveChamarAApiQuandoEntradaInvalida %o", async (args) => {
+    const { client, impl } = fakeClient("lancarAvancoObjetivo");
+
+    const result = await chamar(client, "lancar_avanco_objetivo", args);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0]!.text).toMatch(/invalid arguments/i);
+    expect(impl).not.toHaveBeenCalled();
+  });
+
+  it("deveExplicarARetentativaENaoOferecerRemocao", async () => {
+    const tools = await listarFerramentas();
+
+    expect(tools.find((t) => t.name === "lancar_avanco_objetivo")?.description).toMatch(/mesmo lancamentoId não duplica/);
+    expect(tools.filter((t) => /(remov|delet|exclu).*lancamento/i.test(t.name))).toEqual([]);
   });
 });

@@ -49,7 +49,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public static final String ATRIBUTO_AGENTE = "com.controlerotina.auth.agente";
 
     /** Id das rotas de rotina: só UUID, para {@code /projetos/reservas} e {@code /habitos/panorama} ficarem de fora. */
-    private static final String ID = "/{id:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}";
+    private static final String UUID_REGEX = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+    private static final String ID = "/{id:" + UUID_REGEX + "}";
 
     /** Método + caminho que {@code mcp/src/api-client.ts} chama (design D10); nada de github-issue nem DELETE de tarefa. */
     private static final List<String[]> ROTAS_AGENTE = List.of(
@@ -81,6 +82,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             new String[] {"GET", "/objetivos" + ID}, new String[] {"PATCH", "/objetivos" + ID},
             new String[] {"POST", "/objetivos" + ID + "/concluir"}, new String[] {"POST", "/objetivos" + ID + "/arquivar"},
             new String[] {"POST", "/objetivos" + ID + "/reabrir"},
+            new String[] {"GET", "/objetivos" + ID + "/itens"}, new String[] {"GET", "/objetivos" + ID + "/evolucao"},
+            new String[] {"GET", "/objetivos" + ID + "/lancamentos"}, new String[] {"POST", "/objetivos" + ID + "/lancamentos"},
+            new String[] {"PATCH", "/objetivos" + ID + "/lancamentos/{lancamentoId:" + UUID_REGEX + "}"},
             new String[] {"GET", "/tags"}, new String[] {"POST", "/tags"}, new String[] {"PATCH", "/tags" + ID});
     private static final AntPathMatcher MATCHER = new AntPathMatcher();
     private static final JsonMapper PROBLEM_JSON = JsonMapper.builder().build();

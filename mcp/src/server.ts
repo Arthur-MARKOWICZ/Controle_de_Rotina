@@ -8,7 +8,14 @@ import {
   type Prioridade,
   type StatusTarefa,
 } from "./api-client.js";
-import { avisarSemIssue, registrarFerramentasRotina, SEM_ISSUE, type RegistrarFerramenta } from "./ferramentas-rotina.js";
+import {
+  avisarSemIssue,
+  LancamentoFalhouError,
+  registrarFerramentasRotina,
+  SEM_ISSUE,
+  type RegistrarFerramenta,
+} from "./ferramentas-rotina.js";
+import { roteiroPlanejarMeta } from "./roteiro-meta.js";
 
 const uuidSchema = z.guid();
 
@@ -37,7 +44,31 @@ function textResult(data: unknown) {
   };
 }
 
-export function errorResult(error: unknown) {
+const ORIENTACAO_RETENTATIVA =
+  "Para tentar de novo, repita a chamada com o mesmo lancamentoId e data: o avanço não duplica.";
+
+/** Tempo esgotado, rede, 5xx ou resposta ilegível: a API pode ter gravado. 4xx e sessão não se resolvem repetindo. */
+function podeRepetir(causa: unknown): boolean {
+  if (causa instanceof ApiError) return causa.status >= 500;
+  return !(causa instanceof AuthRequiredError || causa instanceof ContaExcluidaError);
+}
+
+/** Mantém o erro original e acrescenta o id e a data do lançamento. */
+function lancamentoFalhouResult({ causa, lancamentoId, data }: LancamentoFalhouError) {
+  const original = errorResult(causa).content[0]!.text;
+  const corpo = safeJson(original);
+  const detalhe = typeof corpo === "object" && corpo !== null ? corpo : { message: original };
+  const orientacao = podeRepetir(causa) ? ORIENTACAO_RETENTATIVA : undefined;
+  const texto = JSON.stringify({ ...detalhe, lancamentoId, data, orientacao }, null, 2);
+  return { content: [{ type: "text" as const, text: texto }], isError: true as const };
+}
+
+type ToolError = { content: { type: "text"; text: string }[]; isError: true };
+
+export function errorResult(error: unknown): ToolError {
+  if (error instanceof LancamentoFalhouError) {
+    return lancamentoFalhouResult(error);
+  }
   if (error instanceof ContaExcluidaError) {
     return {
       content: [
@@ -146,10 +177,43 @@ export const MCP_TOOL_NAMES = [
   "concluir_objetivo",
   "arquivar_objetivo",
   "reabrir_objetivo",
+  "list_itens_objetivo",
+  "evolucao_objetivo",
+  "list_lancamentos_objetivo",
+  "lancar_avanco_objetivo",
+  "corrigir_lancamento_objetivo",
+  "roteiro_planejar_meta",
   "list_tags",
   "create_tag",
   "update_tag",
 ] as const;
+
+/** O mesmo texto por duas portas: comando (prompt) e ferramenta, para o pedido feito na conversa. */
+function registrarRoteiroDeMeta(server: McpServer) {
+  const argumentos = { id: uuidSchema.optional().describe("Id da meta.") };
+
+  server.registerPrompt(
+    "planejar_meta",
+    {
+      title: "Planejar meta",
+      description: "Sugere hábitos e tarefas para uma meta e cria só o que você aprovar.",
+      argsSchema: argumentos,
+    },
+    ({ id }) => ({ messages: [{ role: "user", content: { type: "text", text: roteiroPlanejarMeta(id) } }] }),
+  );
+
+  server.registerTool(
+    "roteiro_planejar_meta",
+    {
+      title: "Roteiro para planejar meta",
+      description:
+        "Use quando a pessoa pedir ideias do que fazer para uma meta. Devolve o roteiro a seguir; não cria nada.",
+      inputSchema: argumentos,
+      annotations: { readOnlyHint: true },
+    },
+    ({ id }) => ({ content: [{ type: "text", text: roteiroPlanejarMeta(id) }] }),
+  );
+}
 
 export function createMcpServer(client: ControleRotinaApiClient): McpServer {
   const server = new McpServer({
@@ -342,7 +406,7 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
     "create_tarefa",
     {
       title: "Criar tarefa",
-      description: `Cria tarefa (titulo, prioridade, duracaoMinutos; prazo e projeto opcionais). ${SEM_ISSUE}`,
+      description: `Cria tarefa (titulo, prioridade, duracaoMinutos; prazo e projeto opcionais). objetivoIds vincula às metas. ${SEM_ISSUE}`,
       inputSchema: {
         titulo: z.string().min(1).max(120),
         descricao: z.string().max(2000).optional(),
@@ -350,6 +414,7 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
         prazo: z.string().datetime({ offset: true }).optional().nullable(),
         duracaoMinutos: z.number().int().min(1),
         projetoId: uuidSchema.optional().nullable(),
+        objetivoIds: z.array(uuidSchema).optional().describe("Ids das metas vinculadas."),
       },
     },
     async (input) => {
@@ -362,6 +427,7 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
             prazo: input.prazo ?? undefined,
             duracaoMinutos: input.duracaoMinutos,
             projetoId: input.projetoId ?? undefined,
+            objetivoIds: input.objetivoIds,
         });
         return textResult(await avisarSemIssue(client, criada));
       } catch (error) {
@@ -374,7 +440,8 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
     "update_tarefa",
     {
       title: "Atualizar tarefa",
-      description: "PATCH parcial da tarefa. Envie projetoId (ou null) para alterar vínculo.",
+      description:
+        "PATCH parcial da tarefa. Envie projetoId (ou null) para alterar vínculo. objetivoIds (metas): omitir mantém os vínculos, uma lista substitui o conjunto, lista vazia ou null remove todos.",
       inputSchema: {
         id: uuidSchema,
         titulo: z.string().min(1).max(120).optional(),
@@ -384,6 +451,7 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
         status: statusTarefaSchema.optional(),
         duracaoMinutos: z.number().int().min(1).optional(),
         projetoId: uuidSchema.optional().nullable(),
+        objetivoIds: z.array(uuidSchema).nullable().optional().describe("Ids das metas vinculadas."),
       },
     },
     async (input) => {
@@ -399,6 +467,8 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
             status: body.status as StatusTarefa | undefined,
             duracaoMinutos: body.duracaoMinutos,
             projetoId: body.projetoId,
+            // Sem `?? []`: ausente mantém os vínculos.
+            objetivoIds: body.objetivoIds,
           }),
         );
       } catch (error) {
@@ -663,6 +733,7 @@ export function createMcpServer(client: ControleRotinaApiClient): McpServer {
     }) as never);
   };
   registrarFerramentasRotina(registrar, client);
+  registrarRoteiroDeMeta(server);
 
   return server;
 }

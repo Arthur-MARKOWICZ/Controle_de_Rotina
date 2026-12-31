@@ -25,7 +25,11 @@ type Paginacao = { page?: number; size?: number };
 export type ListHabitosQuery = Paginacao & { status?: Schemas["HabitoResponse"]["status"]; tagId?: string[] };
 export type ListDecidirQuery = Paginacao & { promovidos?: boolean; tagId?: string[] };
 export type ListProjetosQuery = Paginacao & { status?: Schemas["ProjetoResponse"]["status"]; tagId?: string[] };
-export type ListObjetivosQuery = Paginacao & { status?: Schemas["ObjetivoResponse"]["status"] };
+export type ListObjetivosQuery = Paginacao & {
+  status?: Schemas["ObjetivoResponse"]["status"];
+  ano?: number;
+  semPeriodo?: boolean;
+};
 
 export type LoginSuccess = {
   authenticated: true;
@@ -34,6 +38,9 @@ export type LoginSuccess = {
 export type CodigoDispositivo = Schemas["CodigoDispositivoResponse"];
 
 const RESPOSTA_INVALIDA = "Resposta inválida da API";
+
+/** Menor que o tempo de ferramenta dos clientes MCP: o erro (com o lancamentoId) precisa chegar ao agente. */
+const TEMPO_LIMITE_LANCAMENTO_MS = 20_000;
 
 /** JSON de objeto ou erro sem corpo (HTML do proxy e afins não vazam na mensagem). */
 function parseJsonObject(text: string): Record<string, unknown> {
@@ -478,6 +485,39 @@ export class ControleRotinaApiClient {
     return this.enviar("POST", `${this.recurso("objetivos", id)}/reabrir`);
   }
 
+  listItensObjetivo(id: string): Promise<unknown> {
+    return this.requestJson(`${this.recurso("objetivos", id)}/itens`);
+  }
+
+  evolucaoObjetivo(id: string): Promise<unknown> {
+    return this.requestJson(`${this.recurso("objetivos", id)}/evolucao`);
+  }
+
+  listLancamentosObjetivo(id: string, query: Paginacao = {}): Promise<unknown> {
+    return this.requestJson(this.withQuery(`${this.recurso("objetivos", id)}/lancamentos`, query));
+  }
+
+  /** 200 = o id já existia e nada foi gravado (201 ao criar): vira `jaExistia` na resposta. */
+  async lancarAvancoObjetivo(id: string, body: Schemas["CriarLancamentoRequest"]): Promise<unknown> {
+    let status = 0;
+    const lancamento = await this.requestJson<object>(
+      `${this.recurso("objetivos", id)}/lancamentos`,
+      { method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout(TEMPO_LIMITE_LANCAMENTO_MS) },
+      true,
+      (recebido) => (status = recebido),
+    );
+    return status === 200 ? { ...lancamento, jaExistia: true } : lancamento;
+  }
+
+  corrigirLancamentoObjetivo(
+    id: string,
+    lancamentoId: string,
+    body: Schemas["AtualizarLancamentoRequest"],
+  ): Promise<unknown> {
+    const path = `${this.recurso("objetivos", id)}/lancamentos/${encodeURIComponent(lancamentoId)}`;
+    return this.enviar("PATCH", path, body);
+  }
+
   listTags(): Promise<unknown> {
     return this.requestJson("/tags");
   }
@@ -574,6 +614,7 @@ export class ControleRotinaApiClient {
     path: string,
     init: RequestInit = {},
     allowRefresh = true,
+    aoResponder?: (status: number) => void,
   ): Promise<T> {
     const session = this.sessionStore.load();
     if (!session) {
@@ -600,7 +641,7 @@ export class ControleRotinaApiClient {
 
     if (response.status === 401 && allowRefresh) {
       await this.refreshSession();
-      return this.requestJson(path, init, false);
+      return this.requestJson(path, init, false, aoResponder);
     }
 
     if (!response.ok) {
@@ -610,6 +651,7 @@ export class ControleRotinaApiClient {
       }
       throw new ApiError(response.status, text);
     }
+    aoResponder?.(response.status);
     if (!text) {
       return null as T;
     }

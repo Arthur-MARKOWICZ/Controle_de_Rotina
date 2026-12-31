@@ -761,6 +761,62 @@ class DispositivoIT {
         assertThat(chamarTexto("GET /tags", tokenA).getBody()).contains(tag);
     }
 
+    @Test
+    void agenteMcpDeveLerItensEEvolucaoELancarECorrigirAvanco() {
+        String access = conectarAgenteComAccess(tokenA, "x")[0];
+        String meta = criar("/objetivos", Map.of("titulo", "Ler", "alvo", Map.of("valor", 12, "unidade", "livros")));
+        String lancamentos = "/objetivos/" + meta + "/lancamentos";
+        Map<String, Object> novo = Map.of("id", UUID.randomUUID().toString(), "data", "2026-12-21", "valor", 2);
+
+        for (String rota : List.of("GET /objetivos/" + meta + "/itens", "GET /objetivos/" + meta + "/evolucao",
+                "GET " + lancamentos)) {
+            assertThat(chamarComoMap(rota, access).getStatusCode()).as(rota).isEqualTo(OK);
+        }
+        assertThat(chamar(HttpMethod.POST, lancamentos, access, novo).getStatusCode()).isEqualTo(CREATED);
+        assertThat(chamar(HttpMethod.POST, lancamentos, access, novo).getStatusCode()).isEqualTo(OK);
+        assertThat(chamar(HttpMethod.PATCH, lancamentos + "/" + novo.get("id"), access, Map.of("valor", 1))
+                .getStatusCode()).isEqualTo(OK);
+        assertThat(jdbc.queryForList(
+                "SELECT valor FROM objetivo_lancamento WHERE objetivo_id = ?::uuid", Integer.class, meta)).containsExactly(1);
+    }
+
+    @Test
+    void agenteMcpNaoDeveRemoverLancamentoNemCriarMetasEmLote() {
+        String access = conectarAgenteComAccess(tokenA, "x")[0];
+        String meta = criar("/objetivos", Map.of("titulo", "Ler", "alvo", Map.of("valor", 12, "unidade", "livros")));
+        String lancamento = UUID.randomUUID().toString();
+        assertThat(chamar(HttpMethod.POST, "/objetivos/" + meta + "/lancamentos", tokenA,
+                Map.of("id", lancamento, "data", "2026-12-21", "valor", 2)).getStatusCode()).isEqualTo(CREATED);
+
+        ResponseEntity<Map> remocao = chamarComoMap("DELETE /objetivos/" + meta + "/lancamentos/" + lancamento, access);
+        ResponseEntity<Map> lote = chamar(HttpMethod.POST, "/objetivos/lote", access,
+                Map.of("metas", List.of(Map.of("id", UUID.randomUUID().toString(), "titulo", "Em lote"))));
+
+        for (ResponseEntity<Map> r : List.of(remocao, lote)) {
+            assertThat(r.getStatusCode()).isEqualTo(FORBIDDEN);
+            assertThat(r.getBody().get("title")).isEqualTo("Agente sem permissão");
+        }
+        assertThat(jdbc.queryForList(
+                "SELECT id::text FROM objetivo_lancamento WHERE objetivo_id = ?::uuid", String.class, meta))
+                .containsExactly(lancamento);
+        assertThat(jdbc.queryForList(
+                "SELECT titulo FROM objetivo WHERE usuario_id = (SELECT usuario_id FROM objetivo WHERE id = ?::uuid)",
+                String.class, meta)).containsExactly("Ler");
+    }
+
+    @Test
+    void agenteMcpDeveReceber404EmMetaDeOutroUsuario() {
+        String meta = criar("/objetivos", Map.of("titulo", "Da Ana"));
+        String access = conectarAgenteComAccess(cadastrarELogar("outra-meta@exemplo.com"), "x")[0];
+
+        for (String rota : List.of("GET /objetivos/" + meta + "/itens", "GET /objetivos/" + meta + "/evolucao",
+                "GET /objetivos/" + meta + "/lancamentos")) {
+            ResponseEntity<Map> r = chamarComoMap(rota, access);
+            assertThat(r.getStatusCode()).as(rota).isEqualTo(NOT_FOUND);
+            assertThat(r.getBody().get("title")).as(rota).isEqualTo("Meta não encontrada");
+        }
+    }
+
     private String criar(String caminho, Map<String, Object> corpo) {
         ResponseEntity<Map> r = chamar(HttpMethod.POST, caminho, tokenA, corpo);
         assertThat(r.getStatusCode()).as(caminho).isEqualTo(CREATED);
