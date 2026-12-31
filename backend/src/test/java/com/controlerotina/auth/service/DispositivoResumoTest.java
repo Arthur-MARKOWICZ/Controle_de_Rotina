@@ -74,4 +74,29 @@ class DispositivoResumoTest {
                 "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"))
                 .isEqualTo("Safari no iPhone");
     }
+
+    @Test
+    void deveIgnorarUserAgentEmBranco() {
+        assertThat(DispositivoResumo.de(null, "   ")).isNull();
+    }
+
+    @Test
+    void deveCortarUserAgentMaiorQue512AntesDeResumir() {
+        String ua = "Chrome/120.0.0.0 Windows " + "x".repeat(600);
+        assertThat(DispositivoResumo.de(null, ua)).isEqualTo("Chrome no Windows");
+        String soNoFim = "x".repeat(520) + " Chrome/120.0.0.0 Windows";
+        assertThat(DispositivoResumo.de(null, soNoFim)).isNull();
+    }
+
+    @Test
+    void deveReconhecerOperaFirefoxIosChromeIosAndroidEMacintosh() {
+        assertThat(DispositivoResumo.de(null, "Mozilla/5.0 Windows Opera/9.80")).isEqualTo("Opera no Windows");
+        assertThat(DispositivoResumo.de(null, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) FxiOS/120.0"))
+                .isEqualTo("Firefox no iPhone");
+        assertThat(DispositivoResumo.de(null, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) CriOS/120.0.0.0"))
+                .isEqualTo("Chrome no iPhone");
+        assertThat(DispositivoResumo.de(null, "Mozilla/5.0 (Linux; Android 14) Chrome/120.0.0.0"))
+                .isEqualTo("Chrome no Android");
+        assertThat(DispositivoResumo.de(null, "Mozilla/5.0 (Macintosh) Safari/605.1.15")).isEqualTo("Safari no macOS");
+    }
 }

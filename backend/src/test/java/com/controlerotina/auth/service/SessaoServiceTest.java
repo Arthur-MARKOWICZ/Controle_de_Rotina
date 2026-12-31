@@ -111,6 +111,85 @@ class SessaoServiceTest {
         verify(refreshTokenService, never()).revogarOutrasSessoes(USUARIO, SESSAO);
     }
 
+    @Test
+    void deveListarSemMarcarAtualQuandoCookieSomeDepoisDaAtribuicao() {
+        RefreshToken semId = new RefreshToken(UUID.randomUUID(), USUARIO, "h", AGORA.plusSeconds(60), AGORA, false);
+        RefreshToken outra = token(SESSAO, AGORA);
+        when(refreshTokenService.sessaoAtualDoCookie("cookie", USUARIO)).thenReturn(semId, (RefreshToken) null);
+        when(refreshTokenService.listarSessoesWeb(USUARIO)).thenReturn(List.of(outra));
+
+        List<SessaoResponse> lista = service.listar(USUARIO, "cookie");
+
+        assertThat(lista).singleElement().extracting(SessaoResponse::atual).isEqualTo(false);
+    }
+
+    @Test
+    void deveUsarCreatedAtQuandoSessaoAindaNaoTemInicio() {
+        RefreshToken semInicio = new RefreshToken(
+                UUID.randomUUID(), USUARIO, "h", AGORA.plusSeconds(60), AGORA.minusSeconds(30), false);
+        semInicio.atribuirSessao(SESSAO, null, "Chrome no Windows");
+        when(refreshTokenService.sessaoAtualDoCookie("cookie", USUARIO)).thenReturn(semInicio);
+        when(refreshTokenService.listarSessoesWeb(USUARIO)).thenReturn(List.of(semInicio));
+
+        List<SessaoResponse> lista = service.listar(USUARIO, "cookie");
+
+        assertThat(lista).singleElement().extracting(SessaoResponse::iniciadaEm).isEqualTo(AGORA.minusSeconds(30));
+    }
+
+    @Test
+    void deveOrdenarPelaEntradaQuandoFaltaUltimoUsoEInicio() {
+        RefreshToken atual = token(SESSAO, AGORA);
+        RefreshToken antiga = new RefreshToken(
+                UUID.randomUUID(), USUARIO, "antiga", AGORA.plusSeconds(60), AGORA.minusSeconds(120), false);
+        antiga.atribuirSessao(UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc"), null, null);
+        RefreshToken recente = new RefreshToken(
+                UUID.randomUUID(), USUARIO, "recente", AGORA.plusSeconds(60), AGORA.minusSeconds(10), false);
+        recente.atribuirSessao(UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"), AGORA.minusSeconds(10), null);
+        when(refreshTokenService.sessaoAtualDoCookie("cookie", USUARIO)).thenReturn(atual);
+        when(refreshTokenService.listarSessoesWeb(USUARIO)).thenReturn(List.of(antiga, recente, atual));
+
+        List<SessaoResponse> lista = service.listar(USUARIO, "cookie");
+
+        assertThat(lista).extracting(SessaoResponse::id)
+                .containsExactly(SESSAO, recente.getSessaoId(), antiga.getSessaoId());
+    }
+
+    @Test
+    void deveRevogarOutrasDepoisDeAtribuirSessaoPreguicosa() {
+        RefreshToken semId = new RefreshToken(UUID.randomUUID(), USUARIO, "h", AGORA.plusSeconds(60), AGORA, false);
+        RefreshToken comId = token(SESSAO, AGORA);
+        when(refreshTokenService.sessaoAtualDoCookie("cookie", USUARIO)).thenReturn(semId, comId);
+
+        service.revogarOutras(USUARIO, "cookie");
+
+        verify(refreshTokenService).listarSessoesWeb(USUARIO);
+        verify(refreshTokenService).revogarOutrasSessoes(USUARIO, SESSAO);
+    }
+
+    @Test
+    void naoDeveRevogarOutrasQuandoCookieSomeDepoisDaAtribuicao() {
+        RefreshToken semId = new RefreshToken(UUID.randomUUID(), USUARIO, "h", AGORA.plusSeconds(60), AGORA, false);
+        when(refreshTokenService.sessaoAtualDoCookie("cookie", USUARIO)).thenReturn(semId, (RefreshToken) null);
+
+        assertThatThrownBy(() -> service.revogarOutras(USUARIO, "cookie"))
+                .isInstanceOf(SessaoException.class)
+                .satisfies(ex -> assertThat(((SessaoException) ex).getBody().getTitle())
+                        .isEqualTo("Sessão atual não identificada"));
+        verify(refreshTokenService, never()).revogarOutrasSessoes(USUARIO, SESSAO);
+    }
+
+    @Test
+    void naoDeveRevogarOutrasQuandoSessaoContinuaSemId() {
+        RefreshToken semId = new RefreshToken(UUID.randomUUID(), USUARIO, "h", AGORA.plusSeconds(60), AGORA, false);
+        when(refreshTokenService.sessaoAtualDoCookie("cookie", USUARIO)).thenReturn(semId);
+
+        assertThatThrownBy(() -> service.revogarOutras(USUARIO, "cookie"))
+                .isInstanceOf(SessaoException.class)
+                .satisfies(ex -> assertThat(((SessaoException) ex).getBody().getTitle())
+                        .isEqualTo("Sessão atual não identificada"));
+        verify(refreshTokenService, never()).revogarOutrasSessoes(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
     private static RefreshToken token(UUID sessaoId, Instant uso) {
         RefreshToken token = new RefreshToken(UUID.randomUUID(), USUARIO, "h-" + sessaoId, AGORA.plusSeconds(3600), AGORA, false);
         token.atribuirSessao(sessaoId, AGORA, "Chrome no Windows");
