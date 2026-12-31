@@ -65,8 +65,8 @@ public class ObjetivoPlanejamentoService {
     }
 
     @Transactional
-    public Criacao criar(UUID usuarioId, @Nullable List<ItemLoteObjetivoRequest> metas) {
-        validarLista(metas);
+    public Criacao criar(UUID usuarioId, @Nullable List<ItemLoteObjetivoRequest> pedidas) {
+        List<ItemLoteObjetivoRequest> metas = validarLista(pedidas);
         usuarioRepository.findByIdForUpdate(usuarioId).orElseThrow();
         List<UUID> ids = metas.stream().map(ItemLoteObjetivoRequest::id).toList();
         // Sem filtrar por usuário: um id de outra conta nunca pode ser sobrescrito.
@@ -86,13 +86,14 @@ public class ObjetivoPlanejamentoService {
         return new Criacao(objetivoService.respostas(criadas), true);
     }
 
-    private static void validarLista(@Nullable List<ItemLoteObjetivoRequest> metas) {
+    private static List<ItemLoteObjetivoRequest> validarLista(@Nullable List<ItemLoteObjetivoRequest> metas) {
         if (metas == null || metas.isEmpty() || metas.size() > METAS_MAXIMO) {
             throw new LoteMetasInvalidoException("Envie de 1 a " + METAS_MAXIMO + " metas.");
         }
         if (metas.stream().map(ItemLoteObjetivoRequest::id).distinct().count() != metas.size()) {
             throw new LoteMetasInvalidoException("Há metas com o mesmo id.");
         }
+        return metas;
     }
 
     private Criacao repeticao(UUID usuarioId, List<UUID> ids, List<Objetivo> existentes) {
